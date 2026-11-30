@@ -21,6 +21,7 @@ import { inheritFromPart } from "../pcba/twin.js";
 import { demoBoard } from "../demo/demo_pcba.js";
 import { rs485Board, RS485_BOARD_ID } from "../demo/demo_rs485.js";
 import { firstBoard, FIRST_BOARD_ID } from "../demo/demo_first.js";
+import { asExample, dropExample, exampleName } from "../core/examples.js";
 import { DESIGN_STEPS } from "./pcba_steps.js";
 import { boardProse } from "../pcba/board_units.js";
 import { boardChecksGuide } from "../pcba/guide.js";
@@ -62,12 +63,19 @@ function flowDiagram(ctx, onGo) {
   return g;
 }
 
+/* a board leaves with what hangs on it — its twin, its place on the table (core/examples.js) : one undoable step */
+const dropBoardStep = (id) => store.commit(`Carte retirée : ${id}`, (p) => { dropExample(p, "board", id); }, { board: id });
+/* an example board says so, and leaves in one click when the real product arrives (JP, 30 novembre 2026) */
+function exampleDrop(board) {
+  const b = btn("Retirer l'exemple", async () => { if (await confirmBox("Retirer l'exemple", `${board.id} est un exemple (${exampleName(board.example)}). Il quitte le produit, avec son jumeau mécanique et sa place sur la table du labo. (Ctrl + Z pour revenir.)`, "Retirer", true)) { dropBoardStep(board.id); toast("Exemple retiré : la place est libre pour les cartes du produit.", "success", 5000); go("#/pcba"); } }, { small: true, icon: "trash", tip: "Le vrai produit arrive : l'exemple quitte le projet, en une étape annulable" });
+  b.dataset.exampleDrop = board.example; return b;
+}
 function createFrom(doc) { const id = store.addBoard(doc); ui.step = null; go(`#/pcba/${encodeURIComponent(id)}`); }
 /* the RS-485 example : one copy per project — a second click opens the one that is there */
-const openRs485 = () => { if (store.board(RS485_BOARD_ID)) { ui.step = null; go(`#/pcba/${encodeURIComponent(RS485_BOARD_ID)}`); } else createFrom(rs485Board()); };
+const openRs485 = () => { if (store.board(RS485_BOARD_ID)) { ui.step = null; go(`#/pcba/${encodeURIComponent(RS485_BOARD_ID)}`); } else createFrom(asExample(rs485Board(), "rs485")); };
 const rs485Button = (small) => { const b = btn(small ? "Exemple RS-485" : "Exemple : nœud RS-485", openRs485, { small, icon: "cloud", tip: "Une carte d'exemple complète : la liaison RS-485 du bornier au microcontrôleur — terminaison, polarisation, protection, pistes — avec ses essais du Labo, sa fiche d'interface matériel / logiciel et son pilote C" }); b.dataset.example = "rs485"; return b; };
 /* the first board of the Labo (point 4 of the roadmap) : a coin cell, two buttons, a red and a yellow LED — one copy per project */
-const openFirst = () => { if (store.board(FIRST_BOARD_ID)) { ui.step = null; go(`#/pcba/${encodeURIComponent(FIRST_BOARD_ID)}`); } else createFrom(firstBoard()); };
+const openFirst = () => { if (store.board(FIRST_BOARD_ID)) { ui.step = null; go(`#/pcba/${encodeURIComponent(FIRST_BOARD_ID)}`); } else createFrom(asExample(firstBoard(), "first")); };
 const firstButton = (small) => { const b = btn(small ? "Première carte" : "Exemple : première carte", openFirst, { small, icon: "cloud", tip: "La carte la plus simple : une pile bouton, deux boutons, une DEL rouge et une DEL jaune — rien à programmer ; ses essais au Labo, pas à pas, pour un débutant" }); b.dataset.firstExample = ""; return b; };
 function emptyState(main) {
   const pcbs = store.parts.filter((p) => p.family === "pcb");
@@ -100,7 +108,8 @@ function render(main, args) {
       badge(`rév. ${board.revision || "A"}`), roleSwitch(board, (k) => store.updateBoard(id, (b) => { setRole(b, k); }, `Carte ${id} : ${BOARD_ROLES[k].fr.toLowerCase()}`)), el("span", { class: "grow" }),
       el("a", { class: "btn btn-small", href: `#/elab/${encodeURIComponent(id)}`, "data-lab": "", "data-tip": "Laboratoire : essayer cette carte sur un banc simulé — pistes qui s'allument, oscilloscopes — et sortir son plan de test fonctionnel" }, icon("sensor"), "Labo"),
       firstButton(true), rs485Button(true), btn("", () => createFrom(emptyBoard("PCBA-001", "Nouvelle carte")), { small: true, icon: "plus", tip: "Nouvelle carte" }),
-      btn("", async () => { if (await confirmBox("Retirer la carte", `Retirer ${board.id} du projet ?`, "Retirer", true)) { store.removeBoard(id); go("#/pcba"); } }, { small: true, icon: "trash", tip: "Retirer cette carte du projet" })));
+      board.example ? exampleDrop(board) : null,
+      btn("", async () => { if (await confirmBox("Retirer la carte", `Retirer ${board.id} du projet ? Son jumeau mécanique (s'il n'est monté nulle part) et sa place sur la table du labo partent avec elle. (Ctrl + Z pour revenir.)`, "Retirer", true)) { dropBoardStep(id); go("#/pcba"); } }, { small: true, icon: "trash", tip: "Retirer cette carte du projet" })));
     head.append(flowDiagram(ctx, nav));
     const bar = el("div", { class: "pcba-classic" }, el("span", { class: "muted small" }, "Vues classiques :"));
     for (const [key, v] of Object.entries(CLASSIC)) bar.append(el("button", { type: "button", class: `link-btn${ui.classic === key ? " on" : ""}`, "data-tip": v.tip, onClick: () => { if (v.step) { nav(v.step); return; } ui.classic = ui.classic === key ? null : key; draw(); } }, v.label));

@@ -9,7 +9,8 @@
    design, several boards built — each copy named « #2 », « #3 »… ; « +1 en daisy chain » lays one more, cabled out → in after the last, and
    « Compléter la daisy chain » lays all the bus counts (pcba/lab_table.js chainCopy, completeChain). */
 
-import { el, svg, icon, btn, toast, onOff } from "../core/dom.js";
+import { el, svg, icon, btn, toast, onOff, confirmBox } from "../core/dom.js";
+import { asExample, dropExample } from "../core/examples.js";
 import { go, setGuide } from "../core/app.js";
 import { store } from "../core/store.js";
 import { pickList } from "../core/pick_list.js";
@@ -125,7 +126,8 @@ export function tableScreen(main) {
     const t = T(), others = store.boards.filter((b) => !t.boards.some((k) => baseOf(k) === b.id)), sys = systemIssues(P()).find((x) => x.chain);
     left.replaceChildren(el("div", { class: "side-head" }, el("h2", null, "La table du labo")),
       el("div", { class: "side-actions" }, btn("Une carte", () => go("#/elab"), { small: true, icon: "chip", tip: "Revenir au Labo d'une carte : ses essais, ses appareils, ses oscilloscopes" }),
-        btn("Exemple : trois cartes", example, { small: true, icon: "cloud", tip: "Deux nœuds RS-485 et la carte de contrôle du variateur : ils se relient d'office par leurs connecteurs" }), btn("Relier d'office", relinkAll, { small: true, icon: "link", tip: "Relier les cartes de la table dont les connecteurs portent les mêmes nets — ce qui est déjà posé reste" })));
+        btn("Exemple : trois cartes", example, { small: true, icon: "cloud", tip: "Deux nœuds RS-485 et la carte de contrôle du variateur : ils se relient d'office par leurs connecteurs" }),
+        t.boards.some((k) => { const b = store.board(baseOf(k)); return b && b.example; }) ? (() => { const x = btn("Retirer l'exemple", dropExamples, { small: true, icon: "trash", tip: "Le vrai produit arrive : les cartes d'exemple quittent le projet, en une étape annulable" }); x.dataset.exampleDrop = "table"; return x; })() : null, btn("Relier d'office", relinkAll, { small: true, icon: "link", tip: "Relier les cartes de la table dont les connecteurs portent les mêmes nets — ce qui est déjà posé reste" })));
     const sc = el("div", { class: "side-scroll" }); left.append(sc);
     sc.append(el("div", { class: "side-section", "data-fold-note": `${t.boards.length} carte(s)` }, el("h3", null, "Sur la table"),
       sys ? el("div", { class: "side-actions" }, mark(btn(`Compléter la daisy chain (${sys.chain.n})`, () => complete(sys.chain.board, sys.chain.n), { small: true, primary: true, icon: "link", tip: sys.text }), "data-chain-complete")) : null,
@@ -147,8 +149,15 @@ export function tableScreen(main) {
     if (!L.length) sc.append(el("p", { class: "muted small", style: { padding: "0 .8rem" } }, "Aucun câble : posez deux cartes dont les connecteurs s'accordent, ou câblez à la main."));
     const FD = fieldDevices(P()); if (FD.length) sc.append(fieldSection(FD, { toggle: (d, on) => toggleField(d.key, on) }));
   }
+  /* the example boards on the table leave together — the real product arrives (JP, 30 novembre 2026) : one undoable step */
+  async function dropExamples() {
+    const ids = T().boards.map((k) => baseOf(k)).filter((k, i, a) => a.indexOf(k) === i).filter((k) => { const b = store.board(k); return b && b.example; });
+    if (!ids.length || !(await confirmBox("Retirer les exemples", `${ids.join(", ")} : ${ids.length > 1 ? "des exemples" : "un exemple"}. ${ids.length > 1 ? "Ils quittent" : "Il quitte"} le produit, avec ${ids.length > 1 ? "leurs jumeaux mécaniques et leur place" : "son jumeau mécanique et sa place"} sur la table. (Ctrl + Z pour revenir.)`, "Retirer", true))) return;
+    store.commit(`Table du labo : ${ids.length} exemple(s) retiré(s)`, (p) => { for (const k of ids) dropExample(p, "board", k); });
+    toast("Exemples retirés : la table est prête pour les cartes du produit.", "success", 5000);
+  }
   function example() {
-    const want = [rs485Board(), { ...rs485Board(), id: "NODE-485-B", name: "Nœud de mesure RS-485 (deuxième)" }, demoBoard()];
+    const want = [asExample(rs485Board(), "rs485"), asExample({ ...rs485Board(), id: "NODE-485-B", name: "Nœud de mesure RS-485 (deuxième)" }, "rs485b"), asExample(demoBoard(), "drive")];
     store.commit("Table du labo : exemple de trois cartes", (p) => { p.boards = p.boards || []; for (const b of want) { if (!p.boards.some((x) => x.id === b.id)) p.boards.push(b); putBoard(p, b.id); } });
     toast("Trois cartes posées et reliées d'office : les deux nœuds par leur bus RS-485 et leur 5 V, la carte de contrôle par son 5 V.", "success", 7000);
   }

@@ -62,7 +62,7 @@ test("at the bench : the cell goes in after the search for a short circuit ; the
 });
 
 test("wired : offered on the PCBA and in the Labo, said in the news, in the register of sources", () => {
-  assert.match(read("web/js/modules/pcba.js"), /b\.dataset\.firstExample = ""/); assert.match(read("web/js/modules/elab.js"), /store\.addBoard\(firstBoard\(\)\)/);
+  assert.match(read("web/js/modules/pcba.js"), /b\.dataset\.firstExample = ""/); assert.match(read("web/js/modules/elab.js"), /store\.addBoard\(asExample\(firstBoard\(\), "first"\)\)/);
   assert.ok(NEWS.some((n) => n.id === "first-board" && n.sel === "[data-first-example]")); assert.equal(methodById("first-board").how, "own");
   assert.match(read("web/js/modules/elab_manip.js"), /do: \["Geste à la main"/); assert.match(read("web/js/pcba/lab_manip_doc.js"), /do: "Geste à la main"/);
 });

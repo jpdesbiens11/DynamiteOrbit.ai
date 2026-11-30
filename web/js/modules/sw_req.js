@@ -98,7 +98,7 @@ function render(main) {
     empty.hidden = !!d; host.hidden = !d;
     if (!d) { empty.replaceChildren(el("div", { class: "empty" }, el("h2", null, "Le logiciel commence par ses exigences"), el("p", null, "Une exigence dit, en une phrase mesurable, ce que le logiciel doit faire. Importez la liste de DynamiteAgile (son export .csv), ou une réponse d'IA au format standard — le prompt est sous le bouton « IA » —, ou partez de l'exemple."),
       (() => { const b = btn("Importer mes exigences…", () => openImport({ design }), { primary: true, icon: "upload" }); b.dataset.swReqStart = ""; return b; })(), " ",
-      (() => { const b = btn("Partir de l'exemple", () => store.commit("Logiciel : exemple posé", (p) => { p.software = [demoDesign()]; }), { icon: "play" }); b.dataset.swDemo = ""; return b; })())); drawLeft(null, null); clear(right); setGuide([]); return; }
+      (() => { const b = btn("Partir de l'exemple", () => store.commit("Logiciel : exemple posé", (p) => { p.software = [{ ...demoDesign(), example: "software" }]; }), { icon: "play" }); b.dataset.swDemo = ""; return b; })())); drawLeft(null, null); clear(right); setGuide([]); return; }
     map.draw(d, run, st.sel); drawLeft(d, T); drawRight(d, T);
     setGuide(reqGuide(d, run.results).map((x) => ({ ...x, go: x.req ? () => { st.sel = { req: x.req }; draw(); } : null })));
   }

@@ -5,7 +5,8 @@
    requirements of the software. The last campaign played is kept here, for the session : the path and the Export read it.
    What it follows : a stepper (aria-current="step"), the same look as the path of the levels (modules/sw_level_ui.js). */
 
-import { el, icon } from "../core/dom.js";
+import { el, icon, btn, toast, confirmBox } from "../core/dom.js";
+import { dropExample, exampleName } from "../core/examples.js";
 import { store } from "../core/store.js";
 import { LEAN, leanStates } from "../sw/sw_lean.js";
 import { levelSwitch } from "./sw_level_ui.js";
@@ -35,5 +36,14 @@ export function leanHead(cur, d = leanDesign()) {
         return [i ? el("span", { class: "swl-arrow", "aria-hidden": "true" }, "➜") : null,
           el("a", { class: `swl-step ${S.state}${on ? " on" : ""}`, href: `#/${s.mod}`, style: `--dom:${s.color}`, "aria-current": on ? "step" : null, "data-sw-path-step": s.key, "data-tip": `${s.says}${S.text ? ` — ${S.text}` : ""}` },
             el("span", { class: "swl-n" }, S.state === "done" ? "✓" : String(s.n)), icon(s.icon, "swl-ico"), el("b", null, s.title))]; }).flat().filter(Boolean)),
-    levelSwitch());
+    d && d.example ? swDropExample(d) : null, levelSwitch());
+}
+/** « Retirer l'exemple » on every screen of the path, while the software is the example (JP, 30 novembre 2026 : « supprimer ces exemples quand le
+    vrai produit arrive ») — and « Retirer le logiciel… » for one loaded by mistake (modules/sw.js). One undoable step. */
+export function swDropExample(d, label = "Retirer l'exemple") {
+  const ex = !!d.example, b = btn(label, async () => {
+    if (!(await confirmBox(ex ? "Retirer l'exemple" : "Retirer le logiciel", `${ex ? `Le logiciel ${d.id} est un exemple (${exampleName(d.example)}). Il quitte` : `Le logiciel ${d.id} quitte`} le produit, avec ses exigences du V, ses essais, son plan des missions et ses profils. Les exigences du produit, elles, restent. (Ctrl + Z pour revenir.)`, "Retirer", true))) return;
+    store.commit(`Logiciel ${d.id} retiré`, (p) => { dropExample(p, "software", d.id); }); toast(ex ? "Exemple retiré : la place est libre pour le logiciel du produit." : "Logiciel retiré. Ctrl + Z pour revenir.", "success", 5000);
+  }, { small: true, icon: "trash", tip: ex ? "Le vrai produit arrive : l'exemple quitte le projet, en une étape annulable" : "Ce logiciel quitte le projet, en une étape annulable" });
+  b.dataset.exampleDrop = d.example || "software"; return b;
 }

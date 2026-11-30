@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Deux cent quatre-vingt-deuxième itération (v0.282.0 : dépôt public neuf : l'historique de développement est archivé ; les exemples de la plateforme sont fictifs). Pour commencer :
+> Deux cent quatre-vingt-troisième itération (v0.283.0 : un exemple se montre et se retire — une carte, le logiciel ou la liste d'exigences posés par un bouton « Exemple » sont marqués, et « Retirer l'exemple » les fait quitter le produit en une étape annulable, avec ce qui en dépend ; le film de la vitrine montre l'interface d'aujourd'hui ; v0.282.0 : dépôt public neuf, les exemples de la plateforme sont fictifs). Pour commencer :
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
 
