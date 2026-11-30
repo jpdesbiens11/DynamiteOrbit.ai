@@ -10,6 +10,7 @@ import { PCBA_RULES } from "./drc_rules.js";
 import { isoGap } from "./domains.js";
 import { barrierGaps } from "./iso_gaps.js";
 import { hvChecks } from "./hv_drc.js";
+import { lightBranch } from "./branch.js";
 
 const fr = (v, d = 2) => String(Math.round(v * 10 ** d) / 10 ** d).replace(".", ",");
 const overlap = (a, b, m = 0) => a[0] < b[2] + m && b[0] < a[2] + m && a[1] < b[3] + m && b[1] < a[3] + m;
@@ -90,7 +91,7 @@ export function checkBoard(board, lib = {}, opts = {}) {
   const narrow = new Map(), touches = (t) => items.filter((it) => it.pad && it.net === t.net && it.layers.includes(t.layer) && trackShapes(t).some((s) => gap(s, it.s) <= 1e-3));
   R.tracks.forEach((t) => {
     if (t.w < fab.track - 1e-6) add("PCBA-03", `Piste ${t.net} de ${fr(t.w, 3)} mm ; le fabricant tient ${fr(fab.track)} mm.`, { at: t.pts[0], layer: t.layer, nets: [t.net], measured: t.w, limit: fab.track });
-    else { const need = R.rules.of(t.net).need; if (need > t.w + 1e-6) { const lim = Math.min(Infinity, ...touches(t).map((it) => Math.min(it.pad.w, it.pad.h) - 0.1)); if (t.w < Math.min(need, lim) - 1e-6 && !narrow.has(t.net)) narrow.set(t.net, { t, need }); } }
+    else { const need = R.rules.of(t.net).need; if (need > t.w + 1e-6) { const lim = Math.min(Infinity, ...touches(t).map((it) => Math.min(it.pad.w, it.pad.h) - 0.1)); if (t.w < Math.min(need, lim) - 1e-6 && !narrow.has(t.net)) { const lb = lightBranch(R, t); if (lb && t.w >= trackForCurrent(Math.max(lb.amps, 1e-3), b.copper || 35) - 1e-6) return; narrow.set(t.net, { t, need }); } } }      // a branch that feeds only test points and resistors carries what they let through (pcba/branch.js)
   });
   for (const [net, x] of narrow) add("PCBA-03", `Piste ${net} de ${fr(x.t.w)} mm alors que le courant du net (${fr(netOf.get(net).current)} A) demande ${fr(x.need)} mm : élargissez le tronc, ou vérifiez que cette branche porte moins.`, { severity: "warn", at: x.t.pts[0], layer: x.t.layer, nets: [net], measured: x.t.w, limit: x.need });
   for (const it of items) { const d = edgeGap(it.s, R.outline); if (d < fab.edge - 1e-6) add("PCBA-05", `${it.what} à ${fr(Math.max(d, 0), 3)} mm du bord ; minimum ${fr(fab.edge)} mm.`, { at: centre(it.s), layer: it.layers[0], refs: it.ref ? [it.ref] : [], nets: it.net ? [it.net] : [], measured: d, limit: fab.edge }); }

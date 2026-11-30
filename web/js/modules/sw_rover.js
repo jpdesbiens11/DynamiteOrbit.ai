@@ -26,7 +26,7 @@ export async function loadRoverSoftware() {
     p.boards = p.boards || []; if (!p.boards.some((b) => b.id === ROVER_BOARD_ID)) { p.boards.push(asExample(roverBoard(), "roverBoard")); added.push("sa carte RVR-PCBA"); }
     const t = (p.labTable = tableOf(p)); if (!t.boards.includes(ROVER_BOARD_ID)) { t.boards.push(ROVER_BOARD_ID); added.push("sa place sur la table du labo"); }
     if (!p.reqs && list) { p.reqs = makeReqs(list, "exemple_exigences_rover.csv", new Date().toISOString()); p.reqs.example = "rover"; added.push("ses exigences"); }
-  });
+  }, { board: ROVER_BOARD_ID });      // the board named : its mechanical twin is born in the same step (main.js → syncTwins), as from the PCBA
   toast(`Le logiciel du Rover est posé${added.length ? `, avec ${added.join(", ")}` : ""} — chacun marqué « exemple », chacun se retire seul. Ctrl + Z pour revenir.`, "success", 7000);
 }
 /** The button of an empty Logiciel screen. */

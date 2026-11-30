@@ -49,6 +49,7 @@ export const VEH_VARS = [
   { key: "soc", name: "vehicle.soc", unit: "%", min: 0, max: 100, text: "la charge de la batterie au départ" },
   { key: "dsens", name: "vehicle.distance_sensor", unit: "", values: ["0", "1"], text: "0 : le fil du capteur de distance est coupé" },
   { key: "enc", name: "vehicle.encoder", unit: "", values: ["0", "1"], text: "0 : le codeur est débranché" },
+  { key: "frame", name: "vehicle.frames", unit: "", values: ["ok", "bad", "freeze"], text: "les trames de l'ordinateur de bord : ok ; bad, leur CRC est faux ; freeze, leur battement de cœur ne bouge plus" },
 ];
 const plantVars = (d) => (vehicleOf(d) ? VEH_VARS : PLANT_VARS);
 const pv = (k, d) => plantVars(d).find((v) => v.name === k.trim().toLowerCase() || v.key === k.trim());
@@ -80,7 +81,7 @@ export function parseProfileTxt(text, d, id = null) {
     for (const c of (f[3] || "").split(";").map((x) => x.trim()).filter(Boolean)) {
       const m = c.match(/^(.+?)\s*=\s*(.+)$/); if (!m) { errors.push({ line: at, text: `« ${c} » : attendu variable = valeur.` }); continue; }
       const P = pv(m[1], d); if (P) { if (!hasPlant) { errors.push({ line: at, text: `${P.name} : ce logiciel n'a pas de module simulé sur son banc.` }); continue; }
-        const v = m[2].trim(); if (P.values) { if (!P.values.includes(v)) errors.push({ line: at, text: `${P.name} prend ${P.values.join(", ")}.` }); else plant[P.key] = P.key === "cvFail" || P.key === "tlim" || (vehicleOf(d) && P.values) ? Number(v) : v; continue; }
+        const v = m[2].trim(); if (P.values) { if (!P.values.includes(v)) errors.push({ line: at, text: `${P.name} prend ${P.values.join(", ")}.` }); else plant[P.key] = P.key === "cvFail" || P.key === "tlim" || (vehicleOf(d) && P.values && P.key !== "frame") ? Number(v) : v; continue; }
         const q = v.match(/^(-?[\d.,]+)\s*(.*)$/), x = q ? Number(q[1].replace(",", ".")) : NaN; if (!q || (q[2] && q[2] !== P.unit)) { errors.push({ line: at, text: `${P.name} se donne en ${P.unit}.` }); continue; }
         if (x < P.min || x > P.max) { errors.push({ line: at, text: `${P.name} : ${v} est hors de ${P.min} à ${P.max} ${P.unit}.` }); continue; } plant[P.key] = x; continue; }
       const i = find(m[1]); if (!i) { errors.push({ line: at, text: `« ${m[1]} » n'est pas une entrée du banc de ce logiciel (${inputs.map((x) => x.id).join(", ")}).` }); continue; }

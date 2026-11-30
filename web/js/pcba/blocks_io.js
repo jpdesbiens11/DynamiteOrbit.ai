@@ -44,7 +44,7 @@ const amp = { id: "amp", name: "Amplificateur et filtre", category: "Mesurer", f
     /* pd : a sensor on a cable (the distance sensor of the Rover, v0.284.0) — its wire cut, the input would float ; 100 kΩ to ground make it read 0 V,
        a value the software can tell from any the sensor gives */
     const b = builder(), r1 = 10e3, r2 = p.gain > 1.001 ? eSeries(r1 * (p.gain - 1), "E96") : 0, g = 1 + r2 / r1, c = eSeries(1 / (2 * Math.PI * 10e3 * p.fc), "E6"), name = upper(p.name, "SIGNAL"), pd = +p.pd === 1;
-    b.part("U", "U-OPAMP-SOT23-5", "", "Amplifie sans charger la source").part("RIN", "R-0603", "10 kΩ", "Filtre d'entrée", { near: "U" }).part("CIN", "C-0603", farad(c), "Filtre d'entrée", { near: "U" }).part("C", "C-0603", "100 nF", "Découplage", { near: "U" });
+    b.part("U", "U-OPAMP-SOT23-5", "", "Amplifie sans charger la source").part("RIN", "R-0603", "10 kΩ", "Filtre d'entrée", { near: "U" }).part("CIN", "C-0603", farad(c), "Filtre d'entrée", { near: "U" }).part("C", "C-0603", "100 nF", "Découplage", { near: "U", pin: "5" });      // against V+ (pin 5)
     if (r2) b.part("R1", "R-0603", `${ohm(r1)} 1 %`, "Fixe le gain", { near: "U" }).part("R2", "R-0603", `${ohm(r2)} 1 %`, "Fixe le gain", { near: "U" });
     if (pd) b.part("RPD", "R-0603", "100 kΩ", "Tient l'entrée à 0 V si le fil du capteur est coupé : une lecture sûre, pas flottante", { near: "RIN" }).net("IN", ["RPD.1"]).net("GND", ["RPD.2"], GND);
     b.net("IN", ["RIN.1"]).net("INP", ["RIN.2", "CIN.1", "U.IN+"]).net("VDD", ["U.V+", "C.1"], pw(p.vdd, 0.005)).net("GND", ["U.V-", "C.2", "CIN.2", ...(r2 ? ["R1.2"] : [])], GND);
@@ -95,12 +95,15 @@ const temp_analog = { id: "temp_analog", name: "Capteur de température sur la c
   } };
 
 const encoder_in = { id: "encoder_in", name: "Entrées de codeur ou de capteurs Hall", category: "Mesurer", function: "Lire le codeur ou les capteurs Hall du moteur (3 voies)", desc: "Connecteur fil à carte, alimentation du capteur, rappels, résistances série et filtres.",
-  params: { vsens: P("Alimentation du capteur", "V", 5, 3.3, 12), vdd: P("Niveau logique", "V", 3.3, 1.8, 5), fc: P("Fréquence de coupure", "kHz", 150, 1, 1000) },
+  params: { vsens: P("Alimentation du capteur", "V", 5, 3.3, 12), vdd: P("Niveau logique", "V", 3.3, 1.8, 5), fc: P("Fréquence de coupure", "kHz", 150, 1, 1000),
+    name: P("Nom du codeur (donne leur nom aux fils du connecteur)", "", "", null, null, { text: true }) },
   build(p) {
-    const b = builder(), c = eSeries(1 / (2 * Math.PI * 1e3 * p.fc * 1e3), "E6"), ch = ["A", "B", "Z"];
+    /* name : the wires of the connector, between it and the filters, take a name of the board (« ENC_RAW_A ») — without one they stay local to the
+       block (« B13_RAW_A »), which a table of the lab or a rig would show as it is (the Rover interface board, v0.286.0) */
+    const b = builder(), c = eSeries(1 / (2 * Math.PI * 1e3 * p.fc * 1e3), "E6"), ch = ["A", "B", "Z"], name = String(p.name || "").trim() ? upper(p.name, "ENC") : "";
     b.part("J", "J-WTB-5", "", "Vers le codeur ou les capteurs Hall", { edge: true });
     ch.forEach((k, i) => { b.part(`RP${k}`, "R-0603", "4,7 kΩ", `Rappel de la voie ${k} (sorties à collecteur ouvert)`, { near: "J" }).part(`RS${k}`, "R-0603", "1 kΩ", `Protège l'entrée ${k}`, { near: "J" }).part(`C${k}`, "C-0603", farad(c), `Filtre la voie ${k}`, { near: `RS${k}` });
-      b.net(`RAW_${k}`, [`J.${i + 3}`, `RP${k}.2`, `RS${k}.1`]).net(k, [`RS${k}.2`, `C${k}.1`]).port(k, k, "out", "DIN", { pool: true }); });
+      b.net(`RAW_${k}`, [`J.${i + 3}`, `RP${k}.2`, `RS${k}.1`]).net(k, [`RS${k}.2`, `C${k}.1`]).port(k, k, "out", "DIN", { pool: true }); if (name) b.port(`RAW_${k}`, `RAW_${k}`, "in", `${name}_RAW_${k}`); });
     b.net("VSENS", ["J.1"], pw(p.vsens, 0.05)).net("VDD", ch.map((k) => `RP${k}.1`), pw(p.vdd, 0.003)).net("GND", ["J.2", ...ch.map((k) => `C${k}.2`)], GND);
     b.port("VSENS", "VSENS", "power_in", railName(p.vsens)).port("VDD", "VDD", "power_in", railName(p.vdd)).port("GND", "GND", "gnd", "GND");
     b.calc("Fréquence de coupure", 1 / (2 * Math.PI * 1e3 * c) / 1000, "kHz", `fc = 1 / (2π × 1 kΩ × ${farad(c)}) = ${fr(1 / (2 * Math.PI * 1e3 * c) / 1000)} kHz : au-dessus de la fréquence des fronts du codeur à la vitesse maximale.`);
@@ -231,4 +234,36 @@ const servo_out = { id: "servo_out", name: "Sortie servo ou ESC", category: "Com
     b.note("Barrette au bord de la carte, broche 1 (impulsion) repérée en sérigraphie : une fiche de servo à l'envers met la masse sur l'impulsion, sans dégât.").note(`La broche + porte le BEC de l'ESC (${fr(vs)} V) d'une barrette à l'autre : piste dimensionnée pour ${fr(p.i)} A, jamais reliée aux rails de la carte.`);
     return b.out();
   } };
-export const IO_BLOCKS = [din, opto_in, amp, comparator, hall_current, temp_analog, encoder_in, relay, hbridge, stepper, button, buzzer, push_led, contact_in, servo_out];
+/* the second pole of an emergency stop, through a DELAY-OFF (the Rover interface board, v0.286.0 — JP, 30 novembre 2026, par menu : « Freiner, puis
+   couper ») : the pole, normally closed, charges a timing capacitor through a resistor and a diode ; opened, the capacitor drains through a resistor
+   and the MOSFET that holds the coil of the relay feeding what is cut lets it go once its gate passes under its threshold — the software has that
+   time to brake ; the cut comes in hardware even if the software does nothing. A controlled stop, then the power removed : the usage of a stop of
+   category 1 (IEC 60204-1, not read). A resistor to ground gives the contact its wetting current and holds the line low once it is open. The pole
+   is fed from a rail through a resettable fuse : a wire of the harness that touches the frame does not take the rail down. */
+const delay_off = { id: "delay_off", name: "Coupure retardée (freiner, puis couper)", category: "Commander", function: "Couper {name} {delay} ms après l'ouverture du pôle {pole}", desc: "Pôle d'arrêt d'urgence NC alimenté par un fusible réarmable, diode, condensateur de temporisation et résistance de décharge sur la grille d'un MOSFET qui tient la bobine du relais d'alimentation ; diode de roue libre.",
+  params: { name: P("Nom de ce qui est coupé", "", "ESC", null, null, { text: true }), pole: P("Nom du pôle d'arrêt d'urgence", "", "ESTOP_PWR", null, null, { text: true }), delay: P("Temporisation visée", "ms", 400, 50, 5000),
+    vin: P("Tension qui alimente le pôle (un rail de la carte)", "V", 5, 3.3, 30), vcoil: P("Tension de la bobine du relais", "V", 5, 3.3, 24), i: P("Courant de la bobine", "A", 0.08, 0.01, 0.25) },
+  build(p) {
+    const b = builder(), name = upper(p.name, "ESC"), pole = upper(p.pole, "ESTOP_PWR"), c = 2.2e-6, vf = 0.65, rw = 4.7e3, v0 = p.vin - vf, ln = (vth) => Math.log(v0 / vth);
+    const rd = eSeries(p.delay / 1000 / (c * ln(2)), "E24"), tau = rd * c, t = tau * ln(2), tMin = tau * ln(2.5), tMax = tau * ln(1), iw = p.vin / rw, same = Math.abs(p.vin - p.vcoil) < 1e-6;
+    b.part("J1", "J-WTB-2", "", `Vers le pôle ${pole} de l'arrêt d'urgence (NC) : 1 = ${fr(p.vin)} V vers le pôle, 2 = retour du pôle`, { edge: true }).part("FP", "F-PTC-1210", "50 mA", "Un fil du pôle qui touche la masse ne fait pas tomber le rail : le fusible réarmable s'ouvre", { near: "J1" });
+    b.part("RW", "R-0603", ohm(rw), "Courant de mouillage du contact ; tient la ligne à 0 V quand le pôle s'ouvre", { near: "J1" });
+    b.part("RC", "R-0603", "1 kΩ", "Charge le condensateur : limite l'appel de courant dans le contact", { near: "J1" }).part("D", "D-SIG-SOD123", "", "Le condensateur ne se vide pas dans le câble : seulement dans RD — une diode de signal, qui fuit des nanoampères (une Schottky en fuit des dizaines de microampères et raccourcirait la temporisation)", { near: "RC" });
+    b.part("CT", "C-0805", `${farad(c)} 25 V`, "Temporisation : le temps de freiner avant la coupure", { near: "D" }).part("RD", "R-0603", `${ohm(rd)} 1 %`, "Décharge le condensateur : fixe la temporisation", { near: "CT" });
+    b.part("RG", "R-0603", "100 Ω", "Limite le courant de grille", { near: "Q" }).part("Q", "Q-NMOS-SOT23", "", `Tient la bobine du relais de ${name} tant que la grille est au-dessus du seuil`, { near: "J2" });
+    b.part("DF", "D-SCH-SOD123", "", "Roue libre de la bobine du relais", { near: "Q" }).part("J2", "J-WTB-2", "", `Vers la bobine du relais d'alimentation de ${name} (hors carte) : 1 = +, 2 = −`, { edge: true });
+    b.net("VIN", ["FP.1", ...(same ? ["J2.1", "DF.K"] : [])], pw(p.vin, iw + (same ? p.i : 0))).net("FEED", ["FP.2", "J1.1"], pw(p.vin, iw)).net("POLE", ["J1.2", "RW.1", "RC.1"]).net("CHG", ["RC.2", "D.A"]).net("TIMER", ["D.K", "CT.1", "RD.1", "RG.1"]).net("GATE", ["RG.2", "Q.G"]);
+    if (!same) b.net("VCOIL", ["J2.1", "DF.K"], pw(p.vcoil, p.i));
+    b.net("COIL", ["J2.2", "DF.A", "Q.D"], pw(p.vcoil, p.i)).net("GND", ["RW.2", "CT.2", "RD.2", "Q.S"], { ...GND, current: p.i });
+    b.port("VIN", "VIN", "power_in", railName(p.vin)).port("FEED", "FEED", "out", `${pole}_FEED`).port("POLE", "POLE", "in", `${pole}_IN`);
+    if (!same) b.port("VCOIL", "VCOIL", "power_in", railName(p.vcoil));
+    b.port("OUT", "COIL", "out", `${name}_RELAY`).port("GND", "GND", "gnd", "GND");
+    b.calc("Temporisation (seuil typique de 2 V)", t * 1000, "ms", `Pôle ouvert, le condensateur chargé à ${fr(v0)} V (${fr(p.vin)} V moins la diode) se vide dans RD : t = RD × C × ln(V0 / Vth) = ${ohm(rd)} × ${farad(c)} × ln(${fr(v0)} / 2) = ${fr(t * 1000)} ms.`);
+    b.calc("Temporisation la plus courte (seuil de 2,5 V)", tMin * 1000, "ms", `Le seuil d'un MOSFET de ce genre va de 1 à 2,5 V (la fiche fait foi) : la coupure vient entre ${fr(tMin * 1000)} ms (2,5 V) et ${fr(tMax * 1000)} ms (1 V). Le freinage doit tenir dans la plus courte.`);
+    b.calc("Temporisation la plus longue (seuil de 1 V)", tMax * 1000, "ms", `τ × ln(${fr(v0)} / 1) = ${fr(tau * 1000)} ms × ${fr(ln(1))} = ${fr(tMax * 1000)} ms : la coupure matérielle arrive au plus tard à ce moment, même si le logiciel ne fait rien.`);
+    b.calc("Courant de mouillage du contact", iw * 1000, "mA", `I = ${fr(p.vin)} V / ${ohm(rw)} = ${fr(iw * 1000)} mA : un contact d'arrêt d'urgence reste propre (sa fiche fait foi).`);
+    b.calc("Mise en marche, pôle refermé", 1e3 * c * 5 * 1000, "ms", `Le condensateur se recharge par 1 kΩ : τ = 1 kΩ × ${farad(c)} = ${fr(1e3 * c * 1000)} ms ; le relais recolle en quelques millisecondes.`);
+    b.note("La coupure est matérielle : rien du logiciel n'est sur ce chemin. Pendant la temporisation, le logiciel freine par l'ESC ; si le logiciel ne fait rien, le relais tombe quand même.").note(`Le relais de puissance de ${name} est hors de la carte, dans le faisceau de la batterie : son calibre se choisit avec le courant de ${name} ; la carte n'en porte que la bobine.`);
+    return b.out();
+  } };
+export const IO_BLOCKS = [din, opto_in, amp, comparator, hall_current, temp_analog, encoder_in, relay, hbridge, stepper, button, buzzer, push_led, contact_in, servo_out, delay_off];

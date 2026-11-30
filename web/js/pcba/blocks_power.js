@@ -49,7 +49,7 @@ const input_protection = { id: "input_protection", name: "Protection d'entrée",
   } };
 
 const buck = { id: "buck", name: "Régulateur abaisseur", category: "Alimenter", function: "Abaisser {vin} V vers {vout} V, {iout} A", desc: "Convertisseur à découpage synchrone : inductance, condensateurs, pont de contre-réaction.",
-  params: { vin: P("Tension d'entrée", "V", 24, 4.5, 60), vout: P("Tension de sortie", "V", 5, 0.8, 24), iout: P("Courant de sortie", "A", 1, 0.05, 3), ripple: P("Ondulation de courant", "%", 30, 10, 50),
+  params: { vin: P("Tension d'entrée", "V", 24, 4.5, 60), vout: P("Tension de sortie", "V", 5, 0.8, 24), iout: P("Courant de sortie", "A", 1, 0.05, 5), ripple: P("Ondulation de courant", "%", 30, 10, 50),
     vref: P("Tension de référence du régulateur (0 = 0,8 V)", "V", 0, 0, 1.25), fsw: P("Fréquence de découpage (0 = 500 kHz)", "kHz", 0, 0, 3000), cin: P("Condensateur d'entrée (0 = 10 µF)", "µF", 0, 0, 47) },
   build(p) {
     /* vref, fsw : those of the regulator chosen (a PCBA review, 29 novembre 2026 : the LMR16006 has 0,765 V and 700 kHz — with 0,8 V assumed, 5 V came out
@@ -57,8 +57,9 @@ const buck = { id: "buck", name: "Régulateur abaisseur", category: "Alimenter",
     const vr = +p.vref || 0.8, b = builder(), small = p.iout <= 1, f = +p.fsw ? +p.fsw * 1e3 : small ? 500e3 : 400e3, dI0 = p.ripple / 100 * p.iout, L0 = p.vout * (p.vin - p.vout) / (p.vin * f * dI0), L = eSeries(L0, "E6", "up");
     const dI = p.vout * (p.vin - p.vout) / (p.vin * f * L), ipk = p.iout + dI / 2, r2 = 10e3, r1 = eSeries(r2 * (p.vout / vr - 1), "E96"), vreal = vr * (1 + r1 / r2);
     const cv = (v) => up([10, 16, 25, 50, 100], 1.5 * v), iin = p.vout * p.iout / (0.9 * p.vin), loss = p.vout * p.iout * (1 / 0.9 - 1);
-    b.part("U", small ? "U-BUCK-SOT23-6" : "U-BUCK-SOIC8", "", "Découpe la tension d'entrée").part("L", ipk <= 1.6 ? "L-4040" : ipk <= 4 ? "L-6060" : "L-1040", henry(L), "Lisse le courant", { near: "U" });
-    b.part("CIN", "C-1210", `${fr(+p.cin || 10)} µF ${cv(p.vin)} V`, "Fournit le courant pulsé d'entrée", { near: "U" }).part("CHF", "C-1206", "100 nF 100 V", "Découplage haute fréquence de l'entrée", { near: "U" });
+    b.part("U", small ? "U-BUCK-SOT23-6" : p.iout <= 3 ? "U-BUCK-SOIC8" : "U-BUCK-SOIC8-EP", "", "Découpe la tension d'entrée").part("L", ipk <= 1.6 ? "L-4040" : ipk <= 4 ? "L-6060" : "L-1040", henry(L), "Lisse le courant", { near: "U" });
+    const vinPin = small ? "5" : "2";      // the input capacitors against the VIN pin (v0.286.0 : placed « near U » only, they could land 4,7 mm from it — PCBA-36)
+    b.part("CIN", "C-1210", `${fr(+p.cin || 10)} µF ${cv(p.vin)} V`, "Fournit le courant pulsé d'entrée", { near: "U", pin: vinPin }).part("CHF", "C-1206", "100 nF 100 V", "Découplage haute fréquence de l'entrée", { near: "U", pin: vinPin });
     b.part("COUT1", "C-1206", `22 µF ${cv(p.vout)} V`, "Filtre la sortie", { near: "L" }).part("COUT2", "C-1206", `22 µF ${cv(p.vout)} V`, "Filtre la sortie", { near: "L" });
     b.part("CBST", "C-0603", "100 nF", "Alimente le transistor côté haut", { near: "U" }).part("RFB1", "R-0603", `${ohm(r1)} 1 %`, "Pont de contre-réaction, haut", { near: "U" }).part("RFB2", "R-0603", `${ohm(r2)} 1 %`, "Pont de contre-réaction, bas", { near: "U" });
     b.part("REN", "R-0603", "100 kΩ", "Valide le régulateur dès la mise sous tension", { near: "U" });

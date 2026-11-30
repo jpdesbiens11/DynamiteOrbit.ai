@@ -225,7 +225,7 @@ export function campaignMissions(project, d, { reserve = true } = {}) {
 }
 /** The oracles no mission crosses on purpose (no quantity the bench moves) — said, never hidden. → [{ key, n, o }] */
 export function missionGaps(project) {
-  if (benchKind(project) === "vehicle") { const MOVED = new Set(["speed", "contact", "link", "estop", "vcell", "powered", "driven"]);      // what the missions of a vehicle move or reach
+  if (benchKind(project) === "vehicle") { const MOVED = new Set(["speed", "dist", "herr", "contact", "link", "estop", "vcell", "powered", "driven"]);      // what the missions of a vehicle move or reach
     return reqOracles(project && project.reqs, "vehicle").filter((x) => !(x.o.kind === "reaction" ? x.o.if.some((c) => MOVED.has(c.signal)) : MOVED.has(x.o.signal))); }
   return limitsOf(reqOracles(project && project.reqs)).none;
 }

@@ -52,6 +52,8 @@ export const PARTS = [
   Q("Q-NMOS-TO220", "MOSFET N 100 V 60 A TO-220", "TO-220", "Étage de puissance traversant, sur dissipateur", { V: 100, I: 60 }, 1.6, QP),
   { id: "Q-NPN-SOT23", kind: "transistor", name: "Transistor NPN 45 V 0,1 A SOT-23", package: "SOT-23", pins: ["B", "E:passive", "C:passive"], desc: "Petit signal", ratings: { V: 45, I: 0.1 }, price: 0.04 },
   U("U-BUCK-SOT23-6", "Régulateur abaisseur synchrone 60 V 1 A SOT-23-6", "SOT-23-6", ["BST:passive", "GND", "FB", "EN", "VIN", "SW"], "Référence 0,8 V, 500 kHz", { V: 60, I: 1 }, 1.4),
+  /* above 3 A (the Rover's 5 V rail, v0.286.0 : an onboard computer asks a 3 A supply) : a class in a SOIC-8 whose thermal pad, underneath, goes to ground */
+  U("U-BUCK-SOIC8-EP", "Régulateur abaisseur synchrone 36 V 5 A SOIC-8 à pastille thermique", "SOIC-8-EP", ["BST:passive", "VIN", "EN", "SS:passive", "FB", "COMP:passive", "GND", "SW", "GND@EP"], "Référence 0,8 V, 400 kHz, démarrage progressif ; pastille thermique dessous, à la masse", { V: 36, I: 5 }, 3.4),
   U("U-BUCK-SOIC8", "Régulateur abaisseur synchrone 60 V 3 A SOIC-8", "SOIC-8", ["BST:passive", "VIN", "EN", "SS:passive", "FB", "COMP:passive", "GND", "SW"], "Référence 0,8 V, 400 kHz, démarrage progressif", { V: 60, I: 3 }, 2.6),
   U("U-LDO-SOT223", "Régulateur linéaire 1 A SOT-223", "SOT-223", ["GND", "VOUT", "VIN", "VOUT@4"], "Faible chute, sortie fixe", { V: 15, I: 1 }, 0.45),
   U("U-LDO-SOT23-5", "Régulateur linéaire 0,3 A SOT-23-5", "SOT-23-5", ["VIN", "GND", "EN", "NC", "VOUT"], "Faible chute, faible bruit, sortie fixe", { V: 6, I: 0.3 }, 0.3),

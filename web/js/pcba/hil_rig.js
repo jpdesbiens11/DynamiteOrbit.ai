@@ -49,6 +49,8 @@ export const FAULTS = {
   silent: { en: "Silent node", fr: "un nœud se tait", does: "le restbus ne transmet plus la frame d'un nœud" },
   stuck_closed: { en: "Contact stuck closed", fr: "contact collé", does: "le contact reste fermé, quoi que dise le vecteur" },
   timeout: { en: "Command timeout", fr: "consignes absentes", does: "le rig cesse d'envoyer les consignes : la liaison est perdue" },
+  bad_crc: { en: "Corrupted frames (CRC)", fr: "trames corrompues", does: "le rig envoie des trames dont le CRC est faux : la carte doit les refuser" },
+  frozen: { en: "Frozen heartbeat", fr: "battement de cœur figé", does: "le rig envoie des trames dont le battement de cœur ne bouge plus : un ordinateur figé" },
 };
 /** The instruments of the rig : what each is (in English, as the trade names it), what it does, its nature and its faults. */
 export const INSTRUMENTS = {
@@ -72,7 +74,7 @@ export const INSTRUMENTS = {
   encoder: { en: "Encoder emulator", fr: "émulateur de codeur", nature: "stimulus", faults: ["open", "stuck0", "stuck1"], says: "Deux voies en quadrature et l'index, à la fréquence que la vitesse de roue du modèle donne." },
   analog: { en: "Analog voltage source", fr: "source de tension analogique", nature: "stimulus", faults: ["open", "short_gnd", "stuck1"], says: "Une tension programmable à la place du capteur : celle qu'il donnerait à la distance de l'obstacle du modèle." },
   contact: { en: "Contact relay", fr: "relais de contact", nature: "stimulus", faults: ["open", "stuck_closed"], says: "Un relais du rig à la place du contact : il l'ouvre ou le ferme au temps du vecteur — le choc du pare-chocs, l'arrêt d'urgence enfoncé." },
-  uart: { en: "UART interface (host emulation)", fr: "liaison série du rig", nature: "bus", faults: ["timeout", "open"], says: "Le rig joue l'ordinateur de bord sur la liaison série : il envoie les consignes, il lit l'état — et cesse de les envoyer pour essayer la perte de liaison." },
+  uart: { en: "UART interface (host emulation)", fr: "liaison série du rig", nature: "bus", faults: ["timeout", "bad_crc", "frozen", "open"], says: "Le rig joue l'ordinateur de bord sur la liaison série : il envoie les consignes, il lit l'état — et cesse de les envoyer pour essayer la perte de liaison." },
   eload: { en: "Electronic load", fr: "charge électronique", nature: "output", faults: ["short_gnd"], says: "Elle tire sur le 5 V de la carte ce que l'ordinateur de bord tirerait." },
   probe: { en: "Debug probe", fr: "sonde de débogage", nature: "debug", faults: [], says: "Elle charge le programme, l'arrête, lit ses variables pendant qu'il tourne — aussi ce que la carte commande sans le sortir par un connecteur." },
 };
@@ -201,13 +203,18 @@ function vehicleChannel(f, board, W, by, v, mk) {
   else if (f.id === "esc" || f.id === "servo") { const sig = by(/_PWM$/), bec = by(/_BEC$/), gnd = by(/^GND$/), p = P(at(/^servo_out$/, (sig[0] || {}).net));
     mk("pwm", f.board, f.design, f.ref, f.id === "servo" ? [...sig, ...bec, ...gnd] : [...sig, ...gnd], { part: "pwm", what: f.id === "esc" ? "ESC" : "Steering servo", range: `1 à 2 ms · 50 Hz${f.id === "servo" && bec.length ? ` · le servo tire jusqu'à ${num(p.i || 1.5)} A du BEC` : ""}` });
     if (f.id === "esc" && bec.length) mk("bec", f.board, f.design, f.ref, bec, { part: "bec", what: "ESC", range: `${num((bec[0] && bec[0].volts) || p.vs || 6)} V · ${num(p.i || 1.5)} A` }); }
-  else if (f.id === "encoder") { const ch = by(/_RAW_[ABZ]$/), id = (/^(B\d+)_/.exec((by(/_RAW_A$/)[0] || {}).net || "") || [])[1], p = P(((board && board.blocks) || []).find((x) => x.id === id));      // its wires are local to its block : « B13_RAW_A »
+  else if (f.id === "encoder") { const ch = by(/_RAW_[ABZ]$/), raw = (by(/_RAW_A$/)[0] || {}).net || "", id = (/^(B\d+)_/.exec(raw) || [])[1];
+    const p = P(at(/^encoder_in$/, raw) || ((board && board.blocks) || []).find((x) => x.id === id));      // its wires named on the board (« ENC_RAW_A », v0.286.0), or local to its block (« B13_RAW_A »)
     mk("encoder", f.board, f.design, f.ref, W, { n: ch.length, range: `A, B en quadrature${ch.some((x) => /_RAW_Z$/.test(x.net)) ? ", index Z" : ""} · collecteur ouvert, rappel à ${num(p.vdd || 3.3)} V` }); }
   else if (f.id === "distance") { const p = P(at(/^amp$/, "DIST_IN")); mk("analog", f.board, f.design, f.ref, W, { range: `0 à ${num(p.vdd || 3.3)} V · filtre ${num(p.fc || 100)} Hz` }); }
+  else if (f.id === "estop_pwr") { const p = P(at(/^delay_off$/, (W.find((x) => /_IN$/.test(x.net)) || {}).net));
+    mk("contact", f.board, f.design, f.ref, W, { what: "Emergency stop, power pole", range: `contact sec · NC · ${num(p.vin || 5)} V par la carte ; le rig l'ouvre avec le pôle lu` }); }
+  else if (f.id === "esc_relay") { const p = P(at(/^delay_off$/, "ESC_RELAY"));
+    mk("coil", f.board, f.design, f.ref, W, { what: "ESC power relay", range: `${num(p.vcoil || 5)} V · ${num((p.i || 0.08) * 1000)} mA · le rig mesure quand elle tombe : la temporisation de la carte (${num(p.delay || 400)} ms visés)` }); }
   else if (f.id === "bumper" || f.id === "estop") { const p = P(at(/^contact_in$/, (W.find((x) => /_IN$/.test(x.net)) || {}).net)); mk("contact", f.board, f.design, f.ref, W, { what: f.id === "estop" ? "Emergency stop" : "Bumper", range: `contact sec vers la masse · ${+p.nc === 0 ? "NO" : "NC"}` }); }
   else if (f.id === "computer") { const link = by(/^UART_(TX|RX)$/), pwr = by(/^\+5V$/), gnd = by(/^GND$/), p = P(at(/^buck$/, "+5V"));
-    mk("uart", f.board, f.design, f.ref, [...link, ...gnd.slice(0, 1)], { part: "uart", range: "UART 3,3 V · l'ordinateur de bord, joué par le rig" });
-    if (pwr.length) mk("eload", f.board, f.design, f.ref, [...pwr, ...gnd.slice(1)], { part: "load", what: "Onboard computer", n: 1, range: `5 V · jusqu'à ${num(p.iout || 3)} A` }); }
+    mk("uart", f.board, f.design, f.ref, [...link, ...gnd.slice(0, 1)], { part: "uart", range: "UART 3,3 V · une trame de 8 octets toutes les 50 ms (CRC-16) · l'ordinateur de bord, joué par le rig" });
+    if (pwr.length) mk("eload", f.board, f.design, f.ref, [...pwr, ...gnd.slice(1)], { part: "load", what: "Onboard computer", n: 1, range: `5 V · ce que l'ordinateur de bord tire ; le rail en tient ${num(p.iout || 3)} A` }); }
 }
 /* THE FAULTS A MISSION ALREADY PLAYS (★ on the screen) : what the events of the missions of the Banc HIL put on the inputs the fault insertion unit
    reaches — the auxiliary contact left open or welded, the WAKE line at 0, the chain of the nodes silent, the cell emulator past a limit.
@@ -218,7 +225,7 @@ function playsOf(ch, missions, d) {
   const W = { aux: { open: hit(set("k_fb", "open")), welded: hit(set("k_fb", "closed")) }, restbus: { silent: hit(set(pl.lost, 1)), cut: hit(set(pl.lost, 1)) }, chain: { cut: hit(set(pl.lost, 1)) },
     cells: { over: hit(plant("cellHi")), under: hit(plant("cellLo")) }, dio: { stuck0: pl.wake ? hit(set(pl.wake, 0)) : [] },
     /* a vehicle's missions (sw/sw_vehicle_missions.js) : the link cut, a cell held low, a contact opened, the distance sensor and the encoder unplugged */
-    uart: { timeout: hit((e) => e.plant && e.plant.link === 0) }, battery: { under: hit(plant("cellV")) }, contact: { open: hit((e) => e.plant && (!!e.plant.estop || !!e.plant.bump)) },
+    uart: { timeout: hit((e) => e.plant && e.plant.link === 0), bad_crc: hit((e) => e.plant && e.plant.frame === "bad"), frozen: hit((e) => e.plant && e.plant.frame === "freeze") }, battery: { under: hit(plant("cellV")) }, contact: { open: hit((e) => e.plant && (!!e.plant.estop || !!e.plant.bump)) },
     analog: { open: hit((e) => e.plant && e.plant.dsens === 0) }, encoder: { open: hit((e) => e.plant && e.plant.enc === 0) } };
   for (const c of ch) { const w = W[c.inst] || {}; c.plays = Object.fromEntries(c.faults.map((f) => [f, c.inst === "dio" && !c.nets.includes("WAKE_IN") ? [] : w[f] || []])); }
 }

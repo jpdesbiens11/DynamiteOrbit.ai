@@ -138,7 +138,7 @@ const holds = (c, s) => (c.op === ">" ? s[c.signal] > c.value : s[c.signal] < c.
    opens the very second a limit is reached has answered, it has not left the way the requirement names */
 const waysOf = (S) => { const w = new Array(S.length); for (let i = 0; i < S.length; i++) { const c = S[i].current; w[i] = c > 0.5 ? 1 : c < -0.5 ? -1 : S[i].contactor === 0 && i ? w[i - 1] : 0; } return w; };
 const modeOk = (o, way) => !o.mode || (o.mode === "charge" ? way < 0 : way > 0);
-const met = (t, s) => (t.is !== undefined ? s[t.signal] === t.is : s[t.signal] >= t.atLeast);
+const met = (t, s) => (t.all ? t.all.every((x) => met(x, s)) : t.is !== undefined ? s[t.signal] === t.is : t.atMost !== undefined ? s[t.signal] <= t.atMost : s[t.signal] >= t.atLeast);      // all : every one at once (a vehicle around its obstacle, v0.286.0)
 const VERDICT = { pass: "tenue", fail: "échoue", none: "non exercée", covered: "couverte", uncovered: "non couverte" };
 /** Judges one oracle. S : seriesOf. → { verdict (pass | fail | none | covered | uncovered), text, at, delay, margin } */
 export function judge(o, S) {

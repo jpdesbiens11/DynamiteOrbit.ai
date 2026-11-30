@@ -22,7 +22,9 @@ export function liveInputs(d) {
         const toCounts = (v) => clamp(Math.round(((v - c.offset) * c.den / c.num) * full / c.vref), 0, full);
         out.push({ id: o.id, name: m.name, pin: o.name, kind: "analog", unit: c.unit, min, max, step: Math.max(1, Math.round((max - min) / 400)), start: phys(first), lo: c.lo, hi: c.hi, full, toCounts });
       } else out.push({ id: o.id, name: o.name, pin: o.name, kind: "analog", unit: "counts", min: 0, max: 4095, step: 1, start: first, full: 4095, toCounts: (v) => clamp(Math.round(v), 0, 4095) });
-    } else if (K.pin === "qei") out.push({ id: o.id, name: o.name, pin: o.name, kind: "analog", unit: "counts", min: 0, max: 65535, step: 1, start: first, full: 65535, toCounts: (v) => clamp(Math.round(v), 0, 65535) });      // the counter of a timer in encoder mode : the vehicle drives it
+    } else if (K.pin === "uart") out.push({ id: o.id, name: o.name, pin: o.name, kind: "frame", unit: "trame", min: 0, max: 0, step: 1, start: { rx: 0, f: [0, 0, 0, 0, 0, 0, 0, 0] } });      // the frames of a link : the vehicle sends them, never set by hand
+    else if (K.pin === "imu") out.push({ id: o.id, name: o.name, pin: o.name, kind: "analog", unit: "m°/s", min: -2000000, max: 2000000, step: 1000, start: first, full: 2000000, toCounts: (v) => clamp(Math.round(v), -2000000, 2000000) });      // the yaw rate : the vehicle drives it
+    else if (K.pin === "qei") out.push({ id: o.id, name: o.name, pin: o.name, kind: "analog", unit: "counts", min: 0, max: 65535, step: 1, start: first, full: 65535, toCounts: (v) => clamp(Math.round(v), 0, 65535) });      // the counter of a timer in encoder mode : the vehicle drives it
     else if (K.pin === "din") {
       if (s.follows && O[s.follows]) out.push({ id: o.id, name: o.name, pin: o.name, kind: "contact", unit: "0/1", min: 0, max: 1, step: 1, start: "follows", of: s.follows, ofName: O[s.follows].name, delay: s.delay || 0 });
       else out.push({ id: o.id, name: o.name, pin: o.name, kind: "digital", unit: "0/1", min: 0, max: 1, step: 1, start: first ? 1 : 0 });
@@ -70,11 +72,11 @@ export function liveDrive(L, patch) { if (L && L.plant && patch) { if (L.kind ==
 /* the 0 / 1 outputs of the design : what the journal watches */
 const boolOuts = (d) => { const out = new Set(); for (const o of (d.objects || []).filter((x) => !x.off && KINDS[x.kind])) for (const p of KINDS[o.kind].ports.out) if (p.unit === "0/1") out.add(`${o.id}.${p.key}`); return out; };
 /** Sets a control of the bench : a value, or for a contact « follows », « open » (jammed at 0), « closed » (welded at 1). */
-export function liveSet(L, id, value) { const i = L.inputs.find((x) => x.id === id); if (!i) return L; L.set[id] = i.kind === "contact" ? (["follows", "open", "closed"].includes(value) ? value : "follows") : clamp(Number(value) || 0, i.min, i.max); return L; }
+export function liveSet(L, id, value) { const i = L.inputs.find((x) => x.id === id); if (!i) return L; L.set[id] = i.kind === "contact" ? (["follows", "open", "closed"].includes(value) ? value : "follows") : i.kind === "frame" ? (value && typeof value === "object" ? value : { rx: 0, f: [] }) : clamp(Number(value) || 0, i.min, i.max); return L; }
 /** Runs n periods. Every 0 / 1 output that changes is logged { t, ref, to } ; the trace keeps the last steps of every port. → L */
 export function liveStep(L, n = 1) {
   const by = Object.fromEntries(L.inputs.map((i) => [i.id, i]));
-  const read = (id, k, now, drove) => { const i = by[id], v = L.set[id]; if (!i) return 0; if (i.kind === "analog") return i.toCounts(v); if (i.kind === "digital") return v ? 1 : 0;
+  const read = (id, k, now, drove) => { const i = by[id], v = L.set[id]; if (!i) return 0; if (i.kind === "analog") return i.toCounts(v); if (i.kind === "digital") return v ? 1 : 0; if (i.kind === "frame") return v && typeof v === "object" ? v : { rx: 0, f: [] };
     return pinRead({ follows: i.of, delay: i.delay, ...(v === "open" ? { stuck: 0 } : v === "closed" ? { stuck: 1 } : {}) }, k, now, drove, L.m.dt); };
   const B = L.boolList || (L.boolList = [...L.bool]), before = L.boolPrev || (L.boolPrev = new Array(B.length));      // reused from step to step : a campaign plays hundreds of thousands
   for (let q = 0; q < n; q++) { for (let j = 0; j < B.length; j++) before[j] = L.m.last[B[j]];

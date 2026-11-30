@@ -65,7 +65,7 @@ function mspm0(p) {
   /* rxpin : UART0_RX on PA11 (pin 19) or PA31 (pin 5) — both are UART0_RX in SLASEX6C, table 6-2 ; the board takes the one its routing
      reaches ; the other one is left free */
   const rx = String(p.rxpin || "").toUpperCase() === "PA31" ? "PA31" : "PA11";
-  b.part("U", "U-MCU-MSPM0-LQFP48", "MSPM0G3507SPTR", "Calcule, mesure, commande et parle en CAN-FD", { nc: ["PA2", "PA14", ...(aref ? [] : ["PA21", "PA23"]), "PA28", rx === "PA31" ? "PA11" : "PA31", ...(p.xtal ? [] : ["OSC_IN", "OSC_OUT"])] });
+  b.part("U", "U-MCU-MSPM0-LQFP48", "MSPM0G3507SPTR", "Calcule, mesure, commande et communique", { nc: ["PA2", "PA14", ...(aref ? [] : ["PA21", "PA23"]), "PA28", rx === "PA31" ? "PA11" : "PA31", ...(p.xtal ? [] : ["OSC_IN", "OSC_OUT"])] });
   if (aref) { b.part("CVR", "C-0603", "1 µF", "Découplage de VREF+ (broche 43), contre la broche", { near: "U", pin: "43" }); b.net("AREF", ["U.PA23", "CVR.1"], pw(+p.aref, 0.002)).port("AREF", "AREF", "power_in", `${railName(+p.aref)}_REF`);
     b.calc("Référence du convertisseur", +p.aref, "V", `VREF+ externe de ${fr(+p.aref)} V sur la broche 43, VREF- à la masse : elle doit rester entre 1,4 V et VDD (${fr(p.vdd)} V) — SLASEX6C, caractéristiques de l'ADC ; 1 µF contre la broche, comme la mesure de la fiche.`); }
   b.part("CD1", "C-0603", "100 nF", "Découplage de VDD (broche 6)", { near: "U", pin: "6" }).part("CB", "C-0805", "10 µF", "Réserve de VDD (fiche : 10 µF et 0,1 µF)", { near: "U" }).part("CC", "C-0603", "470 nF", "VCORE (broche 48) : 0,47 µF, la fiche", { near: "U", pin: "48" });

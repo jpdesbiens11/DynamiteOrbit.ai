@@ -10,7 +10,10 @@
      « un emergency stop … doit couper la traction »                     a reaction : an emergency stop pressed ⇒ the traction cut ;
      « sous 3,4 V par élément, le robot … s'arrête »                     a reaction : a cell under the voltage ⇒ the vehicle stopped ;
      « prêt à rouler 60 s au plus après la power-on »                    a reaction : powered ⇒ ready ;
-     « une autonomie d'au moins 30 minutes de roulage »                  an envelope : what the missions must reach.
+     « une autonomie d'au moins 30 minutes de roulage »                  an envelope : what the missions must reach ;
+     « contourner un obstacle isolé et reprendre son cap initial à ± 15° » a reaction (v0.286.0) : an obstacle ahead while rolling ⇒ the way
+                                                                         ahead clear again and the heading back within the tolerance — the
+                                                                         distance, the time held and the delay are the TOOL's (AVOID), said.
    A delay the statement does not give is read in the acceptance criteria (« ≤ 0,2 s », « en moins de 3 s ») ; a stop without any is given
    STOP_WITHIN by the tool — a proposal, as every reading, until a person confirms it. What the reader cannot read is said, never guessed. Pure. */
 
@@ -20,13 +23,17 @@ const num = (s) => Number(String(s).replace(",", "."));
 const toMs = (v, u) => (/^min/i.test(u) ? num(v) * 60000 : /^s$/i.test(u) ? num(v) * 1000 : num(v));
 /** The time the tool gives a vehicle to stop when the requirement says none : a proposal, to confirm. */
 export const STOP_WITHIN = 2000;
+/** What the tool takes for « contourner » when the statement gives only the tolerance of the heading : an obstacle in the way nearer than
+    `near` m while rolling for `hold` ms ⇒ within `within` ms, nothing in the way nearer than `near` m and the heading back. A proposal. */
+export const AVOID = { near: 1.5, hold: 1000, within: 30000 };
 
 /** What a vehicle on the bench records, in the units of physics. of(x) : the value on a line of the record (sw/sw_vehicle.js vehRecord). */
 export const VEHICLE_SIGNALS = {
   speed: { label: "Vehicle speed", fr: "vitesse du véhicule", short: "V", unit: "m/s", panel: "s", of: (x) => x.v / 1000 },
   dist: { label: "Obstacle distance", fr: "distance de l'obstacle devant", short: "distance", unit: "m", panel: "d", of: (x) => x.dist / 1000 },
   vcell: { label: "Battery voltage per cell", fr: "tension de la batterie par élément", short: "V élément", unit: "V", panel: "b", of: (x) => x.cell / 1000 },
-  contact: { label: "Front contact with the obstacle", fr: "contact de l'avant avec l'obstacle", short: "contact", unit: "", of: (x) => x.contact || 0 },
+  contact: { label: "Contact with the obstacle", fr: "contact du véhicule avec l'obstacle", short: "contact", unit: "", of: (x) => x.contact || 0 },
+  herr: { label: "Heading error", fr: "écart au cap qu'il avait quand l'obstacle est apparu", short: "écart de cap", unit: "°", panel: "h", of: (x) => (x.herr || 0) / 10 },
   stopped: { label: "Vehicle stopped", fr: "véhicule à l'arrêt (moins de 2 cm/s)", short: "arrêté", unit: "", of: (x) => (x.v < 20 ? 1 : 0) },
   traction: { label: "Traction", fr: "traction (l'ESC alimenté pousse le moteur)", short: "traction", unit: "", of: (x) => x.traction || 0 },
   link: { label: "Link with the onboard computer", fr: "liaison avec l'ordinateur de bord", short: "liaison", unit: "", yes: "liaison présente", no: "liaison perdue", of: (x) => x.link || 0 },
@@ -63,6 +70,9 @@ export function proposeVehicleOracles(r) {
   /* ready after power-on */
   const rd = t.match(/prêt[^.]*?(\d+(?:[,.]\d+)?)\s*(s|min)\s+au plus\s+après\s+(?:la\s+|le\s+)?(?:power-on|mise sous tension|démarrage)/i);
   if (rd) list.push({ kind: "reaction", if: [{ signal: "powered", op: ">", value: 0.5 }], hold: 0, then: { signal: "ready", is: 1 }, within: toMs(rd[1], rd[2]) });
+  /* going around an obstacle and taking the heading of before again (v0.286.0) */
+  const av = t.match(/contourner\s+un\s+obstacle[^.]*?cap\s+(?:initial|d'avant|de départ)\s+à\s+±\s*(\d+(?:[,.]\d+)?)\s*°/i);
+  if (av) list.push({ kind: "reaction", if: [{ signal: "dist", op: "<", value: AVOID.near }, { signal: "speed", op: ">", value: 0.1 }], hold: AVOID.hold, then: { all: [{ signal: "dist", atLeast: AVOID.near }, { signal: "herr", atMost: num(av[1]) }] }, within: AVOID.within, proposed: "avoid" });
   /* the autonomy : what the missions must reach */
   const au = t.match(/autonomie[^.]*?au moins\s+(\d+(?:[,.]\d+)?)\s*min/i); if (au) list.push({ kind: "envelope", signal: "driven", max: num(au[1]) });
   return { list, why: list.length ? "" : /\bTB[DC]\b/.test(t) ? "tbd" : "unread" };
@@ -73,4 +83,4 @@ export function vehicleSeries(rec) {
   S.kind = "vehicle"; S.res = S.length > 1 ? S[1].t - S[0].t : 100; return S;
 }
 /** What the software must do, in words. */
-export const sayVehicleThen = (t) => (t.signal === "stopped" ? (t.is ? "véhicule arrêté" : "véhicule en marche") : t.signal === "traction" ? (t.is ? "traction en marche" : "traction coupée") : t.signal === "ready" ? (t.is ? "prêt à rouler" : "pas prêt") : null);
+export const sayVehicleThen = (t) => (t.all ? t.all.map((x) => (x.signal === "dist" ? `rien sur sa route à moins de ${String(x.atLeast).replace(".", ",")} m` : x.signal === "herr" ? `cap repris à ± ${String(x.atMost).replace(".", ",")}°` : sayVehicleThen(x) || x.signal)).join(" et ") : t.signal === "stopped" ? (t.is ? "véhicule arrêté" : "véhicule en marche") : t.signal === "traction" ? (t.is ? "traction en marche" : "traction coupée") : t.signal === "ready" ? (t.is ? "prêt à rouler" : "pas prêt") : null);

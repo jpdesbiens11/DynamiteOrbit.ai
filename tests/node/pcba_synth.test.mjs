@@ -23,7 +23,7 @@ test("library: every component is complete, every package generates, a user comp
   assert.equal(footprint("WTB-4-2.0").pads.length, 4); assert.equal(footprint("SIP-4").pads.length, 4); assert.equal(footprint("USB-C-2.0").pads.filter((q) => q.drill).length, 4); assert.equal(footprint("HTSSOP-28").pads.length, 29);
   for (const q of ["QFN-16", "QFN-24", "QFN-32", "QFN-48"]) { const f = footprint(q), lands = f.pads.filter((x) => x.n !== "EP"); let gap = Infinity; for (let i = 0; i < lands.length; i++) for (let j = i + 1; j < lands.length; j++) { const a = lands[i], c = lands[j]; gap = Math.min(gap, Math.hypot(Math.max(0, Math.abs(a.x - c.x) - (a.w + c.w) / 2), Math.max(0, Math.abs(a.y - c.y) - (a.h + c.h) / 2))); } assert.ok(gap >= 0.15, `${q} : ${gap.toFixed(3)} mm between lands`); }
   assert.equal(CATEGORIES.reduce((s, cat) => s + all.filter((c) => cat.kinds.includes(c.kind)).length, 0), all.length, "every component is in a category");
-  assert.deepEqual(findComponents("régulateur abaisseur").map((c) => c.id).sort(), ["U-BUCK-SOIC8", "U-BUCK-SOT23-6"]);
+  assert.deepEqual(findComponents("régulateur abaisseur").map((c) => c.id).sort(), ["U-BUCK-SOIC8", "U-BUCK-SOIC8-EP", "U-BUCK-SOT23-6"]);
   const mine = makeComponent({ id: "U-MONCAPTEUR", kind: "sensor", name: "Capteur de pression", package: "SOIC-8", pins: ["VDD", "GND", "SCL", "SDA", "NC", "NC", "INT", "NC"] });
   assert.deepEqual(checkComponent(mine), []); assert.equal(mine.pins[0].type, "power_in"); assert.equal(mine.pins[2].type, "in"); assert.equal(mine.prefix, "U");
   assert.throws(() => makeComponent({ id: "X", package: "RIEN" }), /Boîtier inconnu/);
@@ -43,7 +43,7 @@ test("blocks: every template builds from its defaults and only names parts and p
   const bk = buildBlock("buck", { vin: 24, vout: 5, iout: 1, ripple: 30 }), calc = Object.fromEntries(bk.calc.map((c) => [c.label, c.value]));
   near(calc.Inductance, 33, 1e-9);                             // 5 × 19 / (24 × 500 kHz × 0.3 A) = 26.4 µH → 33 µH
   near(calc["Tension de sortie réelle"], 0.8 * (1 + 52300 / 10000), 1e-9);                             // 4.984 V
-  assert.equal(bk.parts.find((p) => p.id === "L").comp, "L-4040"); assert.equal(buildBlock("buck", { iout: 3 }).parts.find((p) => p.id === "U").comp, "U-BUCK-SOIC8");
+  assert.equal(bk.parts.find((p) => p.id === "L").comp, "L-4040"); assert.equal(buildBlock("buck", { iout: 3 }).parts.find((p) => p.id === "U").comp, "U-BUCK-SOIC8"); assert.equal(buildBlock("buck", { vin: 7.4, iout: 3.5 }).parts.find((p) => p.id === "U").comp, "U-BUCK-SOIC8-EP");
   near(buildBlock("led", { v: 3.3, i: 2 }).calc[0].value, 680, 1e-9);                                  // (3.3 − 2) / 2 mA = 650 Ω → 680 Ω
   near(buildBlock("shunt", { imax: 10, vdd: 3.3 }).calc[0].value, 13, 1e-9);                           // 0.9 × 3.3 / (20 × 10) = 14.85 mΩ → 13 mΩ, below
   assert.equal(buildBlock("input_protection", { v: 24, i: 3 }).calc[0].value, 5); assert.equal(buildBlock("conn_io", { signals: "A,B,C,D,E" }).parts[0].comp, "J-HDR-1x05");

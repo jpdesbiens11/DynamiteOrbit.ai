@@ -46,11 +46,11 @@ test("the Rover's software : no error, aligned on every function net of RVR-PCBA
   const p = project(), d = p.software[0];
   assert.deepEqual(problems(d, cpuOf(d)).filter((x) => x.level === "error"), []); assert.deepEqual(hwProblems(p, d), [], "no tip, no check : every net of a function of the board is read or driven");
   const I = interfacesOf(p, d); assert.deepEqual(I.problems, []); assert.ok(I.groups.some((g) => g.fn === "uart" && /ordinateur de bord/.test(g.name)), "what the onboard computer says : its own group");
-  for (const k of ["vbat", "wheel", "dist", "bumper", "estop", "link"]) assert.ok(d.plant[k] && d.objects.some((o) => o.id === d.plant[k]), `the plant names the pin of « ${k} » (pcba/lab_field.js)`);
+  for (const k of ["vbat", "wheel", "dist", "bumper", "estop", "frame"]) assert.ok(d.plant[k] && d.objects.some((o) => o.id === d.plant[k]), `the plant names the pin of « ${k} » (pcba/lab_field.js)`);
   assert.ok(FIELD.filter((f) => f.open && f.open.set).every((f) => Object.keys(f.open.set).every((k) => d.plant[k])), "every key an unplugged device gives has its pin");
   const R0 = simulate(d); assert.ok(R0.ports["rdy.q"].includes(1), "the scenario makes it ready"); assert.ok(R0.ports["esc.pulse"].some((x) => x > 1550), "the ESC is driven"); assert.equal(R0.ports["esc.pulse"].at(-1), 1000, "the emergency stop brakes");
-  const files = cFiles(d, { cpu: cpuOf(d) }); for (const m of ["dw_qei", "dw_pulse", "dw_speed"]) assert.ok(files.some((f) => f.name === `bms/lib/${m}.c`), m);
-  assert.match(files.find((f) => f.name === "bms/hal/hal.h").text, /hal_pwm_write/); assert.match(files.find((f) => f.name === "bms/app/bms_app.c").text, /hal_qei_read\(BMS_QEI_QEI\)/);
+  const files = cFiles(d, { cpu: cpuOf(d) }); for (const m of ["dw_qei", "dw_pulse", "dw_speed", "dw_frame"]) assert.ok(files.some((f) => f.name === `bms/lib/${m}.c`), m);
+  assert.match(files.find((f) => f.name === "bms/hal/hal.h").text, /hal_pwm_write/); assert.match(files.find((f) => f.name === "bms/hal/hal.h").text, /hal_uart_frame/); assert.match(files.find((f) => f.name === "bms/app/bms_app.c").text, /hal_qei_read\(BMS_QEI_QEI\)/);
   const cc = spawnSync("cc", ["--version"]); if (cc.error || cc.status !== 0) { t.diagnostic("no C compiler here : the back-to-back run is skipped"); return; }
   const dir = mkdtempSync(join(tmpdir(), "dwrvr-")); for (const f of files) { const q = join(dir, f.name); mkdirSync(dirname(q), { recursive: true }); writeFileSync(q, f.text); }
   const B = join(dir, "bms"), src = files.filter((f) => /\.c$/.test(f.name) && !/hal\/(?!host)/.test(f.name)).map((f) => join(dir, f.name)), inc = ["lib", "cfg", "io", "app", "hal"].map((x) => `-I${join(B, x)}`);
@@ -78,7 +78,8 @@ test("the requirements of a vehicle read by the machine — its own reader, chos
   assert.deepEqual([V("DEMO2-30")[0].then, V("DEMO2-30")[0].within], [{ signal: "stopped", is: 1 }, 500]); assert.deepEqual([V("DEMO2-31")[0].then, V("DEMO2-31")[0].within], [{ signal: "traction", is: 0 }, 200], "the delay read in the acceptance criteria");
   assert.deepEqual([V("DEMO2-43")[0].if[0].value, V("DEMO2-43")[0].within, V("DEMO2-43")[0].proposed], [3.4, 2000, "within"], "no delay said : the tool proposes 2 s, to confirm");
   assert.equal(V("DEMO2-46")[0].within, 60000); assert.deepEqual(V("DEMO2-32"), [{ kind: "envelope", signal: "driven", max: 30 }]);
-  for (const k of ["DEMO2-25", "DEMO2-28"]) assert.equal(proposeOracles(by(k), "vehicle").why, "unread", `${k} : said, never guessed`);
+  assert.equal(proposeOracles(by("DEMO2-25"), "vehicle").why, "unread", "DEMO2-25 : the height of an obstacle is not in the planar model — said, never guessed");
+  const av = proposeOracles(by("DEMO2-28"), "vehicle").list; assert.equal(av.length, 1); assert.deepEqual(av[0].then.all.map((x) => [x.signal, x.atLeast ?? x.atMost]), [["dist", 1.5], ["herr", 15]], "around the obstacle : the way clear, the heading back within ± 15°");
   for (const k of ["DEMO2-26", "DEMO2-27", "DEMO2-30", "DEMO2-31", "DEMO2-46"]) assert.equal(proposeOracles(by(k)).list.length, 0, `${k} : the reader of a module does not read a vehicle`);
   assert.match(oracleText(V("DEMO2-27")[1]), /V ≤ 0,3 m\/s si distance < 1,2 m/); assert.match(oracleText(V("DEMO2-30")[0]), /liaison perdue ⇒ véhicule arrêté ≤ 500 ms/);
   assert.equal(benchKind(project()), "vehicle"); assert.equal(benchKind({ software: [{ plant: { vmax: "v" } }] }), "battery");
@@ -93,14 +94,21 @@ test("the requirements of a vehicle read by the machine — its own reader, chos
 test("the missions of the Rover come from its requirements ; its campaign holds every requirement it can read ; a record of the rig gives back its verdict", () => {
   const p = project(), d = p.software[0], M = campaignMissions(p, d);
   assert.ok(M.every((m) => m.veh && m.events[0].t === 0 && m.events[0].plant && m.events[0].plant.link === 1), "every mission starts at power-on");
-  for (const id of ["veh-nominal", "veh-ready", "veh-approach-0_3", "veh-approach-1_5", "veh-link", "veh-estop-estop", "veh-estop-app", "veh-cell-DEMO2-43-0", "veh-auto-DEMO2-32", "veh-corner-cell", "veh-corner-link", "veh-faults", "reserve-1"]) assert.ok(M.some((m) => m.id === id), id);
+  for (const id of ["veh-nominal", "veh-ready", "veh-approach-0_3", "veh-approach-1_5", "veh-avoid-centre", "veh-avoid-left", "veh-avoid-right", "veh-link", "veh-frames", "veh-estop-estop", "veh-estop-app", "veh-estop-obstacle", "veh-cell-DEMO2-43-0", "veh-auto-DEMO2-32", "veh-corner-cell", "veh-corner-link", "veh-faults", "reserve-1"]) assert.ok(M.some((m) => m.id === id), id);
   assert.deepEqual([...new Set(M.map((m) => m.cls))], ["functional", "performance", "safety", "corner", "malfunction", "reserve"], "the classes, in their order");
   assert.ok(M.filter((m) => m.origin === "reserve").every((m) => m.events.every((e) => !(e.plant && e.plant.obstacle) || e.plant.obstacle >= 2.5)), "an obstacle 2,5 m ahead at least");
   assert.deepEqual(missionGaps(p), []); assert.notEqual(gapsOf(d), GAPS); assert.ok(gapsOf(d).some((t) => /dix lignes par seconde/.test(t)));
   const C = runCampaign(p, d); assert.equal(C.kind, "vehicle"); assert.equal(C.counts.fail, 0, JSON.stringify(C.rows.filter((r) => r.overall === "fail").map((r) => [r.key, r.text])));
-  for (const k of ["DEMO2-26", "DEMO2-27", "DEMO2-30", "DEMO2-31", "DEMO2-43", "DEMO2-46"]) assert.ok(C.rows.filter((r) => r.key === k).every((r) => r.overall === "pass"), `${k} held`);
+  for (const k of ["DEMO2-26", "DEMO2-27", "DEMO2-28", "DEMO2-30", "DEMO2-31", "DEMO2-43", "DEMO2-46"]) assert.ok(C.rows.filter((r) => r.key === k).every((r) => r.overall === "pass"), `${k} held`);
+  const row = (k, text) => C.rows.find((r) => r.key === k && (!text || text.test(r.text)));
+  for (const id of ["veh-avoid-centre", "veh-avoid-left", "veh-avoid-right"]) { assert.equal(row("DEMO2-28").by[id], "pass", `${id} : around the post, the heading back`); assert.equal(row("DEMO2-26").by[id], "pass", `${id} : no contact`); }
+  assert.equal(row("DEMO2-30").by["veh-frames"], "pass", "a wrong CRC, a frozen heartbeat : the link lost, the vehicle stopped in time");
+  assert.deepEqual([row("DEMO2-26").by["veh-estop-obstacle"], row("DEMO2-31").by["veh-estop-obstacle"], row("DEMO2-27", /0,3/).by["veh-estop-obstacle"]], ["pass", "pass", "pass"], "the emergency stop, at speed, before an obstacle : no contact, the traction cut");
   assert.equal(C.rows.find((r) => r.key === "DEMO2-32").overall, "covered", "the autonomy reached"); assert.equal(C.rows.find((r) => r.rule).by["veh-nominal"], "pass", "the nominal rule of a vehicle");
-  assert.ok(C.profiles.find((x) => x.id === "veh-auto-DEMO2-32").seconds > 30 * 60); assert.deepEqual(C.unread.map((u) => u.key).sort(), ["DEMO2-25", "DEMO2-28", "DEMO2-29", "DEMO2-33", "DEMO2-48"]);
+  assert.ok(C.profiles.find((x) => x.id === "veh-auto-DEMO2-32").seconds > 30 * 60); assert.deepEqual(C.unread.map((u) => u.key).sort(), ["DEMO2-25", "DEMO2-29", "DEMO2-33", "DEMO2-48"]);
+  /* brake, then cut : the same mission with the ESC cut at once — the vehicle coasts past the zone of 1,2 m too fast (the design the board avoids) */
+  const d0 = roverSoftware(); d0.plant.model = { values: { cutDelay: 0 } }; const C0 = runCampaign({ ...p, software: [d0] }, d0);
+  assert.equal(C0.rows.find((r) => r.key === "DEMO2-27" && /0,3/.test(r.text)).by["veh-estop-obstacle"], "fail", "cut at once, no brake : too fast near the obstacle");
   /* the rig : its vectors, its records in the columns of a vehicle, read back and judged by the same oracles */
   const B = benchMissions(p, d), rig = rigOf(p, { missions: B }), m = B.find((x) => x.id === "veh-link");
   assert.ok(rig.ok); assert.ok(rig.channels.find((c) => c.inst === "uart").plays.timeout.length, "the link cut : a fault the missions play ★");

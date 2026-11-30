@@ -393,12 +393,14 @@ et **Bouton et témoin** (`push_led`) et des points de test sur la pile et la ma
 
 Le bouton **Exemple : le Rover** du PCBA (en tête, et dans le Labo vide, et sur la Table du labo) ajoute `RVR-PCBA`, la carte d'interface du
 Rover, fictive, marquée `example: "roverBoard"` — **Retirer l'exemple** la fait quitter le produit avec son jumeau et sa place sur la table. Elle
-est bâtie par `tools/gen_demo_rover_board.mjs` des seuls blocs de la plateforme (22 blocs, 96 composants, 100 × 72 mm, quatre couches, classe
+est bâtie par `tools/gen_demo_rover_board.mjs` des seuls blocs de la plateforme (23 blocs, 107 composants depuis v0.286.0, 100 × 72 mm, quatre couches, classe
 JLCPCB), routée à 100 %, ERC et DRC sans erreur ni avertissement ; ses données sont `web/js/demo/demo_rover_board_data.js` (la conception) et
 `demo_rover_board_copper.js` (le cuivre), servies par `roverBoard()` de `web/js/demo/demo_rover_board.js`.
 
-- **Alimenter** : la batterie 2S (6 à 8,4 V) sur un bornier, protégée (fusible, MOSFET P, TVS), abaissée à 5 V 2,5 A (80 % de la classe de 3 A du régulateur) pour l'ordinateur de bord et
-  les capteurs, puis à 3,3 V. Les plans : la masse en in1, **le 5 V en in2** — le rail qui porte le courant reçoit le cuivre, le 3,3 V est routé.
+- **Alimenter** : la batterie 2S (6 à 8,4 V) sur un bornier, protégée (fusible, MOSFET P, TVS), abaissée à 5 V 3,5 A (v0.286.0 : 3 A pour l'ordinateur de bord — l'alimentation que la
+  documentation de Raspberry Pi recommande pour un Pi 4, page « Power supply » lue le 30 novembre 2026 ; elle demande 5,1 V, la carte en donne 5,
+  à vérifier contre l'ordinateur choisi — et 0,5 A pour la carte ; 70 % d'un régulateur de la classe 5 A en SOIC-8 à pastille thermique,
+  `U-BUCK-SOIC8-EP`) pour l'ordinateur de bord et les capteurs, puis à 3,3 V. Le courant d'entrée reste de 3 A : 2,6 A à 7,4 V, 2,9 A à 6,8 V. Les plans : la masse en in1, **le 5 V en in2** — le rail qui porte le courant reçoit le cuivre, le 3,3 V est routé.
 - **Calculer** : un MSPM0G3507 (la fiche CPU du Logiciel). Trois fonctions de broche lues pour elle dans SLASEX6C (tableau 6-2 p. 11, § 8.29 et
   tableau 8-16 p. 69–70) : **PWM_A sur PA15 et PWM_B sur PA16** — TIMA1_C0 et TIMA1_C1, les deux voies d'une même minuterie, au même 50 Hz —,
   **IMU_INT sur PA17**. DIN0, DIN1 et DIN4 (PB6, PB7, PB14) sont TIMG8_C0, TIMG8_C1 et TIMG8_IDX : le codeur de roue y va, sur l'interface de
@@ -410,9 +412,27 @@ JLCPCB), routée à 100 %, ERC et DRC sans erreur ni avertissement ; ses donnée
 - **Les noms des nets** : les broches du microcontrôleur gardent les noms que le Logiciel lit (PWM_A, DIN0, AIN0, UART_TX…) ; les connecteurs
   portent ceux de ce qu'ils servent (ESC_PWM, SERVO_PWM, +6V_BEC, BUMPER_IN, ESTOP_IN, DIST_IN, SHUNT_P / SHUNT_N, +7V4_IN) — la Table du labo
   y lit les appareils du système (`docs/LABO.md`, § 1 nonies).
+- **Freiner, puis couper** (v0.286.0 — JP, par menu) : le second pôle de l'arrêt d'urgence arrive sur la carte (J10 : ESTOP_PWR_FEED et
+  ESTOP_PWR_IN), nourri par son 5 V à travers un fusible réarmable ; le bloc **Coupure retardée** (`delay_off`) charge un condensateur de
+  2,2 µF par 1 kΩ et une diode de signal (une Schottky fuirait des dizaines de microampères et raccourcirait la temporisation — le Labo l'a
+  montré), le vide dans 240 kΩ et tient par un MOSFET la bobine du relais d'alimentation de l'ESC (J11 : +5V et ESC_RELAY ; le relais est dans
+  le faisceau de la batterie). La coupure vient 0,41 s après l'ouverture du pôle (seuil typique de 2 V), entre 0,29 et 0,78 s selon le seuil
+  du MOSFET — après le freinage du logiciel, même si le logiciel ne fait rien. Son essai du Labo relâche le pôle et mesure le temps jusqu'au
+  relais tombé (simulé : 0,44 s). L'usage d'un arrêt de catégorie 1 (IEC 60204-1, non lue).
+- **Le codeur** : les fils de son connecteur s'appellent ENC_RAW_A, ENC_RAW_B, ENC_RAW_Z (paramètre « Nom du codeur » du bloc `encoder_in`,
+  v0.286.0) ; plus aucun net d'un connecteur ne porte le nom d'un bloc. Les nets internes d'un bloc (B3_SW, B18_TIMER…) gardent le leur.
 - **Ce qui reste ouvert** est écrit dans sa revue (`review.open`) : les références exactes à choisir, ce que l'ESC et le servo choisis lisent,
-  le pôle de l'arrêt d'urgence qui coupe l'ESC hors de la carte, la précision de l'oscillateur interne pour l'UART. Essais :
+  le calibre du relais de l'ESC et la temporisation mesurée sur la carte montée, la précision de l'oscillateur interne pour l'UART. Essais :
   `tests/node/rover_board.test.mjs`.
+
+### Ce que porte une branche (v0.286.0)
+
+La règle de largeur de piste demande, sur un net de puissance, la largeur du courant de tout le net (IPC-2221). Une branche qui ne nourrit que
+des points de test et des résistances (un pont diviseur, un rappel) n'en porte qu'une petite part : le contrôle rejoint le cuivre du net sans
+la piste ; si une moitié ne tient que des points de test et des résistances, la piste doit porter ce qu'elles laissent passer à la tension du
+net (V / R, sommés) — `lightBranch` de `web/js/pcba/branch.js`, appelé par la règle PCBA-03. Un condensateur, un circuit intégré ou un
+connecteur sur la branche la rend pleine ; un net qui a un plan n'a pas de branche. Un choix de l'outil, au registre des sources
+(« branch-current »).
 
 ## 9. Ce qui est vérifié, ce qui ne l'est pas
 

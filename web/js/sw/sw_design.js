@@ -13,6 +13,7 @@
      - machine : the same step, one period at a time, for a simulation one drives by hand (sw/sw_live.js) ;
    A value a kind proposes is an EXAMPLE until the project confirms it (`sure`) : the guide says so, and the files wait. */
 
+import { frameAt } from "./sw_frame.js";
 import { KINDS, NATURES, cfgOf, portOf, portsOf } from "./sw_objects.js";
 import { DEMO_REQS, DEMO_TESTS } from "./sw_demo_v.js";
 import { moreProblems } from "./sw_kinds_more.js";
@@ -55,7 +56,7 @@ export function problems(d, cpu) {
   for (const w of (d.wires || []).filter((x) => !W.includes(x) && byId(d)[split(x.from)[0]] && byId(d)[split(x.to)[0]])) say("error", `Un fil va vers un port qui n'existe pas (${w.from} → ${w.to}).`, split(w.to)[0]);
   /* two pins on the same channel of the converter, or the same GPIO : the second reads what the first reads */
   for (const [what, list, key] of [["voie ADC", objs.filter((o) => KINDS[o.kind].pin === "ain"), "channel"], ["broche GPIO", objs.filter((o) => KINDS[o.kind].pin === "din" || KINDS[o.kind].pin === "dout"), "pin"],
-    ["voie d'impulsion", objs.filter((o) => KINDS[o.kind].pin === "pwm"), "channel"], ["minuterie en mode codeur", objs.filter((o) => KINDS[o.kind].pin === "qei"), "channel"]]) {
+    ["voie d'impulsion", objs.filter((o) => KINDS[o.kind].pin === "pwm"), "channel"], ["minuterie en mode codeur", objs.filter((o) => KINDS[o.kind].pin === "qei"), "channel"], ["liaison série", objs.filter((o) => KINDS[o.kind].pin === "uart"), "channel"], ["centrale inertielle", objs.filter((o) => KINDS[o.kind].pin === "imu"), "channel"]]) {
     const seen = new Map(); for (const o of list) { const n = cfgOf(o)[key]; if (seen.has(n)) say("error", `${o.name} et ${seen.get(n).name} sont sur la même ${what} (${n}) : donnez à ${o.name} une ${what} libre (${nextPin({ objects: objs }, KINDS[o.kind].pin)}, par exemple).`, o.id, key); else seen.set(n, o); } }
   for (const o of objs) if ((KINDS[o.kind].pin === "ain" || KINDS[o.kind].pin === "din") && !W.some((w) => split(w.from)[0] === o.id)) say("check", `${o.name} : la broche est lue par aucun bloc — un bout libre.`, o.id);
   for (const o of objs) for (const p of portsOf(o).in) if (!p.free && !into[`${o.id}.${p.key}`]) say("error", `${o.name} : l'entrée « ${p.label} » n'est reliée à rien.`, o.id);
@@ -72,7 +73,7 @@ export function problems(d, cpu) {
   return out;
 }
 /** The first channel of the converter (ain) or GPIO (din, dout) no pin of the design holds yet. */
-export function nextPin(d, sort) { const timer = sort === "pwm" || sort === "qei", key = sort === "ain" || timer ? "channel" : "pin", same = (p) => (sort === "ain" || timer ? p === sort : p === "din" || p === "dout"), held = new Set(live(d).filter((o) => KINDS[o.kind].pin && same(KINDS[o.kind].pin)).map((o) => cfgOf(o)[key])); let n = 0; while (held.has(n)) n++; return n; }
+export function nextPin(d, sort) { const timer = sort === "pwm" || sort === "qei" || sort === "uart" || sort === "imu", key = sort === "ain" || timer ? "channel" : "pin", same = (p) => (sort === "ain" || timer ? p === sort : p === "din" || p === "dout"), held = new Set(live(d).filter((o) => KINDS[o.kind].pin && same(KINDS[o.kind].pin)).map((o) => cfgOf(o)[key])); let n = 0; while (held.has(n)) n++; return n; }
 /** May the files be written ? Nothing wrong, and no example left unconfirmed. */
 export const ready = (d, cpu) => !problems(d, cpu).some((p) => p.level === "error") && !unsure(d).length && live(d).length > 0;
 
@@ -96,8 +97,8 @@ export function machine(d) {
     step(read) { const now = k * dt;
       for (const P of plan) { const inp = P.inp;
         for (const [key, from, ref] of P.ins) { const v = from ? last[from] : 0; inp[key] = v; last[ref] = v; }
-        if (P.pin === "ain" || P.pin === "din") last[P.first] = read(P.id, k, now, drove);
-        else if (P.pin === "qei") { const out = P.K.step(mem[P.id], cfg[P.id], { count: read(P.id, k, now, drove) }, dt); for (const key in out) last[P.outs[key]] = out[key]; }      // the timer's counter read, then made a speed
+        if (P.pin === "ain" || P.pin === "din" || P.pin === "imu") last[P.first] = read(P.id, k, now, drove);      // imu : the yaw rate the HAL gives
+        else if (P.pin === "qei" || P.pin === "uart") { const v = read(P.id, k, now, drove), out = P.K.step(mem[P.id], cfg[P.id], P.pin === "qei" ? { count: v } : { frame: v }, dt); for (const key in out) last[P.outs[key]] = out[key]; }      // a frame (sw/sw_frame.js) : the count of frames and the last one      // the timer's counter read, then made a speed
         else if (P.pin === "dout") (drove[P.id] = drove[P.id] || []).push(inp.level);
         else { const out = P.K.step(mem[P.id], cfg[P.id], inp, dt); for (const key in out) last[P.outs[key] || `${P.id}.${key}`] = out[key]; } }
       k++; return now; } };
@@ -105,6 +106,7 @@ export function machine(d) {
 /** What an input pin reads at step k of a scenario : its points held, or the output it follows, late. */
 export function pinRead(spec, k, now, drove, dt) {
   const s = spec || { points: [] };
+  if (s.frames) return frameAt(s.frames, now);      // a UART : the frames the scenario sends (sw/sw_frame.js)
   if (s.follows) { const h = drove[s.follows] || [], lag = Math.round((s.delay || 0) / dt), was = k - 1 - lag >= 0 ? h[k - 1 - lag] : 0; return s.stuck === 0 || s.stuck === 1 ? s.stuck : was || 0; }
   return held(s.points || [], now);
 }

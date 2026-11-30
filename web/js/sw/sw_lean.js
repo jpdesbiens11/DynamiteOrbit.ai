@@ -40,6 +40,8 @@ export function interfacesOf(project, d) {
   const objs = (d.objects || []).filter((o) => !o.off && KINDS[o.kind]), O = Object.fromEntries(objs.map((o) => [o.id, o])), W = d.wires || [];
   const range = (o) => { const K = KINDS[o.kind], c = cfgOf(o);
     if (K.pin === "pwm") return { text: `${physText(c.center - c.span, "µs", false)} à ${physText(c.center + c.span, "µs")} toutes les 20 ms (neutre ${physText(c.center, "µs")})`, unit: "µs" };
+    if (K.pin === "uart") return { text: `trame de 8 octets toutes les 50 ms, CRC-16 ; liaison perdue après ${c.timeout} ms sans bonne trame`, unit: "" };
+    if (K.pin === "imu") return { text: "taux de lacet du gyromètre, lu par l'I2C (+ à gauche)", unit: "m°/s" };
     if (K.pin === "qei") return { text: `vitesse de roue, ${physText(c.mm_k, "mm")} pour 1000 impulsions, sur ${c.window} ms`, unit: "mm/s" };
     if (K.pin !== "ain") return { text: K.pin === "din" ? "0 / 1 (entrée logique)" : "0 / 1 (sortie logique)", unit: "" };
     const w = W.find((x) => x.from === `${o.id}.counts`), m = w ? O[w.to.split(".")[0]] : null; if (!m) return { text: "comptes du convertisseur", unit: "counts" };

@@ -4,7 +4,7 @@
    obstacle ahead ; the voltage of a cell of the battery ; the steering — each with the limits of the REQUIREMENTS dashed, tagged with their key,
    coloured by their verdict (a speed bound of a zone of distance : its zone dashed on the distance) ; then the state of the vehicle as a band, and
    one lane per thing that is on or off — the traction, the link, an emergency stop, the bumper, ready, the software's stop, and each output the
-   software commands — with its duty cycle. Nothing is computed here. What it follows : the multi-channel chart recorder of a test bench. */
+   software commands — with its duty cycle ; and the PATH seen from above (v0.286.0), with the posts the mission placed. Nothing is computed here. What it follows : the multi-channel chart recorder of a test bench. */
 
 import { chartLines } from "../core/req_oracle.js";
 import { VEH_STATES } from "../sw/sw_vehicle.js";
@@ -16,9 +16,9 @@ const fr = (x, n = 1) => String(+(+x).toFixed(n)).replace(".", ",");
 export function drawVehicleMission(o) {
   const { canvas, L, story, RQ, res, names } = o, R = L.rec, refs = L.recRefs, nm = names || {};
   const w = Math.max(320, ((canvas.parentNode && canvas.parentNode.clientWidth) || 900) - 4);
-  const lanes = [["Traction", (x) => x.traction, "#38bdf8"], ["Liaison avec l'ordinateur", (x) => x.link, "#22c55e"], ["Arrêt d'urgence", (x) => x.estop, "#ef4444"], ["Pare-chocs ouvert", (x) => x.bump || x.contact, "#f97316"],
+  const lanes = [["Traction", (x) => x.traction, "#38bdf8"], ["Liaison avec l'ordinateur", (x) => x.link, "#22c55e"], ["Arrêt d'urgence", (x) => x.estop, "#ef4444"], ["ESC alimenté (relais)", (x) => x.esc ?? 1, "#a3e635"], ["Pare-chocs ouvert", (x) => x.bump || x.contact, "#f97316"],
     ["Prêt (logiciel)", (x) => x.ready, "#22c55e"], ["Arrêt (logiciel)", (x) => x.stop, "#ef4444"], ...refs.map((r, k) => [nm[r] || r, (x) => x.out[k], /rouge|buzz|fault/i.test(nm[r] || r) ? "#ef4444" : "#22c55e"])];
-  const LBL = Math.round(Math.min(190, Math.max(96, w * 0.22))), X0 = LBL + 8, X1 = w - 10, top = 34, gap = 30, laneH = 17, H = { s: 104, d: 86, b: 76, a: 60 };
+  const LBL = Math.round(Math.min(190, Math.max(96, w * 0.22))), X0 = LBL + 8, X1 = w - 10, top = 34, gap = 30, laneH = 17, H = { s: 104, d: 86, b: 76, a: 60, p: 150 };
   const h = top + 40 + Object.values(H).reduce((a, b) => a + b + gap, 0) + 22 + lanes.length * laneH + 34, dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
   const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = "#0b1220"; g.fillRect(0, 0, w, h); g.font = "11px system-ui, sans-serif"; g.textBaseline = "middle";
@@ -51,6 +51,7 @@ export function drawVehicleMission(o) {
   panel(y, H.d, 0, 4, 1, "Distance de l'obstacle devant — m (au-delà de 4 m : rien devant)", [["#22d3ee", (x) => Math.min(4, x.dist / 1000), 1.8]], uniq(zones)); y += H.d + gap;
   panel(y, H.b, cLo, cHi, 0.2, "Batterie — V par élément", [["#fbbf24", (x) => x.cell / 1000, 1.6]], uniq(chartLines(RQ, res, "b").map((l) => ({ ...l, note: "" })))); y += H.b + gap;
   panel(y, H.a, -sMax, sMax, sMax / 2, "Braquage — ° (+ à gauche)", [["#c084fc", (x) => x.steer / 10, 1.4]], []); y += H.a + gap;
+  y = drawPath(g, R, X0, X1, y, H.p) + gap;
   /* the state of the vehicle, as a band ; then one lane per thing on or off, with its duty cycle */
   g.fillStyle = "#e2e8f0"; g.font = "600 12px system-ui, sans-serif"; g.fillText("État du véhicule", 6, y - 12); g.font = "11px system-ui, sans-serif";
   VEH_STATES.forEach((s0, k) => { g.fillStyle = STATE_COL[k]; g.fillRect(X0 + k * 118, y - 17, 9, 9); g.fillStyle = "#94a3b8"; g.fillText(s0, X0 + k * 118 + 13, y - 12); });
@@ -62,4 +63,19 @@ export function drawVehicleMission(o) {
     R.forEach((x, j) => { if (!on(x)) return; const nx = R[j + 1] ? R[j + 1].t : x.t + 100; g.fillRect(X(x.t), y0 + 2, Math.max(1, X(nx) - X(x.t)), laneH - 5); }); });
   g.fillStyle = "#64748b"; g.textAlign = "right"; g.fillText("taux de marche", X0 - 6, y - 8); g.textAlign = "left";
   g.strokeStyle = "#f8fafc"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(L.t), top - 14); g.lineTo(X(L.t), yEnd); g.stroke(); g.lineWidth = 1;
+}
+/* the path seen from above (v0.286.0) : the front of the vehicle, the posts the mission placed (a red ring where it touched), equal scales —
+   x along the heading at power-on, + to the left upward */
+function drawPath(g, R, X0, X1, y0, hh) {
+  g.fillStyle = "#e2e8f0"; g.font = "600 12px system-ui, sans-serif"; g.fillText("Trajectoire, vue de dessus — m (l'avant du véhicule ; les poteaux posés par la mission)", 6, y0 - 12); g.font = "11px system-ui, sans-serif";
+  g.strokeStyle = "#334155"; g.strokeRect(X0, y0, X1 - X0, hh); const P = R.filter((x) => Number.isFinite(x.x)); if (!P.length) return y0 + hh;
+  const posts = []; for (const x of R) if (x.or > 0 && !posts.some((o) => o.x === x.ox && o.y === x.oy)) posts.push({ x: x.ox, y: x.oy, r: x.or, hit: R.some((z) => z.contact && z.ox === x.ox && z.oy === x.oy) });
+  const xs = [...P.map((x) => x.x), ...posts.flatMap((o) => [o.x - o.r, o.x + o.r])], ys = [...P.map((x) => x.y), ...posts.flatMap((o) => [o.y - o.r, o.y + o.r])];
+  const lo = [Math.min(...xs) - 300, Math.min(...ys) - 300], span = [Math.max(1000, Math.max(...xs) + 300 - lo[0]), Math.max(600, Math.max(...ys) + 300 - lo[1])];
+  const k = Math.min((X1 - X0 - 8) / span[0], (hh - 8) / span[1]), PX = (v) => X0 + 4 + (v - lo[0]) * k, PY = (v) => y0 + hh - 4 - (v - lo[1]) * k;
+  g.strokeStyle = "#16213a"; for (let m = Math.ceil(lo[0] / 1000) * 1000; m <= lo[0] + span[0]; m += 1000) { g.beginPath(); g.moveTo(PX(m), y0); g.lineTo(PX(m), y0 + hh); g.stroke(); g.fillStyle = "#64748b"; g.fillText(fr(m / 1000, 0), PX(m) + 2, y0 + hh - 6); }
+  for (const o of posts) { g.beginPath(); g.arc(PX(o.x), PY(o.y), Math.max(2, o.r * k), 0, 2 * Math.PI); g.fillStyle = "#475569"; g.fill(); g.strokeStyle = o.hit ? "#f87171" : "#94a3b8"; g.lineWidth = o.hit ? 2 : 1; g.stroke(); g.lineWidth = 1; }
+  g.strokeStyle = "#60a5fa"; g.lineWidth = 2; g.beginPath(); P.forEach((x, j) => (j ? g.lineTo(PX(x.x), PY(x.y)) : g.moveTo(PX(x.x), PY(x.y)))); g.stroke(); g.lineWidth = 1;
+  const e = P[P.length - 1], h = ((e.head || 0) / 10) * (Math.PI / 180); g.fillStyle = "#f8fafc"; g.beginPath(); g.moveTo(PX(e.x) + 7 * Math.cos(h), PY(e.y) - 7 * Math.sin(h)); g.lineTo(PX(e.x) + 5 * Math.cos(h + 2.4), PY(e.y) - 5 * Math.sin(h + 2.4)); g.lineTo(PX(e.x) + 5 * Math.cos(h - 2.4), PY(e.y) - 5 * Math.sin(h - 2.4)); g.closePath(); g.fill();
+  return y0 + hh;
 }

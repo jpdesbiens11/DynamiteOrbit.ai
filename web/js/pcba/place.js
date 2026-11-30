@@ -130,7 +130,7 @@ export function placeParts(board, lib = {}, opts = {}) {
     c += linked ? (p.near ? 0 : 0.15 * centre) : 0.5 * centre;     // the main part of a block leans towards the middle of its zone
     return c;
   };
-  const search = (p, zone, edge) => {
+  const search = (p, zone, edge, near = null) => {      // near : the zone the cost is measured to (an edge part searched on the whole rim stays by its block)
     const def = info.get(p.ref).def, rots = def.pads.length === 1 ? [0] : [0, 90, 180, 270];
     let best = null;
     for (const rot of rots) {
@@ -146,7 +146,7 @@ export function placeParts(board, lib = {}, opts = {}) {
       } else for (let x = zone[0] + w / 2; x <= zone[2] - w / 2 + 1e-6; x += grid) for (let y = zone[1] + h / 2; y <= zone[3] - h / 2 + 1e-6; y += grid) cand.push([snap(x), snap(y)]);
       for (const at of cand) {
         if (!legal(boxAt(def, at, rot), p.side || "top", edge, dom.get(p.ref) || null)) continue;
-        const k = cost(p, at, rot, zone);
+        const k = cost(p, at, rot, near || zone);
         if (!best || k < best.k - 1e-9) best = { at, rot, k };
       }
     }
@@ -162,7 +162,7 @@ export function placeParts(board, lib = {}, opts = {}) {
     }
     // a part that others gather around keeps 2.5 mm of its zone free on every side, for them
     const room = hubs.has(p.ref) && !p.edge && zone[2] - zone[0] > 12 && zone[3] - zone[1] > 12 ? [zone[0] + 2.5, zone[1] + 2.5, zone[2] - 2.5, zone[3] - 2.5] : zone;
-    if (!hit) hit = search(p, room, !!p.edge) || (room !== zone ? search(p, zone, false) : null) || (p.edge ? search(p, whole, true) : null) || search(p, zone, false);
+    if (!hit) hit = search(p, room, !!p.edge) || (room !== zone ? search(p, zone, false) : null) || (p.edge ? search(p, whole, true, zone) : null) || search(p, zone, false);
     if (!hit && !p.edge) { hit = search(p, whole, false); if (hit) notes.push(`${p.ref} ne tenait pas dans la zone de son bloc : placé à côté.`); }
     if (!hit) { failed.push(p.ref); delete p.at; continue; }       // a part with no room keeps no old position : it is said « non placé », not left on the edge (session A, 29 novembre 2026)
     p.at = hit.at; p.rot = hit.rot; p.side = p.side || "top"; commit(p); placed++;

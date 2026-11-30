@@ -61,7 +61,7 @@ export const FAMILIES = [
   { id: "hw_out", fr: "Sorties de la carte", label: "Board outputs", color: "#334155", icon: "chip", text: "Ce que le CPU commande sur la carte : une broche, une sortie à modulation." },
   { id: "actuator", fr: "Actionneurs", label: "Actuators", color: "#be123c", icon: "power", text: "Le matériel qui agit : une bobine, un témoin, une vanne, un chauffage. Une brique pose la broche de sortie qui le commande." },
 ];
-export const familyOf = (kind, o) => { if (o && o.device && DEVICES[o.device]) return FAMILIES.find((f) => f.id === DEVICES[o.device].side); const K = KINDS[kind]; if (!K) return FAMILIES[2]; const id = K.pin ? (outPin(K) ? "hw_out" : "hw_in") : { measure: "acquire", decide: "decide", control: "control", command: "act" }[K.nature] || "decide"; return FAMILIES.find((f) => f.id === id); };
+export const familyOf = (kind, o) => { if (o && o.device && DEVICES[o.device]) return FAMILIES.find((f) => f.id === DEVICES[o.device].side); const K = KINDS[kind]; if (!K) return FAMILIES[2]; const id = K.family ? K.family : K.pin ? (outPin(K) ? "hw_out" : "hw_in") : { measure: "acquire", decide: "decide", control: "control", command: "act" }[K.nature] || "decide"; return FAMILIES.find((f) => f.id === id); };
 
 /* ---------- the library : common blocks first, then the blocks of a domain ---------- */
 export const PACKS = [
@@ -81,7 +81,7 @@ export const LIBRARY = [
   L("core", "lowpass", "acquire", "Low-pass filter", "filtre passe-bas", "Lisser une mesure bruitée, au premier ordre."),
   L("core", "lookup", "acquire", "Lookup table 1D", "table d'interpolation", "D'une mesure à une grandeur par une table : une thermistance, une courbe de capteur."),
   L("core", "pwm_out", "hw_out", "PWM output", "sortie à modulation", "Un rapport cyclique sur une broche de minuterie."),
-  L("core", "uart_frame", "comm", "Serial frame (UART / RS-485)", "trame série", "Envoyer et recevoir une trame : la liaison existe déjà côté pilote (PCBA, interface matériel / logiciel)."),
+  E("core", "uart_frame"),      // « Communiquer », v0.286.0 : the frame of the Rover's onboard computer (sw/sw_frame.js)
   L("core", "can_msg", "comm", "CAN message", "message CAN", "Un message périodique vers le véhicule ou une autre carte."),
   L("core", "rate_of_rise", "decide", "Rate-of-rise detector", "détecteur de pente", "Dire qu'une grandeur monte trop vite : une température qui grimpe de plus de 1 °C par seconde."),
   L("core", "plausibility", "safety", "Plausibility check", "contrôle de vraisemblance", "Comparer deux mesures qui doivent s'accorder : la plus basse sous la plus haute, la somme des cellules et la tension du module."),
@@ -92,7 +92,7 @@ export const LIBRARY = [
 
   L("bms", "precharge", "act", "Precharge sequence", "précharge", "Fermer d'abord par une résistance, puis le contactor principal."),
   L("bms", "imd", "safety", "Insulation monitor", "contrôle d'isolement", "Surveiller la résistance d'isolement du pack."),
-  E("robot", "pin_qei"), E("robot", "speed_ctrl"), E("robot", "servo_pwm"),      // the Rover, v0.285.0 : its encoder, its speed, the pulses of its ESC and its servo
+  E("robot", "pin_qei"), E("robot", "speed_ctrl"), E("robot", "servo_pwm"), E("robot", "pin_gyro"), E("robot", "avoid"),      // v0.286.0 : the gyrometer of an IMU, going around an obstacle      // the Rover, v0.285.0 : its encoder, its speed, the pulses of its ESC and its servo
   L("robot", "hbridge", "act", "Motor driver (H-bridge)", "pont en H", "Le sens et le rapport cyclique d'un moteur à courant continu."),
   L("robot", "profile", "control", "Motion profile", "profil de mouvement", "Accélérer, rouler, freiner : une trajectoire trapézoïdale."),
   L("robot", "estop", "safety", "Emergency stop", "arrêt d'urgence", "Couper le mouvement, et le dire."),
@@ -227,7 +227,7 @@ export function mcuNets(board) {
 export function hwTag(project, d, o) {
   const b = hostBoard(project, d), K = KINDS[o.kind], name = b ? b.name || b.id : "";
   if (!K || !K.pin) return b ? { state: "board", board: name, text: `${name} · CPU` } : { state: "none", board: "", text: "aucune carte dans le projet" };
-  const at = K.pin === "ain" ? `ADC ${cfgOf(o).channel}` : K.pin === "pwm" ? `PWM ${cfgOf(o).channel}` : K.pin === "qei" ? `QEI ${cfgOf(o).channel}` : `GPIO ${cfgOf(o).pin}`;
+  const at = K.pin === "ain" ? `ADC ${cfgOf(o).channel}` : K.pin === "pwm" ? `PWM ${cfgOf(o).channel}` : K.pin === "qei" ? `QEI ${cfgOf(o).channel}` : K.pin === "uart" ? `UART ${cfgOf(o).channel}` : K.pin === "imu" ? `IMU ${cfgOf(o).channel}` : `GPIO ${cfgOf(o).pin}`;
   if (o.bench) return { state: "bench", board: name, text: `Banc · ${o.bench}` };      // a value the bench stands in for (read from a link, not a pin of the board)
   if (o.hw && o.hw.net) return { state: "linked", board: name, text: `${name ? `${name} · ` : ""}${o.hw.net}${o.hw.pin ? ` · ${o.hw.pin}` : ""}` };
   return { state: "missing", board: name, text: `${at} · net à relier` };

@@ -61,6 +61,7 @@ const FIXED = {
   "TSSOP-20": () => dual(10, 10, 0.65, 2.85, 1.45, 0.4, [4.4, 6.5, 1.2], [7.6, 7.0]),
   "TSSOP-24": () => dual(12, 12, 0.65, 2.85, 1.45, 0.4, [4.4, 7.8, 1.2], [7.6, 8.3]), "TSSOP-28": () => dual(14, 14, 0.65, 2.85, 1.45, 0.4, [4.4, 9.7, 1.2], [7.6, 10.2]),
   "HTSSOP-28": () => { const f = dual(14, 14, 0.65, 2.85, 1.45, 0.4, [4.4, 9.7, 1.2], [7.6, 10.2]); f.pads.push(pad("EP", 0, 0, 3.0, 5.5)); return f; },      // thermal pad underneath
+  "SOIC-8-EP": () => { const f = dual(4, 4, 1.27, 2.7, 1.55, 0.6, [3.9, 4.9, 1.75], [7.4, 5.4]); f.pads.push(pad("EP", 0, 0, 2.4, 3.1)); return f; },      // a SOIC-8 with its thermal pad underneath (v0.286.0 : a 5 A regulator)
   "SOIC-8W": () => dual(4, 4, 1.27, 4.65, 2.0, 0.6, [7.5, 5.85, 2.65], [11.8, 6.4]),
   // no-lead packages : the courtyard leaves room around the lands for the tracks and vias that leave them (nothing passes under)
   "QFN-16": () => quad(16, 0.5, 1.45, 0.75, 0.28, [3.0, 3.0, 0.9], [5.4, 5.4], 1.7), "QFN-24": () => quad(24, 0.5, 1.95, 0.75, 0.28, [4.0, 4.0, 0.9], [6.4, 6.4], 2.6),

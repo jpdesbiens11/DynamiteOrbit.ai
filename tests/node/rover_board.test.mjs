@@ -25,6 +25,7 @@ import { EXAMPLES, asExample, examplesIn, dropExample, exampleName } from "../..
 import { FIELD_ICONS } from "../../web/js/modules/elab_field.js";
 import { NEWS } from "../../web/js/core/whats_new.js";
 import { methodById } from "../../web/js/core/methods.js";
+import { syncTwins } from "../../web/js/pcba/twin.js";
 
 const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
 const board = roverBoard();
@@ -35,10 +36,12 @@ test("the board : built from its functions with the block templates of the platf
   assert.equal(board.id, ROVER_BOARD_ID); assert.equal(board.name, "Carte d'interface du Rover");
   assert.ok(board.blocks.every((x) => BLOCKS[x.template]), "every block is a template of the catalogue");
   const T = board.blocks.map((x) => x.template);
-  for (const t of ["conn_power", "input_protection", "buck", "ldo", "mcu", "vbus_sense", "shunt", "imu", "encoder_in", "amp", "contact_in", "servo_out", "led", "buzzer", "conn_swd", "test"]) assert.ok(T.includes(t), t);
+  for (const t of ["conn_power", "input_protection", "buck", "ldo", "mcu", "vbus_sense", "shunt", "imu", "encoder_in", "amp", "contact_in", "servo_out", "delay_off", "led", "buzzer", "conn_swd", "test"]) assert.ok(T.includes(t), t);
   assert.equal(T.filter((t) => t === "servo_out").length, 2); assert.equal(T.filter((t) => t === "contact_in").length, 2);
-  assert.equal(board.parts.length, 96); assert.deepEqual(board.board.size, [100, 72]); assert.equal(board.board.layers, 4); assert.equal(board.rules.fab, "jlc"); assert.equal(board.board.holes.length, 4);
-  assert.deepEqual(board.planes, [{ net: "GND", layer: "in1" }, { net: "+5V", layer: "in2" }], "the 5 V of the onboard computer (2,5 A) is the plane, the 3,3 V is routed");
+  assert.equal(board.parts.length, 107); assert.deepEqual(board.board.size, [100, 72]); assert.equal(board.board.layers, 4); assert.equal(board.rules.fab, "jlc"); assert.equal(board.board.holes.length, 4);
+  assert.deepEqual(board.planes, [{ net: "GND", layer: "in1" }, { net: "+5V", layer: "in2" }], "the 5 V of the onboard computer (3 A, the supply recommended for it ; 3,5 A with the board) is the plane, the 3,3 V is routed");
+  const bk = board.blocks.find((x) => x.template === "buck"); assert.equal(bk.params.iout, 3.5); assert.equal(board.parts.find((p) => p.block === bk.id && p.local === "U").comp, "U-BUCK-SOIC8-EP", "above 3 A : the 5 A class");
+  assert.ok(!board.parts.some((p) => /CAN/.test(p.role || "")), "the board talks UART to its computer : no CAN in its words");
   assert.ok(board.functions.filter((f) => f.kind === "principale").length >= 10 && board.functions.every((f) => f.kind === "contrainte" || f.block || board.functions.some((c) => c.parent === f.id)));
   assert.ok(board.review.open.length >= 4 && board.review.open.some((t) => /exemple fictif/.test(t)), "what stays open is said in its review");
   const mcu = board.parts.find((p) => p.comp === "U-MCU-MSPM0-LQFP48"); assert.ok(mcu, "the MSPM0G3507 of the CPU sheet"); assert.deepEqual(cpuBoardProblems(board, cpuOf({ cpu: "mspm0g3507_pt" })), [], "package and debug link agree with the CPU sheet");
@@ -61,7 +64,7 @@ test("every sensor and actuator reaches a pin of the microcontroller — the pin
   const reach = (net) => [...mcuReach(board, [net])].sort();
   const want = { ESC_PWM: ["PWM_A"], SERVO_PWM: ["PWM_B"], DIST_IN: ["AIN2"], BUMPER_IN: ["DIN2"], ESTOP_IN: ["DIN3"], SHUNT_P: ["AIN1"], "+7V4_IN": ["AIN0"] };
   for (const [net, w] of Object.entries(want)) assert.deepEqual(reach(net), w, net);
-  const raw = netOf(board, `${board.parts.find((p) => p.comp === "J-WTB-5").ref}.3`); assert.match(raw, /^B\d+_RAW_A$/);
+  const raw = netOf(board, `${board.parts.find((p) => p.comp === "J-WTB-5").ref}.3`); assert.equal(raw, "ENC_RAW_A", "the wires of its connector named on the board (v0.286.0), not after a block");
   assert.deepEqual([...mcuReach(board, [raw])], ["DIN0", "DIN1", "DIN4"], "a net inside a block enters it : the encoder's raw wire reaches its three inputs");
   assert.ok(netOf(board, `${board.parts.find((p) => p.comp === "U-IMU-LGA14").ref}.INT1`) === "IMU_INT" && netOf(board, `${board.parts.find((p) => p.comp === "U-IMU-LGA14").ref}.SDA`) === "I2C_SDA");
   for (const n of ["LED_STATUS", "LED_FAULT", "DOUT0"]) assert.ok(pin[n], `${n} : a status LED, the fault LED, the buzzer`);
@@ -90,12 +93,14 @@ test("the Labo : every block's tests in the plan, and the whole board on its bat
 
 test("the Table du labo : the devices of a vehicle read from its connectors, each wire to its pin, nothing left loose ; an unplugged wire says what it gives", () => {
   const p = project(), D = fieldDevices(p), by = Object.fromEntries(D.map((d) => [d.id, d]));
-  assert.deepEqual(D.map((d) => d.id).sort(), ["battery2s", "bumper", "computer", "distance", "encoder", "esc", "estop", "servo", "shunt"]);
+  assert.deepEqual(D.map((d) => d.id).sort(), ["battery2s", "bumper", "computer", "distance", "encoder", "esc", "esc_relay", "estop", "estop_pwr", "servo", "shunt"]);
+  assert.deepEqual(by.estop_pwr.wires.map((w) => w.port.net).sort(), ["ESTOP_PWR_FEED", "ESTOP_PWR_IN"], "the second pole of the emergency stop : fed by the board, read by its delay-off"); assert.deepEqual(by.esc_relay.wires.map((w) => w.port.net).sort(), ["+5V", "ESC_RELAY"]);
+  for (const d of D) for (const w of d.wires) assert.doesNotMatch(w.port.net, /^B\d+_/, `${d.id} : a wire named after a block`);
   assert.deepEqual(by.esc.wires.map((w) => w.port.net), ["ESC_PWM", "+6V_BEC", "GND"]); assert.deepEqual(by.servo.wires.map((w) => w.port.net), ["SERVO_PWM", "+6V_BEC", "GND"]);
   assert.equal(by.encoder.wires.length, 5); assert.deepEqual(by.computer.wires.map((w) => w.port.net).sort(), ["+5V", "+5V", "GND", "GND", "UART_RX", "UART_TX"]);
   assert.deepEqual(fieldLoose(p), [], "every pin of a connector goes to a device"); assert.deepEqual(benchFeeds(p, fieldTaken(p)), [], "the battery feeds the board : no lab supply");
   for (const f of FIELD) { assert.ok(f.name && f.en && f.fr && f.says && FIELD_KINDS[f.kind], f.id); assert.match(read("web/img/icons.svg"), new RegExp(`id="i-${FIELD_ICONS[f.icon]}"`), `${f.id} : its pictogram is in the sprite`); }
-  for (const id of ["battery2s", "esc", "servo", "encoder", "distance", "bumper", "estop", "computer"]) assert.ok(FIELD.find((f) => f.id === id).open.says, `${id} says what an open wire gives`);
+  for (const id of ["battery2s", "esc", "servo", "encoder", "distance", "bumper", "estop", "estop_pwr", "esc_relay", "computer"]) assert.ok(FIELD.find((f) => f.id === id).open.says, `${id} says what an open wire gives`);
   setFieldOn(p, [...by.estop.wires, ...by.distance.wires, ...by.encoder.wires].map((w) => w.key), false);
   const plant = { estop: "estop", dist: "dist", wheel: "wheel" }, F = fieldForce(p, plant, [{ id: "estop", min: 0 }, { id: "dist", min: 0 }, { id: "wheel", min: 0 }]);
   assert.deepEqual(F.set, { estop: 1, dist: 0, wheel: 0 }, "the emergency stop unplugged reads pressed — the safe state ; the distance 0 V ; no pulse from the encoder");
@@ -104,12 +109,13 @@ test("the Table du labo : the devices of a vehicle read from its connectors, eac
   assert.ok(!fieldDevices(q).some((d) => d.board === "OTHER"), "a bare timer output on a connector is no ESC : the devices go by the names of what they serve");
 });
 
+const at0 = (R, what) => R.channels.find((c) => channelName(c).includes(what));
 test("the HIL rig, generated from the table of the Rover alone : every channel an instrument with its faults, reaching its pin — nothing of a traction battery assumed", () => {
   const p = project(), R = rigOf(p); assert.ok(R.ok, R.why);
-  const inst = R.channels.map((c) => c.inst).sort(); assert.deepEqual(inst, ["analog", "battery", "bec", "contact", "contact", "eload", "encoder", "probe", "pwm", "pwm", "shunt", "uart"]);
-  assert.deepEqual(R.counts, { stimulus: 9, output: 3, bus: 1, debug: 1 }); assert.equal(R.virtual, 0); assert.ok(!R.channels.some((c) => ["psu12", "chain", "restbus", "module", "cells"].includes(c.inst)));
+  const inst = R.channels.map((c) => c.inst).sort(); assert.deepEqual(inst, ["analog", "battery", "bec", "coil", "contact", "contact", "contact", "eload", "encoder", "probe", "pwm", "pwm", "shunt", "uart"]);
+  assert.deepEqual(R.counts, { stimulus: 10, output: 4, bus: 1, debug: 1 }); assert.match(at0(R, "ESC power relay").range, /400 ms/, "the coil load times the delay of the board"); assert.equal(R.virtual, 0); assert.ok(!R.channels.some((c) => ["psu12", "chain", "restbus", "module", "cells"].includes(c.inst)));
   for (const c of R.channels) { const I = INSTRUMENTS[c.inst]; assert.ok(I && I.en && I.says && NATURES[I.nature], c.key); for (const f of c.faults) assert.ok(FAULTS[f] && FAULTS[f].does, `${c.key} : ${f}`); assert.ok(c.range, c.key); }
-  const at = (what) => R.channels.find((c) => channelName(c).includes(what));
+  const at = (what) => at0(R, what);
   assert.deepEqual(at("PWM capture · ESC").reach, ["PWM_A"]); assert.deepEqual(at("Steering servo").reach, ["PWM_B"]); assert.deepEqual(at("Encoder emulator").reach, ["DIN0", "DIN1", "DIN4"]);
   assert.deepEqual(at("Analog voltage source").reach, ["AIN2"]); assert.deepEqual(at("Emergency stop").reach, ["DIN3"]); assert.deepEqual(at("UART interface").reach, ["UART_RX", "UART_TX"]); assert.deepEqual(at("Battery emulator").reach, ["AIN0"]);
   assert.equal(at("Debug probe").link, "SWD"); assert.match(at("Battery emulator").range, /2S · 6 à 8,4 V/);
@@ -129,4 +135,19 @@ test("offered in every section of the Électronique, marked, and taken out with 
   for (const id of ["rover-board", "rover-lab", "rover-table", "rover-rig"]) assert.ok(NEWS.some((n) => n.id === id && n.v === "0.284.0"), id);
   assert.match(read("docs/PCBA.md"), /## Le Rover : la carte d'interface/); assert.match(read("docs/LABO.md"), /## 1 nonies\. Le Rover/);
   assert.equal(methodById("rover-board").how, "own"); assert.equal(methodById("rc-servo-pulse").how, "usual", "the pulse of a servo is a usage of the trade, said as such");
+});
+
+test("v0.286.0 : brake, then cut — the delay-off on the board, its Labo test, the devices of its two connectors ; the twin born on every path", () => {
+  const board = roverBoard(), b = board.blocks.find((x) => x.template === "delay_off"); assert.ok(b, "the second pole of the emergency stop goes through the board");
+  const B = buildBlock("delay_off", b.params), calc = (re) => B.calc.find((c) => re.test(c.label)).value;
+  assert.ok(calc(/la plus courte/) > 200, "the shortest delay outlasts the braking of the vehicle from its ceiling (0,2 s at 0,9 m/s)"); assert.ok(calc(/la plus longue/) < 1000, "the cut comes within a second, whatever the MOSFET");
+  assert.ok(B.parts.some((p) => p.comp === "D-SIG-SOD123"), "a signal diode : a Schottky would leak the capacitor away"); assert.ok(B.parts.some((p) => p.comp === "F-PTC-1210"), "the pole is fed through a resettable fuse");
+  const r = runTest("delay_off", "brake-then-cut"); assert.ok(r.ok, r.error); const m = r.measures.find((x) => /Temporisation/.test(x.label)); assert.ok(Math.abs(m.value - m.design) / m.design < 0.1, `${m.value} s for ${m.design} s`);
+  assert.equal(methodById("iec-60204-1-stop1").how, "unread", "the standard is named, not read"); assert.equal(methodById("rpi-power").how, "page");
+  /* the twin : the board put by the Logiciel or by the Table du labo names itself in the step, so main.js gives it its mechanical twin there too */
+  for (const f of ["web/js/modules/sw_rover.js", "web/js/modules/elab_table.js"]) { const s = read(f), at = s.indexOf("asExample(roverBoard(), \"roverBoard\")"), from = s.lastIndexOf("store.commit(", at), next = s.indexOf("store.commit(", at);
+    assert.ok(at > 0 && from >= 0, f); assert.ok(s.slice(at, next < 0 ? s.length : next).includes("{ board: ROVER_BOARD_ID }"), `${f} : the commit names the board`); }
+  assert.match(read("web/js/main.js"), /if \(extra && extra\.board\) syncTwins\(p, LIBRARY, extra\.board\)/);
+  const p = { parts: [], boards: [asExample(roverBoard(), "roverBoard")] }; const made = syncTwins(p, LIBRARY, ROVER_BOARD_ID);
+  assert.ok(made.some((x) => x.made) && p.parts.some((x) => x.family === "pcb" && p.boards[0].part === x.id), "the hook makes the twin of the board it is named");
 });

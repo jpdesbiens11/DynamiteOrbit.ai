@@ -712,4 +712,11 @@ principale) et la carte qu'elle écoute (une carte de cell block, comptée autan
   Chaque channel atteint l'entrée ou la sortie du microcontrôleur qu'il doit : PWM_A, PWM_B, DIN0 / DIN1 / DIN4, AIN0 à AIN2, DIN2, DIN3, UART
   (`mcuReach` entre aussi dans un bloc par un de ses nets internes : le fil d'un codeur entre son connecteur et son filtre).
 - **Fait en v0.285.0** : le logiciel du Rover, le véhicule simulé sur le banc HIL et ses missions (`docs/LOGICIEL.md`, « Le Rover : un véhicule sur le banc HIL ») ; le rig en écrit les vecteurs et lit les relevés d'un véhicule. Les pictogrammes des nouveaux appareils sont ceux de
+- **v0.286.0** : deux appareils de plus sur la table, lus des deux connecteurs du bloc « Coupure retardée » — le **pôle de coupure de l'arrêt
+  d'urgence** (`estop_pwr` : ESTOP_PWR_IN et ESTOP_PWR_FEED ; débranché, il est ouvert : la carte lâche le relais de l'ESC après sa
+  temporisation, sans que le logiciel le voie) et la **bobine du relais d'alimentation de l'ESC** (`esc_relay` : ESC_RELAY et +5V ; débranchée,
+  l'ESC n'est plus alimenté). Au HIL rig, un relais de contact ouvre le pôle avec le pôle lu, et une charge de bobine mesure quand le relais
+  tombe — la temporisation de la carte. Les fils du codeur s'appellent ENC_RAW_A/B/Z ; l'ordinateur de bord débranché ne donne plus aucune
+  trame au logiciel (`frame`), et le rig peut corrompre ses trames ou en figer le battement de cœur (« Corrupted frames (CRC) »,
+  « Frozen heartbeat »). Le Labo essaie la temporisation (`docs/PCBA.md`, « Freiner, puis couper »).
   la famille de l'application (power, settings, refresh, ruler, block, ban, chip). Essais : `tests/node/rover_board.test.mjs`.

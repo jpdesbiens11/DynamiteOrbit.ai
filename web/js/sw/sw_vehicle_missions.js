@@ -17,14 +17,16 @@ import { oracleText } from "../core/req_oracle.js";
 
 const fr = (x, n = 2) => String(+(+x).toFixed(n)).replace(".", ",");
 const ev = (t, id, title, says, more = {}) => ({ t: Math.round(t * 1000), id, title, says, set: {}, ...more });
-const CLEAR = { obstacle: 0, speed: 0, steer: 0, link: 1, estop: 0, appStop: 0, bump: 0, cellV: 0, dsens: 1, enc: 1 };
+const CLEAR = { obstacle: 0, speed: 0, steer: 0, link: 1, estop: 0, appStop: 0, bump: 0, cellV: 0, dsens: 1, enc: 1, frame: "ok" };
 const SPEEDS = [0.3, 0.6, 1.0, 1.5];
 /** What the missions of a vehicle do not do, said on the screen. */
 export const VEH_MISSION_GAPS = [
   "Le banc relève dix lignes par seconde : une réaction plus courte que 0,1 s n'est pas jugée.",
-  "L'obstacle est toujours devant, sur la trajectoire : contourner, reprendre un cap (DEMO2-28 et ses pareilles) ne se joue pas.",
-  "Un obstacle se pose à 2,5 m au moins : il entre dans la portée du capteur comme un obstacle dont on s'approche ; posé plus près d'un véhicule lancé, aucun ne ralentit à temps — ce n'est pas l'obstacle « placé devant lui » des exigences.",
-  "L'arrêt d'urgence du robot coupe l'ESC par son autre pôle, hors de la carte : le véhicule finit en roue libre, sans frein. Aucune mission ne le presse devant un obstacle — ce cas tient à la conception de la carte, pas au logiciel.",
+  "L'obstacle est un poteau rond de 0,3 m, isolé, immobile, posé devant le véhicule ou décalé d'au plus 0,15 m sur un côté : un mur, une suite d'obstacles, un obstacle qui bouge ne se jouent pas.",
+  "Un obstacle se pose à 2,5 m au moins : il entre dans la portée du capteur comme un obstacle dont on s'approche ; posé plus près d'un véhicule lancé, aucun ne ralentit à temps — ce n'est pas l'obstacle « placé devant lui » des exigences. Seule exception : l'obstacle qui surgit à 1,5 m quand on appuie sur l'arrêt d'urgence.",
+  "L'arrêt d'urgence du robot ouvre ses deux pôles ensemble : le logiciel lit l'un et freine ; l'autre coupe l'alimentation de l'ESC après la temporisation de la carte (la plus courte, d'office), puis le véhicule roule en roue libre — freiner, puis couper. Une mission le presse, lancé, devant un obstacle qui surgit. Le relais, le rebond du bouton et le temps de réaction de l'ESC ne sont pas simulés.",
+  "Les trames de l'ordinateur de bord arrivent entières : le temps entre les octets et les erreurs de l'UART ne sont pas simulés (sw/sw_frame.js) ; une trame refusée compte comme une liaison perdue pour l'exigence.",
+  "Le véhicule contourne toujours par la gauche : un seul capteur, de face, ne dit pas de quel côté l'obstacle déborde. Essayé de −0,3 à +0,3 m de décalage, de 0,3 à 1,5 m/s : contourné jusqu'à 0,2 m de chaque côté ; à 0,25 m, le poteau est hors du faisceau étroit du capteur mais sur la route de la caisse — le véhicule le touche sans l'avoir vu. Les missions et la réserve s'en tiennent à 0,15 m ; c'est un constat pour la conception (DEMO2-25, qui n'est pas lue : la hauteur d'un obstacle n'est pas dans le modèle plan).",
   "Le véhicule est simulé aux valeurs typiques : une mission dit ce que fait le modèle, pas le robot.",
 ];
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -36,7 +38,7 @@ export function vehicleMissions(d, list, seed, { reserve = true } = {}) {
   const on = (more = {}) => ev(0, "on", "Mise sous tension", `La batterie est branchée : la carte démarre, l'ordinateur de bord aussi (${fr(M.boot, 0)} s) ; le logiciel attend ses capteurs et la liaison, puis se dit prêt.`, { plant: { ...CLEAR, ...more } });
   const aimsOf = (L) => ({ keys: [...new Set(L.map((x) => x.key))], aims: L.map((x) => ({ key: x.key, n: x.n })) });
   const want = (sig, kind = "reaction") => list.filter((x) => x.o.kind === kind && (kind === "reaction" ? x.o.if.some((c) => c.signal === sig) : x.o.signal === sig));
-  const bounds = list.filter((x) => x.o.kind === "bound"), B = aimsOf(bounds), ready = want("powered"), link = want("link"), estop = want("estop"), cell = want("vcell"), auto = want("driven", "envelope");
+  const avoid = list.filter((x) => x.o.kind === "reaction" && x.o.then && x.o.then.all), bounds = list.filter((x) => x.o.kind === "bound"), B = aimsOf(bounds), ready = want("powered"), link = want("link"), estop = want("estop"), cell = want("vcell"), auto = want("driven", "envelope");
   const expect = (L) => [...new Set(L.map((x) => `${x.key} : ${oracleText(x.o)}`))].join(" ; ");
   /* ---------- nominal : power on, a lap, a stop asked ---------- */
   const N = aimsOf([...bounds, ...ready]);
@@ -54,18 +56,40 @@ export function vehicleMissions(d, list, seed, { reserve = true } = {}) {
     ev(T0, "go", `L'ordinateur de bord demande ${fr(v, 1)} m/s`, `Le véhicule part vers l'obstacle. Attendu — ${expect(bounds)}.`, { plant: { speed: v }, keys: B.keys, cross: true }),
     ev(T0 + 25, "clear", "L'obstacle s'en va", "Plus rien devant : le véhicule repart.", { plant: { obstacle: 0 } }),
     ev(T0 + 31, "halt", "Il demande l'arrêt", "", { plant: { speed: 0 } }), ev(T0 + 38, "end", "Fin de la mission", "La mission est jouée.")] });
+  /* ---------- an isolated obstacle on the way : around it, the heading taken again (v0.286.0) — centred, then offset to each side ---------- */
+  if (avoid.length) for (const [id, lat, v, says] of [["centre", 0, 0.6, "dans l'axe"], ["left", 0.1, 1.0, "décalé de 0,1 m à gauche — du côté où le véhicule contourne"], ["right", -0.15, 0.6, "décalé de 0,15 m à droite"]]) {
+    const A = aimsOf([...avoid, ...bounds]);
+    put({ id: `veh-avoid-${id}`, origin: "limit", name: `${A.keys.join(" · ")} — contourner un obstacle ${says}`, ...A, events: [on(),
+      ev(T0 - 2, "obstacle", `Un poteau de 0,3 m à 3 m devant, ${says}`, "Posé sur la trajectoire, le véhicule à l'arrêt.", { plant: { obstacle: 3, obsLat: lat, obsW: 0.3 } }),
+      ev(T0, "go", `L'ordinateur de bord demande ${fr(v, 1)} m/s, tout droit`, `Le véhicule part vers l'obstacle ; il doit passer à côté et reprendre son cap. Attendu — ${expect([...avoid, ...bounds])}.`, { plant: { speed: v, steer: 0 }, keys: A.keys, cross: true }),
+      ev(T0 + 30, "halt", "Il demande l'arrêt", "", { plant: { speed: 0 } }), ev(T0 + 38, "end", "Fin de la mission", "La mission est jouée.")] }); }
   /* ---------- the link lost ---------- */
   if (link.length) put({ id: "veh-link", origin: "limit", name: `${aimsOf(link).keys.join(" · ")} — liaison perdue à 1 m/s`, ...aimsOf(link), events: [on(),
     ev(T0, "go", "L'ordinateur de bord demande 1 m/s", "", { plant: { speed: 1 } }),
     ev(T0 + 8, "lost", "La liaison se coupe", `L'ordinateur de bord se tait : plus aucune trame. Attendu — ${expect(link)}.`, { plant: { link: 0 }, keys: aimsOf(link).keys, cross: true }),
     ev(T0 + 13, "back", "La liaison revient", "Les trames reprennent : le véhicule repart.", { plant: { link: 1 } }),
     ev(T0 + 20, "halt", "Il demande l'arrêt", "", { plant: { speed: 0 } }), ev(T0 + 28, "end", "Fin de la mission", "La mission est jouée.")] });
+  /* ---------- the frames of the onboard computer : a wrong CRC, a frozen heartbeat (v0.286.0 — the « Communiquer » block, sw/sw_frame.js) ---------- */
+  if (link.length) put({ id: "veh-frames", origin: "fault", name: `${aimsOf(link).keys.join(" · ")} — trames corrompues, battement de cœur figé`, ...aimsOf(link), events: [on(),
+    ev(T0, "go", "L'ordinateur de bord demande 1 m/s", "", { plant: { speed: 1 } }),
+    ev(T0 + 6, "bad", "Ses trames arrivent, leur CRC est faux", `Un câble abîmé, un parasite : le logiciel doit refuser chaque trame — c'est une liaison perdue. Attendu — ${expect(link)}.`, { plant: { frame: "bad" }, keys: aimsOf(link).keys, cross: true }),
+    ev(T0 + 9, "bad-back", "Les trames redeviennent bonnes", "Le véhicule repart.", { plant: { frame: "ok" } }),
+    ev(T0 + 15, "freeze", "L'ordinateur de bord se fige", `Ses trames arrivent encore, mais leur battement de cœur ne bouge plus : aucun signe de vie. Attendu — ${expect(link)}.`, { plant: { frame: "freeze" }, keys: aimsOf(link).keys, cross: true }),
+    ev(T0 + 18, "freeze-back", "Il repart", "Le battement de cœur reprend : le véhicule repart.", { plant: { frame: "ok" } }),
+    ev(T0 + 24, "halt", "Il demande l'arrêt", "", { plant: { speed: 0 } }), ev(T0 + 32, "end", "Fin de la mission", "La mission est jouée.")] });
   /* ---------- each emergency stop ---------- */
   if (estop.length) for (const [k, what, put2] of [["estop", "du robot", { estop: 1 }], ["app", "de l'application", { appStop: 1 }]]) put({ id: `veh-estop-${k}`, origin: "limit", name: `${aimsOf(estop).keys.join(" · ")} — arrêt d'urgence ${what}`, ...aimsOf(estop), events: [on(),
     ev(T0, "go", "L'ordinateur de bord demande 1 m/s", "", { plant: { speed: 1 } }),
     ev(T0 + 8, "press", `On appuie sur l'arrêt d'urgence ${what}`, `Attendu — ${expect(estop)}.`, { plant: put2, keys: aimsOf(estop).keys, cross: true }),
     ev(T0 + 11, "release", "On le relâche", "Le véhicule peut repartir.", { plant: Object.fromEntries(Object.keys(put2).map((x) => [x, 0])) }),
     ev(T0 + 18, "halt", "Il demande l'arrêt", "", { plant: { speed: 0 } }), ev(T0 + 26, "end", "Fin de la mission", "La mission est jouée.")] });
+  /* ---------- the robot's emergency stop, at speed, an obstacle ahead : brake, then cut (v0.286.0 — JP, par menu : « Freiner, puis couper ») ---------- */
+  if (estop.length) { const A = aimsOf([...estop, ...bounds]), cut = M.cutDelay ?? 0;
+    put({ id: "veh-estop-obstacle", origin: "limit", name: `${A.keys.join(" · ")} — arrêt d'urgence du robot, lancé, devant un obstacle`, ...A, events: [on(),
+      ev(T0, "go", "L'ordinateur de bord demande 1,5 m/s", "Rien devant : le véhicule part, et se lance à la vitesse que le logiciel permet.", { plant: { speed: 1.5 } }),
+      ev(T0 + 3, "press", "Quelqu'un passe devant, à 1,5 m : on appuie sur l'arrêt d'urgence du robot", `Ses deux pôles s'ouvrent : le logiciel lit l'un et freine à fond par l'ESC ; l'autre coupe l'alimentation de l'ESC ${fr(cut, 2)} s plus tard, la temporisation de la carte. Coupé à l'instant, sans frein, il roulerait encore environ ${fr(0.9 * M.tauCoast, 1)} m en roue libre depuis 0,9 m/s. Attendu — ${expect([...estop, ...bounds])}.`, { plant: { obstacle: 1.5, estop: 1 }, keys: A.keys, cross: true }),
+      ev(T0 + 6, "release", "On le relâche, la personne s'en va", "Le véhicule peut repartir.", { plant: { estop: 0, obstacle: 0 } }),
+      ev(T0 + 12, "halt", "Il demande l'arrêt", "", { plant: { speed: 0 } }), ev(T0 + 20, "end", "Fin de la mission", "La mission est jouée.")] }); }
   /* ---------- a cell near, then under its voltage (the battery emulator) ---------- */
   for (const x of cell) { const c = x.o.if.find((q) => q.signal === "vcell"), near = +(c.value + 0.05).toFixed(3), past = +(c.value - 0.05).toFixed(3);
     put({ id: `veh-cell-${x.key}-${x.n}`, origin: "limit", name: `${x.key} — batterie à ${fr(c.value, 2)} V par élément`, keys: [x.key], aims: [{ key: x.key, n: x.n }], events: [on(),
@@ -100,9 +124,10 @@ export function vehicleMissions(d, list, seed, { reserve = true } = {}) {
     ev(T0 + 30, "enc-back", "Le codeur est rebranché", "Le défaut reste retenu jusqu'à la prochaine mise sous tension.", { plant: { enc: 1 } }), ev(T0 + 40, "end", "Fin de la mission", "Les pannes sont jouées.")] });
   /* ---------- the holdout set ---------- */
   if (reserve) for (let m = 0; m < 4; m++) { const r = rng((seed + m * 7919) >>> 0), E = [on({ soc: Math.round(40 + r() * 55) })];
-    for (let k = 0; k < 8; k++) { const t = T0 + k * 15, o0 = r() < 0.5 ? +(2.5 + r() * 1.5).toFixed(2) : 0, v = +(r() * 1.5).toFixed(2), cut = r() < 0.1, st = r() < 0.08, app = !st && r() < 0.08, bump = r() < 0.05, steer = Math.round((r() - 0.5) * 1000), obs = st ? 0 : o0;      // the robot's emergency stop cuts the ESC : never pressed before an obstacle (VEH_MISSION_GAPS)
-      const said = [`consigne ${fr(v, 2)} m/s`, obs ? `obstacle à ${fr(obs, 2)} m` : "rien devant", cut ? "liaison coupée" : null, st ? "arrêt d'urgence" : null, app ? "arrêt de l'application" : null, bump ? "choc de côté" : null].filter(Boolean).join(", ");
-      E.push(ev(t, `s${k}`, `Segment ${k + 1} : ${said}`, "Tiré au hasard dans l'enveloppe des exigences et autour.", { plant: { speed: v, obstacle: obs, link: cut ? 0 : 1, estop: st ? 1 : 0, appStop: app ? 1 : 0, bump: bump ? 1 : 0, steer } })); }
+    for (let k = 0; k < 8; k++) { const t = T0 + k * 15, o0 = r() < 0.5 ? +(2.5 + r() * 1.5).toFixed(2) : 0, v = +(r() * 1.5).toFixed(2), cut = r() < 0.1, st = r() < 0.08, app = !st && r() < 0.08, bump = r() < 0.05, steer = Math.round((r() - 0.5) * 1000), obs = o0;      // brake, then cut (v0.286.0) : the robot's emergency stop may be pressed with an obstacle ahead
+      const fx = r(), frame = fx < 0.05 ? "bad" : fx < 0.09 ? "freeze" : "ok", lat = obs ? +((r() - 0.5) * 0.3).toFixed(2) : 0;      // the frames : a wrong CRC, a frozen heartbeat ; an obstacle offset to a side (v0.286.0)
+      const said = [`consigne ${fr(v, 2)} m/s`, obs ? `obstacle à ${fr(obs, 2)} m${lat ? `, décalé de ${fr(Math.abs(lat), 2)} m à ${lat > 0 ? "gauche" : "droite"}` : ""}` : "rien devant", cut ? "liaison coupée" : null, frame === "bad" ? "trames corrompues" : frame === "freeze" ? "battement de cœur figé" : null, st ? "arrêt d'urgence" : null, app ? "arrêt de l'application" : null, bump ? "choc de côté" : null].filter(Boolean).join(", ");
+      E.push(ev(t, `s${k}`, `Segment ${k + 1} : ${said}`, "Tiré au hasard dans l'enveloppe des exigences et autour.", { plant: { speed: v, obstacle: obs, obsLat: lat, link: cut ? 0 : 1, frame, estop: st ? 1 : 0, appStop: app ? 1 : 0, bump: bump ? 1 : 0, steer } })); }
     E.push(ev(T0 + 120, "rest", "Au repos", "L'ordinateur de bord demande l'arrêt.", { plant: { ...CLEAR } }), ev(T0 + 130, "end", "Fin de la mission", "La mission est jouée."));
     out.push({ veh: true, id: `reserve-${m + 1}`, origin: "reserve", kind: "mission", goal: { kind: "veh-rest", hold: 3000 }, keys: [], name: `Réserve ${m + 1}`, events: E }); }
   return out;

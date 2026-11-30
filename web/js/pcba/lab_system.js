@@ -125,13 +125,15 @@ export function hwFunctions(main, design, last = {}) {
   const top = (f) => String(f || "").split(".")[0], fnName = Object.fromEntries(((main && main.functions) || []).filter((f) => !f.parent).map((f) => [f.id, f.name])), groups = new Map();
   const blockOf = (net) => ((main && main.blocks) || []).find((x) => Object.values(x.connect || {}).includes(net));
   for (const o of objs.filter((x) => KINDS[x.kind].pin && ((x.hw && x.hw.board === main.id) || x.bench))) {
-    const K = KINDS[o.kind], fn = o.hw ? top((blockOf(o.hw.net) || {}).function) : o.station ? "station" : o.via === "uart" ? "uart" : "frames", dir = K.pin;      // via : the link a value of the bench comes by (the Rover's onboard computer)      // what the station drives itself : asked by the CAN FD
+    const K = KINDS[o.kind], fn = K.pin === "uart" ? "uart" : o.hw ? top((blockOf(o.hw.net) || {}).function) : o.station ? "station" : o.via === "uart" ? "uart" : "frames", dir = K.pin;      // via : the link a value of the bench comes by (the Rover's onboard computer)      // what the station drives itself : asked by the CAN FD
     let text = "", on = null;
     if (dir === "ain") { const w = W.find((x) => x.from === `${o.id}.counts`), m = w ? O[w.to.split(".")[0]] : null; const c = m ? cfgOf(m) : null, v = m ? last[`${m.id}.value`] : last[`${o.id}.counts`];
       text = m && Number.isFinite(v) ? `${physText(v, c.unit, false)} ${shownUnit(c.unit)}` : Number.isFinite(v) ? `${v} comptes` : "—"; }
+    else if (dir === "uart") { const v = last[`${o.id}.ok`]; on = v ? 1 : 0; text = on ? `trames bonnes${last[`${o.id}.bad`] ? ` · ${last[`${o.id}.bad`]} refusée(s)` : ""}` : "liaison perdue"; }      // « Communiquer » (v0.286.0)
+    else if (dir === "imu") { const v = last[`${o.id}.rate`]; text = Number.isFinite(v) ? `${(v / 1000).toFixed(1).replace(".", ",")} °/s` : "—"; }
     else if (dir === "pwm" || dir === "qei") { const v = last[`${o.id}.${dir === "pwm" ? "pulse" : "speed"}`]; text = Number.isFinite(v) ? physText(v, dir === "pwm" ? "µs" : "mm/s") : "—"; }
     else { const v = last[`${o.id}.level`]; on = v ? 1 : 0; text = on ? "1" : "0"; }
-    if (!groups.has(fn)) groups.set(fn, { fn, name: fn === "frames" ? "Dit par les cartes de cell block, dans leurs frames" : fn === "uart" ? "Dit par l'ordinateur de bord, dans ses trames (UART)" : fn === "station" ? "Demandé à la borne de recharge, par le CAN FD" : fnName[fn] || "Autre", items: [] });
+    if (!groups.has(fn)) groups.set(fn, { fn, name: fn === "frames" ? "Dit par les cartes de cell block, dans leurs frames" : fn === "uart" ? "Dit par l'ordinateur de bord, dans ses trames (UART : battement de cœur, consignes, CRC)" : fn === "station" ? "Demandé à la borne de recharge, par le CAN FD" : fnName[fn] || "Autre", items: [] });
     groups.get(fn).items.push({ id: o.id, name: o.name, net: o.hw ? [o.hw.net, ...(o.hw.also || [])].join(", ") : "", pin: o.hw ? o.hw.pin : "", dir, on, text, device: o.device || "" });      // an encoder's timer : its three nets
   }
   const rank = (g) => (g.fn === "frames" || g.fn === "uart" ? 2 : g.fn === "station" ? 1 : 0);

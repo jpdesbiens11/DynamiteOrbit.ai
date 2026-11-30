@@ -920,6 +920,45 @@ Décharge (le même chemin que la charge).
 - **Le HIL rig** écrit ses vecteurs dans les canaux d'un véhicule (la liaison série, la source du capteur de distance, les relais, l'émulateur
   de batterie, le codeur) et attend des relevés aux colonnes d'un véhicule (`VEH_RECORD_FORMAT`, `recordFormatOf` de `pcba/hil_runs.js`) ;
   un relevé du banc virtuel, relu, redonne son verdict.
-- **Ce qui n'est pas fait** : le cap, le contournement (DEMO2-28) et la détection d'un obstacle de côté ; l'arrêt d'urgence du robot coupe
-  l'ESC hors de la carte (roue libre, sans frein) — aucune mission ne le presse devant un obstacle, et c'est dit ; le bloc de trame série
-  (UART) reste à venir : le banc tient ce que l'ordinateur de bord dit.
+- **Ce qui n'était pas fait en v0.285.0** — le cap, le contournement (DEMO2-28), l'arrêt d'urgence qui coupait l'ESC sans frein, la trame
+  série — est fait en v0.286.0 (ci-dessous). Reste : la détection d'un obstacle de côté.
+
+### Suite : freiner, puis couper ; la trame ; le contournement (v0.286.0)
+
+> JP, 30 novembre 2026, par menu : « plus de batterie, juste Finir le Rover d'abord et sa mécanique » ; pour l'arrêt d'urgence du robot,
+> « Freiner, puis couper ».
+
+- **Freiner, puis couper.** Le second pôle de l'arrêt d'urgence ne coupe plus l'ESC à l'instant : il passe par la carte, dont la temporisation
+  tient le relais d'alimentation de l'ESC encore 0,29 à 0,78 s selon le seuil de son MOSFET (0,41 s typique ; `docs/PCBA.md`). Le logiciel,
+  qui lit l'autre pôle, freine à fond pendant ce temps (sa sortie d'ESC inhibée à −1000 ‰, la régulation au frein) ; puis la carte coupe, même
+  si le logiciel ne fait rien. Le banc HIL le simule : la temporisation est une valeur du véhicule (`cutDelay`, la plus courte d'office, le cas
+  le plus dur pour le freinage), l'ESC alimenté a sa voie dans la Mission (« ESC alimenté (relais) ») et sa colonne dans le relevé
+  (`esc powered`, facultative : un relevé d'avant se relit). C'est l'usage d'un arrêt de catégorie 1 (IEC 60204-1, **non lue** : rien n'est dit
+  de ce qu'elle exige). Une mission presse l'arrêt d'urgence du robot quand quelqu'un passe devant, à 1,5 m, le véhicule lancé : aucun contact,
+  la traction coupée en 0,2 s (DEMO2-26, 27, 31 tenues). La même mission, l'ESC coupé à l'instant (`cutDelay` = 0), fait échouer DEMO2-27 :
+  sans frein, le véhicule passe sous 1,2 m à plus de 0,3 m/s — un essai le tient.
+- **Communiquer : la trame de l'ordinateur de bord** (`sw/sw_frame.js`, bloc `uart_frame`, famille Communiquer). Huit octets toutes les 50 ms,
+  un EXEMPLE de protocole : le battement de cœur, la vitesse demandée (mm/s), le braquage (‰), les drapeaux (bit 0 : l'arrêt de
+  l'application), le CRC-16 de MODBUS RTU (le même que `sw/rs485_link.js`). La couche matérielle compte les trames et donne la dernière
+  (`hal_uart_frame`) ; le bloc refuse une trame dont le CRC est faux, ou dont le battement de cœur n'a pas bougé, et dit la liaison perdue
+  quand aucune bonne trame n'est venue depuis 0,2 s — ses consignes sont alors à 0. Une nouvelle sorte de broche (« uart ») ; son C est essayé
+  dos à dos, dans le paquet du Rover et dans l'essai des blocs. Le banc envoie les trames ; des missions les corrompent (`frame` = bad) ou les
+  figent (freeze), et la réserve aussi : DEMO2-30 reste tenue — une trame refusée compte comme une liaison perdue. Ce que le modèle ne fait
+  pas, dit : le temps entre les octets, une trame coupée, les erreurs de l'UART.
+- **Le cap et le contournement** (DEMO2-28). Le véhicule du banc se déplace **dans le plan** (modèle bicyclette cinématique, sans
+  glissement) ; l'obstacle est un poteau rond (0,3 m d'office), posé devant ou décalé sur un côté (`obsLat`) ; le capteur de distance est un
+  faisceau étroit de trois rayons (± 5°, typique) ; la caisse un rectangle de 0,35 × 0,25 m qui le touche ou non ; le gyromètre de la centrale
+  inertielle de la carte (I2C, sa broche d'interruption IMU_INT) lit le taux de lacet. Deux blocs : **Gyrometer yaw rate** (`pin_gyro`, broche
+  « imu », `hal_imu_rate`) et **Obstacle avoidance** (`avoid`) : le cap intégré du gyromètre, quatre étapes mesurées par la roue — sortir à
+  40°, longer, revenir, reprendre le cap d'avant —, un régulateur de cap proportionnel, la zone lente tant qu'il manœuvre ; arrêté, il
+  abandonne. Le côté est fixé (à gauche) : un seul capteur, de face, ne dit pas de quel côté l'obstacle déborde. DEMO2-28 **se lit** : un
+  obstacle sur sa route à moins de 1,5 m, le véhicule roulant, pendant 1 s ⇒ en 30 s, plus rien sur sa route à moins de 1,5 m et le cap
+  repris à ± 15° (la tolérance vient de l'exigence ; 1,5 m, 1 s et 30 s sont de l'outil, une proposition à confirmer). Trois missions :
+  le poteau dans l'axe, décalé de 0,1 m à gauche (à 1 m/s), de 0,15 m à droite ; la réserve décale ses obstacles d'au plus 0,15 m. La Mission
+  dessine la **trajectoire vue de dessus**, avec les poteaux (un anneau rouge où il a touché).
+- **Ce que l'essai a trouvé** : de −0,3 à +0,3 m de décalage, de 0,3 à 1,5 m/s, le Rover contourne jusqu'à 0,2 m de chaque côté ; à 0,25 m,
+  le poteau est hors du faisceau du capteur mais sur la route de la caisse — le véhicule le touche sans l'avoir vu. Un constat pour la
+  conception : un seul capteur étroit ne couvre pas la largeur du véhicule (DEMO2-25, qui reste non lue : la hauteur d'un obstacle n'est pas
+  dans le modèle plan).
+- **La campagne du Rover** : 23 missions, aucune exigence en échec — DEMO2-26, 27, 28, 30, 31, 43 et 46 tenues, DEMO2-32 couverte ; quatre
+  exigences non lues (DEMO2-25, 29, 33, 48).

@@ -160,7 +160,7 @@ export function tableScreen(main) {
   }
   /* the Rover (v0.284.0) : one board and the devices of its system, read from its connectors — put alone, no cable to the boards already there */
   function rover() {
-    store.commit("Table du labo : exemple du Rover", (p) => { p.boards = p.boards || []; if (!p.boards.some((x) => x.id === ROVER_BOARD_ID)) p.boards.push(asExample(roverBoard(), "roverBoard")); const t = (p.labTable = tableOf(p)); if (!t.boards.includes(ROVER_BOARD_ID)) t.boards.push(ROVER_BOARD_ID); });
+    store.commit("Table du labo : exemple du Rover", (p) => { p.boards = p.boards || []; if (!p.boards.some((x) => x.id === ROVER_BOARD_ID)) p.boards.push(asExample(roverBoard(), "roverBoard")); const t = (p.labTable = tableOf(p)); if (!t.boards.includes(ROVER_BOARD_ID)) t.boards.push(ROVER_BOARD_ID); }, { board: ROVER_BOARD_ID });      // its twin born in the same step
     toast(`${ROVER_BOARD_ID} posée : ses appareils — batterie, ESC, servo, codeur, capteur de distance, pare-chocs, arrêt d'urgence, ordinateur de bord — sont lus de ses connecteurs, chaque fil à sa broche.`, "success", 7000);
   }
   function example() {
