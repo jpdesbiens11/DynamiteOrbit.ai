@@ -74,7 +74,7 @@ const project = {
     ["L'équipe — les miroirs de chaque membre, ce qui a été fusionné, les messages", ["team", "talk"]],
     ["Les révisions gelées et libérées — numéros, contenus figés, revues, ce avec quoi chaque assemblage a été gelé", ["plm"]],
     ["L'analyse du cycle de vie (DFE) — les réglages, ce qu'une personne ou une IA a changé ligne par ligne (clé de la ligne : étape, nature, pièce), les lignes ajoutées, les key findings et recommandations rapportés, la validation", ["lca"]],
-    ["Le banc — la Table du labo (cartes posées, câbles, fils des appareils débranchés) et le HIL rig (cible, channels non câblés, notes du labo, shunt de la barre, cartes de la table tenues réelles — les autres jouées par le restbus —, verdicts des relevés lus du vrai rig)", ["labTable", "hilRig"]],
+    ["Le banc — la Table du labo (cartes posées, câbles, fils des appareils débranchés) et le HIL rig (cible, channels non câblés, notes du labo, shunt hors carte, cartes de la table tenues réelles — les autres jouées par le restbus —, verdicts des relevés lus du vrai rig)", ["labTable", "hilRig"]],
     ["Journal", ["log"]],
   ],
   kids: { brief: { kids: { answers: { word: "answer" } } }, review: { kids: { items: {} } }, mvp: { kids: { iterations: { word: "iteration", head: ["n", "name"] } } }, team: {}, talk: { word: "message", head: ["id", "by"] }, plm: {}, drawing: {}, physics: { word: "physics", head: ["id", "model"] }, simulations: { word: "simulation", head: ["id", "kind"], first: ["target"], kids: { estimate: {}, result: {} } }, cases: { word: "case", head: ["id", "kind"], first: ["cells", "fsTarget"] }, log: { word: "log" },

@@ -37,7 +37,7 @@ const shunt = { id: "shunt", name: "Mesure de courant par shunt", category: "Mes
          block takes the INA240 (−4 to 80 V), its output at half the supply by its own reference pins (a PCBA review, 29 novembre 2026 :
          a module's return bar may sit above 26 V) */
       const hv = +p.vbus > 24;
-      b.part("U", hv ? "U-CSA-INA240-SOIC8" : bi ? "U-CSA-BI-SOT23-6" : "U-CSA-SOT23-5", `gain ${gain}`, "Amplifie la tension du shunt de la barre").part("C", "C-0603", "100 nF", "Découplage", { near: "U" });
+      b.part("U", hv ? "U-CSA-INA240-SOIC8" : bi ? "U-CSA-BI-SOT23-6" : "U-CSA-SOT23-5", `gain ${gain}`, "Amplifie la tension du shunt hors carte").part("C", "C-0603", "100 nF", "Découplage", { near: "U" });
       if (hv) { b.net("VDD", bi ? ["U.REF1"] : []).net("GND", [...(bi ? [] : ["U.REF1"]), "U.REF2", "U.NC"]);
         b.calc("Mode commun", +p.vbus, "V", `La barre est à ${fr(p.vbus)} V de la masse de la carte : au-delà des 26 V qu'un INA181 tient (sa fiche, limites absolues), l'INA240 (−4 à 80 V, fiche ZHCSFM1A).`);
         if (bi) b.calc("Tension à courant nul", p.vdd / 2, "V", `REF1 à VS, REF2 à la masse : le pont interne de l'INA240 met la sortie à ${fr(p.vdd)} V / 2 = ${fr(p.vdd / 2)} V ; elle monte en décharge, descend en charge (le sens se confirme au premier essai).`); }
@@ -49,8 +49,8 @@ const shunt = { id: "shunt", name: "Mesure de courant par shunt", category: "Mes
       if (fc) b.calc("Filtre anti-repliement", 1 / (2 * Math.PI * 1e3 * cf), "Hz", `fc = 1 / (2π × 1 kΩ × ${farad(cf)}) = ${fr(1 / (2 * Math.PI * 1e3 * cf))} Hz : l'ondulation de découpage du véhicule (dizaines de kHz) est atténuée avant le convertisseur ; échantillonner au moins dix fois plus vite que fc.`);
       b.net("IN", ["RP.1"], line).net("LOAD", ["RN.1"], line).net("SP", ["RP.2", "CD.1", "U.IN+"]).net("SN", ["RN.2", "CD.2", "U.IN-"]).net("VDD", ["U.VS", "C.1"], pw(p.vdd, 0.005)).net("GND", ["U.GND", "C.2", "CF.2"], GND).net("AMP", ["U.OUT", "RF.1"]).net("OUT", ["RF.2", "CF.1"]);
       b.port("IN", "IN", "in", "SHUNT_P").port("LOAD", "LOAD", "in", "SHUNT_N").port("VDD", "VDD", "power_in", railName(p.vdd)).port("GND", "GND", "gnd", "GND").port("OUT", "OUT", "out", "AIN", { pool: true });
-      b.calc("Résistance de mesure", r * 1000, "mΩ", `Le shunt de la barre : R = ${bi ? "0,45" : "0,9"} × Vdd / (gain × Imax) = ${bi ? "0,45" : "0,9"} × ${fr(p.vdd)} / (${gain} × ${fr(p.imax)}) = ${ohm((bi ? 0.45 : 0.9) * p.vdd / (gain * p.imax))} → ${ohm(r)} (à choisir chez le fabricant du shunt)${bi ? " — la moitié de l'échelle dans chaque sens" : ""}.`);
-      b.calc("Puissance dans le shunt", power, "W", `P = Imax² R = ${fr(p.imax)}² × ${ohm(r)} = ${fr(power)} W, dans la barre : le shunt est une pièce de la barre de retour, pas de la carte.`);
+      b.calc("Résistance de mesure", r * 1000, "mΩ", `Le shunt hors carte : R = ${bi ? "0,45" : "0,9"} × Vdd / (gain × Imax) = ${bi ? "0,45" : "0,9"} × ${fr(p.vdd)} / (${gain} × ${fr(p.imax)}) = ${ohm((bi ? 0.45 : 0.9) * p.vdd / (gain * p.imax))} → ${ohm(r)} (à choisir chez le fabricant du shunt)${bi ? " — la moitié de l'échelle dans chaque sens" : ""}.`);
+      b.calc("Puissance dans le shunt", power, "W", `P = Imax² R = ${fr(p.imax)}² × ${ohm(r)} = ${fr(power)} W, hors de la carte : le shunt est une pièce de la barre de retour ou du fil de puissance, pas de la carte.`);
       b.calc("Pleine échelle", gain * r * p.imax, "V", `Vs = gain × R × Imax = ${gain} × ${ohm(r)} × ${fr(p.imax)} A = ${fr(gain * r * p.imax)} V.`);
       b.note("Les deux fils Kelvin partent de l'intérieur des pastilles du shunt, torsadés, jusqu'au connecteur de la carte.").note("Le filtre différentiel au plus près de l'amplificateur.");
       return b.out();

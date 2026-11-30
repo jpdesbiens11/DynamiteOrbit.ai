@@ -22,7 +22,7 @@ export function hilDoc(project, rig) {
 export function hilPrompt(project, rig, ask = "") {
   return [`Tu prépares le HIL rig du projet « ${(project && project.name) || ""} » (DynamiteOrbit.ai). Le fichier joint (${HIL_FORMAT}) décrit le rig tel que l'outil l'a généré de la Table du labo : ${rig.channels.length} channels, par nature (stimuli, sorties, bus, debug), chacun avec son instrument, ses broches, ses nets, sa plage, ses fautes et l'entrée ou la sortie du logiciel qu'il atteint.`,
     ask ? `Ce que je veux : ${ask}` : "Ce que je veux : relis le rig comme un technicien de banc HIL et dis ce qui manque pour le monter.",
-    `Rends UN JSON au format ${HIL_FORMAT}, dans un bloc de code, avec seulement « settings » : { target (un de ${TARGETS.map((t) => t.id).join(", ")}), off (les clés des channels à ne pas câbler), notes ({ clé du channel: texte court — l'instrument du labo, sa borne, sa plage }), shunt_uohm (la valeur du shunt de la barre, en µΩ, si tu en proposes une) }, et « summary » (une phrase).`,
+    `Rends UN JSON au format ${HIL_FORMAT}, dans un bloc de code, avec seulement « settings » : { target (un de ${TARGETS.map((t) => t.id).join(", ")}), off (les clés des channels à ne pas câbler), notes ({ clé du channel: texte court — l'instrument du labo, sa borne, sa plage }), shunt_uohm (la valeur du shunt hors carte, en µΩ, si tu en proposes une) }, et « summary » (une phrase).`,
     "Ne change pas les channels eux-mêmes : ils viennent des cartes. Ne rends ni relevé ni verdict. Une valeur du shunt que tu proposes restera un exemple jusqu'à ce qu'une personne la confirme.",
     `Format des relevés que le vrai rig rapportera : ${RECORD_FORMAT}`].join("\n\n");
 }
@@ -46,7 +46,7 @@ export function hilPlan(project, rig, answer) {
   if (A.notes && typeof A.notes === "object") for (const [k, v] of Object.entries(A.notes)) { const t = String(v || "").slice(0, 300), b = S.notes[k] || "";
     rows.push({ key: `note:${k}`, what: `Note — ${name(k)}`, before: b || "—", after: t || "—", action: !keys.has(k) ? "unknown" : t === b ? "same" : "change" }); }
   if (A.shunt_uohm !== undefined && A.shunt_uohm !== null) { const v = +A.shunt_uohm, b = S.shunt ? S.shunt.uohm : null;
-    rows.push({ key: "shunt", what: "Shunt de la barre (µΩ) — revient à confirmer", before: b === null ? "—" : String(b), after: Number.isFinite(v) && v > 0 ? String(v) : String(A.shunt_uohm), action: !(Number.isFinite(v) && v > 0) ? "unknown" : v === b ? "same" : "change" }); }
+    rows.push({ key: "shunt", what: "Shunt hors carte (µΩ) — revient à confirmer", before: b === null ? "—" : String(b), after: Number.isFinite(v) && v > 0 ? String(v) : String(A.shunt_uohm), action: !(Number.isFinite(v) && v > 0) ? "unknown" : v === b ? "same" : "change" }); }
   return rows;
 }
 /** Applies the changes kept — INSIDE one step of the store. keep(key) → false to leave a row out. The runs are never touched. */

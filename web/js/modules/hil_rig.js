@@ -132,12 +132,12 @@ function render(main) {
   /* the shunt of the busbar : an example from the block of the board, until a person enters or confirms it */
   function shuntBox() {
     const ch = R.channels.find((x) => x.inst === "shunt"); if (!ch) return null;
-    const S = rigState(P()), sure = !!(S.shunt && S.shunt.sure), inp = el("input", { type: "number", step: "any", min: "0", value: ch.uohm ?? "", class: sure ? "" : "need", "aria-label": "Shunt de la barre de retour, en µΩ", "data-hil-shunt": "" });
-    const put = (sureNow) => { const v = +inp.value; if (!(v > 0)) { toast("Une résistance positive, en µΩ.", "warn"); return; } commit(`shunt de la barre ${fmt(v)} µΩ`, (p) => setShunt(p, v, sureNow)); };
+    const S = rigState(P()), sure = !!(S.shunt && S.shunt.sure), inp = el("input", { type: "number", step: "any", min: "0", value: ch.uohm ?? "", class: sure ? "" : "need", "aria-label": "Shunt hors carte, en µΩ", "data-hil-shunt": "" });
+    const put = (sureNow) => { const v = +inp.value; if (!(v > 0)) { toast("Une résistance positive, en µΩ.", "warn"); return; } commit(`shunt hors carte ${fmt(v)} µΩ`, (p) => setShunt(p, v, sureNow)); };
     inp.addEventListener("change", () => put(true)); inp.addEventListener("keydown", (e) => { if (e.key === "Enter") put(true); });
-    return el("div", { class: "side-section", "data-fold-note": sure ? "entré" : "exemple" }, el("h3", null, "Shunt de la barre"),
+    return el("div", { class: "side-section", "data-fold-note": sure ? "entré" : "exemple" }, el("h3", null, "Shunt hors carte"),
       el("label", { class: "field" }, el("span", { class: "field-label" }, "Résistance (µΩ)"), inp),
-      el("p", { class: "small muted" }, sure ? `Entré : le shunt emulator écrit ± ${fmt((ch.uohm * ch.imax) / 1000)} mV à ± ${fmt(ch.imax)} A.` : "Un exemple : la valeur que le bloc de la carte a dimensionnée. Entrez celle du shunt réel de la barre, ou confirmez-la (Entrée)."),
+      el("p", { class: "small muted" }, sure ? `Entré : le shunt emulator écrit ± ${fmt((ch.uohm * ch.imax) / 1000)} mV à ± ${fmt(ch.imax)} A.` : "Un exemple : la valeur que le bloc de la carte a dimensionnée. Entrez celle du shunt réel, ou confirmez-la (Entrée)."),
       sure ? null : btn("Confirmer", () => put(true), { small: true, primary: true, icon: "check" }));
   }
   /* the records of the rig, read back : one or more files ; each judged and kept, in one step */

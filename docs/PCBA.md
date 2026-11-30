@@ -386,6 +386,34 @@ deux boutons et deux DEL — chaque bouton allume la sienne, sans microcontrôle
 et **Bouton et témoin** (`push_led`) et des points de test sur la pile et la masse. Ses essais et sa manipulation : voir
 `docs/LABO.md` (« La première carte »).
 
+## Le Rover : la carte d'interface (exemple mécatronique, v0.284.0)
+
+> JP, 30 novembre 2026 : « montrer des exemples mécatroniques autre qu'une batterie car le marché visé de l'outil est la conception de produit
+> mécatronique et les étudiants du bacc en conception » ; « on doit pouvoir montrer chaque exemple de section et aussi supprimer ces exemples ».
+
+Le bouton **Exemple : le Rover** du PCBA (en tête, et dans le Labo vide, et sur la Table du labo) ajoute `RVR-PCBA`, la carte d'interface du
+Rover, fictive, marquée `example: "roverBoard"` — **Retirer l'exemple** la fait quitter le produit avec son jumeau et sa place sur la table. Elle
+est bâtie par `tools/gen_demo_rover_board.mjs` des seuls blocs de la plateforme (22 blocs, 96 composants, 100 × 72 mm, quatre couches, classe
+JLCPCB), routée à 100 %, ERC et DRC sans erreur ni avertissement ; ses données sont `web/js/demo/demo_rover_board_data.js` (la conception) et
+`demo_rover_board_copper.js` (le cuivre), servies par `roverBoard()` de `web/js/demo/demo_rover_board.js`.
+
+- **Alimenter** : la batterie 2S (6 à 8,4 V) sur un bornier, protégée (fusible, MOSFET P, TVS), abaissée à 5 V 2,5 A (80 % de la classe de 3 A du régulateur) pour l'ordinateur de bord et
+  les capteurs, puis à 3,3 V. Les plans : la masse en in1, **le 5 V en in2** — le rail qui porte le courant reçoit le cuivre, le 3,3 V est routé.
+- **Calculer** : un MSPM0G3507 (la fiche CPU du Logiciel). Trois fonctions de broche lues pour elle dans SLASEX6C (tableau 6-2 p. 11, § 8.29 et
+  tableau 8-16 p. 69–70) : **PWM_A sur PA15 et PWM_B sur PA16** — TIMA1_C0 et TIMA1_C1, les deux voies d'une même minuterie, au même 50 Hz —,
+  **IMU_INT sur PA17**. DIN0, DIN1 et DIN4 (PB6, PB7, PB14) sont TIMG8_C0, TIMG8_C1 et TIMG8_IDX : le codeur de roue y va, sur l'interface de
+  codeur en quadrature de TIMG8.
+- **Deux blocs nés pour elle** : **Sortie servo ou ESC** (`servo_out` : barrette de 3 broches dans l'ordre des fiches de servo, 1 kΩ en série,
+  47 kΩ à la masse pour qu'aucune impulsion ne sorte au démarrage ; la broche + porte le BEC de l'ESC d'une barrette à l'autre, jamais les rails
+  de la carte) et **Entrée de contact sec** (`contact_in` : connecteur, rappel de 2,2 kΩ, 1 kΩ et 100 nF ; un contact NC fait d'un fil coupé un
+  arrêt). L'**Amplificateur et filtre** prend un rappel de son entrée à la masse (`pd`) : le fil du capteur de distance coupé se lit 0 V.
+- **Les noms des nets** : les broches du microcontrôleur gardent les noms que le Logiciel lit (PWM_A, DIN0, AIN0, UART_TX…) ; les connecteurs
+  portent ceux de ce qu'ils servent (ESC_PWM, SERVO_PWM, +6V_BEC, BUMPER_IN, ESTOP_IN, DIST_IN, SHUNT_P / SHUNT_N, +7V4_IN) — la Table du labo
+  y lit les appareils du système (`docs/LABO.md`, § 1 nonies).
+- **Ce qui reste ouvert** est écrit dans sa revue (`review.open`) : les références exactes à choisir, ce que l'ESC et le servo choisis lisent,
+  le pôle de l'arrêt d'urgence qui coupe l'ESC hors de la carte, la précision de l'oscillateur interne pour l'UART. Essais :
+  `tests/node/rover_board.test.mjs`.
+
 ## 9. Ce qui est vérifié, ce qui ne l'est pas
 
 - **Vérifié par les tests** : bibliothèque et blocs (chaque composant, chaque broche citée), dimensionnements contre

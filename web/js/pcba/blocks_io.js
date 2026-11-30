@@ -38,15 +38,20 @@ const opto_in = { id: "opto_in", name: "Entrée isolée par optocoupleur", categ
   } };
 
 const amp = { id: "amp", name: "Amplificateur et filtre", category: "Mesurer", function: "Amplifier le signal {name} (gain {gain}) et le filtrer à {fc} Hz", desc: "Amplificateur non inverseur, filtre passe-bas d'entrée.",
-  params: { gain: P("Gain", "", 2, 1, 200), fc: P("Fréquence de coupure", "Hz", 1000, 1, 100000), vdd: P("Alimentation", "V", 3.3, 2.7, 5), name: P("Nom du signal", "", "SIGNAL", null, null, { text: true }) },
+  params: { gain: P("Gain", "", 2, 1, 200), fc: P("Fréquence de coupure", "Hz", 1000, 1, 100000), vdd: P("Alimentation", "V", 3.3, 2.7, 5), name: P("Nom du signal", "", "SIGNAL", null, null, { text: true }),
+    pd: P("Rappel de l'entrée à la masse (un fil coupé se lit 0 V)", "", 0, 0, 1, { options: [0, 1], labels: ["non", "oui, 100 kΩ"] }) },
   build(p) {
-    const b = builder(), r1 = 10e3, r2 = p.gain > 1.001 ? eSeries(r1 * (p.gain - 1), "E96") : 0, g = 1 + r2 / r1, c = eSeries(1 / (2 * Math.PI * 10e3 * p.fc), "E6"), name = upper(p.name, "SIGNAL");
+    /* pd : a sensor on a cable (the distance sensor of the Rover, v0.284.0) — its wire cut, the input would float ; 100 kΩ to ground make it read 0 V,
+       a value the software can tell from any the sensor gives */
+    const b = builder(), r1 = 10e3, r2 = p.gain > 1.001 ? eSeries(r1 * (p.gain - 1), "E96") : 0, g = 1 + r2 / r1, c = eSeries(1 / (2 * Math.PI * 10e3 * p.fc), "E6"), name = upper(p.name, "SIGNAL"), pd = +p.pd === 1;
     b.part("U", "U-OPAMP-SOT23-5", "", "Amplifie sans charger la source").part("RIN", "R-0603", "10 kΩ", "Filtre d'entrée", { near: "U" }).part("CIN", "C-0603", farad(c), "Filtre d'entrée", { near: "U" }).part("C", "C-0603", "100 nF", "Découplage", { near: "U" });
     if (r2) b.part("R1", "R-0603", `${ohm(r1)} 1 %`, "Fixe le gain", { near: "U" }).part("R2", "R-0603", `${ohm(r2)} 1 %`, "Fixe le gain", { near: "U" });
+    if (pd) b.part("RPD", "R-0603", "100 kΩ", "Tient l'entrée à 0 V si le fil du capteur est coupé : une lecture sûre, pas flottante", { near: "RIN" }).net("IN", ["RPD.1"]).net("GND", ["RPD.2"], GND);
     b.net("IN", ["RIN.1"]).net("INP", ["RIN.2", "CIN.1", "U.IN+"]).net("VDD", ["U.V+", "C.1"], pw(p.vdd, 0.005)).net("GND", ["U.V-", "C.2", "CIN.2", ...(r2 ? ["R1.2"] : [])], GND);
     if (r2) b.net("FB", ["U.IN-", "R1.1", "R2.1"]).net("OUT", ["U.OUT", "R2.2"]); else b.net("OUT", ["U.OUT", "U.IN-"]);
     b.port("IN", "IN", "in", `${name}_IN`).port("OUT", "OUT", "out", "AIN", { pool: true }).port("VDD", "VDD", "power_in", railName(p.vdd)).port("GND", "GND", "gnd", "GND");
     b.calc("Gain", g, "", r2 ? `G = 1 + R2 / R1 = 1 + ${ohm(r2)} / ${ohm(r1)} = ${fr(g)}.` : "Suiveur : gain 1, la source n'est pas chargée.").calc("Fréquence de coupure", 1 / (2 * Math.PI * 10e3 * c), "Hz", `fc = 1 / (2π R C) = 1 / (2π × 10 kΩ × ${farad(c)}) = ${fr(1 / (2 * Math.PI * 10e3 * c))} Hz.`);
+    if (pd) b.calc("Rappel de l'entrée", 100, "kΩ", "Fil coupé : 0 V à l'entrée — sous la plus basse tension qu'un capteur vivant donne, le logiciel le reconnaît ; branché, le capteur ne voit que 100 kΩ de charge.");
     b.note("Entrée de l'amplificateur courte et loin des pistes de commutation.");
     return b.out();
   } };
@@ -189,4 +194,41 @@ const push_led = { id: "push_led", name: "Bouton et témoin", category: "Signale
     b.note("Bouton accessible carte montée ; la DEL à côté de son bouton, pour que l'on voie lequel allume quoi.");
     return b.out();
   } };
-export const IO_BLOCKS = [din, opto_in, amp, comparator, hall_current, temp_analog, encoder_in, relay, hbridge, stepper, button, buzzer, push_led];
+/* a dry contact off the board, to ground — a bumper microswitch, the pole of an emergency stop the board reads (the Rover interface board, v0.284.0) :
+   a pull-up holds the line, a series resistor and a capacitor filter it ; closed, the input reads 0 ; open — or its wire cut — 1. With a normally
+   closed contact, pressed and cut read alike : the safe state, the usage of safety inputs (a broken wire is a stop) */
+const contact_in = { id: "contact_in", name: "Entrée de contact sec", category: "Mesurer", function: "Lire le contact {name} (contact sec vers la masse)", desc: "Connecteur fil à carte, rappel au niveau logique, résistance série et filtre : un microrupteur ou un arrêt d'urgence hors de la carte.",
+  params: { vdd: P("Niveau logique", "V", 3.3, 1.8, 5), name: P("Nom du contact", "", "CONTACT", null, null, { text: true }), nc: P("Contact normalement fermé (NC)", "", 1, 0, 1, { options: [1, 0], labels: ["oui : fil coupé = contact ouvert, l'état sûr", "non, normalement ouvert (NO)"] }) },
+  build(p) {
+    const b = builder(), name = upper(p.name, "CONTACT"), nc = +p.nc === 1, rp = 2.2e3, i = p.vdd / rp, tau = (rp + 1e3) * 100e-9;
+    b.part("J", "J-WTB-2", "", `Vers le contact ${name} : 1 = contact, 2 = masse`, { edge: true }).part("RP", "R-0603", ohm(rp), "Rappel : contact ouvert, l'entrée lit 1", { near: "J" });
+    b.part("RS", "R-0603", "1 kΩ", "Protège l'entrée du microcontrôleur (décharge, fil qui touche un rail)", { near: "J" }).part("C", "C-0603", "100 nF", "Filtre les rebonds et les parasites du câble", { near: "RS" });
+    b.net("VDD", ["RP.1"], pw(p.vdd, i)).net("KEY", ["J.1", "RP.2", "RS.1"]).net("OUT", ["RS.2", "C.1"]).net("GND", ["J.2", "C.2"], GND);
+    b.port("KEY", "KEY", "in", `${name}_IN`).port("VDD", "VDD", "power_in", railName(p.vdd)).port("GND", "GND", "gnd", "GND").port("OUT", "OUT", "out", "DIN", { pool: true });
+    b.calc("Courant dans le contact fermé", i * 1000, "mA", `I = ${fr(p.vdd)} V / ${ohm(rp)} = ${fr(i * 1000)} mA : un courant qui garde le contact propre (un contact argenté en demande plus qu'un contact doré — la fiche du contact fait foi).`);
+    b.calc("Constante de temps à l'ouverture", tau * 1000, "ms", `τ = (Rp + Rs) × C = (${ohm(rp)} + 1 kΩ) × 100 nF = ${fr(tau * 1000)} ms : les rebonds du contact sont lissés, le logiciel finit l'anti-rebond.`);
+    b.calc("État sûr", nc ? 1 : 0, "", nc ? "Contact normalement fermé (NC) : au repos l'entrée lit 0 ; appuyé, ou fil coupé, elle lit 1 — un câble arraché se lit comme un arrêt." : "Contact normalement ouvert (NO) : appuyé, l'entrée lit 0 ; un fil coupé ne se voit pas — réservé à ce qui n'est pas une sécurité.");
+    b.note("Le câble sort de la carte : 1 kΩ en série et 100 nF bornent une décharge avant la broche ; une diode de protection au connecteur pour un câble long.").note(nc ? "Contacts NC en série sur une même entrée : un seul qui s'ouvre suffit (deux microrupteurs d'un pare-chocs)." : "Contact NO : pour un bouton de commande, pas pour une sécurité.");
+    return b.out();
+  } };
+
+/* the command of an RC servo or of an electronic speed controller (ESC) : a pulse of 1 to 2 ms every 20 ms from a timer of the microcontroller,
+   through a series resistor (a pulse wire that touches the + of the plug) ; a pull-down keeps the line at 0 while the microcontroller starts — an
+   ESC sees no pulse, it does not arm. The three-pin header in the order of the trade (signal, +, ground) ; its + carries the supply of the servo — the
+   BEC of the ESC, passed from one header to the other by the board, never the board's own rails (the Rover interface board, v0.284.0) */
+const servo_out = { id: "servo_out", name: "Sortie servo ou ESC", category: "Commander", function: "Commander {name} par une impulsion de 1 à 2 ms toutes les 20 ms", desc: "Barrette de 3 broches au pas de 2,54 (impulsion, +, masse), résistance série, rappel à la masse pendant le démarrage.",
+  params: { name: P("Nom de la sortie", "", "SERVO", null, null, { text: true }), pwm: P("Voie de minuterie du microcontrôleur", "", 0, 0, 1, { options: [0, 1], labels: ["PWM_A", "PWM_B"] }),
+    vs: P("Alimentation du servo (le BEC de l'ESC)", "V", 6, 4.8, 8.4), i: P("Courant de la broche +", "A", 1.5, 0.1, 3), vdd: P("Niveau logique", "V", 3.3, 1.8, 5) },
+  build(p) {
+    const b = builder(), name = upper(p.name, "SERVO"), vs = +p.vs || 6, inj = Math.max(0, (vs - p.vdd - 0.6) / 1e3);
+    b.part("J", "J-HDR-1x03", "", `Vers ${name} : 1 = impulsion, 2 = +, 3 = masse (l'ordre des fiches de servo)`, { edge: true }).part("RS", "R-0603", "1 kΩ", "Limite le courant si le fil d'impulsion touche le + ou la masse", { near: "J" });
+    b.part("RPD", "R-0603", "47 kΩ", "Tient la ligne à 0 pendant le démarrage : aucune impulsion, l'ESC ne s'arme pas", { near: "RS" });
+    b.net("IN", ["RS.1", "RPD.1"]).net("SIG", ["RS.2", "J.1"]).net("VS", ["J.2"], pw(vs, p.i)).net("GND", ["J.3", "RPD.2"], { ...GND, current: p.i });
+    b.port("IN", "IN", "in", +p.pwm === 1 ? "PWM_B" : "PWM_A").port("SIG", "SIG", "out", `${name}_PWM`).port("VLOAD", "VS", "bidir", `${railName(vs)}_BEC`).port("GND", "GND", "gnd", "GND");
+    b.calc("Impulsion de commande", 1.5, "ms", "1 ms : un bout de la course (ou l'arrêt, ou la marche arrière d'un ESC) ; 1,5 ms : le neutre ; 2 ms : l'autre bout — toutes les 20 ms (50 Hz), l'usage des servos de modélisme. Les deux voies d'une même minuterie partagent la période.");
+    b.calc("Courant dans la broche si le fil d'impulsion touche le +", inj * 1000, "mA", `(${fr(vs)} − ${fr(p.vdd)} − 0,6) V / 1 kΩ = ${fr(inj * 1000)} mA dans la diode de protection de la broche — sous les quelques milliampères qu'une broche admet d'ordinaire (la fiche du microcontrôleur fait foi).`);
+    b.calc("Niveau haut à l'entrée du servo", p.vdd * 10 / 11, "V", `${fr(p.vdd)} V, moins la chute dans 1 kΩ sous l'entrée du servo (environ 10 kΩ, typique) : ${fr(p.vdd * 10 / 11)} V — un servo ou un ESC de modélisme lit d'ordinaire une impulsion de 3,3 V ; sa fiche fait foi.`);
+    b.note("Barrette au bord de la carte, broche 1 (impulsion) repérée en sérigraphie : une fiche de servo à l'envers met la masse sur l'impulsion, sans dégât.").note(`La broche + porte le BEC de l'ESC (${fr(vs)} V) d'une barrette à l'autre : piste dimensionnée pour ${fr(p.i)} A, jamais reliée aux rails de la carte.`);
+    return b.out();
+  } };
+export const IO_BLOCKS = [din, opto_in, amp, comparator, hall_current, temp_analog, encoder_in, relay, hbridge, stepper, button, buzzer, push_led, contact_in, servo_out];

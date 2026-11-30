@@ -40,19 +40,21 @@ export const FAULTS = {
   over: { en: "Over-voltage", fr: "surtension", does: "la source monte au-dessus de sa plage" },
   under: { en: "Under-voltage", fr: "sous-tension", does: "la source descend sous sa plage" },
   stuck0: { en: "Stuck low", fr: "collée à 0", does: "la ligne reste à 0 V, quoi que dise le vecteur" },
-  stuck1: { en: "Stuck high", fr: "collée à 1", does: "la ligne reste à 12 V, quoi que dise le vecteur" },
+  stuck1: { en: "Stuck high", fr: "collée à 1", does: "la ligne reste au niveau haut (12 V sur une ligne du véhicule), quoi que dise le vecteur" },
   welded: { en: "Welded contactor", fr: "contactor collé", does: "le contact auxiliaire reste fermé, bobine coupée" },
   open_coil: { en: "Open coil", fr: "bobine ouverte", does: "la charge de bobine est retirée : la sortie commande dans le vide" },
   bus_off: { en: "Bus off", fr: "bus off", does: "le bus est mis hors service" },
   short_hl: { en: "CAN_H to CAN_L short", fr: "court-circuit CAN_H – CAN_L", does: "les deux fils de la paire sont reliés" },
   cut: { en: "Chain cut", fr: "chaîne coupée", does: "la daisy chain est ouverte : les nœuds après la coupure se taisent" },
   silent: { en: "Silent node", fr: "un nœud se tait", does: "le restbus ne transmet plus la frame d'un nœud" },
+  stuck_closed: { en: "Contact stuck closed", fr: "contact collé", does: "le contact reste fermé, quoi que dise le vecteur" },
+  timeout: { en: "Command timeout", fr: "consignes absentes", does: "le rig cesse d'envoyer les consignes : la liaison est perdue" },
 };
 /** The instruments of the rig : what each is (in English, as the trade names it), what it does, its nature and its faults. */
 export const INSTRUMENTS = {
   psu12: { en: "Bench power supply 12 V", fr: "alimentation 12 V", nature: "stimulus", faults: ["loss", "brownout"], says: "Le 12 V du véhicule ou de la borne : il réveille la carte ; le rig le coupe ou le fait chuter." },
   module: { en: "Module power supply (1.5D model)", fr: "alimentation du module", nature: "stimulus", faults: ["open", "under"], says: "La tension B+ du module, que le modèle 1.5D calcule en temps réel sur la cible du rig." },
-  shunt: { en: "Shunt emulator", fr: "émulateur de shunt", nature: "stimulus", faults: ["open"], says: "Une source de millivolts flottante : la tension que le courant du modèle donnerait sur le shunt de la barre de retour (deux fils Kelvin)." },
+  shunt: { en: "Shunt emulator", fr: "émulateur de shunt", nature: "stimulus", faults: ["open"], says: "Une source de millivolts flottante : la tension que le courant du modèle donnerait sur le shunt hors carte (deux fils Kelvin)." },
   vout: { en: "Output voltage source", fr: "source de la tension de sortie", nature: "stimulus", faults: ["open"], says: "La tension après le contactor : celle du module quand le contactor est fermé, 0 sinon." },
   ntc: { en: "NTC emulator", fr: "émulateur de thermistance", nature: "stimulus", faults: ["open", "short_gnd"], says: "Une résistance programmable par canal : celle qu'aurait la NTC à la température du modèle." },
   cells: { en: "Cell simulator, isolated channel", fr: "simulateur de cell block", nature: "stimulus", faults: ["open", "over", "under"], says: "La tension d'un cell block ; chaque canal flotte à la hauteur de son cell block, comme dans le module." },
@@ -63,6 +65,15 @@ export const INSTRUMENTS = {
   can: { en: "CAN FD interface + restbus", fr: "interface CAN FD", nature: "bus", faults: ["bus_off", "short_hl", "open"], says: "Le rig joue le véhicule et la borne sur le CAN FD : il envoie leurs commandes, il lit l'état du module." },
   chain: { en: "Table cable", fr: "câble de la Table", nature: "bus", faults: ["cut"], says: "La daisy chain entre la carte principale et le premier nœud, comme sur la Table du labo : un câble, pas un instrument.", cable: true },
   restbus: { en: "RS-485 restbus", fr: "restbus RS-485", nature: "bus", faults: ["silent", "cut"], says: "Le rig joue les nœuds de la chaîne qui ne sont pas sur le banc : la frame de chacun, dans son slot du round-robin." },
+  /* the devices of a small vehicle (the Rover, v0.284.0 ; pcba/lab_field.js) */
+  battery: { en: "Battery emulator", fr: "émulateur de batterie", nature: "stimulus", faults: ["loss", "brownout", "under", "over"], says: "Une alimentation programmable à la place de la batterie : la tension que le modèle du véhicule donne, sa chute sous la charge comprise ; le rig la coupe, la fait chuter, la pousse hors de sa plage." },
+  pwm: { en: "PWM capture", fr: "lecture d'impulsions", nature: "output", faults: ["open", "short_gnd"], says: "Elle mesure la largeur de l'impulsion de commande que la carte envoie (1 à 2 ms, 50 Hz) : le modèle du véhicule en tire la poussée du moteur ou l'angle des roues." },
+  bec: { en: "BEC supply", fr: "alimentation du BEC", nature: "stimulus", faults: ["loss", "brownout"], says: "Le 6 V que le BEC de l'ESC donnerait au servo par la carte : sur le rig, une alimentation à la place de l'ESC." },
+  encoder: { en: "Encoder emulator", fr: "émulateur de codeur", nature: "stimulus", faults: ["open", "stuck0", "stuck1"], says: "Deux voies en quadrature et l'index, à la fréquence que la vitesse de roue du modèle donne." },
+  analog: { en: "Analog voltage source", fr: "source de tension analogique", nature: "stimulus", faults: ["open", "short_gnd", "stuck1"], says: "Une tension programmable à la place du capteur : celle qu'il donnerait à la distance de l'obstacle du modèle." },
+  contact: { en: "Contact relay", fr: "relais de contact", nature: "stimulus", faults: ["open", "stuck_closed"], says: "Un relais du rig à la place du contact : il l'ouvre ou le ferme au temps du vecteur — le choc du pare-chocs, l'arrêt d'urgence enfoncé." },
+  uart: { en: "UART interface (host emulation)", fr: "liaison série du rig", nature: "bus", faults: ["timeout", "open"], says: "Le rig joue l'ordinateur de bord sur la liaison série : il envoie les consignes, il lit l'état — et cesse de les envoyer pour essayer la perte de liaison." },
+  eload: { en: "Electronic load", fr: "charge électronique", nature: "output", faults: ["short_gnd"], says: "Elle tire sur le 5 V de la carte ce que l'ordinateur de bord tirerait." },
   probe: { en: "Debug probe", fr: "sonde de débogage", nature: "debug", faults: [], says: "Elle charge le programme, l'arrête, lit ses variables pendant qu'il tourne — aussi ce que la carte commande sans le sortir par un connecteur." },
 };
 /** The ladder of the targets : the same missions climb it. */
@@ -109,7 +120,8 @@ export function mcuReach(board, start) {
   const seen = new Set(start), got = new Set(); let front = [...start].filter((n) => !groundy(n) && !rail(n));
   for (let depth = 0; depth < 3 && front.length; depth++) { const next = [];
     for (const bl of live) { const pins = Object.entries(bl.connect || {}).filter(([k, n]) => !SUPPLY.test(k) && !groundy(n));
-      if (!pins.some(([, n]) => front.includes(n))) continue;
+      /* a net local to a block (« B12_RAW_A » : the wire of an encoder between its connector and its filter, inside its block) enters that block */
+      if (!pins.some(([, n]) => front.includes(n)) && !front.some((n) => n.startsWith(`${bl.id}_`))) continue;
       for (const [, n] of pins) if (!seen.has(n)) { seen.add(n); if (mcu.has(n)) got.add(n); else if (!rail(n)) next.push(n); } }
     front = next; }
   for (const n of start) if (mcu.has(n) && !groundy(n) && !/^\+/.test(n)) got.add(n);
@@ -154,7 +166,8 @@ export function rigOf(project, o = {}) {
     else if (f.id === "pyro") { const bl = blockOn(board, (by(/^PYRO_(OUT|P)$/)[0] || {}).net, /^squib$/), p = (bl && bl.params) || {}; mk("squib", f.board, f.design, f.ref, W, { range: `${num(p.r || 2)} Ω · tir ${num(p.ifire || 1.2)} A` }); }
     else if (f.id === "vehicle" || f.id === "orders") { const can = by(/^(CAN_H|CAN_L|GND_CISO)$/), lines = by(/^(WAKE|ENABLE|PRES|ACK)_IN$/), gnd = by(/^GND$/);
       if (can.length) mk("can", f.board, f.design, f.ref, can, { range: "CAN FD, véhicule et borne" });
-      if (lines.length) { const din = blockOn(board, lines[0].net, /^din$/), p = (din && din.params) || {}; mk("dio", f.board, f.design, f.ref, [...lines, ...gnd], { n: lines.length, range: `${lines.length} lignes · 0 / ${num(p.vin || 12)} V, seuil ${num(p.vmin || 9)} V` }); } } }
+      if (lines.length) { const din = blockOn(board, lines[0].net, /^din$/), p = (din && din.params) || {}; mk("dio", f.board, f.design, f.ref, [...lines, ...gnd], { n: lines.length, range: `${lines.length} lignes · 0 / ${num(p.vin || 12)} V, seuil ${num(p.vmin || 9)} V` }); } }
+    else vehicleChannel(f, board, W, by, v, mk); }
   /* the lab supply : the 12 V the table feeds — the rig's own supply */
   for (const f of benchFeeds(project, fieldTaken(project)).filter((x) => onRig(x.board))) mk("psu12", f.board, baseOf(f.board), f.port.ref, [f.port, f.ground].filter(Boolean), { range: `${num(f.volts || 12)} V` });
   /* the chain : the cable of the table (no instrument), and the restbus that plays the nodes the bench lacks, on the out of the last one */
@@ -179,6 +192,22 @@ export function rigOf(project, o = {}) {
   const rest = ch.filter((c) => c.on && !(node && baseOf(c.board) === node) && c.inst !== "restbus"), all = count([...rest, ...Array.from({ length: S ? S.n : 0 }, () => per.filter((c) => c.on)).flat()]);
   return { ok, why: ok ? "" : "La table n'a aucune broche vers un appareil, une alimentation ou une sonde.", main, d, cpu, kit: cpu ? loadChain(cpu).kit || "" : "", dut, virtual, S, channels: ch, counts, all, node,
     real: realN, onTable: S ? S.nodes.length : 0, virtualFrom: S ? (held.size ? realN + 1 : S.nodes.length + S.out.length + 1) : 0 };
+}
+/* the channels of the devices of a small vehicle (the Rover, v0.284.0) : the battery, the pulses to the ESC and the servo (and the BEC the ESC gives),
+   the encoder, the distance sensor, the contacts, the link to the onboard computer and the current it draws — each range read from its block */
+function vehicleChannel(f, board, W, by, v, mk) {
+  const at = (re, net) => blockOn(board, net, re), P = (bl) => (bl && bl.params) || {};
+  if (f.id === "battery2s") { const n = Math.max(1, Math.round((v || 7.4) / 3.7)); mk("battery", f.board, f.design, f.ref, W, { range: `${n}S · ${num(3 * n)} à ${num(4.2 * n)} V (3 à 4,2 V par élément, typique du Li-ion)` }); }
+  else if (f.id === "esc" || f.id === "servo") { const sig = by(/_PWM$/), bec = by(/_BEC$/), gnd = by(/^GND$/), p = P(at(/^servo_out$/, (sig[0] || {}).net));
+    mk("pwm", f.board, f.design, f.ref, f.id === "servo" ? [...sig, ...bec, ...gnd] : [...sig, ...gnd], { part: "pwm", what: f.id === "esc" ? "ESC" : "Steering servo", range: `1 à 2 ms · 50 Hz${f.id === "servo" && bec.length ? ` · le servo tire jusqu'à ${num(p.i || 1.5)} A du BEC` : ""}` });
+    if (f.id === "esc" && bec.length) mk("bec", f.board, f.design, f.ref, bec, { part: "bec", what: "ESC", range: `${num((bec[0] && bec[0].volts) || p.vs || 6)} V · ${num(p.i || 1.5)} A` }); }
+  else if (f.id === "encoder") { const ch = by(/_RAW_[ABZ]$/), id = (/^(B\d+)_/.exec((by(/_RAW_A$/)[0] || {}).net || "") || [])[1], p = P(((board && board.blocks) || []).find((x) => x.id === id));      // its wires are local to its block : « B13_RAW_A »
+    mk("encoder", f.board, f.design, f.ref, W, { n: ch.length, range: `A, B en quadrature${ch.some((x) => /_RAW_Z$/.test(x.net)) ? ", index Z" : ""} · collecteur ouvert, rappel à ${num(p.vdd || 3.3)} V` }); }
+  else if (f.id === "distance") { const p = P(at(/^amp$/, "DIST_IN")); mk("analog", f.board, f.design, f.ref, W, { range: `0 à ${num(p.vdd || 3.3)} V · filtre ${num(p.fc || 100)} Hz` }); }
+  else if (f.id === "bumper" || f.id === "estop") { const p = P(at(/^contact_in$/, (W.find((x) => /_IN$/.test(x.net)) || {}).net)); mk("contact", f.board, f.design, f.ref, W, { what: f.id === "estop" ? "Emergency stop" : "Bumper", range: `contact sec vers la masse · ${+p.nc === 0 ? "NO" : "NC"}` }); }
+  else if (f.id === "computer") { const link = by(/^UART_(TX|RX)$/), pwr = by(/^\+5V$/), gnd = by(/^GND$/), p = P(at(/^buck$/, "+5V"));
+    mk("uart", f.board, f.design, f.ref, [...link, ...gnd.slice(0, 1)], { part: "uart", range: "UART 3,3 V · l'ordinateur de bord, joué par le rig" });
+    if (pwr.length) mk("eload", f.board, f.design, f.ref, [...pwr, ...gnd.slice(1)], { part: "load", what: "Onboard computer", n: 1, range: `5 V · jusqu'à ${num(p.iout || 3)} A` }); }
 }
 /* THE FAULTS A MISSION ALREADY PLAYS (★ on the screen) : what the events of the missions of the Banc HIL put on the inputs the fault insertion unit
    reaches — the auxiliary contact left open or welded, the WAKE line at 0, the chain of the nodes silent, the cell emulator past a limit.
@@ -213,7 +242,7 @@ export function targetStates(project, rig, C = null) {
 export function rigIssues(project, rig = rigOf(project)) {
   if (!rig.ok) return [{ level: "todo", text: rig.why }];
   const out = [], st = rigState(project), sh = rig.channels.find((c) => c.inst === "shunt");
-  if (sh && sh.example) out.push({ level: "todo", text: `La valeur du shunt de la barre de retour (${num(sh.uohm)} µΩ, calculée d'après le bloc de la carte) est un exemple : entrez celle du shunt réel, ou confirmez-la — le shunt emulator en tire ses millivolts.` });
+  if (sh && sh.example) out.push({ level: "todo", text: `La valeur du shunt hors carte (${num(sh.uohm)} µΩ, calculée d'après le bloc de la carte) est un exemple : entrez celle du shunt réel, ou confirmez-la — le shunt emulator en tire ses millivolts.` });
   for (const c of rig.channels.filter((x) => (x.nature === "output" || x.inst === "can") && x.fw && !x.sw.length)) out.push({ level: "tip", text: `${c.what || INSTRUMENTS[c.inst].en} (${boardName(c.board)} ${pinsText(c)}) : la carte le commande par ${c.reach.join(", ") || "une broche"}, mais aucun bloc du logiciel ne le fait encore — ${c.inst === "can" ? "le rig jouera le véhicule et la borne, le logiciel n'écrira ni ne lira la trame" : "le rig le chargera, le logiciel ne le commandera pas"}.` });
   const d = rig.d, reached = new Set(rig.channels.flatMap((c) => c.reach)), hidden = d ? (d.objects || []).filter((o) => !o.off && o.hw && o.hw.net && o.hw.board === d.board && !reached.has(o.hw.net)) : [];
   if (hidden.length) out.push({ level: "warn", text: `${hidden.map((o) => o.name.split(/ [—–-] /)[0]).join(", ")} : le logiciel ${hidden.length > 1 ? "les" : "le"} commande, mais aucun fil ne sort de la carte — le rig ${hidden.length > 1 ? "les" : "le"} lit par la debug probe (variables en run-time) ou par un light sensor posé sur la carte.` });

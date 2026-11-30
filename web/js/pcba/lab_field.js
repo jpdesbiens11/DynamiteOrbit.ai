@@ -13,7 +13,7 @@ import { tableOf, portsOf, boardAt, baseOf, copyNo, throughOf, benchFeeds } from
 
 /* a device : the nets it needs on ONE connector (all of `need`), the ones it may take with them (`may` : one pin each), what it is and what it does */
 export const FIELD = [
-  { id: "shunt", name: "Shunt", en: "Current shunt", fr: "shunt de mesure du courant", kind: "sensor", icon: "shunt", need: [/^SHUNT_P$/, /^SHUNT_N$/], may: [], says: "Le courant du module, lu sur deux fils Kelvin." },
+  { id: "shunt", name: "Shunt", en: "Current shunt", fr: "shunt de mesure du courant", kind: "sensor", icon: "shunt", need: [/^SHUNT_P$/, /^SHUNT_N$/], may: [], says: "Un courant de puissance lu sur deux fils Kelvin — celui d'un module, celui du moteur d'un véhicule." },
   { id: "vtap", name: "Output voltage tap", en: "Output voltage tap", fr: "prise de tension de sortie", kind: "sensor", icon: "probe", need: [/^VOUT_(TAP|RAW)$/], may: [], says: "La tension après le contactor." },
   { id: "cells", name: "Cell block", en: "Cell block", fr: "bloc de cellules en parallèle", kind: "source", icon: "battery", need: [/^\+\dV\d(_TAP)?$/], may: [/^GND$/, /^VCELL(_TAP)?$/], says: "Les cells en parallèle sous la carte : elle en vit et en mesure la tension." },
   { id: "ntc", name: "NTC", en: "NTC thermistor", fr: "thermistance CTN", kind: "sensor", icon: "thermal", need: [/^NTC\d+$/], may: [/^GND$/], says: "Une température, lue par une résistance qui baisse quand elle chauffe." },
@@ -23,6 +23,24 @@ export const FIELD = [
   { id: "module", name: "Battery module (B+)", en: "Battery module", fr: "module de batterie", kind: "source", icon: "battery", need: [/^\+\d+V_(IN|TAP)$/], may: [/^GND$/], says: "Les cell blocks en série : la carte en tire sa tension et la mesure.", only: (port) => (port.volts || 0) > 20 },
   { id: "vehicle", name: "Vehicle / station harness", en: "Vehicle or charging station harness", fr: "faisceau du véhicule ou de la borne de recharge", kind: "harness", icon: "car", need: [/^CAN_H$/, /^CAN_L$/], may: [/^GND_CISO$/, /^WAKE_IN$/, /^ENABLE_IN$/, /^PRES_IN$/, /^ACK_IN$/, /^GND$/], says: "Le CAN FD et les lignes de 12 V : réveil, autorisation, présence, acquittement." },
   { id: "orders", name: "Vehicle / station wired orders", en: "Vehicle or charging station harness", fr: "faisceau du véhicule ou de la borne de recharge", kind: "harness", icon: "car", need: [/^WAKE_IN$/], may: [/^ENABLE_IN$/, /^PRES_IN$/, /^ACK_IN$/, /^GND$/], says: "Les lignes de 12 V du même faisceau, sur leur connecteur à elles (un connecteur de la carte principale, quand un autre garde le CAN seul) : réveil, autorisation, présence, acquittement." },
+  /* the devices of a small vehicle (the Rover, the official mechatronic example, v0.284.0) : each with what an unplugged wire gives (`open` : the words,
+     and what the software reads — `set`, by the names the plant of the software gives those inputs) and the instrument of the HIL rig that stands for it */
+  { id: "battery2s", name: "2S battery", en: "Lithium battery pack, 2S", fr: "batterie lithium de deux éléments en série", kind: "source", icon: "battery", need: [/^\+[6-8]V\d?_IN$/], may: [/^GND$/], only: (port) => (port.volts || 0) >= 6 && (port.volts || 0) <= 8.5,
+    says: "La batterie de traction (deux éléments en série, 6 à 8,4 V) : la carte en tire son alimentation, protégée, et en mesure la tension.", open: { says: "Batterie débranchée : la carte n'a plus d'alimentation — le logiciel s'arrête ; l'ESC, sans impulsion, arrête le moteur (son failsafe, typique d'un ESC de modélisme).", set: { vbat: 0 } } },
+  { id: "esc", name: "ESC", en: "Electronic speed controller (ESC)", fr: "variateur de vitesse du moteur de traction", kind: "actuator", icon: "esc", need: [/^ESC_PWM$/], may: [/^\+\d+V\d?_BEC$/, /^GND$/],
+    says: "Il règle le moteur de traction d'après la largeur de l'impulsion (1 à 2 ms, 50 Hz) ; son BEC rend 6 V au servo, par la carte.", open: { says: "ESC débranché : sans impulsion, il arrête le moteur (son failsafe, typique) ; son BEC débranché, le servo n'est plus alimenté." } },
+  { id: "servo", name: "Steering servo", en: "Steering servo", fr: "servo de direction", kind: "actuator", icon: "servo", need: [/^SERVO_PWM$/], may: [/^\+\d+V\d?_BEC$/, /^GND$/],
+    says: "Il braque les roues avant d'après la largeur de l'impulsion (1 à 2 ms, 50 Hz), alimenté par le BEC de l'ESC.", open: { says: "Servo débranché : les roues ne braquent plus — le logiciel ne le voit pas, il n'a aucun retour de position." } },
+  { id: "encoder", name: "Encoder", en: "Rotary encoder (A, B, index)", fr: "codeur de rotation", kind: "sensor", icon: "encoder", need: [/_RAW_A$/, /_RAW_B$/], may: [/_RAW_Z$/, /^\+\d+V\d?$/, /^GND$/],
+    says: "Deux voies en quadrature et un index : la vitesse et le sens de ce qui tourne — sur le Rover, une roue.", open: { says: "Codeur débranché : les rappels de la carte tiennent ses voies à 1, aucune impulsion — la vitesse lue est 0.", set: { wheel: 0 } } },
+  { id: "distance", name: "Distance sensor", en: "Distance sensor, analog IR", fr: "capteur de distance infrarouge à sortie analogique", kind: "sensor", icon: "distance", need: [/^DIST_IN$/], may: [/^\+\d+V\d?$/, /^GND$/],
+    says: "La distance de l'obstacle devant le véhicule, en une tension.", open: { says: "Capteur de distance débranché : le rappel de l'entrée la tient à 0 V, sous ce que le capteur donne en marche — le logiciel doit le lire comme un capteur absent, pas comme « aucun obstacle ».", set: { dist: 0 } } },
+  { id: "bumper", name: "Bumper switches", en: "Bumper microswitches (NC)", fr: "microrupteurs du pare-chocs", kind: "sensor", icon: "bumper", need: [/^BUMPER_IN$/], may: [/^GND$/],
+    says: "Deux microrupteurs normalement fermés, en série : un choc ouvre la boucle.", open: { says: "Pare-chocs débranché : la boucle NC est ouverte, l'entrée lit 1 — comme un choc : le véhicule s'arrête, l'état sûr.", set: { bumper: 1 } } },
+  { id: "estop", name: "Emergency stop", en: "Emergency stop button, monitored pole (NC)", fr: "arrêt d'urgence, pôle lu par la carte", kind: "sensor", icon: "estop", need: [/^ESTOP_IN$/], may: [/^GND$/],
+    says: "Le pôle normalement fermé que la carte lit ; l'autre pôle coupe l'alimentation de l'ESC, hors de la carte.", open: { says: "Arrêt d'urgence débranché : son pôle NC est ouvert, l'entrée lit 1 — comme un arrêt d'urgence enfoncé : l'état sûr.", set: { estop: 1 } } },
+  { id: "computer", name: "Onboard computer", en: "Onboard computer (UART host)", fr: "ordinateur de bord", kind: "harness", icon: "computer", need: [/^UART_TX$/, /^UART_RX$/, /^\+5V$/, /^GND$/], may: [],
+    says: "Il donne les consignes de vitesse et de braquage par la liaison série et lit l'état du véhicule ; la carte le nourrit en 5 V.", open: { says: "Ordinateur de bord débranché : plus aucune consigne sur la liaison série — le logiciel doit arrêter le véhicule (perte de liaison).", set: { link: 0 } } },
 ];
 const FIELD_BY = Object.fromEntries(FIELD.map((f) => [f.id, f]));
 /* an NTC alone on a connector is one NTC ; several on one connector are a flex (the NTCs under the cells of a cell block board) : « NTC flex (n) » */
@@ -92,6 +110,7 @@ export function fieldForce(project, plant = {}, inputs = []) {
     else if (d.id === "vehicle" || d.id === "orders") { for (const [net, id] of [["WAKE_IN", plant.wake], ["ENABLE_IN", "veh_en"], ["PRES_IN", "pres"], ["ACK_IN", plant.ack]]) if (offNets.has(net) || all) put(id, 0);
       out.words.push(`${d.name} : ${[...offNets].join(", ")} débranché${offNets.size > 1 ? "s" : ""} — ${offNets.has("CAN_H") || offNets.has("CAN_L") ? "le CAN FD ne passe plus ; " : ""}chaque ligne ouverte se lit 0.`); }
     else if (d.id === "cells") { out.silent = true; out.words.push(`Cell block de ${named(d.board)} débranché : la carte n'a plus d'alimentation, elle se tait — son slot manque à la carte principale.`); }
+    else if (FIELD_BY[d.id] && FIELD_BY[d.id].open) { const o = FIELD_BY[d.id].open; for (const [k, v] of Object.entries(o.set || {})) put(plant[k], v); out.words.push(`${o.says}${all ? "" : " (en partie)"}`); }
     else out.words.push(`${d.name} de ${named(d.board)} : débranché${all ? "" : " en partie"} — ${d.id === "ntc" ? "les NTC de la frame se lisent ouvertes" : "son bloc logiciel est à venir"}.`);
   }
   return out;

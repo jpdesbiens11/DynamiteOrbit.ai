@@ -24,6 +24,7 @@ import { svgView } from "./svg_view.js";
 import { gearPic } from "./elab_gear.js";
 import { rs485Board } from "../demo/demo_rs485.js";
 import { demoBoard } from "../demo/demo_pcba.js";
+import { roverBoard, ROVER_BOARD_ID } from "../demo/demo_rover_board.js";
 import { systemRun } from "./elab_system.js";
 import { fieldDevices, fieldTaken, fieldIssues, setFieldOn } from "../pcba/lab_field.js";
 import { drawFieldTable, fieldHeight, fieldSection } from "./elab_field.js";
@@ -126,6 +127,7 @@ export function tableScreen(main) {
     const t = T(), others = store.boards.filter((b) => !t.boards.some((k) => baseOf(k) === b.id)), sys = systemIssues(P()).find((x) => x.chain);
     left.replaceChildren(el("div", { class: "side-head" }, el("h2", null, "La table du labo")),
       el("div", { class: "side-actions" }, btn("Une carte", () => go("#/elab"), { small: true, icon: "chip", tip: "Revenir au Labo d'une carte : ses essais, ses appareils, ses oscilloscopes" }),
+        (() => { const r = btn("Exemple : le Rover", rover, { small: true, primary: !t.boards.length, icon: "cloud", tip: "L'exemple mécatronique : la carte d'interface du Rover sur la table, avec les appareils de son système lus de ses connecteurs — batterie 2S, ESC, servo, codeur, capteur de distance, pare-chocs, arrêt d'urgence, ordinateur de bord" }); r.setAttribute("data-rover-example", ""); return r; })(),
         btn("Exemple : trois cartes", example, { small: true, icon: "cloud", tip: "Deux nœuds RS-485 et la carte de contrôle du variateur : ils se relient d'office par leurs connecteurs" }),
         t.boards.some((k) => { const b = store.board(baseOf(k)); return b && b.example; }) ? (() => { const x = btn("Retirer l'exemple", dropExamples, { small: true, icon: "trash", tip: "Le vrai produit arrive : les cartes d'exemple quittent le projet, en une étape annulable" }); x.dataset.exampleDrop = "table"; return x; })() : null, btn("Relier d'office", relinkAll, { small: true, icon: "link", tip: "Relier les cartes de la table dont les connecteurs portent les mêmes nets — ce qui est déjà posé reste" })));
     const sc = el("div", { class: "side-scroll" }); left.append(sc);
@@ -155,6 +157,11 @@ export function tableScreen(main) {
     if (!ids.length || !(await confirmBox("Retirer les exemples", `${ids.join(", ")} : ${ids.length > 1 ? "des exemples" : "un exemple"}. ${ids.length > 1 ? "Ils quittent" : "Il quitte"} le produit, avec ${ids.length > 1 ? "leurs jumeaux mécaniques et leur place" : "son jumeau mécanique et sa place"} sur la table. (Ctrl + Z pour revenir.)`, "Retirer", true))) return;
     store.commit(`Table du labo : ${ids.length} exemple(s) retiré(s)`, (p) => { for (const k of ids) dropExample(p, "board", k); });
     toast("Exemples retirés : la table est prête pour les cartes du produit.", "success", 5000);
+  }
+  /* the Rover (v0.284.0) : one board and the devices of its system, read from its connectors — put alone, no cable to the boards already there */
+  function rover() {
+    store.commit("Table du labo : exemple du Rover", (p) => { p.boards = p.boards || []; if (!p.boards.some((x) => x.id === ROVER_BOARD_ID)) p.boards.push(asExample(roverBoard(), "roverBoard")); const t = (p.labTable = tableOf(p)); if (!t.boards.includes(ROVER_BOARD_ID)) t.boards.push(ROVER_BOARD_ID); });
+    toast(`${ROVER_BOARD_ID} posée : ses appareils — batterie, ESC, servo, codeur, capteur de distance, pare-chocs, arrêt d'urgence, ordinateur de bord — sont lus de ses connecteurs, chaque fil à sa broche.`, "success", 7000);
   }
   function example() {
     const want = [asExample(rs485Board(), "rs485"), asExample({ ...rs485Board(), id: "NODE-485-B", name: "Nœud de mesure RS-485 (deuxième)" }, "rs485b"), asExample(demoBoard(), "drive")];

@@ -52,7 +52,12 @@ const MSPM0_PORTS = { SWDIO: ["SWDIO", "SWDIO", "bidir"], SWCLK: ["SWCLK", "SWCL
   UART_TX: ["PA10", "UART_TX", "out"], UART_RX: ["PA11", "UART_RX", "in"], RS485_DE: ["PB2", "RS485_DE", "out"], AIN0: ["PA27", "AIN0", "in"], AIN1: ["PA26", "AIN1", "in"], AIN2: ["PA25", "AIN2", "in"], AIN3: ["PA24", "AIN3", "in"],
   AIN4: ["PA22", "AIN4", "in"], AIN5: ["PB24", "AIN5", "in"], AIN6: ["PB20", "AIN6", "in"], AIN7: ["PB17", "AIN7", "in"], AIN8: ["PB18", "AIN8", "in"], LED: ["PA7", "LED_STATUS", "out"], LED_WARN: ["PA8", "LED_WARN", "out"], LED_FAULT: ["PA9", "LED_FAULT", "out"],
   DOUT0: ["PB3", "DOUT0", "out"], DOUT1: ["PB19", "DOUT1", "out"], DOUT2: ["PA3", "DOUT2", "out"], DOUT3: ["PB15", "DOUT3", "out"], DOUT4: ["PB16", "DOUT4", "out"], DOUT5: ["PA4", "DOUT5", "out"],
-  DIN0: ["PB6", "DIN0", "in"], DIN1: ["PB7", "DIN1", "in"], DIN2: ["PB8", "DIN2", "in"], DIN3: ["PB9", "DIN3", "in"], DIN4: ["PB14", "DIN4", "in"] };
+  DIN0: ["PB6", "DIN0", "in"], DIN1: ["PB7", "DIN1", "in"], DIN2: ["PB8", "DIN2", "in"], DIN3: ["PB9", "DIN3", "in"], DIN4: ["PB14", "DIN4", "in"],
+  /* the Rover interface board (v0.284.0) : the two channels of ONE advanced timer for a servo and an ESC at the same 50 Hz — TIMA1_C0 on PA15 (pin 30),
+     TIMA1_C1 on PA16 (pin 31), both pin function 5 ; the interrupt of an IMU on PA17 (pin 32, « standard with wake »). SLASEX6C, table 6-2 p. 11 and
+     § 8.29, table 8-16 p. 69–70 (TIMA1 : two CC channels), read 30 novembre 2026. DIN0 / DIN1 / DIN4 (PB6, PB7, PB14) are TIMG8_C0, TIMG8_C1 and
+     TIMG8_IDX : the quadrature encoder interface of TIMG8 (the only timer with QEI, table 8-16) — a wheel encoder goes there */
+  PWM_A: ["PA15", "PWM_A", "out"], PWM_B: ["PA16", "PWM_B", "out"], IMU_INT: ["PA17", "IMU_INT", "in"] };
 function mspm0(p) {
   /* aref : an external reference on VREF+ (PA23, pin 43) for both ADCs, VREF- (PA21, pin 39) to ground — SLASEX6C table 6-2 and § 7 (ADC : VR+
      from the external reference pin, 1,4 V to VDD) ; asked by a board that reads a voltage to a few millivolts (a cell block board, 29 novembre 2026) */
@@ -60,7 +65,7 @@ function mspm0(p) {
   /* rxpin : UART0_RX on PA11 (pin 19) or PA31 (pin 5) — both are UART0_RX in SLASEX6C, table 6-2 ; the board takes the one its routing
      reaches ; the other one is left free */
   const rx = String(p.rxpin || "").toUpperCase() === "PA31" ? "PA31" : "PA11";
-  b.part("U", "U-MCU-MSPM0-LQFP48", "MSPM0G3507SPTR", "Calcule, mesure, commande et parle en CAN-FD", { nc: ["PA2", "PA14", "PA15", "PA16", "PA17", ...(aref ? [] : ["PA21", "PA23"]), "PA28", rx === "PA31" ? "PA11" : "PA31", ...(p.xtal ? [] : ["OSC_IN", "OSC_OUT"])] });
+  b.part("U", "U-MCU-MSPM0-LQFP48", "MSPM0G3507SPTR", "Calcule, mesure, commande et parle en CAN-FD", { nc: ["PA2", "PA14", ...(aref ? [] : ["PA21", "PA23"]), "PA28", rx === "PA31" ? "PA11" : "PA31", ...(p.xtal ? [] : ["OSC_IN", "OSC_OUT"])] });
   if (aref) { b.part("CVR", "C-0603", "1 µF", "Découplage de VREF+ (broche 43), contre la broche", { near: "U", pin: "43" }); b.net("AREF", ["U.PA23", "CVR.1"], pw(+p.aref, 0.002)).port("AREF", "AREF", "power_in", `${railName(+p.aref)}_REF`);
     b.calc("Référence du convertisseur", +p.aref, "V", `VREF+ externe de ${fr(+p.aref)} V sur la broche 43, VREF- à la masse : elle doit rester entre 1,4 V et VDD (${fr(p.vdd)} V) — SLASEX6C, caractéristiques de l'ADC ; 1 µF contre la broche, comme la mesure de la fiche.`); }
   b.part("CD1", "C-0603", "100 nF", "Découplage de VDD (broche 6)", { near: "U", pin: "6" }).part("CB", "C-0805", "10 µF", "Réserve de VDD (fiche : 10 µF et 0,1 µF)", { near: "U" }).part("CC", "C-0603", "470 nF", "VCORE (broche 48) : 0,47 µF, la fiche", { near: "U", pin: "48" });

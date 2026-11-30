@@ -41,7 +41,9 @@ export function boardCircuit(board, env = {}) {
     order the power travels. An input is a net a block is fed by, and that no block of the board makes. */
 export function powerTree(board, C = boardCircuit(board)) {
   const volts = (name) => ((board.nets || []).find((n) => n.name === name) || {}).voltage || 0, made = new Map(), fed = new Set();
-  for (const b of C.blocks) for (const p of Object.values(b.ports)) { if (!p.net || p.net === C.ground) continue; if (p.dir === "power_out") made.set(p.net, b); else if (p.dir === "power_in") fed.add(p.net); }
+  /* a connector that brings power in (conn_power : its port is a « power_out » of the board) makes nothing : what it gives comes from outside — an input
+     (the Rover interface board, v0.284.0 : its battery on a screw terminal) */
+  for (const b of C.blocks) for (const p of Object.values(b.ports)) { if (!p.net || p.net === C.ground) continue; if (p.dir === "power_out" && !/^conn_/.test(b.tpl || "")) made.set(p.net, b); else if (p.dir === "power_in") fed.add(p.net); }
   const inputs = [...fed].filter((n) => !made.has(n)).map((net) => ({ net, volts: volts(net) })).filter((x) => x.volts > 0), rails = [], live = new Set(inputs.map((x) => x.net));
   for (let pass = 0; pass < C.blocks.length + 1; pass++) for (const [net, b] of made) { if (live.has(net)) continue; if (Object.values(b.ports).some((p) => p.dir === "power_in" && live.has(p.net))) { live.add(net); rails.push({ net, volts: volts(net), by: b.id, name: b.name }); } }
   return { inputs, rails };

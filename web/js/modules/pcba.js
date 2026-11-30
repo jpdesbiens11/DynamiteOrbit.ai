@@ -21,6 +21,7 @@ import { inheritFromPart } from "../pcba/twin.js";
 import { demoBoard } from "../demo/demo_pcba.js";
 import { rs485Board, RS485_BOARD_ID } from "../demo/demo_rs485.js";
 import { firstBoard, FIRST_BOARD_ID } from "../demo/demo_first.js";
+import { roverBoard, ROVER_BOARD_ID } from "../demo/demo_rover_board.js";
 import { asExample, dropExample, exampleName } from "../core/examples.js";
 import { DESIGN_STEPS } from "./pcba_steps.js";
 import { boardProse } from "../pcba/board_units.js";
@@ -77,12 +78,15 @@ const rs485Button = (small) => { const b = btn(small ? "Exemple RS-485" : "Exemp
 /* the first board of the Labo (point 4 of the roadmap) : a coin cell, two buttons, a red and a yellow LED — one copy per project */
 const openFirst = () => { if (store.board(FIRST_BOARD_ID)) { ui.step = null; go(`#/pcba/${encodeURIComponent(FIRST_BOARD_ID)}`); } else createFrom(asExample(firstBoard(), "first")); };
 const firstButton = (small) => { const b = btn(small ? "Première carte" : "Exemple : première carte", openFirst, { small, icon: "cloud", tip: "La carte la plus simple : une pile bouton, deux boutons, une DEL rouge et une DEL jaune — rien à programmer ; ses essais au Labo, pas à pas, pour un débutant" }); b.dataset.firstExample = ""; return b; };
+/* the interface board of the Rover (v0.284.0) : the official mechatronic example of the Électronique sections — one copy per project */
+const openRover = () => { if (store.board(ROVER_BOARD_ID)) { ui.step = null; go(`#/pcba/${encodeURIComponent(ROVER_BOARD_ID)}`); } else createFrom(asExample(roverBoard(), "roverBoard")); };
+const roverButton = (small) => { const b = btn(small ? "Rover" : "Exemple : le Rover", openRover, { small, primary: !small, icon: "cloud", tip: "L'exemple mécatronique : la carte d'interface du Rover — batterie 2S, ESC et servo de direction, codeur de roue, centrale inertielle, capteur de distance, pare-chocs et arrêt d'urgence, liaison série vers l'ordinateur de bord — de ses fonctions à son cuivre, avec ses essais du Labo et sa place sur la Table du labo et le HIL rig" }); b.setAttribute("data-rover-example", ""); return b; };
 function emptyState(main) {
   const pcbs = store.parts.filter((p) => p.family === "pcb");
   main.append(el("div", { class: "page" }, el("div", { class: "empty" }, icon("chip"), el("h2", null, "Aucune carte électronique pour l'instant"),
     el("p", null, "Une carte se conçoit ici à partir de ses fonctions : chaque fonction reçoit un bloc de circuit éprouvé, pris dans la bibliothèque du métier ; l'outil en tire les composants, les nets, l'implantation, le routage, les vérifications et le dossier de fabrication."),
     el("div", { class: "form-actions", style: { justifyContent: "center" } },
-      btn("Carte de démonstration", () => createFrom(demoBoard(!!store.part("DRV-CTRL-PCB"))), { primary: true, icon: "sparkle", tip: "Une carte de contrôle complète, de ses fonctions à ses Gerber" }),
+      roverButton(false), btn("Carte de démonstration", () => createFrom(demoBoard(!!store.part("DRV-CTRL-PCB"))), { icon: "sparkle", tip: "Une carte de contrôle complète, de ses fonctions à ses Gerber" }),
       firstButton(false), rs485Button(false),
       btn("Nouvelle carte", async () => { const name = await promptBox("Nouvelle carte", "Nom de la carte", "Carte de contrôle"); if (name) createFrom(emptyBoard("PCBA-001", name)); }, { icon: "plus" }),
       ...pcbs.map((p) => btn(`À partir de ${p.id}`, () => { const b = emptyBoard(`${p.id}A`, p.name || p.id); inheritFromPart(b, p); createFrom(b); }, { icon: "pcb", tip: "Reprend le contour, l'épaisseur et les trous de fixation de cette pièce" }))))));
@@ -107,7 +111,7 @@ function render(main, args) {
     head.append(el("div", { class: "pcba-title" }, icon("chip"),
       badge(`rév. ${board.revision || "A"}`), roleSwitch(board, (k) => store.updateBoard(id, (b) => { setRole(b, k); }, `Carte ${id} : ${BOARD_ROLES[k].fr.toLowerCase()}`)), el("span", { class: "grow" }),
       el("a", { class: "btn btn-small", href: `#/elab/${encodeURIComponent(id)}`, "data-lab": "", "data-tip": "Laboratoire : essayer cette carte sur un banc simulé — pistes qui s'allument, oscilloscopes — et sortir son plan de test fonctionnel" }, icon("sensor"), "Labo"),
-      firstButton(true), rs485Button(true), btn("", () => createFrom(emptyBoard("PCBA-001", "Nouvelle carte")), { small: true, icon: "plus", tip: "Nouvelle carte" }),
+      roverButton(true), firstButton(true), rs485Button(true), btn("", () => createFrom(emptyBoard("PCBA-001", "Nouvelle carte")), { small: true, icon: "plus", tip: "Nouvelle carte" }),
       board.example ? exampleDrop(board) : null,
       btn("", async () => { if (await confirmBox("Retirer la carte", `Retirer ${board.id} du projet ? Son jumeau mécanique (s'il n'est monté nulle part) et sa place sur la table du labo partent avec elle. (Ctrl + Z pour revenir.)`, "Retirer", true)) { dropBoardStep(id); go("#/pcba"); } }, { small: true, icon: "trash", tip: "Retirer cette carte du projet" })));
     head.append(flowDiagram(ctx, nav));

@@ -10,7 +10,8 @@ import { FIELD_KINDS, sortField } from "../pcba/lab_field.js";
 import { PORT_KINDS, baseOf, copyNo } from "../pcba/lab_table.js";
 
 /* the pictograms of the sprite that say each device (no new drawing : the family of the app) */
-export const FIELD_ICONS = { shunt: "sensor", probe: "bolt", thermal: "thermal", contactor: "power", relay: "flow", pyro: "warning", battery: "layers", car: "link" };
+export const FIELD_ICONS = { shunt: "sensor", probe: "bolt", thermal: "thermal", contactor: "power", relay: "flow", pyro: "warning", battery: "layers", car: "link",
+  esc: "power", servo: "settings", encoder: "refresh", distance: "ruler", bumper: "block", estop: "ban", computer: "chip" };      // the devices of a small vehicle (the Rover, v0.284.0)
 const CARD = { w: 214, h: 44, gap: 8 };
 const named = (key) => (copyNo(key) > 1 ? `${baseOf(key)} #${copyNo(key)}` : key);
 const pic = (d, x, y, s) => { const n = icon(FIELD_ICONS[d.icon] || "sensor", "lab-field-ico"); for (const [k, v] of Object.entries({ x, y, width: s, height: s })) n.setAttribute(k, v); return n; };

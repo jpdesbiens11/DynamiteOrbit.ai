@@ -684,3 +684,32 @@ principale) et la carte qu'elle écoute (une carte de cell block, comptée autan
     au-delà d'une limite) ; au guide, celles qu'aucune mission ne joue encore — une mission « Malfunction » à écrire dans les exigences ;
   - **l'en-tête « I (A, + discharge) » du relevé du banc** est entre guillemets (un CSV dont un nom a une virgule) ; un relevé écrit avant
     se relit pareil. Le paquet du rig pour une IA ne porte aucune mission : le lot de réserve n'y entre pas (un essai le tient).
+
+## 1 nonies. Le Rover : les appareils d'un véhicule, et son rig (v0.284.0)
+
+> JP, 30 novembre 2026 : « ce serait bon que je puisse montrer des exemples mécatroniques autre qu'une batterie ».
+
+- **La carte** : `RVR-PCBA`, la carte d'interface du Rover (`docs/PCBA.md`, « Le Rover »). Au Labo, chacun de ses 22 blocs a ses essais — dont
+  ceux des deux blocs nés pour elle : l'impulsion de 1,5 ms toutes les 20 ms au connecteur de l'ESC, sous la charge de l'entrée du servo
+  (`servo_out`) ; le contact fermé puis ouvert, le courant qui le traverse et la remontée à l'ouverture (`contact_in`) — et la carte entière se met
+  sous tension sur sa batterie (la protection, le 5 V, le 3,3 V), puis monte et descend lentement. Un connecteur qui amène l'alimentation
+  (`conn_power`) est une entrée de la carte entière (`powerTree` de `web/js/pcba/lab_board.js`).
+- **Sur la table** (« Exemple : le Rover », la carte seule, aucun câble vers les autres) : ses appareils sont lus de ses connecteurs, chaque fil à
+  sa broche (`FIELD` de `web/js/pcba/lab_field.js`) — **2S battery** (+7V4_IN), **ESC** (ESC_PWM et le BEC), **Steering servo** (SERVO_PWM et le
+  BEC), **Encoder** (les trois voies du bloc codeur), **Distance sensor** (DIST_IN), **Bumper switches** (BUMPER_IN), **Emergency stop**
+  (ESTOP_IN), **Onboard computer** (UART_TX, UART_RX et son 5 V), et le **shunt** du fil négatif de la batterie. Aucune broche ne reste sans appareil ;
+  l'alimentation du banc ne va à aucune : la batterie nourrit la carte.
+- **Un fil débranché dit ce qu'il donne** (`open` de chaque appareil, lu par `fieldForce`) : la batterie débranchée, plus rien ne tourne ; l'ESC
+  sans impulsion arrête le moteur (son failsafe, typique) ; le codeur débranché ne donne plus d'impulsion, la vitesse lue est 0 ; le capteur de
+  distance débranché se lit 0 V, sous ce qu'il donne en marche — le logiciel doit le lire comme absent ; le pare-chocs et l'arrêt d'urgence
+  débranchés se lisent ouverts, comme un choc ou un arrêt enfoncé : l'état sûr ; l'ordinateur de bord débranché, plus aucune consigne. Ce que
+  le logiciel lit se donne par les noms que son module de banc donnera à ces entrées (`vbat`, `wheel`, `dist`, `bumper`, `estop`, `link`) :
+  c'est la version 0.285.0 qui les branche.
+- **Le HIL rig** (`#/hilrig`) se génère de cette table seule, sans rien supposer d'une batterie de traction : un **Battery emulator**, une
+  **PWM capture** pour l'ESC et pour le servo et un **BEC supply** à la place de l'ESC, un **Encoder emulator** (trois voies), une **Analog voltage
+  source** pour le capteur de distance, deux **Contact relays**, une **UART interface** qui joue l'ordinateur de bord (et cesse d'envoyer pour
+  essayer la perte de liaison) et une **Electronic load** qui tire son 5 V, le shunt emulator et la sonde SWD — 9 stimuli, 3 sorties, 1 bus, 1 debug.
+  Chaque channel atteint l'entrée ou la sortie du microcontrôleur qu'il doit : PWM_A, PWM_B, DIN0 / DIN1 / DIN4, AIN0 à AIN2, DIN2, DIN3, UART
+  (`mcuReach` entre aussi dans un bloc par un de ses nets internes : le fil d'un codeur entre son connecteur et son filtre).
+- **Pas encore** (v0.285.0) : le logiciel du Rover, le modèle du véhicule et ses missions ; les pictogrammes des nouveaux appareils sont ceux de
+  la famille de l'application (power, settings, refresh, ruler, block, ban, chip). Essais : `tests/node/rover_board.test.mjs`.

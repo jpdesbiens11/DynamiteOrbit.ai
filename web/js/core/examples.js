@@ -11,6 +11,7 @@ import { baseOf } from "../pcba/lab_table.js";
 /** The examples the platform offers, by key : what the screens call them. */
 export const EXAMPLES = {
   rover: { name: "le Rover", what: "les besoins et les exigences du Rover" },
+  roverBoard: { name: "la carte d'interface du Rover", what: "la carte qui relie le Rover à son ordinateur de bord : ESC, servo, codeur, capteurs, arrêt d'urgence" },
   first: { name: "la première carte", what: "une pile bouton, deux boutons, deux DEL" },
   rs485: { name: "le nœud RS-485", what: "une liaison RS-485 du bornier au microcontrôleur" },
   rs485b: { name: "le deuxième nœud RS-485", what: "le même nœud, une deuxième fois, pour la table du labo" },
