@@ -114,7 +114,8 @@ export function checkAssembly(asm, ctx = {}) {
     if (!instances.length) return;
     const adj = new Map(instances.map((i) => [i.id, []]));
     for (const m of mates) if (m.a && m.b && adj.has(m.a.inst) && adj.has(m.b.inst)) { adj.get(m.a.inst).push(m.b.inst); adj.get(m.b.inst).push(m.a.inst); }
-    let roots = instances.filter((i) => i.fixed).map((i) => i.id);
+    const groups = asm.groups || {};      // a sub-assembly fixed in its parent is one rigid whole : every part of it is fixed (core/asm_levels.js flatAsm — v0.287.0, the audit of the Rover)
+    let roots = instances.filter((i) => i.fixed || (i.group && groups[i.group] && groups[i.group].fixed)).map((i) => i.id);
     if (!roots.length) { roots = [instances[0].id]; add("DFA-01", { value: 0, limit: 1, unit: "instance fixe", message: `Aucune instance fixe dans l'assemblage (limite : au moins 1) : ${nameOf(instances[0].id)} est prise comme base. Correctif : marquer la pièce de base « fixed ».` }); }
     const seen = new Set(roots), todo = roots.slice();
     while (todo.length) for (const n of adj.get(todo.pop()) || []) if (!seen.has(n)) { seen.add(n); todo.push(n); }

@@ -11,6 +11,7 @@ import { demoBoard } from "../demo/demo_pcba.js";
 import { DEMO_HVB_PARTS, DEMO_HVB_ASSEMBLY } from "../demo/demo_hvb.js";
 import { WORDS_HVB } from "../demo/demo_words.js";
 import { DEMO_ROVER } from "../demo/demo_rover.js";
+import { readAgile, makeReqs } from "../core/reqs.js";
 import { DEMO_ROCKET } from "../demo/demo_rocket.js";
 import { inverterProject } from "../demo/demo_inverter.js";
 import { moldedProject } from "../demo/demo_molded.js";
@@ -56,6 +57,12 @@ const askDemo = (name) => new Promise((resolve) => { let out = null;
 /* One click, one project. Writing a project in Drive takes a few seconds : the click answers at once and a second one is ignored — it used
    to make a twin. A demonstration already among the projects is opened, unless the person asks for a fresh one, which is then numbered. */
 let loading = false;
+/* the Rover comes with its requirements (v0.287.0 — the audit of its mechanics : « Exigences vide ») : the list of its example, read as
+   DynamiteAgile gives it, the allocations of the mechanics confirmed by the author of the demonstration ; none when the file cannot be read */
+export async function roverReqs(text = null) {
+  try { const r = readAgile(text ?? await (await fetch("examples/exemple_exigences_rover.csv")).text()); if (!r.ok) return null;
+    const R = makeReqs(r.list, "exemple_exigences_rover.csv", "2026-11-30T12:00:00.000Z"); for (const a of Object.values(R.alloc)) if (a.mech) a.sure = true; return R; } catch (e) { return null; }
+}
 async function loadDemo(seed, target) {
   if (loading) return;
   loading = true; setStatus("Chargement de la démonstration…", "busy");
@@ -77,7 +84,8 @@ async function loadDemo(seed, target) {
     veil.set(drive ? "Écriture du projet dans votre Google Drive…" : "Création du projet…", { kind: drive });      // no cancel here : a project half written would be worse than a wait
     const name = freshName(seed.name, list.map((x) => x.name)), words = seed.drawing && seed.drawing.words, tail = name.startsWith(seed.name) ? name.slice(seed.name.length) : "";
     const named = words && words[seed.name] && tail ? { ...seed, drawing: { ...seed.drawing, words: Object.fromEntries(Object.entries(words).map(([k, v]) => (k === seed.name ? [name, v + tail] : [k, v]))) } } : seed;      // a second copy is « … (2) » : its drawings say its name in English too
-    const p = await store.create(name, seed === DEMO_DRIVE ? { ...named, boards: [demoBoard()] } : named);       // the drive comes with its control board, designed from its functions
+    const reqs = seed === DEMO_ROVER ? await roverReqs() : null;
+    const p = await store.create(name, seed === DEMO_DRIVE ? { ...named, boards: [demoBoard()] } : reqs ? { ...named, reqs } : named);       // the drive comes with its control board, designed from its functions ; the Rover with its requirements
     veil.set(""); toast(`Projet « ${p.name} » chargé.`, "success");
     go(target);
   } catch (e) { veil.set(""); if (!(e && e.cancelled) && !off) { toast(e.message || String(e), "error", 7000); setStatus("Prêt", ""); } } finally { loading = false; }

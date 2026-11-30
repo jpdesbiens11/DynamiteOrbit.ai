@@ -57,6 +57,7 @@ export function buildPart(K, source, opts = {}) {
 
   const ifaces = [];
   for (const raw of E.interfaces) {
+    if (raw.suppressed) continue;      // an interface at Off (v0.287.0 : a variant puts it aside — no hole, nothing to mate)
     const iface = { ...raw, id: raw.id || `IF${ifaces.length + 1}` };
     try {
       const type = interfaceType(iface.type), face = faceKey(iface.face || "+Z"), F = FACES[face];

@@ -99,6 +99,15 @@ leurs tags, l'utilisation en pointillé, la boucle du module D vers les matière
 économisent (vert : maintenant ; bleu : dans 2 à 3 ans), et un **bandeau** en tête de chaque étape de l'inventaire. Chaque diapositive porte
 sa figure, sauf celle des références.
 
+## 5 ter. Un produit à batterie achetée (v0.287.0)
+
+L'audit du Rover : wirebonds, « par module » et essai de fin de ligne sur un robot. Désormais, le vocabulaire et les lignes d'un **pack** —
+wirebonds et leur encapsulant, cycle de charge et de décharge en fin de ligne, « assemblage du module » — ne viennent que si le produit
+assemble lui-même des cells (une pièce de cell qui n'est pas achetée) ; une batterie achetée est une pièce, comptée par son énergie
+(`library.capacity` × `library.vNom`). La fabrication d'une **pièce achetée** est sa fourniture : elle passe de A3 à A1, nommée d'après sa
+matière (moulage chez le fournisseur pour un polymère, mise en forme pour un métal) ; la clé de la ligne ne change pas, une valeur gardée
+sur elle reste. Le PMMA a son facteur — un exemple : aucun eco-profile du PMMA n'a été ouvert.
+
 ## 6. Limites dites
 
 Ce n'est pas une ACV vérifiée par une tierce partie ni une déclaration conforme à une norme : c'est une **ACV simplifiée** pour guider la

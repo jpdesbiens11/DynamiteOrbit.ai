@@ -197,3 +197,11 @@ Ce que la version en ligne ne dit pas encore : aucune de ces règles n'a été c
   AMS7003A, AMS7028) ; ISO/ASTM 52900, 52911-1, 52911-2.
 
 Fabricants et séries sont cités comme références, en texte, sans logo ni dessin copié.
+
+## Plaque de polymère découpée au laser (v0.287.0)
+
+Une plaque de polymère (PMMA, PC…) découpée au laser n'est pas poinçonnée : la règle SM-06 (trou ≥ épaisseur, une limite de poinçon) ne s'y
+applique plus, ni SM-04 (bord ≥ 2 × t, de la tôle). Elle reçoit **LP-01** : bord du trou au bord de la plaque ≥ 1,5 × t — ce que publie un
+découpeur pour l'acrylique (SendCutSend, page « Acrylic » lue le 30 novembre 2026 ; elle ne donne ni diamètre minimal de trou ni largeur
+de trait). Une poche débouchante d'une pièce découpée au laser (ou au jet d'eau) est découpée dans la même passe que le contour : plus de
+reprise à la perceuse.

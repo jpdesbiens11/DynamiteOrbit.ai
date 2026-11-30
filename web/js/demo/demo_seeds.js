@@ -5,8 +5,9 @@
 
 /** id : the id of the demonstration's project ; name : its name ; make() : the project, rebuilt — the same as its card on the home page opens. */
 /* retired : what a demonstration no longer has anywhere — a copy saved before is offered to take it out (core/history_demo.js).
-   No demonstration grows its history today : the list is empty, the mechanism is kept (and tested on a project of the tests). */
-export const DEMO_SEEDS = [];
+   The Rover grows its history (v0.287.0) : its first version on MAIN, then the branch of its v2 — a copy kept before receives them. */
+import { DEMO_ROVER } from "./demo_rover.js";
+export const DEMO_SEEDS = [{ id: DEMO_ROVER.id, name: DEMO_ROVER.name, make: () => DEMO_ROVER }];
 /** The demonstration a project is a copy of. → a line of DEMO_SEEDS, or null */
 export function seedOf(project, seeds = DEMO_SEEDS) {
   const id = String((project && project.id) || ""), name = String((project && project.name) || "");

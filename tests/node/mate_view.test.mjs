@@ -107,8 +107,9 @@ test("a mate whose side is gone has no definition, and nothing is drawn for it",
 });
 
 test("on the Rover every one of the 29 mates has its definition, and the screws of the plate stand on its four posts", async () => {
-  const K = await kernel(), built = {}; for (const s of DEMO_ROVER.parts) built[s.id] = buildPart(K, s);
-  const find = (id) => DEMO_ROVER.assemblies.find((a) => a.id === id) || null, { asm, sol } = solveLevels(JSON.parse(JSON.stringify(DEMO_ROVER.assemblies[0])), built, find), kinds = new Set();      // the Rover opened through its two modules : the same 29 mates
+  const R = JSON.parse(JSON.stringify(DEMO_ROVER)); (await import("../../web/js/core/variant_bring.js")).bringAsmVariant(R, "RVR-ASM", "Origine");      // its first version (v0.287.0 : v2 is a variant ; « Origine » is the Rover as it was)
+  const K = await kernel(), built = {}; for (const s of R.parts) built[s.id] = buildPart(K, s);
+  const find = (id) => R.assemblies.find((a) => a.id === id) || null, { asm, sol } = solveLevels(JSON.parse(JSON.stringify(R.assemblies[0])), built, find), kinds = new Set();      // the Rover opened through its two modules : the same 29 mates
   assert.equal(asm.mates.length, 29);
   for (const m of asm.mates) { const d = mateDefinition(asm, built, sol.placements, m); assert.ok(d, m.id); kinds.add(d.type); assert.ok(d.facts.length >= 2, m.id); assert.ok(mateSolids(d).length >= 1, m.id); inside(mateSection(d)); assert.equal(d.pts.length, d.uv.length); }
   assert.deepEqual([...kinds].sort(), ["bolt_pattern", "cutout", "fit", "pins", "planar"]);

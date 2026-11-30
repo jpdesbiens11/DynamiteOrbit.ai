@@ -425,6 +425,14 @@ JLCPCB), routée à 100 %, ERC et DRC sans erreur ni avertissement ; ses donnée
   le calibre du relais de l'ESC et la temporisation mesurée sur la carte montée, la précision de l'oscillateur interne pour l'UART. Essais :
   `tests/node/rover_board.test.mjs`.
 
+### Le jumeau s'accouple par ses trous (v0.287.0)
+
+Le jumeau mécanique d'une carte reçoit l'interface de ses trous de fixation (`mountInterface` de `web/js/pcba/twin.js`) : un motif de vis
+sous la carte, la vis tirée du diamètre des trous, la clé de la carte (`pcb_<id>`, « pcb_rvr-pcba »). Des entretoises, un emplacement sur une
+plaque ou dans un boîtier, avec la même clé et le même motif, la prennent comme toute autre interface. Un jumeau né avant reçoit cette
+interface une fois, s'il n'en avait aucune ; ce qu'il possède est gardé. Relus de la pièce, les trous du bloc « pcb » et ceux de l'interface
+sont les mêmes trous, comptés une fois. Le Rover v2 : RVR-PCBA sur quatre entretoises M3 × 26, au-dessus du Raspberry Pi, dans son boîtier.
+
 ### Ce que porte une branche (v0.286.0)
 
 La règle de largeur de piste demande, sur un net de puissance, la largeur du courant de tout le net (IPC-2221). Une branche qui ne nourrit que

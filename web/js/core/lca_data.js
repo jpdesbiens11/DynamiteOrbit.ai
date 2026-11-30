@@ -34,6 +34,7 @@ export const MAT = {
   "SS-17-4PH": { v: 7.0, term: "Stainless steel 17-4 PH", src: "dfe-example", how: "usual", eol: "metal", recycle: "steel", tags: ["eco"], sure: false },
   "ABS": { v: 2.69, term: "ABS", src: "pe-abs", how: "read", eol: "abs", tags: ["waste"] },
   "PC-ABS": { v: 2.69, term: "PC/ABS blend (ABS value)", src: "pe-abs", how: "read", eol: "abs", tags: ["waste"], sure: false, why: "La valeur de l'ABS lue ; celle du PC n'a pas pu l'être. Un mélange de deux polymères se recycle rarement." },
+  "PMMA": { v: 6.0, term: "PMMA (acrylic), cast sheet", src: "dfe-example", how: "usual", eol: "mixed", tags: ["waste"], sure: false, why: "Aucune valeur lue : l'eco-profile du PMMA (PlasticsEurope, Methacrylates Sector Group) n'a pas été ouvert ; un exemple à remplacer — jusqu'ici la plaque du Rover prenait celui de l'ABS (v0.287.0)." },
   "PC": { v: 3.4, term: "Polycarbonate", src: "pe-unread", how: "usual", eol: "pc", tags: ["waste"], sure: false, why: "Valeur d'usage : l'eco-profile du PC n'a pas pu être ouvert. Brûlé, il rend son carbone fossile ; il contient du bisphénol A résiduel (Repr. 1B, H360F)." },
   "PA66-GF30": { v: 6.4, term: "Polyamide 66, glass filled 30 %", src: "pe-unread", how: "usual", eol: "pa66", fossil: 0.7, tags: ["waste"], sure: false, why: "Valeur d'usage : les eco-profiles du PA66 n'ont pas pu être ouverts. Chargé de verre, il se recycle mal." },
   "PBT-GF30": { v: 4.5, term: "PBT, glass filled", src: "dfe-example", how: "usual", eol: "pet", fossil: 0.7, tags: ["waste"], sure: false },

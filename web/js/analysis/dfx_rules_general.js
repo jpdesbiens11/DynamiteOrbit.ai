@@ -41,7 +41,17 @@ export const BOOK_GENERAL = [
     rules: [G.g01, G.g02, G.g03, G.g04, G.g05, G.g06, G.k01, G.k02] },
 ];
 
-const bodyBBox = (ctx, it) => { const b = (ctx.built.bodies || []).find((x) => x.name === it.body); return (b && b.bbox) || ctx.bbox; };
+/* the body an interface is drilled in : the one it names ; when its spec names none (v0.287.0 — the audit of the Rover : a bracket's foot
+   measured against the sensor board it carries), the smallest body whose box holds the interface's origin and every one of its holes —
+   never a shaft that only touches the face — else the main one */
+const bodyBBox = (ctx, it) => {
+  const bodies = ctx.built.bodies || [], raw = ((ctx.spec && ctx.spec.interfaces) || []).find((x) => x && x.id === it.id), f = it.frame, sign = it.side === "B" ? -1 : 1;
+  const pts = f && f.u && f.v ? [f.o, ...patternPoints((it.params && it.params.pattern) || {}).map(([pu, pv]) => [0, 1, 2].map((k) => f.o[k] + f.u[k] * pu + f.v[k] * pv * sign))] : f ? [f.o] : [];
+  const inside = (bb) => pts.every((P) => [0, 1, 2].every((k) => P[k] >= bb[k] - 0.05 && P[k] <= bb[3 + k] + 0.05));
+  if (raw && !raw.body && pts.length) { const hold = bodies.filter((x) => x.bbox && inside(x.bbox)).sort((a, b) => vol(a.bbox) - vol(b.bbox)); if (hold.length) return hold[0].bbox; }
+  const b = bodies.find((x) => x.name === it.body); return (b && b.bbox) || ctx.bbox;
+};
+const vol = (bb) => (bb[3] - bb[0]) * (bb[4] - bb[1]) * (bb[5] - bb[2]);
 const plastic = (ctx) => ctx.cls === "plastic";
 
 /** Boss outside diameter against its hole (inserts everywhere, every hole in a plastic part). Shared by IF-04, MLD-03, HSG-07. */

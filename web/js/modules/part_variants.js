@@ -8,7 +8,8 @@
 import { el, btn, icon, field, toast, promptBox } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { variantNow, newVariant, useVariant, dropVariant, variantDiff, keptAside, ORIGIN } from "../core/variants.js";
-import { asmVariantNow, applyAsmVariant, newAsmVariant, dropAsmVariant, asmVariantDiff, offOf, ASM_ORIGIN } from "../core/asm_live.js";
+import { asmVariantNow, newAsmVariant, dropAsmVariant, asmVariantDiff, offOf, ASM_ORIGIN } from "../core/asm_live.js";
+import { bringAsmVariant } from "../core/variant_bring.js";
 import { namedVariant, partOut, asmOut, outChoices } from "../core/variant_out.js";
 
 const COLOR = "#0ea5a4";      // the colour of the variants, in the tree and on their mark
@@ -50,7 +51,7 @@ export function variantsSection(o) {
   return variantPanel({ list, now, origin: ORIGIN, the: "la pièce", The: "La pièce", owns: "les opérations que vous mettrez à On ou à Off et les valeurs des paramètres que vous changerez",
     diff: (v) => variantDiff(s, v, labels), drawing: (v) => `#/drawings/${encodeURIComponent(o.id)}/${encodeURIComponent(v.name)}`,
     add: (n) => store.updatePart(o.id, (x) => { const r = newVariant(x, n); if (r) { x.variants = r.variants; x.variantOn = r.variantOn; } }, `${s.id} : nouvelle variante « ${n} »`),
-    apply: (v) => store.updatePart(o.id, (x) => { const r = useVariant(x, v); x.features = r.features; x.params = r.params; x.variantOn = r.variantOn; }, `${s.id} : variante « ${v.name} »`),
+    apply: (v) => store.updatePart(o.id, (x) => { const r = useVariant(x, v); x.features = r.features; x.params = r.params; if (r.interfaces) x.interfaces = r.interfaces; x.variantOn = r.variantOn; }, `${s.id} : variante « ${v.name} »`),
     drop: (name) => store.updatePart(o.id, (x) => { x.variants = dropVariant(x, name); if (!x.variants.length) delete x.variants; if (x.variantOn === name) delete x.variantOn; }, `${s.id} : variante « ${name} » retirée`),
     hint: list.length
       ? `${now ? `L'arbre ci-dessus et les paramètres (volet de droite) sont ceux de « ${now} » : une opération mise à On ou à Off, une valeur changée lui appartient, sans rien faire de plus. Un clic sur une autre variante la montre à sa place — « ${ORIGIN} » est la pièce d'avant les variantes.` : "La pièce est dans un état qui n'a pas de nom : le « + » le garde comme une nouvelle variante."} Les cotes d'une opération valent pour toutes les variantes : pour qu'une cote diffère, écrivez-la avec un paramètre.`
@@ -63,7 +64,7 @@ export function asmVariantsSection(o) {
   return variantPanel({ list, now, origin: ASM_ORIGIN, the: "l'assemblage", The: "L'assemblage", owns: "les pièces que vous mettrez à On ou à Off",
     diff: (v) => asmVariantDiff(a, v, o.names || {}), drawing: (v) => `#/drawings/asm/${encodeURIComponent(o.id)}/${encodeURIComponent(v.name)}`,
     add: (n) => store.updateAssembly(o.id, (x) => { const r = newAsmVariant(x, n); if (r) { x.variants = r.variants; x.variantOn = r.variantOn; } }, `${a.id} : nouvelle variante « ${n} »`),
-    apply: (v) => store.updateAssembly(o.id, (x) => { applyAsmVariant(x, v); x.variantOn = v.name; }, `${a.id} : variante « ${v.name} »`),
+    apply: (v) => store.commit(`${a.id} : variante « ${v.name} »`, (p) => { bringAsmVariant(p, o.id, v.name); }, { assembly: o.id }),      // the variants of its parts and sub-assemblies come with it (core/variant_bring.js, v0.287.0)
     drop: (name) => store.updateAssembly(o.id, (x) => { x.variants = dropAsmVariant(x, name); if (!x.variants.length) delete x.variants; if (x.variantOn === name) delete x.variantOn; }, `${a.id} : variante « ${name} » retirée`),
     hint: list.length
       ? `${now ? `La liste des pièces ci-dessus est celle de « ${now} » : une pièce mise à On ou à Off lui appartient, sans rien faire de plus. Un clic sur une autre variante la montre à sa place — « ${ASM_ORIGIN} » est l'assemblage d'avant les variantes.` : "L'assemblage est dans un état qui n'a pas de nom : le « + » le garde comme une nouvelle variante."} Une pièce ajoutée plus tard vaut pour toutes. La variante de chaque pièce n'en fait pas partie : elle se choisit dans la pièce.`

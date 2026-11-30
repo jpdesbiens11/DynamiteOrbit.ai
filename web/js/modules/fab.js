@@ -45,7 +45,7 @@ function render(main, args) {
   const list = store.parts.filter((p) => fabPlayable(p).ok), asked = args[0] ? store.part(args[0]) : null, id = asked ? (fabPlayable(asked).ok ? asked.id : null) : (list[0] && list[0].id) || null;
   const left = el("aside", { class: "side" }), right = el("aside", { class: "side right" }), view = el("div"), root = el("div", { class: "studio fab" }, left, view, right);
   main.append(root); left.append(el("div", { class: "side-head" }, el("h2", null, "Atelier de fab")));
-  const picker = () => (list.length ? pickList({ label: "Pièce fabriquée", value: id, groups: partGroups(list), onPick: (pid) => go(`#/fab/${encodeURIComponent(pid)}`) }) : null);
+  const picker = () => (list.length ? pickList({ label: "Pièce fabriquée", value: id, empty: "Choisir la pièce à jouer…", groups: partGroups(list), onPick: (pid) => go(`#/fab/${encodeURIComponent(pid)}`) }) : null);      // a part that does not play : the menu still offers those that do (v0.287.0)
   if (!id) {
     root.classList.add("no-right"); right.remove(); left.append(el("div", { class: "side-actions" }, picker()), el("div", { class: "side-scroll" }, notPlayed()));
     const why = asked ? fabPlayable(asked).why : "";

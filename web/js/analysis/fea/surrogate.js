@@ -27,7 +27,7 @@ const short = (v) => String(Math.round(Number(v) * 1000) / 1000).replace(".", ",
 export function makeSurrogate(source, o = {}) {
   const id = surrogateId(source.id), base = clone(source);
   for (const k of ["variants", "variantOn", "revision", "feaTrace", "look"]) delete base[k];
-  const moved = applyVariant(base, { off: variantOf(base).off, params: o.params || {} });
+  const moved = applyVariant(base, { ...variantOf(base), params: o.params || {} });
   const own = o.material && o.material.E !== undefined ? { name: "Matière du script (valeurs propres)", ...o.material } : null;
   const part = { ...base, ...moved, id, name: `Surrogate — ${source.name || source.id}`, ...(o.material && o.material.id ? { material: o.material.id } : {}),
     function: `Surrogate de ${source.id} dans la Simulation : une copie dont le script a changé ${[...Object.keys(o.params || {}).map((k) => `${k} = ${short(o.params[k])}`), ...(o.material ? ["la matière"] : [])].join(", ") || "rien"}. Ce n'est pas une pièce du produit ; ses paramètres reviennent à ${source.id} en variante.`,
@@ -61,7 +61,7 @@ export function applySurrogate(project, sid, o = {}) {
   if (((diff.source.variants) || []).some((v) => v.name === name)) return { ok: false, why: `La pièce a déjà une variante « ${name} ».` };
   const src = diff.source, when = o.when || new Date().toISOString();
   Object.assign(src, newVariant(src, name));                                           // the part as it is, kept (« Origine » the first time) ; the new one in use
-  Object.assign(src, applyVariant(src, { off: variantOf(src).off, params: Object.fromEntries(diff.params.map((p) => [p.name, p.to])) }));
+  Object.assign(src, applyVariant(src, { ...variantOf(src), params: Object.fromEntries(diff.params.map((p) => [p.name, p.to])) }));
   followVariant(src);                                                                   // the variant in use takes the new values
   const r = o.result, figures = r ? (r.kind === "thermal" ? `T max ${short(r.maxT)} °C` : `déplacement max ${short(r.maxU)} mm, von Mises max ${short(r.maxVm)} MPa`) : "aucun calcul gardé";
   const trace = { when, variant: name, surrogate: sid, case: o.caseName || null, params: Object.fromEntries(diff.params.map((p) => [p.name, [p.from, p.to]])), ...(diff.material ? { material: "non reportée (pas une valeur d'une variante)" } : {}), result: r || null, ...(o.by ? { by: o.by } : {}) };

@@ -20,7 +20,8 @@ export function boardFromPart(part) {
   for (const i of part.interfaces || []) {
     if (i.type !== "bolt_pattern") continue;
     const p = evalDeep(i.params || {}, scope), at = evalDeep(i.at || [0, 0], scope), th = thread(p.screw || "M3"), d = clearanceHole(p.screw || "M3", (i.opts && i.opts.fit) || "medium");
-    for (const pt of patternPoints(p.pattern)) holes.push({ at: [r2(at[0] + pt[0]), r2(at[1] + pt[1])], d, plated: false, land: r2(th.head ? th.head[0] + 0.5 : 2 * d), kind: "mount" });
+    for (const pt of patternPoints(p.pattern)) { const q = [r2(at[0] + pt[0]), r2(at[1] + pt[1])]; if (holes.some((h) => Math.hypot(h.at[0] - q[0], h.at[1] - q[1]) < 0.05)) continue;      // the interface made from the holes themselves (mountInterface) : one hole, not two
+      holes.push({ at: q, d, plated: false, land: r2(th.head ? th.head[0] + 0.5 : 2 * d), kind: "mount" }); }
   }
   return size ? { size: [r2(size[0]), r2(size[1])], r: pcb.r || 0, t: pcb.t ?? 1.6, holes } : null;
 }
@@ -42,12 +43,23 @@ export function twinBlocks(board, lib = {}) {
   for (const n of board.nets || []) if (Math.abs(n.voltage || 0) > 0 && (n.class === "power" || n.class === "hv")) nets[n.name] = { kind: "dc", voltage: n.voltage };
   return { components, nets };
 }
-/** The part that stands for the board in the assembly : updates `existing` (keeps its parameters, interfaces and zones) or makes a new one. */
+/** The interface of the board's mounting holes (v0.287.0 — the audit of the Rover : a twin with no interface mates with nothing) : a bolt
+    pattern on its underside, the screw the holes are drilled for, mateable like any other — its key is the board's (« pcb_<id> »), so that a
+    seat on a plate or in an enclosure, with the same key and the same pattern, takes it. null without at least two holes. */
+export function mountInterface(board) {
+  const holes = (((board && board.board) || {}).holes || []).filter((h) => h && Array.isArray(h.at) && !Array.isArray(h.at[0]) && h.kind !== "via");
+  if (holes.length < 2) return null; const c = [r2(holes.reduce((s, h) => s + h.at[0], 0) / holes.length), r2(holes.reduce((s, h) => s + h.at[1], 0) / holes.length)];
+  const d = Math.min(...holes.map((h) => h.d || 3.2)), screw = d <= 2.9 ? "M2.5" : d <= 3.7 ? "M3" : d <= 4.7 ? "M4" : "M5";
+  return { id: "IF1", type: "bolt_pattern", name: `Fixation de ${board.name || board.id}`, key: `pcb_${String(board.id).toLowerCase()}`, partner: "Colonnettes de la carte", side: "A", face: "-Z", at: c, level: 0,
+    params: { screw, pattern: { type: "points", pts: holes.map((h) => [r2(h.at[0] - c[0]), r2(h.at[1] - c[1])]) } }, opts: { head: "none", depth: "through" }, fromHoles: true };
+}
+/** The part that stands for the board in the assembly : updates `existing` (keeps its parameters, interfaces and zones — a twin that owns no
+    interface receives the one of its holes) or makes a new one. */
 export function twinPart(board, lib = {}, existing = null) {
-  const { components, nets } = twinBlocks(board, lib), b = board.board || {};
-  if (existing) return { ...existing, pcb: { ...existing.pcb, components, nets: { ...(existing.pcb.nets || {}), ...nets } } };
+  const { components, nets } = twinBlocks(board, lib), b = board.board || {}, mount = mountInterface(board);
+  if (existing) return { ...existing, ...(!(existing.interfaces || []).length && mount ? { interfaces: [mount] } : {}), pcb: { ...existing.pcb, components, nets: { ...(existing.pcb.nets || {}), ...nets } } };
   return { dw: "part/1", id: board.part || `${board.id}-PCB`, name: board.name || board.id, family: "pcb", process: "pcb", material: "FR4", revision: board.revision || "A", function: board.description || "Carte électronique.",
-    params: {}, interfaces: [], pcb: { size: [...(b.size || [60, 40])], r: b.r || 0, t: b.t || 1.6, holes: (b.holes || []).map((h) => ({ at: h.at, d: h.d })), components, zones: [], nets }, features: [], notes: [`Jumeau mécanique de la carte ${board.id}.`] };
+    params: {}, interfaces: mount ? [mount] : [], pcb: { size: [...(b.size || [60, 40])], r: b.r || 0, t: b.t || 1.6, holes: (b.holes || []).map((h) => ({ at: h.at, d: h.d })), components, zones: [], nets }, features: [], notes: [`Jumeau mécanique de la carte ${board.id}.`] };
 }
 /** The twin, kept as the board is designed (demande de JP : « le jumeau numérique fait / mis à jour dès les dimensions et les gros composants connus ») :
     a board whose first component is placed and that has no part yet receives one ; a board that has its part gives it its components and its
@@ -65,7 +77,8 @@ export function syncTwins(project, lib = {}, only = null) {
       const tw = twinPart({ ...b, part: null }, lib); let id = tw.id, n = 2; while (parts.some((p) => p.id === id)) id = `${tw.id}-${n++}`;
       parts.push({ ...tw, id }); b.part = id; out.push({ board: b.id, part: id, made: true }); continue;
     }
-    const { components, nets } = twinBlocks(b, lib), next = { ...(part.pcb.nets || {}), ...nets };
+    const { components, nets } = twinBlocks(b, lib), next = { ...(part.pcb.nets || {}), ...nets }, mount = !(part.interfaces || []).length ? mountInterface(b) : null;
+    if (mount) { part.interfaces = [mount]; out.push({ board: b.id, part: part.id, made: false }); }      // a twin born before v0.287.0 : the interface of its holes, once — never over one it owns
     if (JSON.stringify(part.pcb.components || []) !== JSON.stringify(components) || JSON.stringify(part.pcb.nets || {}) !== JSON.stringify(next)) { part.pcb = { ...part.pcb, components, nets: next }; out.push({ board: b.id, part: part.id, made: false }); }
   }
   return out;

@@ -54,7 +54,7 @@ test("wiring : the assembly has its variants group, each variant its drawing, an
   const a = read("web/js/modules/assembly.js"), v = read("web/js/modules/part_variants.js"), d = read("web/js/modules/drawings.js");
   assert.match(a, /scroll\.append\(sec, asmVariantsSection\(\{ asm: a, id, names: /); assert.doesNotMatch(a.split("asmVariantsSection({")[1].split("\n")[0], /instName/, "the left panel is drawn before instName exists : the names come from the store");
   assert.match(v, /export function variantPanel\(o\)/); assert.match(v, /export function variantsSection\(o\)/); assert.match(v, /export function asmVariantsSection\(o\)/, "one group, the same for a part and for an assembly");
-  assert.match(v, /store\.updateAssembly\(o\.id, \(x\) => \{ applyAsmVariant\(x, v\); x\.variantOn = v\.name; \}, `\$\{a\.id\} : variante « \$\{v\.name\} »`\)/, "one named step, undone by Ctrl + Z — and the variant becomes the one in use");
+  assert.match(v, /store\.commit\(`\$\{a\.id\} : variante « \$\{v\.name\} »`, \(p\) => \{ bringAsmVariant\(p, o\.id, v\.name\); \}, \{ assembly: o\.id \}\)/, "one named step, undone by Ctrl + Z — the variant becomes the one in use, and brings the variants of its parts and sub-assemblies (v0.287.0)");
   assert.match(v, /drawing: \(v\) => `#\/drawings\/\$\{encodeURIComponent\(o\.id\)\}\/\$\{encodeURIComponent\(v\.name\)\}`/); assert.match(v, /drawing: \(v\) => `#\/drawings\/asm\/\$\{encodeURIComponent\(o\.id\)\}\/\$\{encodeURIComponent\(v\.name\)\}`/);
   assert.match(d, /const o = partOut\(own, extra\.variant\), spec = o\.doc;/, "a part is drawn as a variant from a copy (core/variant_out.js)");
   assert.match(d, /const key = o\.copy \? "drawing:variant" : partId, built = await kernel\.build\(spec, undefined, key\);/, "built beside the part : the kernel keeps the part as the other screens show it");
@@ -63,4 +63,20 @@ test("wiring : the assembly has its variants group, each variant its drawing, an
   assert.match(d, /aria-label": "Variante dessinée"/); assert.match(d, /makeAssemblyDrawing\(id, \{ variant \}\) : await makeDrawing\(id, \{ variant \}\)/);
   for (const f of ["web/js/draw/part_drawing.js", "web/js/draw/asm_drawing.js"]) assert.match(read(f), /\$\{o\.variant \? ` — VARIANT \$\{say\(o\.variant\)\}` : ""\}/, `${f} : the title block says the variant, in English`);
   assert.doesNotMatch(read("web/js/core/asm_live.js"), /^import /m, "what reads an assembly still imports nothing");
+});
+
+test("v0.287.0 : a variant of an assembly brings the variants of its parts and of its sub-assemblies ; a part variant puts interfaces aside", async () => {
+  const { bringAsmVariant } = await import("../../web/js/core/variant_bring.js"), V = await import("../../web/js/core/variants.js"), A = await import("../../web/js/core/asm_live.js");
+  const part = { id: "P", features: [{ id: "a", op: "box" }], interfaces: [{ id: "IF1" }, { id: "IF2", suppressed: true }], params: { L: { value: 2 } } };
+  part.variants = [{ name: "Origine", off: [], params: { L: 1 }, ifOff: ["IF2"] }, { name: "v2", off: ["a"], params: { L: 2 }, ifOff: ["IF1"] }];
+  assert.deepEqual(V.variantOf(part), { off: [], params: { L: 2 }, ifOff: ["IF2"] }); assert.equal(V.variantNow(part), null, "IF2 aside, IF1 not : neither variant yet");
+  const r = V.useVariant(part, part.variants[1]); assert.deepEqual(r.interfaces.map((i) => !!i.suppressed), [true, false]); assert.ok(r.features[0].suppressed);
+  assert.deepEqual(V.variantDiff({ ...part, ...r }, part.variants[0]), ["1 opération bascule", "2 interfaces basculent", "L 2 → 1"]);
+  const sub = { id: "S", instances: [{ id: "x" }, { id: "y", off: true }], variants: [{ name: "Origine", off: ["y"], parts: { P: "Origine" } }, { name: "v2", off: ["x"], parts: { P: "v2" } }] };
+  const top = { id: "T", instances: [{ id: "s", asm: "S" }], variants: [{ name: "Origine", off: [], asms: { S: "Origine" } }, { name: "v2", off: [], asms: { S: "v2" } }] };
+  const p = { parts: [JSON.parse(JSON.stringify(part))], assemblies: [top, sub] }; Object.assign(p.parts[0], V.useVariant(p.parts[0], part.variants[0]));
+  assert.deepEqual(bringAsmVariant(p, "T", "v2"), { asms: ["T", "S"], parts: ["P"] }); assert.deepEqual([sub.variantOn, !!sub.instances[0].off, !!sub.instances[1].off, p.parts[0].variantOn, p.parts[0].params.L.value], ["v2", true, false, "v2", 2]);
+  bringAsmVariant(p, "T", "Origine"); assert.deepEqual([!!sub.instances[0].off, !!sub.instances[1].off, p.parts[0].params.L.value, p.parts[0].interfaces[1].suppressed], [false, true, 1, true], "« Origine » : everything back, exactly");
+  A.followAsmVariant(sub); assert.deepEqual(sub.variants[0].parts, { P: "Origine" }, "the variant in use keeps the parts it brings when it follows the assembly");
+  assert.ok(A.asmVariantDiff(top, top.variants[1]).includes("S en « v2 »"));
 });

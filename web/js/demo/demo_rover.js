@@ -8,6 +8,13 @@
 
 import { formSub } from "../core/asm_form.js";
 import { WORDS_ROVER } from "./demo_words.js";
+import { roverV2, roverHistory, ROVER_AUTHOR, ROVER_APPROVER } from "./demo_rover_v2.js";
+import { ROVER_CASES, ROVER_PHYSICS } from "./demo_rover_calc.js";
+import { UOS_EXAMPLE } from "../draw/uos.js";
+import { roverBoard, ROVER_BOARD_ID } from "./demo_rover_board.js";
+import { roverSoftware } from "./demo_rover_sw.js";
+import { twinPart } from "../pcba/twin.js";
+import { LIBRARY } from "../pcba/library.js";
 
 const box = (size, at, extra = {}) => ({ op: "box", size, at, ...extra });
 const cyl = (d, h, at, axis = "Z", extra = {}) => ({ op: "cylinder", d, h, at, axis, ...extra });
@@ -16,6 +23,8 @@ const comp = (label, color) => ({ material: "GENERIC-COMPONENT", kind: "insulato
 const bolt = (id, name, key, partner, side, face, at, screw, pattern, o = {}) => ({ id, type: "bolt_pattern", name, key, partner, side, face, at, params: { screw, pattern }, ...o });
 const planar = (id, name, key, partner, side, face, at, w, h, o = {}) => ({ id, type: "planar", name, key, partner, side, face, at, params: { w, h }, ...o });
 const rect = (dx, dy) => ({ type: "rect", nx: 2, ny: 2, dx, dy }), ONE = { type: "single" };
+/* a parameter of a part : what differs from one variant to the other is written with one (CLAUDE.md « On / Off et copies ») — v0.287.0 */
+const P = (value, min, max, label, group = "Variante") => ({ value, min, max, step: 1, unit: "mm", label, group });
 const PETG = "Nomenclature du Rover : PETG. La bibliothèque de matières n'a pas le PETG : ABS pris ici (1,05 contre environ 1,27 g/cm³) — la masse est sous-estimée.";
 
 /** An electronic module : a board on four nylon spacers, its larger components as blocks ; a screw crosses the board, the spacer and the plate, a nut under it.
@@ -54,11 +63,12 @@ const CHASSIS = part("RVR-1010-01", "Châssis 1:16 tout-terrain", "Porte tout le
     planar("IF5", "Appui du variateur", "rover_esc", "Variateur", "B", "+Z", [127.5, 77], 35, 22, { level: 3 }),
     ...[["IF6", "+Y", 40, 117, "arrière gauche"], ["IF7", "+Y", 226, 117, "avant gauche"], ["IF8", "-Y", 40, -17, "arrière droite"], ["IF9", "-Y", 226, -17, "avant droite"]].map(([id, face, x, level, where]) =>
       ({ id, type: "fit", name: `Fusée de roue ${where}`, key: "rover_wheel", partner: "Roue", side: "A", face, at: [x, 12], level, params: { d: 5, length: 18, fit: "H7/g6" } })),
-    { id: "IF10", type: "pins", name: "Tiges de pivot du pare-chocs", key: "rover_bumper", partner: "Pare-chocs avant", side: "B", face: "+X", at: [50, 9], level: 270, params: { d: 3, pitch: 110, n: 2, length: 10 } },
+    { id: "IF10", type: "pins", name: "Tiges de pivot du pare-chocs", key: "rover_bumper", partner: "Pare-chocs avant", side: "B", face: "+X", at: [50, "BPZ"], level: 270, params: { d: 3, pitch: 110, n: 2, length: 10 } },
     bolt("IF11", "Bossage du support du capteur à effet Hall", "rover_hall", "Support du capteur à effet Hall", "B", "+Z", [153, 64], "M3", ONE, { level: 6, opts: { thread: "insert", depth: 6, standoff: { h: 3, d: 8 } } }),
     planar("IF12", "Collier de l'arbre — aimant", "rover_magnet", "Aimant", "B", "+Z", [153, 50], 6, 6, { level: 16 }),
-    planar("IF13", "Appui du microrupteur droit", "rover_switch", "Microrupteur", "B", "+Z", [262, 22], 20, 6.4, { level: 15 }),
-    planar("IF14", "Appui du microrupteur gauche", "rover_switch", "Microrupteur", "B", "+Z", [262, 78], 20, 6.4, { level: 15 })],
+    planar("IF13", "Appui du microrupteur droit", "rover_switch", "Microrupteur", "B", "+Z", [262, 22], 20, 6.4, { level: "TZ+12" }),
+    planar("IF14", "Appui du microrupteur gauche", "rover_switch", "Microrupteur", "B", "+Z", [262, 78], 20, 6.4, { level: "TZ+12" })],
+  params: { TZ: P(3, 0, 30, "Hauteur du dessous de la traverse avant (au-dessus du plancher)"), BPZ: P(9, 0, 40, "Hauteur des tiges de pivot du pare-chocs") },
   features: [
     { op: "extrude", id: "plancher", name: "Plancher", profile: { rect: [0, 0, 258, 100], r: 10 }, plane: "XY", length: 3 },
     box([220, 4, 14], [22, 0, 3], { id: "longeron_d", name: "Longeron droit" }), box([220, 4, 14], [22, 96, 3], { id: "longeron_g", name: "Longeron gauche" }),
@@ -66,7 +76,7 @@ const CHASSIS = part("RVR-1010-01", "Châssis 1:16 tout-terrain", "Porte tout le
     cyl(10, 134, [40, -17, 12], "Y", { id: "trompette_ar", name: "Trompettes arrière" }), cyl(10, 134, [226, -17, 12], "Y", { id: "trompette_av", name: "Trompettes avant" }),
     box([4, 36, 32], [60, 60, 3], { id: "platine", name: "Platine du moteur" }), cyl(10, 6, [59, 78, 20], "X", { id: "passage", name: "Passage de l'arbre du moteur", mode: "cut" }),
     box([4, 70, 34], [16, 15, 3], { id: "tour_ar", name: "Tour d'amortisseurs arrière" }), box([4, 70, 30], [243, 15, 3], { id: "tour_av", name: "Tour d'amortisseurs avant" }),
-    box([12, 124, 12], [258, -12, 3], { id: "traverse", name: "Traverse avant" }),
+    box([12, 124, 12], [258, -12, "TZ"], { id: "traverse", name: "Traverse avant" }),
     cyl(5, 151, [60, 50, 10], "X", { id: "arbre", name: "Arbre de transmission", body: "arbres" }), cyl(12, 6, [150, 50, 10], "X", { id: "collier", name: "Collier de l'aimant", body: "arbres" }),
     box([6, 6, 6], [150, 47, 10], { id: "meplat", name: "Méplat du collier", body: "arbres" }),
     { op: "interfaces" }],
@@ -95,6 +105,7 @@ const ESC = part("RVR-5030-01", "Variateur à balais 20 A", "Règle la vitesse d
   features: [box([35, 22, 10], [0, 0, 0], { id: "corps", name: "Corps" }), box([20, 18, 4], [7.5, 2, 10], { id: "radiateur", name: "Radiateur", body: "radiateur" }), { op: "interfaces" }], notes: ["Tenu par un adhésif double face sur le plancher."] });
 
 const BATTERY = part("RVR-5070-01", "Batterie LiPo 2S 2 200 mAh XT60", "Fournit 7,4 V au moteur et, par le convertisseur, 5 V à l'électronique.", "LI-ION-CELL", { elec: { kind: "insulator" }, look: { color: "#2c3e63" },
+  library: { capacity: 2.2, vNom: 7.4, pack: true },      // its energy for the DFE : 2,2 Ah × 7,4 V = 16,3 Wh (v0.287.0 — it counted 0 kWh) ; a finished pack, bought (core/lca.js)
   bodies: { prise: comp("Connecteur XT60", "#e0b422") },
   interfaces: [planar("IF1", "Dessous de la batterie", "rover_battery", "Châssis", "A", "-Z", [52.5, 17], 105, 34, { level: 0 })],
   features: [{ op: "extrude", id: "pack", name: "Pack", profile: { rect: [0, 0, 105, 34], r: 3 }, plane: "XY", length: 17 }, box([16, 8, 8], [105, 13, 4], { id: "prise", name: "Connecteur XT60", body: "prise" }), { op: "interfaces" }],
@@ -105,10 +116,11 @@ const PLATE = { dw: "part/1", id: "RVR-2200-04", name: "Plaque porte-modules dé
   function: "Porte l'électronique au-dessus du châssis ; transparente, elle laisse voir le câblage.", elec: { kind: "insulator" }, intent: { loads: "Masse des modules, chocs de roulage", environment: "Intérieur et cour d'école", quantity: 30, priority: "cost" },
   interfaces: [
     bolt("IF1", "Fixation sur les colonnettes du châssis", "rover_plate", "Châssis", "A", "-Z", [105, 60], "M3", rect(180, 84), { opts: { head: "none", depth: "through" } }),
-    bolt("IF2", "Fixation du boîtier électronique", "rover_box", "Boîtier électronique", "A", "+Z", [81, 60], "M3", rect(134, 80), { opts: { head: "none", depth: "through" } }),
+    bolt("IF2", "Fixation du boîtier électronique", "rover_box", "Boîtier électronique", "A", "+Z", ["E2X", 60], "M3", rect("E2W", "E2H"), { opts: { head: "none", depth: "through" } }),
     ...PLATE_SEATS,
     ...[["IF10", [198, 60], 0, "centre"], ["IF11", [176, 104], 45, "gauche"], ["IF12", [176, 16], -45, "droite"]].map(([id, at, rot, where]) => bolt(id, `Capteur à ultrasons — ${where}`, "rover_us", "Capteur à ultrasons", "B", "+Z", at, "M3", ONE, { rot, opts: { thread: "clearance" } })),
     bolt("IF13", "Capteur à temps de vol, sous le bord avant", "rover_tof", "Capteur ToF", "B", "-Z", [203, 60], "M2.5", ONE, { opts: { thread: "clearance" } })],
+  params: { E2X: P(81, 40, 140, "Centre de la fixation du boîtier"), E2W: P(134, 80, 180, "Entraxe en longueur des vis du boîtier"), E2H: P(80, 40, 110, "Entraxe en largeur des vis du boîtier") },
   stock: { form: "sheet", L: 210, W: 120, t: 4 },
   features: [{ op: "outline", id: "contour", name: "Contour", profile: { poly: [[0, 0, 6], [185, 0, 6], [210, 25, 6], [210, 95, 6], [185, 120, 6], [0, 120, 6]] } },
     { op: "pocket", id: "passe_cables", name: "Passage des câbles", face: "+Z", slot: [163, 45, 163, 75, 8], depth: "through" }, { op: "interfaces" }, { op: "deburr", id: "chants", note: "Chants polis par le laser : retirer le film de protection après montage" }],
@@ -118,23 +130,25 @@ const ENCLOSURE = { dw: "part/1", id: "RVR-2210-01", name: "Boîtier électroniq
   function: "Protège le Raspberry Pi et ses cartes des chocs et des projections ; ouvert vers le bas pour l'air.", elec: { kind: "insulator" }, look: { color: "#f0b429" },
   intent: { loads: "Chocs de roulage, appui sur le bouton d'arrêt", environment: "Intérieur et cour d'école, projections", quantity: 30, priority: "lead_time" },
   interfaces: [
-    bolt("IF1", "Fixation sur la plaque", "rover_box", "Plaque porte-modules", "B", "-Z", [75, 48], "M3", rect(134, 80), { level: 0, opts: { thread: "insert", depth: 8 } }),
-    planar("IF2", "Gorge du cordon de joint", "rover_gasket", "Cordon de joint", "B", "-Z", [75, 48], 150, 96, { level: 1.5 }),
-    { id: "IF3", type: "cutout", name: "Passage du bouton d'arrêt d'urgence", key: "rover_estop", partner: "Bouton d'arrêt d'urgence", side: "A", face: "+Z", at: [120, 30], params: { shape: "round", d: 16 }, opts: { depth: 4.5 } },
+    bolt("IF1", "Fixation sur la plaque", "rover_box", "Plaque porte-modules", "B", "-Z", ["L/2", "W/2"], "M3", rect("L-16", "W-16"), { level: 0, opts: { thread: "insert", depth: 8 } }),
+    planar("IF2", "Gorge du cordon de joint", "rover_gasket", "Cordon de joint", "B", "-Z", ["L/2", "W/2"], "L", "W", { level: 1.5 }),
+    { id: "IF3", type: "cutout", name: "Passage du bouton d'arrêt d'urgence", key: "rover_estop", partner: "Bouton d'arrêt d'urgence", side: "A", face: "+Z", at: ["ESX", 30], params: { shape: "round", d: 16 }, opts: { depth: 4.5 } },
     { id: "IF4", type: "cutout", name: "Passage de la DEL d'état", key: "rover_led", partner: "DEL RGB d'état", side: "A", face: "+Z", at: [120, 62], params: { shape: "round", d: 5 }, opts: { depth: 4.5 } }],
+  params: { L: P(150, 100, 220, "Longueur"), W: P(96, 60, 120, "Largeur"), H: P(48, 30, 80, "Hauteur"), ESX: P(120, 20, 200, "Position du bouton d'arrêt d'urgence") },
   stock: { form: "print" },
-  features: [{ op: "extrude", id: "volume", name: "Volume extérieur", profile: { rect: [0, 0, 150, 96], r: 6 }, plane: "XY", length: 48 }, { op: "shell", id: "coque", name: "Coque", t: 4, open: ["-Z"] },
-    ...[[4, 4], [138, 4], [4, 84], [138, 84]].map(([x, y], k) => box([8, 8, 44.5], [x, y, 0], { id: `colonne${k + 1}`, name: "Colonne de fixation" })),
-    { op: "pocket", id: "gorge", name: "Gorge du joint", face: "-Z", profile: { outer: { rect: [1, 1, 148, 94], r: 5 }, holes: [{ rect: [3, 3, 144, 90], r: 3 }] }, depth: 1.5 },
+  features: [{ op: "extrude", id: "volume", name: "Volume extérieur", profile: { rect: [0, 0, "L", "W"], r: 6 }, plane: "XY", length: "H" }, { op: "shell", id: "coque", name: "Coque", t: 4, open: ["-Z"] },
+    ...[[4, 4], ["L-12", 4], [4, "W-12"], ["L-12", "W-12"]].map(([x, y], k) => box([8, 8, "H-3.5"], [x, y, 0], { id: `colonne${k + 1}`, name: "Colonne de fixation" })),
+    { op: "pocket", id: "gorge", name: "Gorge du joint", face: "-Z", profile: { outer: { rect: [1, 1, "L-2", "W-2"], r: 5 }, holes: [{ rect: [3, 3, "L-6", "W-6"], r: 3 }] }, depth: 1.5 },
     { op: "pocket", id: "encoche", name: "Encoche des câbles", face: "+X", rect: [38, 0, 20, 8], depth: 4.5 }, { op: "interfaces" }],
   notes: [PETG, "Prototype imprimé (FDM), puis moulé en PC/ABS en série, selon la nomenclature du Rover.", "Rouge sur fond jaune pour le bouton d'arrêt : le boîtier est jaune."] };
 
 const GASKET = part("RVR-2211-01", "Cordon de joint du boîtier", "Ferme le bord du boîtier sur la plaque.", "SILICONE", { elec: { kind: "insulator" }, look: { color: "#2b2b2e" },
-  interfaces: [planar("IF1", "Fond de la gorge", "rover_gasket", "Boîtier électronique", "A", "+Z", [75, 48], 150, 96, { level: 1.5 })],
-  features: [{ op: "extrude", id: "cordon", name: "Cordon", profile: { outer: { rect: [1, 1, 148, 94], r: 5 }, holes: [{ rect: [3, 3, 144, 90], r: 3 }] }, plane: "XY", length: 1.5 }, { op: "interfaces" }],
+  params: { L: P(150, 100, 220, "Longueur du boîtier"), W: P(96, 60, 120, "Largeur du boîtier") },
+  interfaces: [planar("IF1", "Fond de la gorge", "rover_gasket", "Boîtier électronique", "A", "+Z", ["L/2", "W/2"], "L", "W", { level: 1.5 })],
+  features: [{ op: "extrude", id: "cordon", name: "Cordon", profile: { outer: { rect: [1, 1, "L-2", "W-2"], r: 5 }, holes: [{ rect: [3, 3, "L-6", "W-6"], r: 3 }] }, plane: "XY", length: 1.5 }, { op: "interfaces" }],
   notes: ["Nomenclature du Rover : cordon EPDM de 2 mm. La bibliothèque n'a pas l'EPDM : silicone pris ici ; cordon montré comprimé, au ras du bord."] });
 
-const ESTOP = part("RVR-5190-03", "Bouton d'arrêt d'urgence à verrouillage 16 mm", "Coupe la traction d'un coup de paume ; en série avec les microrupteurs du pare-chocs.", "GENERIC-COMPONENT", { elec: { kind: "insulator" },
+const ESTOP = part("RVR-5190-03", "Bouton d'arrêt d'urgence à verrouillage 16 mm", "Coupe la traction d'un coup de paume. Deux pôles NC : l'un est lu par la carte RVR-PCBA (J9, DIN3), dont le logiciel freine ; l'autre passe par sa temporisation (J10), qui coupe l'alimentation de l'ESC 0,3 à 0,8 s plus tard. (Origine : en série avec les microrupteurs du pare-chocs.)", "GENERIC-COMPONENT", { elec: { kind: "insulator" },
   bodies: { champignon: { material: "ABS", kind: "insulator", label: "Champignon", color: "#d6453d" }, collerette: { material: "ABS", kind: "insulator", label: "Collerette", color: "#f0d21f" } },
   interfaces: [{ id: "IF1", type: "cutout", name: "Appui de la collerette", key: "rover_estop", partner: "Boîtier électronique", side: "B", face: "-Z", at: [0, 0], level: 0, params: { shape: "round", d: 16 } }],
   features: [cyl(15.6, 28, [0, 0, -28], "Z", { id: "corps", name: "Corps" }), cyl(22, 2, [0, 0, 0], "Z", { id: "collerette", name: "Collerette", body: "collerette" }), cyl(24, 11, [0, 0, 5], "Z", { id: "champignon", name: "Champignon", body: "champignon" }), cyl(12, 3, [0, 0, 2], "Z", { id: "tige", name: "Tige", body: "champignon" }), { op: "interfaces" }] });
@@ -145,14 +159,14 @@ const LED = part("RVR-5220-01", "DEL RGB d'état", "Vert : prêt ; bleu : roule 
 
 const US = part("RVR-3100-01", "Capteur à ultrasons HC-SR04", "Mesure la distance des obstacles durs : gauche, centre, droite à ± 45°.", "FR4", { elec: { kind: "insulator" }, look: { color: "#2a5db0" },
   bodies: { transducteurs: { material: "AL6061-T6", kind: "conductor", label: "Transducteurs" }, equerre: { material: "STEEL-1018", kind: "conductor", label: "Équerre" } },
-  interfaces: [bolt("IF1", "Pied de l'équerre", "rover_us", "Plaque porte-modules", "A", "-Z", [-5, 0], "M3", ONE, { level: 0, opts: { head: "none", depth: 1.5 } })],
+  interfaces: [bolt("IF1", "Pied de l'équerre", "rover_us", "Plaque porte-modules", "A", "-Z", [-5, 0], "M3", ONE, { level: 0, body: "equerre", opts: { head: "none", depth: 1.5 } })],
   features: [box([1.6, 45, 20], [2, -22.5, 3], { id: "carte", name: "Carte" }), cyl(16, 12, [3.6, -13, 13], "X", { id: "t1", name: "Émetteur", body: "transducteurs" }), cyl(16, 12, [3.6, 13, 13], "X", { id: "t2", name: "Récepteur", body: "transducteurs" }),
     box([12, 20, 1.5], [-10, -10, 0], { id: "pied", name: "Pied", body: "equerre" }), box([1.5, 20, 14], [0.5, -10, 0], { id: "montant", name: "Montant", body: "equerre" }), { op: "interfaces" }],
   notes: ["Trois par robot ; l'équerre vient du kit de visserie RVR-1230-01."] });
 
 const TOF = part("RVR-3120-01", "Capteur ToF VL53L1X sur carte", "Voit, dans l'axe, de 4 cm à 4 m, les obstacles mous que les ultrasons ratent.", "FR4", { elec: { kind: "insulator" }, look: { color: "#7a2a8c" },
   bodies: { equerre: { material: "STEEL-1018", kind: "conductor", label: "Équerre" }, optique: comp("Optique", "#111316") },
-  interfaces: [bolt("IF1", "Dessus de l'équerre", "rover_tof", "Plaque porte-modules", "A", "+Z", [-5, 0], "M2.5", ONE, { level: 0, opts: { head: "none", depth: 1.5 } })],
+  interfaces: [bolt("IF1", "Dessus de l'équerre", "rover_tof", "Plaque porte-modules", "A", "+Z", [-5, 0], "M2.5", ONE, { level: 0, body: "equerre", opts: { head: "none", depth: 1.5 } })],
   features: [box([1.6, 18, 13], [1.5, -9, -14], { id: "carte", name: "Carte" }), box([10, 12, 1.5], [-9, -6, -1.5], { id: "pied", name: "Pied", body: "equerre" }), box([1.5, 12, 14], [0, -6, -14], { id: "montant", name: "Montant", body: "equerre" }),
     box([1.2, 5, 2.5], [3.1, -2.5, -9], { id: "optique", name: "Optique", body: "optique" }), { op: "interfaces" }] });
 
@@ -169,7 +183,7 @@ const MAGNET = part("RVR-3141-01", "Aimant néodyme Ø6 × 3 mm", "Tourne avec l
   interfaces: [planar("IF1", "Face collée", "rover_magnet", "Châssis", "A", "-Z", [0, 0], 6, 6, { level: 0 })],
   features: [cyl(6, 3, [0, 0, 0], "Z", { id: "aimant", name: "Aimant" }), { op: "interfaces" }], notes: ["NdFeB N42 dans la nomenclature du Rover ; acier pris ici pour la masse (7,87 contre environ 7,5 g/cm³).", "Collé sur le méplat du collier de l'arbre."] });
 
-const SWITCH = part("RVR-3150-02", "Microrupteur à levier", "Détecte le contact du pare-chocs ; câblé en série avec l'arrêt d'urgence.", "GENERIC-COMPONENT", { elec: { kind: "insulator" },
+const SWITCH = part("RVR-3150-02", "Microrupteur à levier", "Détecte le contact du pare-chocs. Les deux microrupteurs NC, en série entre eux, sont lus par la carte RVR-PCBA (J8, DIN2) — l'arrêt d'urgence a son entrée à lui. (Origine : câblés en série avec l'arrêt d'urgence.)", "GENERIC-COMPONENT", { elec: { kind: "insulator" },
   bodies: { levier: { material: "SS-304", kind: "conductor", label: "Levier" } },
   interfaces: [planar("IF1", "Dessous du microrupteur", "rover_switch", "Châssis", "A", "-Z", [0, 0], 20, 6.4, { level: 0 })],
   features: [box([20, 6.4, 10], [-10, -3.2, 0], { id: "corps", name: "Corps" }), box([10, 4, 0.5], [9, -2, 8], { id: "levier", name: "Levier", body: "levier" }), box([0.5, 4, 6], [18.5, -2, 2.5], { id: "palette", name: "Palette", body: "levier" }), { op: "interfaces" }], notes: ["Deux par robot."] });
@@ -198,18 +212,24 @@ const BUILD = [
    list by the same step as the button « Former un sous-assemblage » (core/asm_form.js). One joint is left at the top : the tray on
    the four posts of the chassis, from a part of one module to a part of the other. */
 const TRAY = ["plaque", "boitier", "joint", "pi", "pwm", "imu", "diviseurs", "convertisseur", "moniteur", "coupure", "us_centre", "us_gauche", "us_droite", "tof", "arret", "del"];
-const MODULES = { parts: PARTS, assemblies: [{ dw: "assembly/1", id: "RVR-ASM", name: "Rover — assemblage général", render: { scene: "desert", shot: "road", size: "hd", ground: true, labels: true, looks: {}, view: null },      // the photo studio opens on a dune
+const MODULES = { parts: PARTS, assemblies: [{ dw: "assembly/1", id: "RVR-ASM", name: "Rover — assemblage général", render: { scene: "country", shot: "road", size: "hd", ground: true, labels: true, looks: {}, view: null },      // the photo studio opens in the countryside (v0.287.0 : the audit — a school robot is no desert car)
   instances: BUILD.map(([id, p], k) => ({ id, part: p.id, ...(k ? {} : { fixed: true, placement: { t: [0, 0, 0], r: [0, 0, 0] } }) })),
   mates: BUILD.slice(1).map(([id, , mine, to, theirs, o], k) => ({ id: `M${k + 1}`, a: { inst: id, iface: mine }, b: { inst: to, iface: theirs }, linked: true, by: "key", ...(o || {}) })),
   plan: { order: BUILD.map(([id]) => id) } }] };
 formSub(MODULES, "RVR-ASM", TRAY, { id: "RVR-ELEC-ASM", name: "Plateau électronique", inst: "plateau" });
 formSub(MODULES, "RVR-ASM", BUILD.map(([id]) => id).filter((id) => !TRAY.includes(id)), { id: "RVR-ROLL-ASM", name: "Châssis roulant", inst: "roulant" });
 
-export const DEMO_ROVER = {
+/* version 2 (v0.287.0) : the interface board RVR-PCBA, its software and its mechanical twin come with the Rover ; the mechanics aligned on
+   them is a VARIANT of each part and of each module that changes, the first version kept under « Origine » (demo_rover_v2.js) */
+const BOARD = { ...roverBoard(), part: `${ROVER_BOARD_ID}-PCB` }, TWIN = twinPart(BOARD, LIBRARY);
+export const DEMO_ROVER = roverHistory(roverV2({
   dw: "project/1", id: "demo-rover", name: "Rover — véhicule autonome d'apprentissage (exemple)", author: "DynamiteOrbit.ai",
   description: "Le Rover de la visite guidée de DynamiteAgile, en 3D : un robot autonome sur un châssis tout-terrain 1:16 — plaque porte-modules découpée au laser, boîtier et pare-chocs imprimés, Raspberry Pi, trois capteurs à ultrasons, un capteur à temps de vol, une centrale inertielle, un capteur à effet Hall, arrêt d'urgence. Mêmes références RVR que sa nomenclature ; les pièces achetées sont des enveloppes indicatives. Le logiciel RVR-SW-001, la boîte RVR-9010-01 et la notice RVR-9020-01 ne sont pas des pièces 3D.",
-  parts: PARTS,
+  parts: [...PARTS, TWIN],
   assemblies: MODULES.assemblies,      // RVR-ASM (the two modules and the joint between them), RVR-ELEC-ASM, RVR-ROLL-ASM
-  drawing: { words: WORDS_ROVER },      // the English of what its drawings write (demo_words.js)
+  drawing: { words: WORDS_ROVER, drawnBy: ROVER_AUTHOR, checkedBy: ROVER_APPROVER, approvedBy: ROVER_APPROVER, organisation: "Rover — exemple fictif de DynamiteOrbit.ai", uos: { ...UOS_EXAMPLE, sure: true } },      // the title block and the tolerance block of the fictive Rover team (v0.287.0)      // the English of what its drawings write (demo_words.js)
+  cases: ROVER_CASES, physics: ROVER_PHYSICS,      // the load cases of the Simulation and the calculations of the report (demo_rover_calc.js)
+  boards: [BOARD], software: [roverSoftware()], labTable: { boards: [ROVER_BOARD_ID], links: [] },
+  lca: [{ id: "LCA-1", name: "Rover v2 — bilan GES", settings: { scope: "RVR-ASM", secondLife: false }, lines: {}, extra: [] }],      // a study kept : the general assembly, no second life for a robot's LiPo (v0.287.0)
   log: [],
-};
+}));

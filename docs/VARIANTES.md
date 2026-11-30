@@ -236,3 +236,29 @@ prend donc chaque pièce telle qu'elle est ; le rapport de revue montre chaque d
 les nomme et liste les autres, mais ne se construit pas pour une variante choisie sans y passer) ; le miroir Drive
 publie le document tel qu'il est, pas toutes ses variantes d'un coup ; les classes de cotes (référence, SC) sont
 celles du document, pas propres à une variante ; pas de dessin tabulé (une feuille, un tableau des variantes).
+
+## Une version d'un produit d'un seul clic : le Rover v2 (v0.287.0)
+
+> JP, 30 novembre 2026, par menu : « Variante, rien de perdu » ; « Tout, en une version ».
+
+- **Une variante d'assemblage amène celles de ses pièces et de ses sous-assemblages.** À côté des pièces à Off (`off`), elle peut
+  nommer la variante de chaque pièce qui change (`parts : { pièce : nom }`) et celle de chaque sous-assemblage (`asms : { assemblage :
+  nom }`). Un clic dans le groupe « Variantes » amène le tout en une étape annulable (`bringAsmVariant` de `web/js/core/variant_bring.js`) ;
+  la variante en cours garde ces noms quand elle suit l'assemblage. L'usage suivi : la configuration d'un assemblage qui choisit celles de
+  ses composants, dans les modeleurs mécaniques — repris de mémoire.
+- **Une variante de pièce met aussi des interfaces à Off** (`ifOff`, et `suppressed` sur l'interface) : pas de trou, rien à accoupler —
+  la plaque v2 du Rover n'a ni les emplacements des modules, ni ceux des capteurs à ultrasons ; la plaque « Origine » n'a pas ceux de la
+  carte. Une variante qui n'en met aucune à Off s'écrit comme avant.
+- **Le Rover** (démonstration de la page d'accueil) : « Rover v2 — RVR-PCBA » amène « Plateau v2 — RVR-PCBA » et « Châssis roulant v2 »,
+  qui amènent la plaque, le boîtier, le cordon de joint et le châssis en « v2 — RVR-PCBA » ; « Origine » ramène la première version
+  exactement comme elle était — un essai compare chaque boîte posée (`tests/node/demo_rover.test.mjs`). Ce qui diffère d'une variante à
+  l'autre est écrit avec des paramètres (longueur, largeur, hauteur du boîtier, place du bouton d'arrêt, entraxes de la plaque, hauteur de
+  la traverse et des tiges du pare-chocs) : leurs valeurs d'« Origine » redonnent la géométrie d'avant au centième.
+- **Ce que la démonstration porte** (v0.287.0) : sa carte RVR-PCBA et son jumeau, accouplé par l'interface de ses quatre trous sur quatre
+  entretoises de 26 mm au-dessus du Raspberry Pi ; son logiciel, sa table du labo, ses exigences (allocations de la mécanique confirmées) ;
+  quatre cas de la Simulation (la plaque et la carte dans une chute de 0,5 m, le pare-chocs à 3 m/s, le boîtier sous une main qui frappe le
+  bouton d'arrêt) et quatre calculs gardés (flambage des colonnettes, vis M3 dans les inserts, tiges de pivot, échauffement du boîtier
+  fermé) — des **charges statiques équivalentes**, la distance d'arrêt supposée dite dans chacun (`web/js/demo/demo_rover_calc.js`) ;
+  une étude DFE ; la plaque rév. A et le boîtier rév. B gelés par l'équipe et libérés par quelqu'un d'autre, leurs points ouverts gardés —
+  la v2 est leur révision suivante, en travail ; un point sur MAIN (la première version) et la branche « Rover v2 — RVR-PCBA », datés et
+  signés (`roverHistory`, `DEMO_SEEDS`). L'auteur et l'approbateur sont des rôles, jamais des noms.

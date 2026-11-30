@@ -12,7 +12,7 @@ import { checkFolded } from "./dfx_rules_folded.js";
 
 const S = {
   sm: "Guides DFM de tôlerie (Protolabs, Xometry — sheet metal design guide), connus par résumés : à confirmer avec le tôlier", thumb: "Règle de pouce (rule of thumb), à confirmer avec le fournisseur",
-  stock: "Liste des épaisseurs en stock (standards.js — SHEET_GAUGES)", comp: "Pratique composites — joints boulonnés, à confirmer avec les admissibles", router: "Pratique CNC router",
+  stock: "Liste des épaisseurs en stock (standards.js — SHEET_GAUGES)", acr: "SendCutSend, « Acrylic » (page lue le 30 novembre 2026) : « at least 1.5x the material thickness between a hole and the nearest edge »", comp: "Pratique composites — joints boulonnés, à confirmer avec les admissibles", router: "Pratique CNC router",
 };
 const R = {
   sm01: rule("SM-01", "Pli pas trop serré", "Rayon intérieur de pliage ≥ minimum matière (1 × t pour Al 5052-H32, cuivre, acier)", "warn", "Un pli trop serré fissure les fibres extérieures.", S.sm, { fix: true }),
@@ -30,6 +30,9 @@ const R = {
   lam03: rule("LAM-03", "Stratifié : pas entre trous", "Entraxe ≥ 4 × D", "warn", "Rupture de section nette entre les trous.", S.comp),
   lam04: rule("LAM-04", "Rayon de fraise (router)", "Hors de portée du laser : angles intérieurs ≥ R1,5 (fraise Ø3)", "warn", "La fraise du router ne fait pas d'angle vif intérieur.", S.router, { fix: true }),
   lc01: rule("LC-01", "Découpe traversante seulement", "Pas de pocket ni de trou borgne, pas de lamage sur une plaque découpée", "warn", "Le laser et le jet d'eau coupent toute l'épaisseur : tout usinage borgne est une reprise.", S.thumb),
+  /* a polymer plate cut by the laser (v0.287.0 — the audit of the Rover : SM-06 ×13 on 4 mm PMMA) : nothing is punched — the hole-size rule
+     of a punch does not apply ; the distance of a hole to the edge is the one the cutter publishes for acrylic */
+  lp01: rule("LP-01", "Polymère découpé au laser : trous loin des bords", "Bord du trou au bord de la plaque ≥ 1,5 × t (acrylique découpé au laser)", "warn", "Un pont de matière trop mince casse ou fond à la découpe.", S.acr),
   lc02: rule("LC-02", "Pièce plate, épaisseur découpable", "Plaque plane ; épaisseur dans la plage du laser pour la matière (LAS-02), 25 mm au plus pour une matière sans fiche", "warn", "Au-delà, la coupe est conique et lente.", S.thumb),
 };
 const STEPS_SM = ["Choisir d'abord la tôle et l'épaisseur en stock", "Un seul rayon intérieur pour tous les plis (un outil)", "Les plis d'abord, les trous ensuite : trous loin des plis", "Vérifier le développé et les lignes de pliage (DXF)"];
@@ -37,7 +40,7 @@ const STEPS_PL = ["Matière et épaisseur en stock", "Contour et rayon d'angle",
 
 export const BOOK_SHEET = [
   { process: "sheet_metal", category: "DFM", steps: STEPS_SM, rules: [R.sm01, R.sm02, R.sm03, R.sm04, R.sm05, R.sm06, R.sm07, R.sm08, R.mat01, R.pl01, R.lam01] },
-  { process: "laser_cut", category: "DFM", steps: STEPS_PL, rules: [R.sm04, R.sm05, R.sm06, R.sm08, R.mat01, R.lc01, R.lc02, R.pl01, R.lam01, R.lam02, R.lam03, R.lam04] },
+  { process: "laser_cut", category: "DFM", steps: STEPS_PL, rules: [R.sm04, R.sm05, R.sm06, R.sm08, R.lp01, R.mat01, R.lc01, R.lc02, R.pl01, R.lam01, R.lam02, R.lam03, R.lam04] },
 ];
 
 const isLaminate = (ctx) => (ctx.mat && ctx.mat.cls === "pcb") || /FR-?4|G10|CFRP|GFRP|CARBON|LAMINATE/i.test(String(ctx.spec.material || ""));
@@ -76,6 +79,7 @@ function common(ctx, T) {
       fix: big ? null : ctx.fix(`Passer à ${num(to, 3)} mm (épaisseur en stock)`, T.patch(to)) });
   });
   ctx.run("SM-06", () => {
+    if (ctx.cls === "plastic" && ctx.spec.process === "laser_cut") return;      // a polymer plate is cut by the laser, never punched : LP-01 instead (v0.287.0)
     for (const g of groups) {
       const h = g[0];
       if (!(h.d > 0) || h.d >= t - 1e-6) continue;
@@ -167,8 +171,17 @@ export function checkPlate(ctx) {
   });
   ctx.run("PL-01", () => { if (ctx.cls === "plastic" && !lam) ctx.add("PL-01", { severity: "info", value: ctx.spec.material, limit: "plaque plane", message: `Plaque en « ${ctx.spec.material} » : elle reste plane (limite : pas de pliage à froid, pliage à chaud seulement avec R ≥ 2 × t). Correctif : si un pli est nécessaire, le prévoir à chaud ou assembler deux plaques.` }); });
   common(ctx, T);
+  ctx.run("LP-01", () => {
+    if (lam || ctx.cls !== "plastic") return;                   // a polymer plate : the edge distance the cutter publishes for acrylic
+    for (const g of groupBy(facts.holes, (h) => `${h.source}|${h.d}`)) {
+      let worst = null;
+      for (const h of g) { if (!h.at || !h.axis || !ctx.bbox) continue; for (const s of holeSides(ctx, h, T)) { const gap = s.dist - h.d / 2; if (!worst || gap < worst.gap) worst = { gap, h }; } }
+      if (worst && worst.gap < 1.5 * t - 1e-6) ctx.add("LP-01", { value: round(worst.gap), limit: round(1.5 * t), unit: "mm", where: worst.h.at, feature: worst.h.source, iface: worst.h.iface,
+        message: `${holeLabel(g)} à ${num(worst.gap)} mm du bord de la plaque (bord du trou). Limite : ≥ 1,5 × t = ${num(1.5 * t)} mm pour un polymère découpé au laser. Correctif : éloigner le trou du bord de ${num(1.5 * t - worst.gap)} mm.` });
+    }
+  });
   ctx.run("SM-04", () => {
-    if (lam) return;                                            // laminates: LAM-02 is stricter
+    if (lam || ctx.cls === "plastic") return;                   // laminates: LAM-02 is stricter ; a polymer : LP-01 (v0.287.0)
     for (const g of groupBy(facts.holes, (h) => `${h.source}|${h.d}`)) {
       let worst = null;
       for (const h of g) { if (!h.at || !h.axis || !ctx.bbox) continue; for (const s of holeSides(ctx, h, T)) { const gap = s.dist - h.d / 2; if (!worst || gap < worst.gap) worst = { gap, h }; } }

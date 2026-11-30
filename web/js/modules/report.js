@@ -182,7 +182,8 @@ function render(main) {
 
     for (const x of dfx.parts) {
       const s = x.spec, b = x.built, sum = x.res.summary || {};
-      const route = b ? routing(s, b) : null, oc = b ? orderCheck(s, b, x.res, route) : null, gamme = b && !s.step ? processPlan(s, b, { route, dfx: x.res }) : null;
+      const bought = s.purchased || s.process === "purchased" || s.family === "purchased";      // a bought part : its maker's routing, no prototype order (v0.287.0 — the audit of the Rover)
+      const route = b && !bought ? routing(s, b) : null, oc = b && !bought ? orderCheck(s, b, x.res, route) : null, gamme = b && !s.step && !bought ? processPlan(s, b, { route, dfx: x.res }) : null;
       const sec = el("section", { class: "card", style: { marginBottom: "1rem", breakInside: "avoid" } }, el("h2", null, `${s.id} — ${s.name || ""} `, sum.errors ? badge(`${sum.errors} à corriger`, "danger") : sum.warnings ? badge(`${sum.warnings} à vérifier`, "warn") : badge("conforme", "ok")));
       const facts = el("table", { class: "data" }, el("tbody", null, [["Fonction", s.function || "—"], ["Matériau", materialOrDefault(s.material).name], ["Procédé", processName(s.process) || "—"], ["Masse", b ? fmtMass(b.mass) : "—"],
         ["Enveloppe", b ? `${fmt(b.bbox[3] - b.bbox[0], 1)} × ${fmt(b.bbox[4] - b.bbox[1], 1)} × ${fmt(b.bbox[5] - b.bbox[2], 1)} mm` : "—"], ["Révision", s.revision || "—"], ...((s.variants || []).length ? [["Variante montrée", partOut(s).variant || "état sans nom"]] : []), ["Score DFx", typeof sum.score === "number" ? `${sum.score} / 100` : "—"],
@@ -190,7 +191,7 @@ function render(main) {
         ["Matière première", route && route.stock ? `${route.stock.label}${route.utilisation !== null ? ` — ${Math.round(route.utilisation * 100)} % utilisé` : ""}` : "non déclarée"],
         ["Fabrication", route ? `${route.steps.length} opération(s), ${route.setups.length || 1} posage(s), ${route.tools.length} outil(s)` : "—"],
         ["Gamme de fabrication", gamme ? planSummary(gamme) : "—"], ...(gamme ? gamme.phases.filter((ph) => ph.note).map((ph) => [`Note — phase ${ph.n}`, `${ph.title} : ${ph.note}`]) : []),
-        ["Commande prototype", oc ? oc.label : "—"]].map(([k, v]) => el("tr", null, el("td", null, k), el("td", null, v)))));
+        ["Commande prototype", bought ? "pièce achetée : elle se commande à son fabricant" : oc ? oc.label : "—"]].map(([k, v]) => el("tr", null, el("td", null, k), el("td", null, v)))));
       sec.append(el("div", { class: "two-col" }, pics.parts[s.id] ? img(pics.parts[s.id], s.id) : el("p", { class: "muted" }, "Pas d'image."), facts));
       const fl = x.res.findings.filter((f) => f.severity !== "info");
       if (fl.length) sec.append(el("h3", { style: { marginTop: ".8rem" } }, "Constats DFM / DFx"), table(["Règle", "Niveau", "Constat"], fl.map((f) => [f.id, sevText[f.severity], el("span", null, el("b", null, f.title), " — ", f.message)])));

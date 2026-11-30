@@ -73,7 +73,7 @@ export function followAsmVariant(asm) {
   const list = asm && asm.variants; if (!Array.isArray(list) || !list.length) { if (asm && asm.variantOn !== undefined) { delete asm.variantOn; return true; } return false; }
   const at = list.findIndex((v) => v.name === asm.variantOn);
   if (at < 0) { const now = (list.find((x) => isAsmVariant(asm, x)) || {}).name; if (now) { asm.variantOn = now; return true; } if (asm.variantOn !== undefined) { delete asm.variantOn; return true; } return false; }
-  const next = { name: list[at].name, ...asmVariantOf(asm) }; if (JSON.stringify(next) === JSON.stringify(list[at])) return false; list[at] = next; return true;
+  const next = { name: list[at].name, ...asmVariantOf(asm), ...(list[at].parts ? { parts: list[at].parts } : {}), ...(list[at].asms ? { asms: list[at].asms } : {}) }; if (JSON.stringify(next) === JSON.stringify(list[at])) return false; list[at] = next; return true;
 }
 /** The assembly brought to a variant : each part on or off as the variant says — the assembly given is changed (inside
     store.updateAssembly). → how many parts changed */
@@ -83,13 +83,16 @@ export function asVariant(asm, v) { if (!v || isAsmVariant(asm, v)) return asm; 
 /** The variants of the assembly with its present state kept under `name` (a name already there is replaced, at its place). → a new list */
 export function keepAsmVariant(asm, name) {
   const n = String(name || "").replace(/\s+/g, " ").trim(), list = ((asm && asm.variants) || []).slice(); if (!n) return list;
-  const v = { name: n, ...asmVariantOf(asm) }, at = list.findIndex((x) => x.name === n);
+  const at = list.findIndex((x) => x.name === n), v = { name: n, ...asmVariantOf(asm), ...(at >= 0 && list[at].parts ? { parts: list[at].parts } : {}), ...(at >= 0 && list[at].asms ? { asms: list[at].asms } : {}) };
   if (at >= 0) list[at] = v; else list.push(v);
   return list;
 }
+/** The variants of the parts an assembly variant brings with it (v0.287.0 — JP, 30 novembre 2026, par menu : « Variante, rien de perdu ») :
+    `parts : { partId : variant name }` — one click on « Plateau v2 » or on « Origine » brings the parts that differ too. → [[partId, name]] */
+export const asmPartVariants = (v) => Object.entries((v && v.parts) || {});
 export const dropAsmVariant = (asm, name) => ((asm && asm.variants) || []).filter((x) => x.name !== name);
 /** What a variant changes from the assembly as it is now : « Couvercle à Off », « Isolant à On »… names : instance id → what to call it. */
 export function asmVariantDiff(asm, v, names = {}) {
   const want = offIds(asm, v);
-  return ((asm && asm.instances) || []).filter((i) => instOff(i) !== want.has(i.id)).map((i) => `${names[i.id] || i.part || i.id} à ${want.has(i.id) ? "Off" : "On"}`);
+  return [...((asm && asm.instances) || []).filter((i) => instOff(i) !== want.has(i.id)).map((i) => `${names[i.id] || i.part || i.id} à ${want.has(i.id) ? "Off" : "On"}`), ...asmPartVariants(v).map(([id, n]) => `${id} en « ${n} »`), ...Object.entries((v && v.asms) || {}).map(([id, n]) => `${id} en « ${n} »`)];
 }

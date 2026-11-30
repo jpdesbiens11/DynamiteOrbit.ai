@@ -42,15 +42,20 @@ export function keptAside(spec) {
    not copy the part : an operation or a parameter added later belongs to every variant, as it is. */
 const fid = (f, i) => (f && f.id) || `f${i + 1}`;
 const own = (raw) => def(raw).expr === undefined;      // a calculated parameter follows the others : nothing of its own to remember
-/** What the part is now, as a variant would remember it : { off: [ids of the operations put aside], params: { name: value } }. */
+/** What the part is now, as a variant would remember it : { off: [ids of the operations put aside], params: { name: value } } — and, when
+    some are, ifOff : the ids of its interfaces put aside (v0.287.0 : a variant of a plate has seats the other has not). */
+const ifOffOf = (spec) => ((spec && spec.interfaces) || []).filter((i) => i && i.suppressed).map((i) => i.id);
 export function variantOf(spec) {
+  const ifOff = ifOffOf(spec);
   return { off: ((spec && spec.features) || []).map((f, i) => (featureOff(f) ? fid(f, i) : null)).filter(Boolean),
-    params: Object.fromEntries(Object.entries((spec && spec.params) || {}).filter(([, raw]) => own(raw)).map(([name, raw]) => [name, def(raw).value])) };
+    params: Object.fromEntries(Object.entries((spec && spec.params) || {}).filter(([, raw]) => own(raw)).map(([name, raw]) => [name, def(raw).value])), ...(ifOff.length ? { ifOff } : {}) };
 }
 /** Is the part, now, the variant given ? Only what both know is compared : a parameter added since does not make another cousin. */
 export function isVariant(spec, v) {
   const now = variantOf(spec), ids = new Set(((spec && spec.features) || []).map(fid)), off = new Set(now.off), want = new Set(((v && v.off) || []).filter((id) => ids.has(id)));
   if (off.size !== want.size || [...off].some((id) => !want.has(id))) return false;
+  const iids = new Set(((spec && spec.interfaces) || []).map((i) => i.id)), iNow = new Set(now.ifOff || []), iWant = new Set(((v && v.ifOff) || []).filter((id) => iids.has(id)));
+  if (iNow.size !== iWant.size || [...iNow].some((id) => !iWant.has(id))) return false;
   return Object.entries((v && v.params) || {}).every(([name, value]) => !(name in now.params) || now.params[name] === value);
 }
 /** The name of the variant the part is in now, or null : it is then a cousin that has no name yet. The one in use (`variantOn`) first : two
@@ -87,7 +92,8 @@ export function applyVariant(spec, v) {
   const off = new Set((v && v.off) || []), vals = (v && v.params) || {};
   const features = ((spec && spec.features) || []).map((f, i) => (f && f.op !== "interfaces" ? withFeatureOff(f, off.has(fid(f, i))) : f));
   const params = Object.fromEntries(Object.entries((spec && spec.params) || {}).map(([name, raw]) => [name, name in vals && own(raw) ? (raw !== null && typeof raw === "object" ? { ...raw, value: vals[name] } : vals[name]) : raw]));
-  return { features, params };
+  const ifOff = new Set((v && v.ifOff) || []), interfaces = ((spec && spec.interfaces) || []).map((it) => { if (!it || (!ifOff.has(it.id) && !it.suppressed)) return it; const c = { ...it }; if (ifOff.has(it.id)) c.suppressed = true; else delete c.suppressed; return c; });
+  return { features, params, ...(spec && spec.interfaces ? { interfaces } : {}) };
 }
 /** The variants of the part with its present state kept under `name` (a name already there is replaced, at its place). → a new list */
 export function keepVariant(spec, name) {
@@ -100,8 +106,9 @@ export const dropVariant = (spec, name) => ((spec && spec.variants) || []).filte
 /** What a variant changes from the part as it is now, in a few words : « 2 opérations basculent · L 160 → 200 ». labels : name → its label. */
 export function variantDiff(spec, v, labels = {}) {
   const now = variantOf(spec), ids = new Set(((spec && spec.features) || []).map(fid)), a = new Set(now.off), b = new Set(((v && v.off) || []).filter((id) => ids.has(id)));
-  const flips = [...ids].filter((id) => a.has(id) !== b.has(id)).length, out = [];
+  const flips = [...ids].filter((id) => a.has(id) !== b.has(id)).length, out = [], iids = ((spec && spec.interfaces) || []).map((i) => i.id), ia = new Set(now.ifOff || []), ib = new Set((v && v.ifOff) || []);
   if (flips) out.push(`${flips} opération${flips > 1 ? "s basculent" : " bascule"}`);
+  const iflips = iids.filter((id) => ia.has(id) !== ib.has(id)).length; if (iflips) out.push(`${iflips} interface${iflips > 1 ? "s basculent" : " bascule"}`);
   for (const [name, value] of Object.entries((v && v.params) || {})) if (name in now.params && now.params[name] !== value) out.push(`${labels[name] || name} ${String(now.params[name]).replace(".", ",")} → ${String(value).replace(".", ",")}`);
   return out;
 }

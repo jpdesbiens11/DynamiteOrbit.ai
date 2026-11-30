@@ -192,7 +192,8 @@ export function routing(spec, built) {
         const through = thru(k), l = holeLine({ ...k, through }, f.op === "bore" ? 1 : n);
         if (BEAM.has(proc) && through && !k.thread && !k.cbore && !k.csink) add("cut", `Découper ${n > 1 ? `${n} × ` : ""}Ø${fr(k.d)} dans la même passe`, o);
         else add("hole", f.op === "bore" ? l.text.replace("Percer", "Percer dans l'axe") : l.text, { ...o, face: face || "+Z", tools: l.tools });
-      } else if (f.op === "mill" || f.op === "pocket") { const l = pocketLine(f, "Fraiser une poche"); add("machine", l.text, { ...o, tools: l.tools }); }
+      } else if (BEAM.has(proc) && (f.op === "mill" || f.op === "pocket") && (f.depth === "through" || f.through)) { const l = pocketLine(f, "Découper une ouverture"); add("cut", `${l.text.replace(", débouchant", "")} dans la même passe`, { ...o, face: null }); }      // a through pocket of a part cut by a beam : the beam cuts it with the outline, no rework (v0.287.0 — the audit of the Rover)
+      else if (f.op === "mill" || f.op === "pocket") { const l = pocketLine(f, "Fraiser une poche"); add("machine", l.text, { ...o, tools: l.tools }); }
       else if (f.op === "groove" || f.op === "slot") { const l = pocketLine({ ...f, r: f.w / 2 }, `Fraiser une rainure de ${fr(f.w)}`); add("machine", l.text, { ...o, tools: l.tools }); }
       else if (f.op === "face") add("machine", `Surfacer jusqu'à la cote ${fr(f.to)}`, { ...o, tools: ["Fraise à surfacer"] });
       else if (f.op === "step") add("machine", `Épauler jusqu'à la cote ${fr(f.to)} (zone ${fr(f.rect[2])} × ${fr(f.rect[3])})`, { ...o, tools: ["Fraise 2 tailles"] });
