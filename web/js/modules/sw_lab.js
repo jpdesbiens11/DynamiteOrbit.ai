@@ -11,10 +11,11 @@ import { el, icon } from "../core/dom.js";
 import { KINDS } from "../sw/sw_objects.js";
 import { DEVICES } from "../sw/sw_devices.js";
 import { physText, shownUnit, toShown, toInside, shownStep } from "../sw/sw_units.js";
-import { benchGroups, BENCH_GROUPS } from "../sw/sw_hw_config.js";
+import { benchGroups, benchGroupList } from "../sw/sw_hw_config.js";
 
 /* the four that say the module at a glance, each with its pictogram (JP, 28 novembre 2026 : « garde les 3-4 trucs évidents ») */
 const KEY_ICON = ["bolt", "power", "thermal", "flow"];
+const VKEY_ICON = ["bolt", "ruler", "flow", "link"];      // a vehicle : its battery, the obstacle, the speed asked, the link
 
 const fr = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ").replace("-", "−");
 const CONTACT = [["follows", "suit"], ["open", "coincé ouvert"], ["closed", "soudé"]];
@@ -42,9 +43,9 @@ export function swRack(bench, design, opts = {}) {
     if (L.plant) { const G = benchGroups(design(), L.inputs), byId = Object.fromEntries(L.inputs.map((i) => [i.id, i]));
       node.classList.toggle("keys", opts.mode === "key"); node.classList.toggle("grouped", opts.mode === "groups");
       if (opts.mode === "key" && G) { G.key.forEach((id, j) => { const i = byId[id], b = el("b", null, physText(L.set[id], i.unit)); reads.push([i, b]);
-          node.append(el("div", { class: "swlab-key", "data-sw-gear": id, "data-sw-key": id, title: "Mené par le module simulé : lu, pas réglé à la main" }, icon(KEY_ICON[j] || "sensor"), el("small", null, i.name), b)); });
+          node.append(el("div", { class: "swlab-key", "data-sw-gear": id, "data-sw-key": id, title: "Mené par le module simulé : lu, pas réglé à la main" }, icon((L.kind === "vehicle" ? VKEY_ICON : KEY_ICON)[j] || "sensor"), el("small", null, i.name), b)); });
         if (opts.tail) node.append(...opts.tail()); return; }
-      if (opts.mode === "groups" && G) { for (const g of BENCH_GROUPS.filter((x) => x.key !== "key" && G[x.key].length)) node.append(el("div", { class: "swlab-group", style: `--g:${g.color}`, "data-sw-bench-group": g.key },
+      if (opts.mode === "groups" && G) { for (const g of benchGroupList(design()).filter((x) => x.key !== "key" && G[x.key].length)) node.append(el("div", { class: "swlab-group", style: `--g:${g.color}`, "data-sw-bench-group": g.key },
           el("h4", null, icon(g.icon), ` ${g.fr}`), el("p", { class: "swlab-says" }, g.says), el("div", { class: "swlab-chips" }, G[g.key].map((id) => chipOf(byId[id]))))); return; }
       L.inputs.forEach((i) => node.append(chipOf(i))); return; }
     if (opts.mode === "groups") return;

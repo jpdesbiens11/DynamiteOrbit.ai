@@ -16,10 +16,12 @@
 import { el, clear, icon, btn, toast, download, copyText } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { swDropExample } from "./sw_lean_ui.js";
+import { roverButton } from "./sw_rover.js";
 import { registerModule, setGuide, setStatus } from "../core/app.js";
 import { guideBox, nudge } from "../core/guide.js";
 import { zip } from "../core/zip.js";
 import { KINDS, NATURES } from "../sw/sw_objects.js";
+import { outPin } from "../sw/sw_kinds_robot.js";
 import { demoDesign, problems, unsure, ready, simulate, events, wireCheck, order, split, nextPin } from "../sw/sw_design.js";
 import { vPackage } from "../sw/sw_docs.js";
 import { cpuOf, cpuList } from "../sw/sw_cpu.js";
@@ -115,12 +117,12 @@ function render(main, args, vkey) {
   /* a novice is given the block already keyed in : to the latest free output of the same key (sw/sw_blocks.js autoPlace) */
   const keyIn = (d, id) => { const a = autoPlace(d, id), o = d.objects.find((q) => q.id === id); if (!a || !o) return; o.x = a.x; o.y = a.y; if (a.params) o.params = { ...(o.params || {}), ...a.params }; d.wires.push(...a.wires); setTimeout(() => toast("Bloc emboîté tout seul sur la dernière sortie de la même clé. Glissez-le ailleurs pour le déboîter.", "success", 3500), 0); };
   /* a new block : off the rails of the board — a block of the software goes in the middle, a board output on the right rail */
-  const add = (kind) => change(`Logiciel : ${KINDS[kind].label} posé`, (d) => { let n = 1; while (d.objects.some((o) => o.id === `${kind}_${n}`)) n++; const y = Math.max(20, ...d.objects.map((o) => (o.y || 0) + 150)); d.objects.push({ id: `${kind}_${n}`, kind, name: `${KINDS[kind].label} ${n}`, params: KINDS[kind].pin ? { [KINDS[kind].pin === "ain" ? "channel" : "pin"]: nextPin(d, KINDS[kind].pin) } : {}, sure: [], x: KINDS[kind].pin === "dout" ? 20 + 4 * 320 : KINDS[kind].pin ? 20 : 340, y }); st.sel = { obj: `${kind}_${n}` }; if (shows(lv, "autoPlace")) keyIn(d, `${kind}_${n}`); });
+  const add = (kind) => change(`Logiciel : ${KINDS[kind].label} posé`, (d) => { let n = 1; while (d.objects.some((o) => o.id === `${kind}_${n}`)) n++; const y = Math.max(20, ...d.objects.map((o) => (o.y || 0) + 150)); d.objects.push({ id: `${kind}_${n}`, kind, name: `${KINDS[kind].label} ${n}`, params: KINDS[kind].pin ? { [["ain", "pwm", "qei"].includes(KINDS[kind].pin) ? "channel" : "pin"]: nextPin(d, KINDS[kind].pin) } : {}, sure: [], x: outPin(KINDS[kind]) ? 20 + 4 * 320 : KINDS[kind].pin ? 20 : 340, y }); st.sel = { obj: `${kind}_${n}` }; if (shows(lv, "autoPlace")) keyIn(d, `${kind}_${n}`); });
 
   /* ---------- the live bench : made when the step opens, gone when it closes ---------- */
   const stopBench = () => { if (mission) { mission.dispose(); mission = null; missionHost.replaceChildren(); } if (bench) { bench.dispose(); bench = null; } rack = null; rackLeft = null; rackHost.replaceChildren(); if (story) { story.dispose(); story.bubble.remove(); story = null; } if (monitor) { monitor.dispose(); monitor = null; } if (balance) { balance.dispose(); balance = null; } sound.update(false); };
   /* the module on the bench (sw/sw_pack.js) : the core of the monitoring follow it, a few times a second — the same simulation as « Charge et équilibrage » */
-  let plantAt = 0; const plantFrame = () => { if (!bench || !bench.plant || !monitor) return; const now = performance.now(); if (now - plantAt < 200) return; plantAt = now; monitor.blocks(bench.plant); };
+  let plantAt = 0; const plantFrame = () => { if (!bench || !bench.plant || !monitor || bench.L.kind === "vehicle") return; const now = performance.now(); if (now - plantAt < 200) return; plantAt = now; monitor.blocks(bench.plant); };
   /* a buzzer the software commands, on : heard in the speakers of the computer (modules/sw_sound.js) */
   const buzzing = () => { const d = design(); return !!(d && bench && d.objects.some((o) => !o.off && o.device === "buzzer" && bench.values(`${o.id}.level`))); };
   function ensureBench() { if (bench) return; bench = swBench({ design, lanes: shows(lv, "lanes"), onFrame: () => { if (!bench) return; canvas.values(bench.values); if (rack) rack.refresh(); if (rackLeft) rackLeft.refresh(); if (story) story.tick(); if (monitor) monitor.refresh(); if (balance) balance.frame(); if (mission && !missionHost.hidden) mission.refresh(); plantFrame(); sound.update(buzzing()); for (const td of right.querySelectorAll("[data-ref]")) td.textContent = fr(bench.values(td.dataset.ref)); }, onLog: () => { if (bench && journalHost && journalHost.isConnected) journalHost.replaceChildren(bench.journal()); } }); }
@@ -199,7 +201,7 @@ function render(main, args, vkey) {
     root.classList.toggle("no-right", !showRight); right.hidden = !showRight; empty.hidden = !!d; host.hidden = !onCanvas; pageHost.hidden = !d || onCanvas; replay.hidden = !onCanvas || st.step === "live"; liveBox.hidden = !d || st.step !== "live";
     if (!d) { stopBench(); clear(empty); empty.append(el("div", { class: "empty" }, el("h2", null, "Le logiciel du BMS, par objets"), el("p", null, "Chaque chose que le CPU doit gérer est une tuile posée sur la page : elle connaît ses entrées, ses sorties, leurs plages. Vous reliez les tuiles ; l'outil écrit le C — une bibliothèque, des modules, leur structure de fichiers —, le fait tourner devant vous, et dit comment le charger dans le CPU."),
       el("div", { class: "form-actions" }, (() => { const b = btn("Partir de mes exigences…", () => openImport({ design }), { primary: true, icon: "upload", tip: "Le format standard : un assistant y convertit votre document, l'outil pose les blocs" }); b.dataset.swReqStart = ""; return b; })(),
-      (() => { const b = btn("Partir de l'exemple", () => store.commit("Logiciel : exemple posé", (p) => { p.software = [{ ...demoDesign(), example: "software" }]; }), { icon: "play" }); b.dataset.swDemo = ""; return b; })()))); renderLeft(); clear(right); setGuide([]); return; }
+      (() => { const b = btn("Partir de l'exemple", () => store.commit("Logiciel : exemple posé", (p) => { p.software = [{ ...demoDesign(), example: "software" }]; }), { icon: "play" }); b.dataset.swDemo = ""; return b; })(), roverButton()))); renderLeft(); clear(right); setGuide([]); return; }
     if (st.step === "live" && !errs.length) { ensureBench(); if (!rack && bench) {
       /* JP, 28 novembre 2026 : « garde les 3-4 trucs évidents, les autres dans le bas de la marge de gauche, bien ordonnés… voir dans un pop-up la configuration matériel » — the four that say the module on top, the others grouped at the bottom of the left pane (modules/sw_lab.js, sw/sw_hw_config.js) */
       rack = swRack(bench, design, { mode: "key", tail: () => { const b = btn("Matériel du système", () => openHardware(store.project, design()), { small: true, icon: "pcb", tip: "Les cartes, les sensors et les actuators du système, d'après la table du Labo : ce que le logiciel de la carte principale et des cartes de cell block pilote" }); b.dataset.swHwOpen = ""; return [el("span", { class: "grow" }), b]; } });

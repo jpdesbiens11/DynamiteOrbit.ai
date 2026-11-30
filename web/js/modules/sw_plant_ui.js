@@ -12,6 +12,8 @@ import { el, svg, icon, btn } from "../core/dom.js";
 import { MODEL_GROUPS, MODEL_PARAMS, MODEL_GAPS, modelOf, setParam, confirmAll, modelSummary } from "../sw/sw_pack_model.js";
 import { refreshUsage } from "../sw/sw_pack.js";
 import { BALANCE_DEFAULTS } from "../sw/sw_balance.js";
+import { vehicleOf } from "../sw/sw_vehicle.js";
+import { vehicleSections } from "./sw_vehicle_ui.js";
 
 const f = (x, d = 1) => String(+(+x).toFixed(d)).replace(".", ",");
 
@@ -30,6 +32,7 @@ function sketch(n, liquid = true) {
 /** The sections of the right pane. d : the software ; change(label, fn(design)) : one undoable step ; phases() : opens the window of a mission by phases. */
 export function plantSections(d, change, { phases } = {}) {
   if (!d || !d.plant) return [];
+  if (vehicleOf(d)) return vehicleSections(d, change);      // a vehicle on the bench : its own pane (modules/sw_vehicle_ui.js)
   const M = modelOf(d), v = M.v, n = (d.plant && d.plant.n) || BALANCE_DEFAULTS.n, S = modelSummary(v, n), guess = MODEL_PARAMS.filter((p) => !M.sure.includes(p.key));
   /* the profiles of use follow in the same step : written again from the module as it now is (sw/sw_pack.js refreshUsage) */
   const put = (p, value) => change(`Module 1.5D : ${p.fr} = ${value}${p.unit ? ` ${p.unit}` : ""}`, (x) => { x.plant = { ...x.plant, model: setParam(x.plant.model, p.key, value) }; x.profiles = refreshUsage(x); });

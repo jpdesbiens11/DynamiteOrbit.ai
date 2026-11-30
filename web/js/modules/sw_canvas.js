@@ -15,6 +15,7 @@
    drag of the background pans, « Ajuster » fits. values() refreshes the displays without redrawing — a live run calls it often. */
 
 import { KINDS, portsOf } from "../sw/sw_objects.js";
+import { outPin } from "../sw/sw_kinds_robot.js";
 import { liveWires, split, unsure } from "../sw/sw_design.js";
 import { BLOCK, SIGNAL_TYPES, VALUE_SOURCES, VIEW, tagH, typeOf, keyPath, familyOf, blockBox, portY, valueChips, chipLayout, snapAt, docked } from "../sw/sw_blocks.js";
 import { viewBar, fitView, zoomView } from "../core/view_bar.js";
@@ -76,7 +77,7 @@ export function swCanvas(host, o = {}) {
     svg.append(S("rect", { x: -5000, y: -5000, width: wx + 10000, height: hy + 10000, class: "sw-back" }));
     const val = (ref) => (Rn && Rn.ports[ref] ? Rn.ports[ref][Math.min(k || 0, Rn.ports[ref].length - 1)] : undefined), rank = o.rank ? o.rank(d) : {};
     /* the rails of the board : its inputs on the left, its outputs on the right */
-    for (const [side, test, word] of [["in", (x) => KINDS[x.kind].pin && KINDS[x.kind].pin !== "dout", "ENTRÉES DE LA CARTE"], ["out", (x) => KINDS[x.kind].pin === "dout", "SORTIES DE LA CARTE"]]) {
+    for (const [side, test, word] of [["in", (x) => KINDS[x.kind].pin && !outPin(KINDS[x.kind]), "ENTRÉES DE LA CARTE"], ["out", (x) => outPin(KINDS[x.kind]), "SORTIES DE LA CARTE"]]) {
       const all = objs.filter(test).map(blockBox); if (!all.length) continue; const edge = side === "in" ? Math.min(...all.map((b) => b.x)) : Math.max(...all.map((b) => b.x)), list = all.filter((b) => Math.abs(b.x - edge) <= 40);      // the rail holds the pins lined up at the edge ; « Ranger » brings the others
       const x0 = Math.min(...list.map((b) => b.x)) - 14, x1 = Math.max(...list.map((b) => b.x + b.w)) + 14 + (side === "out" ? 0 : K), y0 = Math.min(0, ...list.map((b) => b.y)) - 34, y1 = Math.max(hy - 10, ...list.map((b) => b.y + b.h + 14));
       const t = o.tag && objs.find(test) ? o.tag(objs.find(test)) : null;

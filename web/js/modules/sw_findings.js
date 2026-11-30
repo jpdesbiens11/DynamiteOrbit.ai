@@ -17,6 +17,8 @@ import { verdictWord } from "../core/req_oracle.js";
 import { swShell } from "./sw_vband.js";
 import { leanHead, leanDesign, lastCampaign, rememberCampaign, missionsOf } from "./sw_lean_ui.js";
 import { loopSection } from "./sw_loop_ui.js";
+import { roverButton } from "./sw_rover.js";
+import { vehicleOf } from "../sw/sw_vehicle.js";
 
 /* the columns, grouped by the class of the mission (sw/sw_mission_plan.js CLASSES : Functional → Malfunction), in the order they were played */
 const groupsOf = (C) => { const out = []; for (const p of C.profiles) { const k = p.cls || "functional", last = out[out.length - 1]; if (last && last.k === k) last.n++; else out.push({ k, O: { ...classOf(k) }, n: 1 }); } return out; };
@@ -43,12 +45,12 @@ function render(main) {
   const save = (C, kind) => { const name = `constat_${(C.design || "logiciel").toLowerCase()}_${C.when.slice(0, 10)}.${kind}`; if (kind === "csv") download(name, findingsCsv(C), "text/csv"); else download(name, findingsMd(C), "text/markdown"); };
   function draw() {
     const d = leanDesign(); head.replaceChildren(leanHead("findings", d));
-    if (!d) { view.replaceChildren(el("div", { class: "empty" }, el("h2", null, "Les constats"), el("p", null, "Le projet n'a pas encore de logiciel."))); setGuide([]); return; }
+    if (!d) { view.replaceChildren(el("div", { class: "empty" }, el("h2", null, "Les constats"), el("p", null, "Le projet n'a pas encore de logiciel."), el("div", { class: "form-actions" }, roverButton()))); setGuide([]); return; }
     const C = lastCampaign(d), P = missionsOf(d), L = leanOf("findings");
     clear(left); left.append(el("div", { class: "side-head" }, el("h2", null, "Constats")),
       el("div", { class: "side-actions" }, (() => { const b = btn(C ? "Rejouer la campagne" : "Jouer la campagne", () => play(d), { primary: true, icon: "play", tip: `Les ${P.length} missions sur le banc virtuel, chaque exigence jugée sur chacune` }); b.dataset.swCampaign = ""; return b; })()),
       el("div", { class: "side-scroll" }, el("div", { class: "side-section", "data-fold-note": C ? `${C.rows.length} limites` : "à jouer" }, el("h3", null, "Ce que l'écran montre"), el("p", { class: "small" }, L.says),
-        el("p", { class: "small muted" }, "Banc VIRTUEL : le logiciel tourne contre un module simulé aux valeurs typiques ; un verdict dit ce que le modèle fait, pas ce que le produit fera. Le jugement se fait sur une ligne du banc par seconde.")),
+        el("p", { class: "small muted" }, vehicleOf(d) ? "Banc VIRTUEL : le logiciel tourne contre un véhicule simulé aux valeurs typiques ; un verdict dit ce que le modèle fait, pas ce que le robot fera. Le jugement se fait sur dix lignes du banc par seconde." : "Banc VIRTUEL : le logiciel tourne contre un module simulé aux valeurs typiques ; un verdict dit ce que le modèle fait, pas ce que le produit fera. Le jugement se fait sur une ligne du banc par seconde.")),
         C ? el("div", { class: "side-section", "data-fold-note": "le bilan" }, el("h3", null, "Le bilan"), ["fail", "pass", "uncovered", "none"].map((k) => el("p", { class: "swf2-count", style: `--v:${V[k].c}` }, el("b", null, String(C.counts[k] || 0)), ` ${verdictWord(k)}`)),
           el("p", { class: "swf2-count", style: "--v:#475569" }, el("b", null, String(C.unread.length)), " non lues par la machine")) : null,
         C ? el("div", { class: "side-section" }, el("h3", null, "Le fichier de constat"), btn("Constat (.csv)", () => save(C, "csv"), { small: true, icon: "download", tip: "Une ligne par limite, une colonne par mission — CSV" }), btn("Constat (.md)", () => save(C, "md"), { small: true, icon: "download", tip: "Le bilan, ce qui échoue, la table entière — Markdown" })) : null));

@@ -78,7 +78,7 @@ export const INSTRUMENTS = {
 };
 /** The ladder of the targets : the same missions climb it. */
 export const TARGETS = [
-  { id: "sil", n: 1, short: "SIL", title: "Banc virtuel", what: "Le logiciel et le module simulés ensemble : Logiciel › Banc HIL" },
+  { id: "sil", n: 1, short: "SIL", title: "Banc virtuel", what: "Le logiciel et le produit simulés ensemble (un module, un véhicule) : Logiciel › Banc HIL" },
   { id: "evk", n: 2, short: "EVK", title: "Le CPU seul", what: "Le kit du fabricant : les drivers, le temps d'exécution, le programme sur son vrai CPU (PIL)" },
   { id: "proto", n: 3, short: "Proto rev A", title: "La vraie carte", what: "Les cartes de la Table du labo, sur le rig : bring-up, puis les missions" },
   { id: "final", n: 4, short: "Finale", title: "Formal run", what: "Les PCBA gelées : la même suite, pour le crédit des essais" },
@@ -216,7 +216,10 @@ function playsOf(ch, missions, d) {
   const pl = (d && d.plant) || {}, M = missions.map((m) => m.p || m).filter((m) => !m.off), hit = (test) => M.filter((m) => (m.events || []).some(test)).map((m) => m.id);
   const set = (id, val) => (e) => e.set && Object.prototype.hasOwnProperty.call(e.set, id) && (val === undefined || e.set[id] === val), plant = (k) => (e) => e.plant && !!e.plant[k];
   const W = { aux: { open: hit(set("k_fb", "open")), welded: hit(set("k_fb", "closed")) }, restbus: { silent: hit(set(pl.lost, 1)), cut: hit(set(pl.lost, 1)) }, chain: { cut: hit(set(pl.lost, 1)) },
-    cells: { over: hit(plant("cellHi")), under: hit(plant("cellLo")) }, dio: { stuck0: pl.wake ? hit(set(pl.wake, 0)) : [] } };
+    cells: { over: hit(plant("cellHi")), under: hit(plant("cellLo")) }, dio: { stuck0: pl.wake ? hit(set(pl.wake, 0)) : [] },
+    /* a vehicle's missions (sw/sw_vehicle_missions.js) : the link cut, a cell held low, a contact opened, the distance sensor and the encoder unplugged */
+    uart: { timeout: hit((e) => e.plant && e.plant.link === 0) }, battery: { under: hit(plant("cellV")) }, contact: { open: hit((e) => e.plant && (!!e.plant.estop || !!e.plant.bump)) },
+    analog: { open: hit((e) => e.plant && e.plant.dsens === 0) }, encoder: { open: hit((e) => e.plant && e.plant.enc === 0) } };
   for (const c of ch) { const w = W[c.inst] || {}; c.plays = Object.fromEntries(c.faults.map((f) => [f, c.inst === "dio" && !c.nets.includes("WAKE_IN") ? [] : w[f] || []])); }
 }
 function count(list) { const c = { stimulus: 0, output: 0, bus: 0, debug: 0 }; for (const x of list) c[x.nature] += x.n; return c; }

@@ -22,6 +22,7 @@ import { productBoards } from "../pcba/board_role.js";
 import { DEVICES, DEVICES_PLANNED } from "./sw_devices.js";
 import { physText } from "./sw_units.js";
 import { cpuOf } from "./sw_cpu.js";
+import { outPin } from "./sw_kinds_robot.js";
 
 /* ---------- the keys : one shape and one colour per type of signal ---------- */
 export const SIGNAL_TYPES = {
@@ -60,7 +61,7 @@ export const FAMILIES = [
   { id: "hw_out", fr: "Sorties de la carte", label: "Board outputs", color: "#334155", icon: "chip", text: "Ce que le CPU commande sur la carte : une broche, une sortie à modulation." },
   { id: "actuator", fr: "Actionneurs", label: "Actuators", color: "#be123c", icon: "power", text: "Le matériel qui agit : une bobine, un témoin, une vanne, un chauffage. Une brique pose la broche de sortie qui le commande." },
 ];
-export const familyOf = (kind, o) => { if (o && o.device && DEVICES[o.device]) return FAMILIES.find((f) => f.id === DEVICES[o.device].side); const K = KINDS[kind]; if (!K) return FAMILIES[2]; const id = K.pin ? (K.pin === "dout" ? "hw_out" : "hw_in") : { measure: "acquire", decide: "decide", control: "control", command: "act" }[K.nature] || "decide"; return FAMILIES.find((f) => f.id === id); };
+export const familyOf = (kind, o) => { if (o && o.device && DEVICES[o.device]) return FAMILIES.find((f) => f.id === DEVICES[o.device].side); const K = KINDS[kind]; if (!K) return FAMILIES[2]; const id = K.pin ? (outPin(K) ? "hw_out" : "hw_in") : { measure: "acquire", decide: "decide", control: "control", command: "act" }[K.nature] || "decide"; return FAMILIES.find((f) => f.id === id); };
 
 /* ---------- the library : common blocks first, then the blocks of a domain ---------- */
 export const PACKS = [
@@ -91,7 +92,7 @@ export const LIBRARY = [
 
   L("bms", "precharge", "act", "Precharge sequence", "précharge", "Fermer d'abord par une résistance, puis le contactor principal."),
   L("bms", "imd", "safety", "Insulation monitor", "contrôle d'isolement", "Surveiller la résistance d'isolement du pack."),
-  L("robot", "encoder", "hw_in", "Quadrature encoder", "codeur incrémental", "Une position et une vitesse à partir de deux voies A / B."),
+  E("robot", "pin_qei"), E("robot", "speed_ctrl"), E("robot", "servo_pwm"),      // the Rover, v0.285.0 : its encoder, its speed, the pulses of its ESC and its servo
   L("robot", "hbridge", "act", "Motor driver (H-bridge)", "pont en H", "Le sens et le rapport cyclique d'un moteur à courant continu."),
   L("robot", "profile", "control", "Motion profile", "profil de mouvement", "Accélérer, rouler, freiner : une trajectoire trapézoïdale."),
   L("robot", "estop", "safety", "Emergency stop", "arrêt d'urgence", "Couper le mouvement, et le dire."),
@@ -122,10 +123,10 @@ export const portY = (o, dir, key) => { const p = portsOf(o)[dir], i = Math.max(
     latest block it reads (a wire that carries the value of the step before does not count). → { id: column } */
 export function columns(d) {
   const objs = (d.objects || []).filter((o) => KINDS[o.kind]), W = liveWires(d).filter((w) => !w.delay), col = {}, ord = order(d).ids;
-  for (const o of objs) col[o.id] = KINDS[o.kind].pin && KINDS[o.kind].pin !== "dout" ? 0 : 1;
+  for (const o of objs) col[o.id] = KINDS[o.kind].pin && !outPin(KINDS[o.kind]) ? 0 : 1;
   for (const id of [...ord, ...objs.map((o) => o.id).filter((x) => !ord.includes(x))]) for (const w of W) if (split(w.to)[0] === id) col[id] = Math.max(col[id], (col[split(w.from)[0]] || 0) + 1);
-  const last = Math.max(1, ...objs.filter((o) => KINDS[o.kind].pin !== "dout").map((o) => col[o.id] + 1));
-  for (const o of objs) if (KINDS[o.kind].pin === "dout") col[o.id] = last;
+  const last = Math.max(1, ...objs.filter((o) => !outPin(KINDS[o.kind])).map((o) => col[o.id] + 1));
+  for (const o of objs) if (outPin(KINDS[o.kind])) col[o.id] = last;
   return col;
 }
 /** Where each block goes, from left to right : its column, then down the column in the order of what feeds it (fewer crossings). → { id: { x, y } } */
@@ -226,7 +227,7 @@ export function mcuNets(board) {
 export function hwTag(project, d, o) {
   const b = hostBoard(project, d), K = KINDS[o.kind], name = b ? b.name || b.id : "";
   if (!K || !K.pin) return b ? { state: "board", board: name, text: `${name} · CPU` } : { state: "none", board: "", text: "aucune carte dans le projet" };
-  const at = K.pin === "ain" ? `ADC ${cfgOf(o).channel}` : `GPIO ${cfgOf(o).pin}`;
+  const at = K.pin === "ain" ? `ADC ${cfgOf(o).channel}` : K.pin === "pwm" ? `PWM ${cfgOf(o).channel}` : K.pin === "qei" ? `QEI ${cfgOf(o).channel}` : `GPIO ${cfgOf(o).pin}`;
   if (o.bench) return { state: "bench", board: name, text: `Banc · ${o.bench}` };      // a value the bench stands in for (read from a link, not a pin of the board)
   if (o.hw && o.hw.net) return { state: "linked", board: name, text: `${name ? `${name} · ` : ""}${o.hw.net}${o.hw.pin ? ` · ${o.hw.pin}` : ""}` };
   return { state: "missing", board: name, text: `${at} · net à relier` };
@@ -250,15 +251,15 @@ export function cpuBoardProblems(board, cpu) {
 export function hwProblems(project, d) {
   const b = hostBoard(project, d), out = [], pins = (d.objects || []).filter((o) => !o.off && KINDS[o.kind] && KINDS[o.kind].pin);
   if (!b) { if (pins.length) out.push({ level: "tip", text: "Aucune carte du produit avec un microcontrôleur : le logiciel n'est aligné sur aucun matériel. Le PCBA de la carte de commande l'y attachera d'office." }); return out; }
-  const all = mcuNets(b), nets = new Set(all.map((x) => x.net)), open = pins.filter((o) => !(o.hw && o.hw.net) && !o.bench), used = new Set(pins.filter((o) => o.hw && o.hw.net).map((o) => o.hw.net));
+  const all = mcuNets(b), nets = new Set(all.map((x) => x.net)), open = pins.filter((o) => !(o.hw && o.hw.net) && !o.bench), used = new Set(pins.filter((o) => o.hw && o.hw.net).flatMap((o) => [o.hw.net, ...(o.hw.also || [])]));      // an encoder's timer takes its A, B and index : `also`
   /* by sort of pin : what the board can still give (a net of that sort no pin holds yet) — the rest is hardware to add, not a setting to change */
-  for (const [k, sort, re] of [["ain", "analogique", /^AIN/i], ["din", "d'entrée logique", /^DIN/i], ["dout", "de sortie logique", /^(DOUT|LED)/i]]) {
+  for (const [k, sort, re] of [["ain", "analogique", /^AIN/i], ["din", "d'entrée logique", /^DIN/i], ["dout", "de sortie logique", /^(DOUT|LED)/i], ["pwm", "de sortie d'impulsion", /^PWM/i]]) {
     const mine = open.filter((o) => KINDS[o.kind].pin === k), left = [...new Set(all.filter((x) => re.test(x.net) && !used.has(x.net)).map((x) => x.net))], free = left.filter((n) => !netRole(b, n)), owned = left.filter((n) => netRole(b, n)), can = Math.min(mine.length, free.length);
     /* a net the board gives a function (PRECHARGE, PYRO, WAKE) waits for the block of the software that does it — never for any free pin */
     if (owned.length) out.push({ level: "tip", text: `La carte ${b.name || b.id} porte ${owned.length > 1 ? "des nets" : "un net"} ${sort} que le logiciel ne lit ni ne commande encore : ${owned.map((n) => `${n} — ${netRole(b, n)}`).join(", ")}. Le bloc qui le fait est à ajouter au logiciel.` });
     if (can) out.push({ level: "check", text: `${can} broche${can > 1 ? "s" : ""} ${sort} sans net de la carte ${b.name || b.id} (libre${free.length > 1 ? "s" : ""} : ${free.join(", ")}) : choisissez le net dans sa fiche, s'il porte ce que la broche fait — l'étiquette du bloc passe au vert.`, obj: mine[0].id, field: "net" });
     if (mine.length > free.length) out.push({ level: "tip", text: `La carte ${b.name || b.id} n'a pas assez de nets ${sort === "analogique" ? "analogiques" : sort} pour ce logiciel : ${mine.length - free.length} broche${mine.length - free.length > 1 ? "s" : ""} (${mine.slice(free.length).map((o) => o.name).join(", ")}) ${mine.length - free.length > 1 ? "attendent" : "attend"} un net à ajouter dans son PCBA. Rien à régler ici : la simulation tourne.`, obj: mine[free.length].id }); }
-  for (const o of pins) if (o.hw && o.hw.net && !nets.has(o.hw.net)) out.push({ level: "error", text: `${o.name} : le net « ${o.hw.net} » ne touche plus le microcontrôleur de ${b.name || b.id}.`, obj: o.id });
+  for (const o of pins) for (const n of o.hw && o.hw.net ? [o.hw.net, ...(o.hw.also || [])] : []) if (!nets.has(n)) out.push({ level: "error", text: `${o.name} : le net « ${n} » ne touche plus le microcontrôleur de ${b.name || b.id}.`, obj: o.id });
   out.push(...cpuBoardProblems(b, cpuOf(d)));
   return out;
 }

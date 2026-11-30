@@ -12,6 +12,7 @@ import { registerModule, setGuide } from "../core/app.js";
 import { guideBox } from "../core/guide.js";
 import { KINDS, NATURES } from "../sw/sw_objects.js";
 import { demoDesign } from "../sw/sw_design.js";
+import { roverButton } from "./sw_rover.js";
 import { cpuOf } from "../sw/sw_cpu.js";
 import { REQ_KINDS, VERIFY, TRACE_STATES, reqsOf, addReq, copyReq, setReq, reqQuality, designReqs, trace, reqGuide } from "../sw/sw_req.js";
 import { runAll, testsOf } from "../sw/sw_test.js";
@@ -98,7 +99,7 @@ function render(main) {
     empty.hidden = !!d; host.hidden = !d;
     if (!d) { empty.replaceChildren(el("div", { class: "empty" }, el("h2", null, "Le logiciel commence par ses exigences"), el("p", null, "Une exigence dit, en une phrase mesurable, ce que le logiciel doit faire. Importez la liste de DynamiteAgile (son export .csv), ou une réponse d'IA au format standard — le prompt est sous le bouton « IA » —, ou partez de l'exemple."),
       (() => { const b = btn("Importer mes exigences…", () => openImport({ design }), { primary: true, icon: "upload" }); b.dataset.swReqStart = ""; return b; })(), " ",
-      (() => { const b = btn("Partir de l'exemple", () => store.commit("Logiciel : exemple posé", (p) => { p.software = [{ ...demoDesign(), example: "software" }]; }), { icon: "play" }); b.dataset.swDemo = ""; return b; })())); drawLeft(null, null); clear(right); setGuide([]); return; }
+      (() => { const b = btn("Partir de l'exemple", () => store.commit("Logiciel : exemple posé", (p) => { p.software = [{ ...demoDesign(), example: "software" }]; }), { icon: "play" }); b.dataset.swDemo = ""; return b; })(), roverButton())); drawLeft(null, null); clear(right); setGuide([]); return; }
     map.draw(d, run, st.sel); drawLeft(d, T); drawRight(d, T);
     setGuide(reqGuide(d, run.results).map((x) => ({ ...x, go: x.req ? () => { st.sel = { req: x.req }; draw(); } : null })));
   }

@@ -10,11 +10,11 @@
    cell, the cell block held by the cell emulator), and, dashed on each lane, the limits of the requirements it aims at, tagged with their key.
    What it follows : a test plan's suites ordered by technique, a reorderable list (drag, or ↑ ↓ on the grip), a priority per test case. Pure. */
 
-import { keyOf, forDiscipline } from "../core/reqs.js";
+import { keyOf, forDiscipline, isNeed } from "../core/reqs.js";
 import { oraclesFor } from "../core/req_oracle.js";
 
 /* the oracles of the software's requirements (the same list as sw/sw_req_missions.js reqOracles — written here, the plan is applied there) */
-const oraclesOf = (R) => { const out = []; if (!R) return out; for (const r of forDiscipline(R, "sw").reqs) oraclesFor(R, r).list.forEach((o, n) => out.push({ key: keyOf(r), n, o })); return out; };
+const oraclesOf = (R, kind = "battery") => { const out = []; if (!R) return out; for (const r of kind === "vehicle" ? (R.rows || []).filter((x) => !isNeed(x)) : forDiscipline(R, "sw").reqs) oraclesFor(R, r, kind).list.forEach((o, n) => out.push({ key: keyOf(r), n, o })); return out; };
 
 /** The classes, in the order JP gave them : a colour, a pictogram, the name of the trade. */
 export const CLASSES = [
@@ -122,6 +122,7 @@ const ORDER = ["i", "p", "t", "v"];
     a profile whose charger and vehicle follow the thermal ceiling (`tlim`) says it on its lane.
     → { end, lanes: [{ key, label, unit, note, pts: [[t, value | null]] }], marks: [{ t, title, cross }] } */
 export function profileSeries(p, C1 = 36, amb = 25) {
+  if (p && p.veh) return vehSeries(p);      // a vehicle's mission : the speed asked, the obstacle, the cell held
   const st = { mode: "rest", a: 0, push: 0, cMax: 2, power: 0, heatTo: 0, amb, cellHi: 0, cellLo: 0, tlim: 0 }, pts = { i: [], p: [], t: [], v: [] }, used = { i: false, p: false, t: false, v: false }, marks = [];
   const val = () => ({ i: st.mode === "discharge" ? st.a : st.mode === "charge" ? -(st.push || st.cMax * C1) : st.mode === "power" ? null : 0, p: st.mode === "power" ? st.power || 0 : st.mode === "rest" ? 0 : null, t: st.heatTo || st.amb, v: st.cellHi || st.cellLo || null });
   for (const e of p.events || []) { if (e.hidden) continue; const t = e.t / 1000, P = e.plant || {};
@@ -139,14 +140,26 @@ export function profileSeries(p, C1 = 36, amb = 25) {
   E.forEach((e, k) => { if (!e.phase) return; const nx = E.slice(k + 1).find((x) => x.phase || x.plant); phases.push({ t0: e.t / 1000, t1: nx ? nx.t / 1000 : end, name: e.phase.name, color: e.phase.color }); });      // a phase ends where the next one starts, or where the module is driven otherwise
   return { end, marks, phases, lanes: ORDER.filter((k) => used[k]).map((k) => ({ key: k, ...LANES[k], ...note(k), pts: pts[k] })) };
 }
+/* a VEHICLE's mission (sw/sw_vehicle_missions.js) : what the bench imposes — the speed the onboard computer asks, the obstacle placed ahead (its distance
+   when it is placed : the vehicle then closes on it), the cell the battery emulator holds */
+export const VEH_LANES = { sp: { label: "Consigne de l'ordinateur de bord", unit: "m/s", note: "vitesse demandée" }, d: { label: "Obstacle posé devant", unit: "m", note: "sa distance à la pose" }, b: { label: "Élément tenu", unit: "V", note: "émulateur de batterie" } };
+function vehSeries(p) {
+  const st = { speed: 0, obstacle: 0, cellV: 0 }, pts = { sp: [], d: [], b: [] }, used = { sp: false, d: false, b: false }, marks = [];
+  for (const e of p.events || []) { if (e.hidden) continue; const t = e.t / 1000, P = e.plant || {}; Object.assign(st, P);
+    if (P.speed !== undefined) used.sp = true; if (P.obstacle) used.d = true; if (P.cellV) used.b = true;
+    pts.sp.push([t, st.speed]); pts.d.push([t, st.obstacle || null]); pts.b.push([t, st.cellV || null]);
+    if (e.title) marks.push({ t, title: e.title, cross: !!e.cross || !!e.target, set: false }); }
+  const end = (p.events || []).length ? p.events[p.events.length - 1].t / 1000 : 0;
+  return { end, marks, phases: [], lanes: ["sp", "d", "b"].filter((k) => used[k]).map((k) => ({ key: k, ...VEH_LANES[k], pts: pts[k] })) };
+}
 /* which lane draws a quantity of the bench */
-const LANE_OF = { current: "i", current_abs: "i", temp_max: "t", vblock_max: "v", vblock_min: "v" };
+const LANE_OF = { current: "i", current_abs: "i", temp_max: "t", vblock_max: "v", vblock_min: "v" }, VEH_LANE_OF = { speed: "sp", dist: "d", vcell: "b" };
 /** The limits of the requirements a mission aims at, for its graph : one dashed line per value, tagged with the key, coloured by its verdict on
     this mission when the campaign gave one. C : the last campaign or null. → [{ lane, value, key, n, verdict }] */
 export function tagLines(p, R, C = null) {
-  const keys = new Set(p.keys || []), aims = p.aims ? new Set(p.aims.map((a) => `${a.key}#${a.n}`)) : null, out = [], put = (x, sig, v) => { const lane = LANE_OF[sig]; if (!lane || v === undefined) return; const row = C && C.rows.find((r) => r.key === x.key && r.n === x.n);
+  const veh = !!(p && p.veh), keys = new Set(p.keys || []), aims = p.aims ? new Set(p.aims.map((a) => `${a.key}#${a.n}`)) : null, out = [], put = (x, sig, v) => { const lane = (veh ? VEH_LANE_OF : LANE_OF)[sig]; if (!lane || v === undefined) return; const row = C && C.rows.find((r) => r.key === x.key && r.n === x.n);
     out.push({ lane, value: v, key: x.key, n: x.n, verdict: row ? row.by[p.id] || "none" : null }); if (sig === "current_abs") out.push({ lane, value: -v, key: x.key, n: x.n, verdict: row ? row.by[p.id] || "none" : null }); };
-  for (const x of oraclesOf(R).filter((y) => (aims ? aims.has(`${y.key}#${y.n}`) : keys.has(y.key)))) { const o = x.o;      // the limits it aims at, else every limit of its requirements
+  for (const x of oraclesOf(R, veh ? "vehicle" : "battery").filter((y) => (aims ? aims.has(`${y.key}#${y.n}`) : keys.has(y.key)))) { const o = x.o;      // the limits it aims at, else every limit of its requirements
     if (o.kind === "reaction") { for (const c of o.if) put(x, c.signal, c.value); }
     else { if (o.min !== undefined) put(x, o.signal, o.min); if (o.max !== undefined) put(x, o.signal, o.max); } }
   return out;

@@ -93,7 +93,7 @@ export function swStory(bench, design, onSet, change, onHalt = null, onDone = nu
     st.manual = false; nextB.lastChild.textContent = "Suivant"; delete nextB.dataset.done;
     bench.reset(); bench.pause(); st.on = true; st.at = -1; fresh(); st.until = upTo > 0 ? E[upTo].t : null;
     if (st.until) runTo(st.until); else apply();      // up to the event chosen, a few calls : one per event
-    if (bench.setSpeed) bench.setSpeed(st.live ? Math.max(100, bench.speed || 100) : 1); bench.play(); tick();
+    if (bench.setSpeed) bench.setSpeed(st.live ? (bench.L && bench.L.kind === "vehicle" ? bench.speed || 10 : Math.max(100, bench.speed || 100)) : 1); bench.play(); tick();      // a vehicle : the speed chosen on the bench
   }
   function tick() {
     const t = bench.L ? bench.L.t : 0; cursor.style.left = `${Math.min(100, (100 * t) / total)}%`; if (!st.on) return;

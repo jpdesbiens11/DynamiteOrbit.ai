@@ -8,6 +8,7 @@
 import { KINDS, cfgOf } from "./sw_objects.js";
 import { machine, liveWires, pinRead, split } from "./sw_design.js";
 import { plantOf, packStart, packStep, packSense, packState, packDrive } from "./sw_pack.js";
+import { vehicleOf, vehStart, vehStep, vehSense, vehDrive, vehRecord, vehRecordCsv, VEH_PINS, REC_MS } from "./sw_vehicle.js";
 
 const div = (a, b) => Math.trunc(a / b), clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 /** The controls of the bench : one per input pin. kind "analog" : a quantity in the unit of the measure it feeds (or in counts when it feeds
@@ -21,7 +22,8 @@ export function liveInputs(d) {
         const toCounts = (v) => clamp(Math.round(((v - c.offset) * c.den / c.num) * full / c.vref), 0, full);
         out.push({ id: o.id, name: m.name, pin: o.name, kind: "analog", unit: c.unit, min, max, step: Math.max(1, Math.round((max - min) / 400)), start: phys(first), lo: c.lo, hi: c.hi, full, toCounts });
       } else out.push({ id: o.id, name: o.name, pin: o.name, kind: "analog", unit: "counts", min: 0, max: 4095, step: 1, start: first, full: 4095, toCounts: (v) => clamp(Math.round(v), 0, 4095) });
-    } else if (K.pin === "din") {
+    } else if (K.pin === "qei") out.push({ id: o.id, name: o.name, pin: o.name, kind: "analog", unit: "counts", min: 0, max: 65535, step: 1, start: first, full: 65535, toCounts: (v) => clamp(Math.round(v), 0, 65535) });      // the counter of a timer in encoder mode : the vehicle drives it
+    else if (K.pin === "din") {
       if (s.follows && O[s.follows]) out.push({ id: o.id, name: o.name, pin: o.name, kind: "contact", unit: "0/1", min: 0, max: 1, step: 1, start: "follows", of: s.follows, ofName: O[s.follows].name, delay: s.delay || 0 });
       else out.push({ id: o.id, name: o.name, pin: o.name, kind: "digital", unit: "0/1", min: 0, max: 1, step: 1, start: first ? 1 : 0 });
     } }
@@ -31,6 +33,9 @@ export function liveInputs(d) {
 export function liveStart(d, keep = 600) {
   const m = machine(d), inputs = liveInputs(d), set = Object.fromEntries(inputs.map((i) => [i.id, i.start]));
   const L = { d, m, inputs, set, keep, t: 0, log: [], trace: { t: [], ports: Object.fromEntries(Object.keys(m.last).map((r) => [r, []])) }, bool: boolOuts(d) };
+  /* a VEHICLE on the bench (sw/sw_vehicle.js) : it runs at each period of the software and is recorded ten times a second */
+  const vk = vehicleOf(d); if (vk) { L.kind = "vehicle"; L.plant = vehStart(d); L.pl = vk; L.pk = { every: 1, n: 0, rec: Math.max(1, Math.round(REC_MS / m.dt)), r: 0 }; sensePlant(L);
+    L.recRefs = (d.objects || []).filter((o) => !o.off && KINDS[o.kind] && KINDS[o.kind].pin === "dout").map((o) => `${o.id}.level`); L.rec = []; record(L); return L; }
   /* the module on the bench (sw/sw_pack.js) : it drives the pins it names, one second at a time, and obeys what the software commands */
   const pl = plantOf(d); if (pl) { L.plant = packStart(d); L.pl = pl; L.pk = { every: Math.max(1, Math.round(1000 / m.dt)), n: 0 }; sensePlant(L);
     /* the RECORD of the mission (JP, 26 novembre 2026 : « le duty cycle des composants dans le temps ») : one sample a second — what the pins read,
@@ -39,13 +44,16 @@ export function liveStart(d, keep = 600) {
   return L;
 }
 const PLANT_PINS = ["vmax", "vmin", "temp", "current", "vmod", "vout", "bleed"];
-function record(L) { const s = packSense(L.plant), last = L.m.last; L.rec.push({ t: L.t, ...s, ...packState(L.plant), state: L.pl.state ? last[L.pl.state] || 0 : 0, bleed: L.plant.bleed.filter(Boolean).length, out: L.recRefs.map((r) => (last[r] ? 1 : 0)) }); if (L.rec.length > 30000) L.rec.splice(0, L.rec.length - 30000); }
+function record(L) { if (L.kind === "vehicle") { L.rec.push(vehRecord(L.plant, L.m.last, L.pl, L.recRefs)); if (L.rec.length > 72000) L.rec.splice(0, L.rec.length - 72000); return; }      // two hours at ten lines a second
+  const s = packSense(L.plant), last = L.m.last; L.rec.push({ t: L.t, ...s, ...packState(L.plant), state: L.pl.state ? last[L.pl.state] || 0 : 0, bleed: L.plant.bleed.filter(Boolean).length, out: L.recRefs.map((r) => (last[r] ? 1 : 0)) }); if (L.rec.length > 30000) L.rec.splice(0, L.rec.length - 30000); }
 /** The record of a mission as CSV : one line a second — time, what the pins read in the units of physics, the state, each output. */
 export function recordCsv(L, names = {}) {
+  if (L && L.kind === "vehicle") return vehRecordCsv(L, names);
   if (!L || !L.rec) return ""; const head = ["t (s)", "Vmax (V)", "Vmin (V)", "T max (°C)", "I (A, + discharge)", "state", "bleeding block", ...L.recRefs.map((r) => names[r] || r)];
   return `${[head.map((h) => (/[",]/.test(h) ? `"${h.replace(/"/g, '""')}"` : h)).join(","), ...L.rec.map((x) => [x.t / 1000, x.vmax / 1000, x.vmin / 1000, x.temp / 10, x.current / 1000, x.state, x.bleed, ...x.out].join(","))].join("\r\n")}\r\n`;
 }
-function sensePlant(L) { const s = packSense(L.plant); for (const k of PLANT_PINS) if (L.pl[k]) liveSet(L, L.pl[k], s[k]); if (L.force) for (const id in L.force) liveSet(L, id, L.force[id]); }
+function sensePlant(L) { if (L.kind === "vehicle") { const v = vehSense(L.plant); for (const k of VEH_PINS) if (L.pl[k]) liveSet(L, L.pl[k], v[k]); if (L.force) for (const id in L.force) liveSet(L, id, L.force[id]); return; }
+  const s = packSense(L.plant); for (const k of PLANT_PINS) if (L.pl[k]) liveSet(L, L.pl[k], s[k]); if (L.force) for (const id in L.force) liveSet(L, id, L.force[id]); }
 /** A wire of the system unplugged on the table of the lab (pcba/lab_field.js fieldForce) : the inputs it holds at what an open wire reads — over
     what the module drives — and the coil of the contactor that no longer closes it. Plugged again : each input gets back what it had. → L */
 export function liveForce(L, set = {}, { coil = false } = {}) {
@@ -56,9 +64,9 @@ export function liveForce(L, set = {}, { coil = false } = {}) {
   return L;
 }
 /** The pins the module on the bench drives : they are read, not set by hand. */
-export const plantPins = (L) => new Set(L && L.pl ? PLANT_PINS.map((k) => L.pl[k]).filter(Boolean) : []);
+export const plantPins = (L) => new Set(L && L.pl ? (L.kind === "vehicle" ? VEH_PINS : PLANT_PINS).map((k) => L.pl[k]).filter(Boolean) : []);
 /** Changes what drives the module on the bench (an event of a profile : `plant`). */
-export function liveDrive(L, patch) { if (L && L.plant && patch) { packDrive(L.plant, patch); sensePlant(L); } return L; }
+export function liveDrive(L, patch) { if (L && L.plant && patch) { if (L.kind === "vehicle") vehDrive(L.plant, patch); else packDrive(L.plant, patch); sensePlant(L); } return L; }
 /* the 0 / 1 outputs of the design : what the journal watches */
 const boolOuts = (d) => { const out = new Set(); for (const o of (d.objects || []).filter((x) => !x.off && KINDS[x.kind])) for (const p of KINDS[o.kind].ports.out) if (p.unit === "0/1") out.add(`${o.id}.${p.key}`); return out; };
 /** Sets a control of the bench : a value, or for a contact « follows », « open » (jammed at 0), « closed » (welded at 1). */
@@ -74,7 +82,8 @@ export function liveStep(L, n = 1) {
     for (let j = 0; j < B.length; j++) if (L.m.last[B[j]] !== before[j]) { L.log.push({ t: now, ref: B[j], to: L.m.last[B[j]] }); L.nlog = (L.nlog || 0) + 1; }      // nlog : how many were ever logged (the log keeps the last 200)
     if (L.keep) { L.trace.t.push(now); for (const r of Object.keys(L.trace.ports)) L.trace.ports[r].push(L.m.last[r]);
       if (L.trace.t.length > L.keep) { L.trace.t.shift(); for (const r of Object.keys(L.trace.ports)) L.trace.ports[r].shift(); } }      // keep 0 : no trace (a campaign judges the record only)
-    if (L.plant && ++L.pk.n >= L.pk.every) { L.pk.n = 0; const last = L.m.last, pl = L.pl;
+    if (L.kind === "vehicle") { const last = L.m.last, pl = L.pl; vehStep(L.plant, { esc: pl.esc ? last[`${pl.esc}.pulse`] : 1500, servo: pl.servo ? last[`${pl.servo}.pulse`] : 1500 }, L.m.dt); sensePlant(L); if (++L.pk.r >= L.pk.rec) { L.pk.r = 0; record(L); } }
+    else if (L.plant && ++L.pk.n >= L.pk.every) { L.pk.n = 0; const last = L.m.last, pl = L.pl;
       packStep(L.plant, { closed: (pl.contactor ? !!last[pl.contactor] : true) && !L.coilCut, derate: pl.state ? (last[pl.state] || 0) >= 1 : false, pump: pl.pump ? !!last[pl.pump] : false,
         heard: !(pl.lost && L.set[pl.lost]) && !(pl.wake && !L.set[pl.wake]) }); sensePlant(L); record(L); } }      // heard : the bus carries the central board's frames — the round-robin not silent, the 12 V present
   if (L.log.length > 200) L.log.splice(0, L.log.length - 200);

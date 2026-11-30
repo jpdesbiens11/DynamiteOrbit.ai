@@ -19,8 +19,10 @@
 import { packStart, packSense, plantOf, until, limitProfiles } from "./sw_pack.js";
 import { profilesOf } from "./sw_story.js";
 import { liveInputs } from "./sw_live.js";
-import { forDiscipline, keyOf, fromSoftware } from "../core/reqs.js";
-import { oraclesFor, oracleText, SIGNALS, seriesOf, verdicts } from "../core/req_oracle.js";
+import { forDiscipline, keyOf, fromSoftware, isNeed, maturityOf } from "../core/reqs.js";
+import { oraclesFor, oracleText, SIGNALS, seriesOf, verdicts, benchKind } from "../core/req_oracle.js";
+import { vehicleOf, vehGoalReached } from "./sw_vehicle.js";
+import { vehicleMissions, VEH_MISSION_GAPS } from "./sw_vehicle_missions.js";
 import { applyPlan, planOf } from "./sw_mission_plan.js";
 
 /** The kinds of missions, in the order the screen shows them : a colour, a pictogram, a short name. */
@@ -58,9 +60,12 @@ const currentOff = (mode, C1) => (mode === "charge" ? { push: 0 } : { a: C1 });
 
 /* a requirement written from the software (fromSoftware) never makes a mission : it is judged, not played */
 /** The oracles of the software's requirements, each with its requirement. → [{ key, n, o, sure }] */
-export function reqOracles(R) {
+export function reqOracles(R, kind = "battery") {
   const out = []; if (!R) return out;
-  for (const r of forDiscipline(R, "sw").reqs) { if (fromSoftware(r)) continue; const O = oraclesFor(R, r); O.list.forEach((o, n) => out.push({ key: keyOf(r), n, o, sure: O.sure })); }
+  /* a vehicle : every requirement its bench can judge, whatever its discipline — the campaign judges them all (the autonomy, an electrical
+     requirement, is played on the bench too) ; a module : those of the software, as before */
+  const rows = kind === "vehicle" ? (R.rows || []).filter((r) => !isNeed(r) && maturityOf(r) !== "out") : forDiscipline(R, "sw").reqs;
+  for (const r of rows) { if (fromSoftware(r)) continue; const O = oraclesFor(R, r, kind); O.list.forEach((o, n) => out.push({ key: keyOf(r), n, o, sure: O.sure })); }
   return out;
 }
 /* the limits to play : one per quantity, direction, value and way — the requirements that share it are named together */
@@ -206,7 +211,10 @@ export function projectProfiles(d) {
 /** Every mission of the software, written from the requirements (and the project's own duty cycles), with its plan — class, place, On / Off,
     difficulty (sw/sw_mission_plan.js). The campaign plays those that are On, in that order. → [{ id, origin, kind, keys, name, events, cls, off, level, levelSure }] */
 export function campaignMissions(project, d, { reserve = true } = {}) {
-  const R = project && project.reqs, pl = plantOf(d), own = projectProfiles(d).played.map((p) => ({ ...p, origin: "project", keys: p.keys || [] })); if (!pl) return applyPlan(own, planOf(d), R);
+  const R = project && project.reqs, pl = plantOf(d), own = projectProfiles(d).played.map((p) => ({ ...p, origin: "project", keys: p.keys || [] }));
+  /* a VEHICLE on the bench (sw/sw_vehicle.js) : its own missions, from its requirements read by its own reader (sw/sw_vehicle_missions.js) */
+  if (vehicleOf(d)) return applyPlan([...vehicleMissions(d, reqOracles(R, "vehicle"), reserveSeed(R), { reserve }), ...own], planOf(d), R);
+  if (!pl) return applyPlan(own, planOf(d), R);
   const list = reqOracles(R), S = packStart(d).S, C1 = S.capAh, amb = S.amb, { tests } = limitsOf(list), B = boundAims(list);
   /* a charge or a discharge the project keeps that names no requirement — the profiles of use behind the « Charge » and « Décharge » buttons of the
      bench, or one imported for them — aims, like the nominal missions, at every bound : inside every limit, nothing may react wrongly (JP, 29
@@ -216,7 +224,13 @@ export function campaignMissions(project, d, { reserve = true } = {}) {
     ...(reserve ? reserveMissions(R, list, C1, amb, pl) : [])], planOf(d), R);
 }
 /** The oracles no mission crosses on purpose (no quantity the bench moves) — said, never hidden. → [{ key, n, o }] */
-export function missionGaps(project) { return limitsOf(reqOracles(project && project.reqs)).none; }
+export function missionGaps(project) {
+  if (benchKind(project) === "vehicle") { const MOVED = new Set(["speed", "contact", "link", "estop", "vcell", "powered", "driven"]);      // what the missions of a vehicle move or reach
+    return reqOracles(project && project.reqs, "vehicle").filter((x) => !(x.o.kind === "reaction" ? x.o.if.some((c) => MOVED.has(c.signal)) : MOVED.has(x.o.signal))); }
+  return limitsOf(reqOracles(project && project.reqs)).none;
+}
+/** What the missions of a software do not do, said on the screen : a vehicle's, else a module's. */
+export const gapsOf = (d) => (vehicleOf(d) ? VEH_MISSION_GAPS : GAPS);
 /** A short signature of a set of missions : a campaign played on another set cannot be compared with it. */
 export const missionSig = (list) => hash((list || []).filter((p) => !p.off).map((p) => `${p.id}:${(p.events || []).length}:${(p.events || []).at(-1)?.t || 0}`).sort().join("|")).toString(36);      // what is played, not its order
 /** How long a mission lasts, in seconds. */
@@ -232,11 +246,12 @@ export const QUIET = 30000;
     under `mv`) —, else `events` : every event that acts played, then QUIET ms without a change of what the software commands. → { kind, mv, last, quiet, max } */
 export function goalOf(p) {
   const E = (p && p.events) || [], g = (p && p.goal) || {};
-  return { kind: g.kind || "events", mv: g.mv, last: E.filter(acts).reduce((m, e) => Math.max(m, e.t), 0), quiet: QUIET, max: E.length ? E[E.length - 1].t : 0 };
+  return { kind: g.kind || "events", mv: g.mv, hold: g.hold, last: E.filter(acts).reduce((m, e) => Math.max(m, e.t), 0), quiet: QUIET, max: E.length ? E[E.length - 1].t : 0 };
 }
 /** Has the mission reached its goal on a live run (sw/sw_live.js) ? → { why } | null */
 export function goalReached(G, L) {
   if (!L || !L.plant || L.t < G.last) return null; const P = L.plant;
+  if (String(G.kind).startsWith("veh-")) return vehGoalReached(G, L);      // a vehicle : ready, or stopped for good (sw/sw_vehicle.js)
   if (G.kind === "charge-end") return P.drive.mode === "charge" && (P.ended || P.done) ? { why: "le chargeur s'est arrêté au bout de sa tension constante" } : null;
   if (G.kind === "floor") return packSense(P).vmin < G.mv ? { why: `le cell block le plus bas est descendu sous ${fr(G.mv / 1000, 2)} V` } : null;
   const out = L.log && L.log.length ? L.log[L.log.length - 1].t : 0;

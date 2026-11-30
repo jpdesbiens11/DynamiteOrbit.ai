@@ -42,7 +42,7 @@ export const DEVICES = {
 };
 /** Planned devices : shown, never placed. */
 export const DEVICES_PLANNED = [
-  { side: "sensor", id: "encoder_dev", label: "Quadrature encoder", fr: "codeur incrémental", text: "Une position par deux voies A / B : attend le bloc de codeur." },
+  { side: "sensor", id: "encoder_dev", label: "Quadrature encoder", fr: "codeur incrémental", text: "Une position par deux voies A / B : la brique attend sa mise à l'échelle typique ; le bloc « Quadrature encoder input » (Robot) lit déjà la minuterie." },
   { side: "sensor", id: "imu", label: "IMU (I²C / SPI)", fr: "centrale inertielle", text: "Accélérations et vitesses angulaires par un bus : attend les blocs de communication." },
   { side: "sensor", id: "tof", label: "Distance sensor (ToF)", fr: "capteur de distance à temps de vol", text: "Une distance par un bus : attend les blocs de communication." },
   { side: "actuator", id: "dc_motor", label: "DC motor (H-bridge)", fr: "moteur à courant continu", text: "Un sens et une vitesse : attend la sortie à modulation et le pont en H." },

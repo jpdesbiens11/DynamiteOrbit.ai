@@ -29,7 +29,7 @@ const STATE_COL = ["#16a34a", "#ca8a04", "#dc2626", "#7f1d1d"];
 /** o : { project(), redraw() — the drawing and the right pane, each frame ; refresh() — the whole screen, after a click } → { bar(), draw(g) → box, right(pane), click(target), stop() } */
 export function systemRun(o) {
   const st = { v12: true, cut: false, run: false, speed: 10, drive: "rest", sel: 1, token: 0, L: null, key: "", timer: 0, ackUntil: 0, fk: null, fL: null, F: { set: {}, coil: false, silent: false, words: [] }, mis: "", M: null, V: null };
-  const design = (s) => ((o.project().software) || []).find((d) => d.board === s.main.id && d.plant) || null;
+  const design = (s) => ((o.project().software) || []).find((d) => d.board === s.main.id && d.plant && d.plant.kind !== "vehicle") || null;      // « En marche » runs a module and its cell block boards ; a vehicle runs on the Banc HIL
   function ensure() {
     const s = systemOf(o.project()), d = s && design(s), k = s && d ? `${s.main.id}|${s.node.id}|${d.id}` : "";
     if (k !== st.key) { st.key = k; st.L = d ? liveStart(d, 10) : null; if (st.L) { liveDrive(st.L, { mode: "rest", start: 3.8 }); force(d); inputs(s, d); liveStep(st.L, 100); } }

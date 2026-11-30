@@ -9,6 +9,7 @@
    pins of the software (`hw.net`, `bench`, `device`) and from the blocks of the boards. Pure. */
 
 import { plantOf } from "./sw_pack.js";
+import { vehicleOf } from "./sw_vehicle.js";
 import { systemOf } from "../pcba/lab_system.js";
 import { KINDS } from "./sw_objects.js";
 
@@ -23,6 +24,7 @@ export const BENCH_GROUPS = [
 /** The group of each input of the bench. inputs : the live inputs (sw/sw_live.js L.inputs). → { key: [id], measure: [id], … } — or null when no
     module is on the bench (the rack then stays one row of instruments). */
 export function benchGroups(design, inputs) {
+  const vk = vehicleOf(design); if (vk) return vehGroups(design, vk, inputs);
   const pl = plantOf(design); if (!pl) return null;
   const O = Object.fromEntries(((design && design.objects) || []).map((o) => [o.id, o])), key = [pl.vmax, pl.vmin, pl.temp, pl.current].filter(Boolean), out = Object.fromEntries(BENCH_GROUPS.map((g) => [g.key, []]));
   for (const i of inputs || []) {
@@ -31,6 +33,22 @@ export function benchGroups(design, inputs) {
   }
   out.key.sort((a, b) => key.indexOf(a) - key.indexOf(b));
   return out;
+}
+
+/** The groups of the bench of a VEHICLE (the Rover, v0.285.0) : the four that say it at a glance — its battery, the obstacle ahead, the speed the
+    onboard computer asks, the link —, then what the board measures, what the frames of the computer bring, the contacts. */
+export const VEH_BENCH_GROUPS = [
+  { key: "key", fr: "Le véhicule, d'un coup d'œil", icon: "bolt", color: "#2563eb", says: "Sa batterie, l'obstacle devant, la vitesse que l'ordinateur de bord demande, la liaison." },
+  { key: "measure", fr: "Mesures de la carte", icon: "sensor", color: "#0891b2", says: "Ce que la carte mesure elle-même ; mené par le véhicule simulé." },
+  { key: "uart", fr: "Dit par l'ordinateur de bord", icon: "link", color: "#7c3aed", says: "Ce que ses trames portent : la consigne de braquage, l'arrêt d'urgence de l'application." },
+  { key: "contacts", fr: "Contacts", icon: "power", color: "#d97706", says: "Le pare-chocs et l'arrêt d'urgence du robot : ouverts, ils arrêtent." },
+];
+/** The list of groups a design's bench shows. */
+export const benchGroupList = (design) => (vehicleOf(design) ? VEH_BENCH_GROUPS : BENCH_GROUPS);
+function vehGroups(design, pl, inputs) {
+  const O = Object.fromEntries(((design && design.objects) || []).map((o) => [o.id, o])), key = [pl.vbat, pl.dist, pl.speed, pl.link].filter(Boolean), out = Object.fromEntries(VEH_BENCH_GROUPS.map((g) => [g.key, []]));
+  for (const i of inputs || []) { const o = O[i.id] || {}; out[key.includes(i.id) ? "key" : o.via === "uart" ? "uart" : i.kind === "analog" ? "measure" : "contacts"].push(i.id); }
+  out.key.sort((a, b) => key.indexOf(a) - key.indexOf(b)); return out;
 }
 
 /* the kind of a pin, said for a person */

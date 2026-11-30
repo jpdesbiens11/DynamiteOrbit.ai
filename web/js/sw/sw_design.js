@@ -16,6 +16,7 @@
 import { KINDS, NATURES, cfgOf, portOf, portsOf } from "./sw_objects.js";
 import { DEMO_REQS, DEMO_TESTS } from "./sw_demo_v.js";
 import { moreProblems } from "./sw_kinds_more.js";
+import { robotProblems } from "./sw_kinds_robot.js";
 
 const split = (ref) => { const k = String(ref || "").lastIndexOf("."); return k < 0 ? [ref, ""] : [ref.slice(0, k), ref.slice(k + 1)]; };
 const live = (d) => ((d && d.objects) || []).filter((o) => !o.off && KINDS[o.kind]);
@@ -43,7 +44,7 @@ export function unsure(d) { const ok = confirmedReqs(d); return live(d).flatMap(
 /** The requirements the project has confirmed : a value one of them gives is confirmed with it (sw/sw_req_import.js). */
 export const confirmedReqs = (d) => new Set(((d && d.reqs) || []).filter((r) => r.on !== false && r.sure !== false).map((r) => r.id));
 /** How many pins of each sort the design takes. → { ain, din, dout } */
-export const pinCount = (d) => { const n = { ain: 0, din: 0, dout: 0 }; for (const o of live(d)) if (KINDS[o.kind].pin) n[KINDS[o.kind].pin]++; return n; };
+export const pinCount = (d) => { const n = { ain: 0, din: 0, dout: 0 }; for (const o of live(d)) if (KINDS[o.kind].pin) n[KINDS[o.kind].pin] = (n[KINDS[o.kind].pin] || 0) + 1; return n; };      // a pulse (pwm) or an encoder (qei) counted only when the design has one
 /** What is missing or wrong, for the guide. cpu : a CPU sheet (sw/sw_cpu.js) or null. → [{ level, text, obj?, field? }] — "error" keeps the files from being written. */
 export function problems(d, cpu) {
   const out = [], objs = live(d), W = liveWires(d), O = byId(d), say = (level, text, obj, field) => out.push({ level, text, ...(obj ? { obj } : {}), ...(field ? { field } : {}) });
@@ -53,7 +54,8 @@ export function problems(d, cpu) {
   for (const w of W) { const c = wireCheck(d, w.from, w.to); if (c.level) say(c.level === "warn" ? "check" : "error", c.text, split(w.to)[0]); }
   for (const w of (d.wires || []).filter((x) => !W.includes(x) && byId(d)[split(x.from)[0]] && byId(d)[split(x.to)[0]])) say("error", `Un fil va vers un port qui n'existe pas (${w.from} → ${w.to}).`, split(w.to)[0]);
   /* two pins on the same channel of the converter, or the same GPIO : the second reads what the first reads */
-  for (const [what, list, key] of [["voie ADC", objs.filter((o) => KINDS[o.kind].pin === "ain"), "channel"], ["broche GPIO", objs.filter((o) => KINDS[o.kind].pin === "din" || KINDS[o.kind].pin === "dout"), "pin"]]) {
+  for (const [what, list, key] of [["voie ADC", objs.filter((o) => KINDS[o.kind].pin === "ain"), "channel"], ["broche GPIO", objs.filter((o) => KINDS[o.kind].pin === "din" || KINDS[o.kind].pin === "dout"), "pin"],
+    ["voie d'impulsion", objs.filter((o) => KINDS[o.kind].pin === "pwm"), "channel"], ["minuterie en mode codeur", objs.filter((o) => KINDS[o.kind].pin === "qei"), "channel"]]) {
     const seen = new Map(); for (const o of list) { const n = cfgOf(o)[key]; if (seen.has(n)) say("error", `${o.name} et ${seen.get(n).name} sont sur la même ${what} (${n}) : donnez à ${o.name} une ${what} libre (${nextPin({ objects: objs }, KINDS[o.kind].pin)}, par exemple).`, o.id, key); else seen.set(n, o); } }
   for (const o of objs) if ((KINDS[o.kind].pin === "ain" || KINDS[o.kind].pin === "din") && !W.some((w) => split(w.from)[0] === o.id)) say("check", `${o.name} : la broche est lue par aucun bloc — un bout libre.`, o.id);
   for (const o of objs) for (const p of portsOf(o).in) if (!p.free && !into[`${o.id}.${p.key}`]) say("error", `${o.name} : l'entrée « ${p.label} » n'est reliée à rien.`, o.id);
@@ -61,15 +63,16 @@ export function problems(d, cpu) {
   for (const o of objs) { const c = cfgOf(o); if (o.kind === "analog_in" && c.lo >= c.hi) say("error", `${o.name} : la plage vraisemblable est à l'envers (${c.lo} à ${c.hi}).`, o.id, "lo");
     if (o.kind === "limit" && (c.above ? c.clear >= c.trip : c.clear <= c.trip)) say("error", `${o.name} : le seuil de retour doit être ${c.above ? "sous" : "au-dessus du"} le seuil, sinon il bat.`.replace("sous le seuil", "sous le seuil"), o.id, "clear");
     for (const p of moreProblems(o, c, d.period)) out.push(p);
+    for (const p of robotProblems(o, c)) out.push(p);
     if (o.kind === "limit" && d.period && c.delay % d.period) say("check", `${o.name} : le délai (${c.delay} ms) n'est pas un multiple de la période du logiciel (${d.period} ms) — il sera arrondi au pas suivant.`, o.id, "delay"); }
   if (cpu) { const n = pinCount(d); if (n.ain > cpu.adc.channels) say("error", `Le logiciel lit ${n.ain} voies analogiques ; le CPU choisi (${cpu.name}) en a ${cpu.adc.channels}.`);
-    if (n.din + n.dout > cpu.gio) say("error", `Le logiciel prend ${n.din + n.dout} broches logiques ; le CPU choisi en offre ${cpu.gio}.`);
+    const gio = n.din + n.dout + (n.pwm || 0) + 3 * (n.qei || 0); if (gio > cpu.gio) say("error", `Le logiciel prend ${gio} broches logiques ; le CPU choisi en offre ${cpu.gio}.`);      // an encoder takes three (A, B, index)
     for (const o of objs.filter((x) => x.kind === "analog_in")) if (cfgOf(o).bits !== cpu.adc.bits) say("check", `${o.name} : résolution de ${cfgOf(o).bits} bits, alors que le convertisseur du CPU choisi en a ${cpu.adc.bits}.`, o.id, "bits"); }
   const u = unsure(d); if (u.length) say("check", `${u.length} valeur${u.length > 1 ? "s sont des exemples" : " est un exemple"} proposé${u.length > 1 ? "s" : ""} par l'outil : à entrer ou à confirmer avant d'écrire les fichiers.`, u[0].obj, u[0].key);
   return out;
 }
 /** The first channel of the converter (ain) or GPIO (din, dout) no pin of the design holds yet. */
-export function nextPin(d, sort) { const key = sort === "ain" ? "channel" : "pin", held = new Set(live(d).filter((o) => KINDS[o.kind].pin && (sort === "ain" ? KINDS[o.kind].pin === "ain" : KINDS[o.kind].pin !== "ain")).map((o) => cfgOf(o)[key])); let n = 0; while (held.has(n)) n++; return n; }
+export function nextPin(d, sort) { const timer = sort === "pwm" || sort === "qei", key = sort === "ain" || timer ? "channel" : "pin", same = (p) => (sort === "ain" || timer ? p === sort : p === "din" || p === "dout"), held = new Set(live(d).filter((o) => KINDS[o.kind].pin && same(KINDS[o.kind].pin)).map((o) => cfgOf(o)[key])); let n = 0; while (held.has(n)) n++; return n; }
 /** May the files be written ? Nothing wrong, and no example left unconfirmed. */
 export const ready = (d, cpu) => !problems(d, cpu).some((p) => p.level === "error") && !unsure(d).length && live(d).length > 0;
 
@@ -94,6 +97,7 @@ export function machine(d) {
       for (const P of plan) { const inp = P.inp;
         for (const [key, from, ref] of P.ins) { const v = from ? last[from] : 0; inp[key] = v; last[ref] = v; }
         if (P.pin === "ain" || P.pin === "din") last[P.first] = read(P.id, k, now, drove);
+        else if (P.pin === "qei") { const out = P.K.step(mem[P.id], cfg[P.id], { count: read(P.id, k, now, drove) }, dt); for (const key in out) last[P.outs[key]] = out[key]; }      // the timer's counter read, then made a speed
         else if (P.pin === "dout") (drove[P.id] = drove[P.id] || []).push(inp.level);
         else { const out = P.K.step(mem[P.id], cfg[P.id], inp, dt); for (const key in out) last[P.outs[key] || `${P.id}.${key}`] = out[key]; } }
       k++; return now; } };

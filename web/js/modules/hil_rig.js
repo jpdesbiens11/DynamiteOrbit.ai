@@ -14,7 +14,7 @@ import { store } from "../core/store.js";
 import { svgView } from "./svg_view.js";
 import { drawRig } from "./hil_rig_view.js";
 import { rigOf, rigState, rigIssues, targetStates, byNature, channelName, pinsText, boardName, setTarget, setChannelOn, setNote, setShunt, putRuns, dropRuns, rigSpecCsv, wiringCsv, wiringOf, wiringDoc, NATURES, INSTRUMENTS, FAULTS, TARGETS, setReal } from "../pcba/hil_rig.js";
-import { vectorRows, vectorsCsv, readRecord, judgeRecords, classRows, RECORD_FORMAT } from "../pcba/hil_runs.js";
+import { vectorRows, vectorsCsv, readRecord, judgeRecords, classRows, recordFormatOf } from "../pcba/hil_runs.js";
 import { benchMissions } from "../pcba/lab_mission.js";
 import { lastCampaign } from "./sw_lean_ui.js";
 import { pdfDoc } from "../core/pdfdoc.js";
@@ -109,7 +109,7 @@ function render(main) {
     sc.append(el("div", { class: "side-section", "data-fold-note": `${runs.length}`, "data-hil-runs": "" }, el("h3", null, "Relevés lus du rig"),
       runs.length ? runs.map(([id, r]) => { const m = M.find((x) => x.id === id); return el("div", { class: `hil-run ${r.ok ? "ok" : "bad"}`, "data-run": id }, el("b", null, m ? m.name : id),
         el("small", null, `${TARGETS.find((t) => t.id === r.target) ? TARGETS.find((t) => t.id === r.target).short : r.target} · ${r.seconds} s · ${r.ok ? `succès, ${r.held}/${r.judged} limites tenues` : `en échec : ${[...r.fails, ...r.idle].join(", ")}`}${r.file ? ` · ${r.file}` : ""}`)); }) : el("p", { class: "muted small" }, "Aucun relevé : jouez les vecteurs sur le rig, puis « Lire les relevés du rig… »."),
-      el("p", { class: "muted small" }, RECORD_FORMAT), runs.length ? btn("Effacer les relevés", () => commit("relevés effacés", (p) => dropRuns(p)), { small: true, icon: "trash" }) : null));
+      el("p", { class: "muted small" }, recordFormatOf(d())), runs.length ? btn("Effacer les relevés", () => commit("relevés effacés", (p) => dropRuns(p)), { small: true, icon: "trash" }) : null));
     sc.append(el("div", { class: "side-section", "data-hil-out": "" }, el("h3", null, "Sorties"),
       btn("Rig spec (.csv)", () => save(`${base()}_rig_spec.csv`, rigSpecCsv(R), "text/csv"), { small: true, icon: "download", tip: "Une ligne par channel : broche ↔ instrument ↔ plage ↔ fautes ↔ logiciel — ce qu'il faut acheter ou monter" }),
       btn("Wiring list (PDF)", () => { try { download(`${base()}_wiring_list.pdf`, pdfDoc({ ...wiringDoc(R, P()), ...docMeta() }), "application/pdf"); } catch (e) { toast(`Wiring list : ${e.message}`, "error"); } }, { small: true, icon: "pdf", tip: "Au gabarit des documents : une section par faisceau" }),

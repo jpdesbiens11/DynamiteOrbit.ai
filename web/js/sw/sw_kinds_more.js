@@ -15,7 +15,7 @@
 
 const B = { unit: "0/1", min: 0, max: 1 }, MS = "ms", div = (a, b) => Math.trunc(a / b);      // a division as C makes it : toward zero
 const P = (key, label, value, unit, text, o = {}) => ({ key, label, value, unit, text, ...o });
-export const QUANTITY_UNITS = ["mV", "mA", "0.1 °C", "kPa", "‰", "rpm"];
+export const QUANTITY_UNITS = ["mV", "mA", "0.1 °C", "kPa", "‰", "rpm", "mm", "mm/s"];      // mm, mm/s : a distance and a speed (the Rover, v0.285.0)
 export const LOGIC_OPS = ["AND", "OR", "XOR", "NOT"];
 const BIG = 10000000;
 

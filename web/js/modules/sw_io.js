@@ -10,24 +10,26 @@ import { store } from "../core/store.js";
 import { interfacesOf, leanOf } from "../sw/sw_lean.js";
 import { swShell } from "./sw_vband.js";
 import { leanHead, leanDesign } from "./sw_lean_ui.js";
+import { roverButton } from "./sw_rover.js";
 
-const DIR = { ain: { fr: "Mesure", icon: "sensor", color: "#2563eb" }, din: { fr: "Entrée logique", icon: "power", color: "#7c3aed" }, dout: { fr: "Sortie logique", icon: "bolt", color: "#ea580c" } };
+const DIR = { ain: { fr: "Mesure", icon: "sensor", color: "#2563eb" }, din: { fr: "Entrée logique", icon: "power", color: "#7c3aed" }, dout: { fr: "Sortie logique", icon: "bolt", color: "#ea580c" },
+  qei: { fr: "Codeur (minuterie)", icon: "refresh", color: "#0f766e" }, pwm: { fr: "Impulsion servo · ESC", icon: "flow", color: "#be185d" } };
 const GROUP_COL = ["#2563eb", "#b45309", "#dc2626", "#7c3aed", "#16a34a", "#0891b2", "#be185d", "#475569"];
 
 function render(main) {
   const { page, head, left, view, right } = swShell(main, "swi-view");
   function draw() {
     const d = leanDesign(); head.replaceChildren(leanHead("io", d));
-    if (!d) { page.replaceChildren(el("div", { class: "empty" }, el("h2", null, "Les interfaces du logiciel"), el("p", null, "Le projet n'a pas encore de logiciel : ses entrées et ses sorties viendront de la carte qui le porte."))); setGuide([]); return; }
+    if (!d) { page.replaceChildren(el("div", { class: "empty" }, el("h2", null, "Les interfaces du logiciel"), el("p", null, "Le projet n'a pas encore de logiciel : ses entrées et ses sorties viendront de la carte qui le porte."), el("div", { class: "form-actions" }, roverButton()))); setGuide([]); return; }
     const I = interfacesOf(store.project, d), n = I.groups.reduce((a, g) => a + g.items.length, 0), L = leanOf("io");
     clear(left); left.append(el("div", { class: "side-head" }, el("h2", null, "Interfaces")),
       el("div", { class: "side-scroll" }, el("div", { class: "side-section", "data-fold-note": `${n} interfaces` }, el("h3", null, "Ce que l'écran montre"), el("p", { class: "small" }, L.says),
         el("p", { class: "small" }, I.board ? [`Carte : `, el("b", null, I.board.id), ` — ${I.board.name || ""}.`] : "Aucune carte du produit ne porte ce logiciel."),
         el("p", { class: "small muted" }, "Rien ne se tape ici : une broche change dans la carte (PCBA) ; les blocs détaillés sont au niveau Expert.")),
-        el("div", { class: "side-section", "data-fold-note": "3 sortes" }, el("h3", null, "Les sortes"), Object.values(DIR).map((D) => el("p", { class: "swi-key small", style: `--g:${D.color}` }, icon(D.icon), ` ${D.fr}`))),
+        el("div", { class: "side-section", "data-fold-note": `${Object.keys(DIR).length} sortes` }, el("h3", null, "Les sortes"), Object.values(DIR).map((D) => el("p", { class: "swi-key small", style: `--g:${D.color}` }, icon(D.icon), ` ${D.fr}`))),
         el("div", { class: "side-actions" }, I.board ? btn("Ouvrir la carte", () => go(`#/pcba/${encodeURIComponent(I.board.id)}`), { small: true, icon: "chip" }) : null, btn("Les cartes en marche", () => go("#/elab/table"), { small: true, icon: "play", tip: "La table du Labo, vue « En marche » : la carte et ses voisines, alimentées, chaque fonction exercée" }))));
-    view.replaceChildren(el("div", { class: "swi-grid", "data-sw-io": "" }, I.groups.map((g, gi) => { const col = g.fn === "frames" ? "#0f766e" : GROUP_COL[gi % GROUP_COL.length];
-      return el("section", { class: "swi-group", style: `--g:${col}`, "data-sw-io-group": g.fn }, el("h3", null, icon(g.fn === "frames" ? "link" : "chip"), ` ${g.name}`, el("small", null, ` ${g.items.length}`)),
+    view.replaceChildren(el("div", { class: "swi-grid", "data-sw-io": "" }, I.groups.map((g, gi) => { const col = g.fn === "frames" || g.fn === "uart" ? "#0f766e" : GROUP_COL[gi % GROUP_COL.length];
+      return el("section", { class: "swi-group", style: `--g:${col}`, "data-sw-io-group": g.fn }, el("h3", null, icon(g.fn === "frames" || g.fn === "uart" ? "link" : "chip"), ` ${g.name}`, el("small", null, ` ${g.items.length}`)),
         g.items.map((x) => { const D = DIR[x.dir] || DIR.din;
           return el("div", { class: "swi-row", style: `--d:${D.color}`, "data-sw-io-item": x.id }, el("span", { class: "swi-dir", "data-tip": D.fr }, icon(D.icon)),
             el("span", { class: "grow" }, el("b", null, x.name), el("small", null, x.from === "frame" ? ` ${x.source}` : x.reads ? ` → ${x.reads}` : x.device ? ` · ${x.device}` : "")),

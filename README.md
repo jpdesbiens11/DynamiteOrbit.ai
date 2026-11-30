@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Deux cent quatre-vingt-quatrième itération (v0.284.0 : le Rover, exemple mécatronique de l'Électronique — sa carte d'interface, faite des blocs de la plateforme et routée, se montre et se retire dans le PCBA, le Labo et la Table du labo, où ses appareils — batterie 2S, ESC, servo, codeur, capteur de distance, pare-chocs, arrêt d'urgence, ordinateur de bord — sont lus de ses connecteurs, et le HIL rig s'en génère ; v0.283.0 : un exemple se montre et se retire — une carte, le logiciel ou la liste d'exigences posés par un bouton « Exemple » sont marqués, et « Retirer l'exemple » les fait quitter le produit en une étape annulable, avec ce qui en dépend). Pour commencer :
+> Deux cent quatre-vingt-cinquième itération (v0.285.0 : le Rover, exemple mécatronique du Logiciel — son logiciel, aligné sur les nets de sa carte, tourne contre un véhicule simulé sur le banc HIL, ses exigences lues par la machine deviennent des missions, et la campagne les juge toutes, dix lignes par seconde ; le HIL rig attend des relevés aux colonnes d'un véhicule ; v0.284.0 : le Rover, exemple mécatronique de l'Électronique — sa carte d'interface se montre et se retire dans le PCBA, le Labo et la Table du labo, où ses appareils sont lus de ses connecteurs, et le HIL rig s'en génère). Pour commencer :
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
 

@@ -13,6 +13,7 @@
    Pure : no page. */
 
 import { MORE_KINDS, QUANTITY_UNITS } from "./sw_kinds_more.js";
+import { ROBOT_KINDS } from "./sw_kinds_robot.js";
 
 export const NATURES = [
   { id: "pin", label: "Pins", fr: "Brancher", color: "#64748b", icon: "chip", text: "Ce qui touche le microcontrôleur : une voie du convertisseur, une entrée, une sortie." },
@@ -78,6 +79,7 @@ export const KINDS = {
       s.drive = i.request && !i.inhibit && !s.fault ? 1 : 0; return { drive: s.drive, fault: s.fault }; } },
 };
 Object.assign(KINDS, MORE_KINDS);      // the conventional blocks of every embedded program (sw/sw_kinds_more.js)
+Object.assign(KINDS, ROBOT_KINDS);      // the blocks of a small vehicle : its encoder, its pulses, its speed (sw/sw_kinds_robot.js)
 /** The parameters of an object : what its kind proposes, with what the object says in their place. */
 export const cfgOf = (obj) => { const K = KINDS[obj.kind]; return Object.fromEntries((K ? K.params : []).map((p) => [p.key, obj.params && obj.params[p.key] !== undefined ? obj.params[p.key] : p.value])); };
 /** A port of an object, as it is once its parameters are known : { key, label, unit, min, max, free? } — "*" is the unit the object chose, « lo » / « hi » its range. */

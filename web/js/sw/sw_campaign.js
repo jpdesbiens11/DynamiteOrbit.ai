@@ -13,6 +13,8 @@ import { seriesOf, verdicts, oracleText, oraclesFor, verdictWord } from "../core
 import { forDiscipline, keyOf } from "../core/reqs.js";
 import { stampText } from "../core/brand.js";
 import { campaignMissions, missionSig, goalOf, goalReached } from "./sw_req_missions.js";
+import { vehicleOf } from "./sw_vehicle.js";
+import { vehNominalVerdict, VEH_NOMINAL_RULE } from "./sw_vehicle_missions.js";
 
 /** One mission, played in slices of `slice` steps : yields { done, total } (ms of the mission) between slices ; returns the live run (its record :
     L.rec, L.recRefs). A screen pumps it and stays alive ; a test drains it. */
@@ -43,19 +45,19 @@ export function nominalVerdict(S) { let on = false; for (const s of S) { if (s.c
     The missions : those written from the requirements (sw/sw_req_missions.js), unless the caller gives its own.
     → { when, profiles: [{ id, name, origin, keys, seconds }], rows: [{ key, n, req, oracle, text, sure, by: { [profile]: verdict }, overall }], unread: [{ key, why }], counts, design } */
 export function* campaignRun(project, d, { profiles: all = campaignMissions(project, d), when = new Date().toISOString(), slice = 20000 } = {}) {
-  const R = project && project.reqs, rows = new Map(), done = [], profiles = all.filter((p) => !p.off);      // a mission set Off is kept, never played
+  const R = project && project.reqs, rows = new Map(), done = [], profiles = all.filter((p) => !p.off), veh = !!vehicleOf(d), RULE = veh ? VEH_NOMINAL_RULE : NOMINAL_RULE;      // a mission set Off is kept, never played ; a vehicle's own nominal rule
   for (let i = 0; i < profiles.length; i++) { const p = profiles[i], g = missionRun(d, p, slice); let r = g.next();
     while (!r.done) { yield { mission: i, missions: profiles.length, name: p.name, ...r.value }; r = g.next(); }
     const L = r.value; done.push({ id: p.id, name: p.name, origin: p.origin || "project", cls: p.cls || "functional", level: p.level || 3, keys: p.keys || [], seconds: Math.round(((L.rec || []).at(-1) || { t: 0 }).t / 1000) });
     const S = seriesOf(L.rec, L.recRefs, d.plant);
-    if (p.origin === "nominal") { const k = `${NOMINAL_RULE.key}#0`; if (!rows.has(k)) rows.set(k, { key: NOMINAL_RULE.key, n: 0, req: { statement: NOMINAL_RULE.statement, title: NOMINAL_RULE.text }, oracle: { kind: "nominal" }, text: NOMINAL_RULE.text, sure: true, rule: true, by: {} }); rows.get(k).by[p.id] = nominalVerdict(S); }
+    if (p.origin === "nominal") { const k = `${RULE.key}#0`; if (!rows.has(k)) rows.set(k, { key: RULE.key, n: 0, req: { statement: RULE.statement, title: RULE.text }, oracle: { kind: "nominal" }, text: RULE.text, sure: true, rule: true, by: {} }); rows.get(k).by[p.id] = veh ? vehNominalVerdict(L.rec) : nominalVerdict(S); }
     for (const v of R ? verdicts(R, S) : []) { const k = `${v.key}#${v.n}`;
       if (!rows.has(k)) rows.set(k, { key: v.key, n: v.n, req: v.req, oracle: v.oracle, text: oracleText(v.oracle), sure: v.sure, by: {} });
       rows.get(k).by[p.id] = v.oracle.kind === "envelope" && v.verdict === "uncovered" ? "none" : v.verdict; } }      // an envelope : covered by one mission, not missed by the others
   const out = [...rows.values()].sort((a, b) => Number(!!a.rule) - Number(!!b.rule)).map((r) => ({ ...r, overall: r.oracle.kind === "envelope" ? (Object.values(r.by).includes("covered") ? "covered" : "uncovered") : Object.values(r.by).reduce((a, b) => (RANK[b] > RANK[a] ? b : a), "none") }));
-  const mine = R ? forDiscipline(R, "sw").reqs : [], unread = mine.filter((r) => !oraclesFor(R, r).list.length).map((r) => ({ key: keyOf(r), why: oraclesFor(R, r).why }));
+  const kind = veh ? "vehicle" : "battery", mine = R ? forDiscipline(R, "sw").reqs : [], unread = mine.filter((r) => !oraclesFor(R, r, kind).list.length).map((r) => ({ key: keyOf(r), why: oraclesFor(R, r, kind).why }));
   const counts = { fail: 0, pass: 0, none: 0, uncovered: 0, covered: 0 }; for (const r of out) counts[r.overall] = (counts[r.overall] || 0) + 1;
-  return { when, profiles: done, rows: out, unread, counts, design: d.id, sig: missionSig(profiles) };
+  return { when, profiles: done, rows: out, unread, counts, design: d.id, sig: missionSig(profiles), ...(veh ? { kind: "vehicle" } : {}) };
 }
 /** The campaign, played to its end. */
 export const runCampaign = (project, d, o = {}) => drain(campaignRun(project, d, { ...o, slice: Infinity }));
@@ -71,7 +73,7 @@ export function findingsCsv(C) {
 /** The findings as Markdown : the summary, then each requirement that fails, then the whole table. */
 export function findingsMd(C, title = "Constat de la campagne") {
   const P = C.profiles, n = (k) => C.counts[k] || 0, W = (v) => verdictWord(v);
-  const out = [`# ${title}`, "", `${C.when} · ${P.length} mission${P.length > 1 ? "s" : ""} (${P.map((p) => `${p.name}, ${p.seconds} s`).join(" ; ")}) · banc VIRTUEL : module simulé, valeurs typiques.`, "",
+  const out = [`# ${title}`, "", `${C.when} · ${P.length} mission${P.length > 1 ? "s" : ""} (${P.map((p) => `${p.name}, ${p.seconds} s`).join(" ; ")}) · banc VIRTUEL : ${C.kind === "vehicle" ? "véhicule simulé, valeurs typiques, dix lignes par seconde" : "module simulé, valeurs typiques"}.`, "",
     `- échouées : ${n("fail")}`, `- tenues : ${n("pass")}`, `- enveloppe non couverte : ${n("uncovered")}`, `- non exercées : ${n("none")}`, `- non lues par la machine : ${C.unread.length}`, ""];
   const fails = C.rows.filter((r) => r.overall === "fail");
   if (fails.length) { out.push("## Ce qui échoue", ""); for (const r of fails) out.push(`- **${r.key}** — ${r.text} — échoue sur ${P.filter((p) => r.by[p.id] === "fail").map((p) => p.name).join(", ")}`); out.push(""); }

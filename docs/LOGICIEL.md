@@ -875,3 +875,51 @@ haut courant rapide et une phase lente asymptotique à la fin jusqu'à la tensio
 **Essayé dans Chromium** : les deux cartes et leurs graphes, « Nouveau profil… » pour la Charge (un .txt collé, l'ancienne à Off), le bouton
 Charge du banc qui joue la nouvelle, Ctrl + Z qui ramène tout. **Pas essayé** : Firefox, Safari ; un profil de décharge chargé pour le bouton
 Décharge (le même chemin que la charge).
+
+## Le Rover : un véhicule sur le banc HIL (v0.285.0)
+
+> JP, 30 novembre 2026 : « le Rover, exemple mécatronique officiel dans chaque section (PCBA, Labo, Table du labo, HIL rig, Logiciel,
+> Missions, Banc HIL avec un modèle de véhicule) ».
+
+- **Exemple : le Rover** (sur tout écran du Logiciel sans logiciel ; `modules/sw_rover.js`) pose le logiciel du Rover, fictif, marqué
+  `roverSoftware` (`web/js/demo/demo_rover_sw.js`) — et, s'ils manquent, sa carte `RVR-PCBA`, sa place sur la Table du labo et ses exigences,
+  chacun marqué comme son propre exemple : chacun se retire seul, « Retirer l'exemple ».
+- **Le logiciel est aligné sur chaque net de fonction de sa carte** : la batterie (AIN0, le pont 21,5 kΩ / 10 kΩ), le courant (AIN1, le shunt de
+  2,2 mΩ et son gain de 50), le capteur de distance (AIN2), le codeur de roue sur la minuterie de DIN0 · DIN1 · DIN4, le pare-chocs (DIN2),
+  l'arrêt d'urgence (DIN3), l'ESC (PWM_A), le servo (PWM_B), les deux DEL et le buzzer ; ce que l'ordinateur de bord dit par l'UART (son
+  battement de cœur, la vitesse et le braquage demandés, l'arrêt d'urgence de l'application) est tenu par le banc, comme les frames des cartes
+  de cell block d'une batterie. L'écran Interfaces ne signale rien. Ce qu'il fait : la vitesse demandée tenue sous 0,9 m/s, sous 0,25 m/s
+  quand un obstacle est à moins de 2 m, le frein sous 0,3 m ; l'arrêt sur un défaut — un arrêt d'urgence, le pare-chocs, la liaison muette
+  0,2 s, la batterie sous 6,82 V (retenu jusqu'à la prochaine mise sous tension), le codeur qui ne compte plus quand la traction tire
+  (retenu), le capteur de distance débranché — et tant qu'il n'a pas été prêt une fois.
+- **Trois blocs nés pour lui** (`sw/sw_kinds_robot.js`, leur C dans `sw/sw_c_robot.js`, pack Robot) : **Quadrature encoder input (timer)**
+  (`pin_qei` : le compteur 16 bits qui fait le tour, fait vitesse sur une fenêtre), **Servo / ESC pulse output** (`servo_pwm` : une commande en
+  ‰ devient 1 à 2 ms ; inhibée, la commande sûre — le frein d'un ESC, le centre d'un servo), **Vehicle speed control** (`speed_ctrl` : plafond,
+  zone lente, zone d'arrêt, accélération, PI remis à zéro et frein quand la vitesse permise est nulle, pente de la commande). Deux sortes de
+  broches s'ajoutent (« pwm », « qei ») ; le paquet C appelle `hal_pwm_write` et `hal_qei_read`, seulement quand le logiciel en a. Le C du
+  Rover, compilé avec tous les avertissements en erreur, imprime ce que le modèle donne (`tests/node/rover_software.test.mjs`).
+- **Le banc a deux genres de produit** (`design.plant.kind`) : le module de batterie, d'office, inchangé ; le **véhicule**
+  (`sw/sw_vehicle.js`) — la traction en premier ordre vers la vitesse que l'ESC demande, le frein de traînée au neutre, le frein en commande
+  négative, la roue libre quand l'arrêt d'urgence coupe l'ESC, le servo et le cap (modèle bicyclette), l'obstacle sur la trajectoire et le
+  pare-chocs qui s'ouvre au contact, le codeur, la batterie 2S (la courbe d'un élément Li-ion, sa résistance ; ou l'émulateur qui tient une
+  tension), l'ordinateur de bord qui démarre puis envoie ses consignes. Il tourne à chaque pas du logiciel et **se relève dix fois par
+  seconde** : une exigence de 0,5 s se juge sur des lignes de 0,1 s. Ses broches portent les noms que donnent les appareils de la Table du labo
+  (`vbat`, `wheel`, `dist`, `bumper`, `estop`, `link`) : un fil débranché sur la table arrive au logiciel. Chaque valeur est un exemple à
+  confirmer, dans la marge de droite (`modules/sw_vehicle_ui.js`) ; la Mission montre sa vitesse et la consigne, la distance de l'obstacle,
+  la tension d'un élément, le braquage, ses états et ce qui est en marche (`modules/sw_mission_veh.js`).
+- **Ses exigences ont leur lecteur** (`core/req_oracle_vehicle.js`), choisi par le genre du banc (`benchKind`) : une borne de vitesse par zone
+  de distance, aucun contact (une seule ligne suffit à échouer), l'arrêt sur perte de liaison, la traction coupée par un arrêt d'urgence,
+  l'arrêt sous une tension d'élément (sans délai dit : 2 s proposées), prêt après la mise sous tension, l'autonomie (une enveloppe). DEMO2-25
+  et DEMO2-28 ne se lisent pas, et c'est dit. Le lecteur d'un module de batterie est inchangé.
+- **Ses missions viennent de ses exigences** (`sw/sw_vehicle_missions.js`), toutes depuis la mise sous tension : nominal, démarrage, un obstacle
+  approché à 0,3, 0,6, 1 et 1,5 m/s, la liaison coupée à 1 m/s, chaque arrêt d'urgence, un élément tenu à 3,45 puis 3,35 V, l'autonomie
+  jusqu'à la coupure, deux corner cases, les pannes (capteur de distance, pare-chocs, codeur) et le lot de réserve ; elles s'arrêtent quand
+  tout est joué et le véhicule arrêté depuis 3 s. La règle nominale d'un véhicule : une fois prêt, aucun arrêt de sécurité. **La campagne du
+  Rover** : 18 missions, aucune exigence en échec — DEMO2-26, 27, 30, 31, 43 et 46 tenues, l'autonomie DEMO2-32 couverte (environ 60 min à
+  0,8 m/s) ; cinq exigences non lues par la machine.
+- **Le HIL rig** écrit ses vecteurs dans les canaux d'un véhicule (la liaison série, la source du capteur de distance, les relais, l'émulateur
+  de batterie, le codeur) et attend des relevés aux colonnes d'un véhicule (`VEH_RECORD_FORMAT`, `recordFormatOf` de `pcba/hil_runs.js`) ;
+  un relevé du banc virtuel, relu, redonne son verdict.
+- **Ce qui n'est pas fait** : le cap, le contournement (DEMO2-28) et la détection d'un obstacle de côté ; l'arrêt d'urgence du robot coupe
+  l'ESC hors de la carte (roue libre, sans frein) — aucune mission ne le presse devant un obstacle, et c'est dit ; le bloc de trame série
+  (UART) reste à venir : le banc tient ce que l'ordinateur de bord dit.

@@ -12,6 +12,7 @@
    pass / fail criterion, the test judges against the requirement, not against the software (the standards themselves were not read). Pure. */
 
 import { keyOf, isNeed, maturityOf } from "./reqs.js";
+import { VEHICLE_SIGNALS, proposeVehicleOracles, vehicleSeries, sayVehicleThen } from "./req_oracle_vehicle.js";
 
 const num = (s) => Number(String(s).replace(",", "."));
 const toMs = (v, u) => (/^s$/i.test(u) ? num(v) * 1000 : num(v));
@@ -35,6 +36,10 @@ export const SIGNALS = {
   power: { label: "Module power (+ discharge)", fr: "puissance du module (+ en décharge)", short: "P", unit: "kW", panel: "p", of: (x) => (x.pw ?? 0) / 1000 },
 };
 export const STATES = ["Normal", "Derated", "Emergency", "Shutdown"];
+/** A signal of the bench, whichever plant records it : a module of cells (SIGNALS) or a vehicle (core/req_oracle_vehicle.js). */
+export const signalOf = (k) => SIGNALS[k] || VEHICLE_SIGNALS[k] || null;
+/** The kind of plant the project's software has on its bench — the reader its requirements go through : "vehicle", else "battery". */
+export const benchKind = (project) => { const d = ((project && project.software) || []).find((x) => x && x.plant); return d && d.plant.kind === "vehicle" ? "vehicle" : "battery"; };
 const STATE_OF = { normal: 0, derated: 1, emergency: 2, shutdown: 3 };
 
 /* ---------- reading a statement ---------- */
@@ -60,7 +65,8 @@ function withinOf(r) {
 }
 /** What the tool reads in a requirement. → { list: [oracle], why } — why says, when the list is empty, why : « offbench » (not proven by a test),
     « tbd » (a value is still to define), « unread » (no condition the bench records : to write by hand). */
-export function proposeOracles(r) {
+export function proposeOracles(r, kind = "battery") {
+  if (kind === "vehicle") return proposeVehicleOracles(r);      // a vehicle on the bench : its own reader (core/req_oracle_vehicle.js)
   if (!r || isNeed(r)) return { list: [], why: "need" };
   if (!/T/.test(r.verification_method || "")) return { list: [], why: "offbench" };
   const t = r.statement || "", list = [];
@@ -96,10 +102,10 @@ export function proposeOracles(r) {
 
 /* ---------- what the project keeps : a reading confirmed by a person ---------- */
 /** The oracles of a requirement : those a person confirmed (R.oracles), else the tool's proposal. → { list, why, sure } */
-export function oraclesFor(R, r) {
+export function oraclesFor(R, r, kind = "battery") {
   const k = keyOf(r), kept = R && R.oracles && R.oracles[k];
   if (kept && kept.statement === (r.statement || "")) return { list: kept.list, why: kept.list.length ? "" : "person", sure: true };
-  return { ...proposeOracles(r), sure: false };
+  return { ...proposeOracles(r, kind), sure: false };
 }
 /** Confirms (or rewrites) the reading of a requirement, in the step that changes the project. list : the oracles ([] : not judged on the bench). */
 export function keepOracles(R, r, list) { R.oracles = R.oracles || {}; R.oracles[keyOf(r)] = { list: JSON.parse(JSON.stringify(list)), statement: r.statement || "" }; return R.oracles[keyOf(r)]; }
@@ -107,13 +113,14 @@ export function keepOracles(R, r, list) { R.oracles = R.oracles || {}; R.oracles
 /* ---------- in words ---------- */
 const fr = (v) => String(+(+v).toFixed(3)).replace(".", ",");
 const dur = (ms) => (ms >= 1000 ? `${fr(ms / 1000)} s` : `${fr(ms)} ms`);
-const say = (c) => { const S = SIGNALS[c.signal]; return `${S.short} ${c.op} ${S.unit === "V" && c.value < 1 ? `${fr(c.value * 1000)} mV` : `${fr(c.value)} ${S.unit}`}`.trim(); };
-const sayThen = (t) => (t.signal === "contactor" ? (t.is ? "contactor fermé" : "contactor ouvert") : t.signal === "state" ? `état ${STATES[t.atLeast]} ou plus` : t.signal === "pump" ? (t.is ? "pompe en marche" : "pompe arrêtée") : t.signal === "bleed" ? "équilibrage en marche" : t.signal);
+const say = (c) => { const S = signalOf(c.signal); if (S.yes && c.value === 0.5) return c.op === ">" ? S.yes : S.no; return `${S.short} ${c.op} ${S.unit === "V" && c.value < 1 ? `${fr(c.value * 1000)} mV` : `${fr(c.value)} ${S.unit}`}`.trim(); };
+const sayThen = (t) => sayVehicleThen(t) || (t.signal === "contactor" ? (t.is ? "contactor fermé" : "contactor ouvert") : t.signal === "state" ? `état ${STATES[t.atLeast]} ou plus` : t.signal === "pump" ? (t.is ? "pompe en marche" : "pompe arrêtée") : t.signal === "bleed" ? "équilibrage en marche" : t.signal);
 /* a point of the envelope in words : a current says its way (charge, discharge) */
-const envWord = (o, v) => (o.signal === "current" ? `${fr(Math.abs(v))} A en ${v < 0 ? "charge" : "décharge"}` : `${SIGNALS[o.signal].short} = ${fr(v)} ${SIGNALS[o.signal].unit}`);
+const envWord = (o, v) => (o.signal === "current" ? `${fr(Math.abs(v))} A en ${v < 0 ? "charge" : "décharge"}` : o.signal === "driven" ? `${fr(v)} min de roulage` : `${signalOf(o.signal).short} = ${fr(v)} ${signalOf(o.signal).unit}`);
 /** An oracle in one line : « V bloc max > 4,25 V · 100 ms ⇒ contactor ouvert ≤ 150 ms ». */
 export function oracleText(o) {
-  const S = SIGNALS[o.signal] || {};
+  const S = signalOf(o.signal) || {};
+  if (o.kind === "bound" && VEHICLE_SIGNALS[o.signal]) return o.signal === "contact" ? "Jamais de contact avec l'obstacle" : `${S.short} ${o.min !== undefined ? `≥ ${fr(o.min)}` : ""}${o.min !== undefined && o.max !== undefined ? " et " : ""}${o.max !== undefined ? `≤ ${fr(o.max)}` : ""} ${S.unit}${o.if ? ` si ${o.if.map(say).join(" et ")}` : ""}`;      // a vehicle : no contactor
   if (o.kind === "bound") return `${S.short} ${o.min !== undefined ? `≥ ${fr(o.min)}` : ""}${o.min !== undefined && o.max !== undefined ? " et " : ""}${o.max !== undefined ? `≤ ${fr(o.max)}` : ""} ${S.unit}, contactor fermé`;
   if (o.kind === "envelope") return `Les missions vont jusqu'à ${envWord(o, o.max !== undefined ? o.max : o.min)}`;
   return `${o.if.map(say).join(" et ")}${o.mode ? ` en ${o.mode === "charge" ? "charge" : "décharge"}` : ""}${o.hold ? ` · ${dur(o.hold)}` : ""} ⇒ ${sayThen(o.then)}${o.within ? ` ≤ ${dur(o.within)}` : ""}`;
@@ -122,6 +129,7 @@ export function oracleText(o) {
 /* ---------- the verdict, read on a record of the bench ---------- */
 /** The record as values of the signals. plant : the plant of the software (its contactor and pump), recRefs : the outputs recorded. */
 export function seriesOf(rec, recRefs = [], plant = {}) {
+  if (plant && plant.kind === "vehicle") return vehicleSeries(rec);      // ten lines a second, the signals of a vehicle
   const ix = { contactor: recRefs.indexOf(plant && plant.contactor), pump: recRefs.indexOf(plant && plant.pump) };
   return (rec || []).map((x) => { const s = { t: x.t }; for (const [k, S] of Object.entries(SIGNALS)) s[k] = S.of(x, ix); return s; });
 }
@@ -139,16 +147,19 @@ export function judge(o, S) {
     const ext = o.max !== undefined ? Math.max(...S.map((s) => s[o.signal])) : Math.min(...S.map((s) => s[o.signal])), want = o.max !== undefined ? o.max : o.min, ok = o.max !== undefined ? ext >= 0.98 * want : ext <= 0.98 * want;
     return { verdict: ok ? "covered" : "uncovered", text: ok ? `La mission atteint ${envWord(o, ext)}.` : `La mission va jusqu'à ${envWord(o, ext)}, l'exigence demande ${envWord(o, want)} : l'enveloppe n'est pas couverte.`, extreme: ext };
   }
+  const RES = S.res || RESOLUTION, veh = S.kind === "vehicle", secs = (n) => fr((n * RES) / 1000);      // a vehicle records ten lines a second
   if (o.kind === "bound") {
-    const out = (s) => (o.min !== undefined && s[o.signal] < o.min) || (o.max !== undefined && s[o.signal] > o.max), closed = (s) => s.contactor === 1;
+    /* in service : the contactor closed (a module), powered (a vehicle) ; a bound of a zone (`if`) is judged only where its condition holds ; strict : not one line */
+    const out = (s) => (o.min !== undefined && s[o.signal] < o.min) || (o.max !== undefined && s[o.signal] > o.max), closed = (s) => (s.service !== undefined ? s.service === 1 : s.contactor === 1) && (!o.if || o.if.every((c) => holds(c, s)));
     let run = 0, worst = 0, at = null, margin = Infinity;
     for (const s of S) { if (closed(s)) margin = Math.min(margin, ...[o.min !== undefined ? s[o.signal] - o.min : Infinity, o.max !== undefined ? o.max - s[o.signal] : Infinity]);
       if (out(s) && closed(s)) { run++; if (run > worst) { worst = run; at = s.t; } } else run = 0; }
-    if (worst > 1) return { verdict: "fail", text: `Hors borne, contactor fermé, pendant ${worst} s (dès ${Math.round(at / 1000) - worst + 1} s).`, at, margin };
-    return { verdict: "pass", text: Number.isFinite(margin) ? `Tenue : au plus près, ${fr(margin)} ${SIGNALS[o.signal].unit} de la borne${worst ? " (une ligne hors borne : moins d'une seconde, non jugée)" : ""}.` : "Tenue.", margin };
+    if (worst > (o.strict ? 0 : 1)) return { verdict: "fail", text: veh ? `Hors borne pendant ${secs(worst)} s (dès ${fr((at - (worst - 1) * RES) / 1000)} s).` : `Hors borne, contactor fermé, pendant ${worst} s (dès ${Math.round(at / 1000) - worst + 1} s).`, at, margin };
+    if (veh && o.signal === "contact") { const near = Math.min(...S.map((s) => (Number.isFinite(s.dist) ? s.dist : Infinity))); return { verdict: "pass", text: `Tenue : aucun contact${Number.isFinite(near) && near < 50 ? ` ; au plus près, ${fr(near)} m de l'obstacle` : ""}.`, margin: near }; }
+    return { verdict: "pass", text: Number.isFinite(margin) ? `Tenue : au plus près, ${fr(margin)} ${signalOf(o.signal).unit} de la borne${worst ? (veh ? ` (une ligne hors borne : moins de ${secs(1)} s, non jugée)` : " (une ligne hors borne : moins d'une seconde, non jugée)") : ""}.` : veh && o.if ? "Tenue : la condition n'arrive jamais, ou la borne tient partout." : "Tenue.", margin };
   }
   /* a reaction : each time the condition starts and holds long enough, the answer must come in time */
-  const way = waysOf(S), cond = (s, i) => modeOk(o, way[i]) && o.if.every((c) => holds(c, s)), need = Math.max(1, Math.ceil((o.hold || 0) / RESOLUTION)), late = (o.within !== null && o.within !== undefined ? o.within : (o.hold || 0)) + RESOLUTION;
+  const way = waysOf(S), cond = (s, i) => modeOk(o, way[i]) && o.if.every((c) => holds(c, s)), need = Math.max(1, Math.ceil((o.hold || 0) / RES)), late = (o.within !== null && o.within !== undefined ? o.within : (o.hold || 0)) + RES;
   const trials = [];
   for (let i = 0; i < S.length; i++) {
     if (!cond(S[i], i) || (i && cond(S[i - 1], i - 1))) continue;
@@ -158,31 +169,31 @@ export function judge(o, S) {
     trials.push({ t0, ok: !!hit, delay: hit ? hit.t - t0 : null });
   }
   if (!trials.length) return { verdict: "none", text: "La condition n'arrive jamais dans cette mission." };
-  const bad = trials.find((x) => !x.ok), first = bad || trials[0];
-  const said = o.within !== null && o.within !== undefined ? `en ${dur(o.within)} (plus une ligne du banc)` : "dans la seconde (l'exigence ne dit pas de délai : une ligne du banc)";
+  const bad = trials.find((x) => !x.ok), first = bad || (veh ? trials.reduce((a, b) => ((b.delay || 0) > (a.delay || 0) ? b : a)) : trials[0]);      // a vehicle : the slowest answer is said
+  const said = o.within !== null && o.within !== undefined ? `en ${dur(o.within)} (plus une ligne du banc)` : veh ? `dans les ${secs(1)} s (l'exigence ne dit pas de délai : une ligne du banc)` : "dans la seconde (l'exigence ne dit pas de délai : une ligne du banc)";
   return bad ? { verdict: "fail", text: `À ${Math.round(bad.t0 / 1000)} s, la condition tient, mais « ${sayThen(o.then)} » ne vient pas ${said}.`, at: bad.t0 }
-    : { verdict: "pass", text: `${trials.length} fois ; réponse en ${first.delay ? dur(first.delay) : "moins d'une seconde"} (le banc relève une ligne par seconde).`, at: first.t0, delay: first.delay };
+    : { verdict: "pass", text: `${trials.length} fois ; réponse en ${first.delay ? `${dur(first.delay)}${veh && trials.length > 1 ? " au plus" : ""}` : veh ? `moins de ${secs(1)} s` : "moins d'une seconde"} (le banc relève ${veh ? "dix lignes" : "une ligne"} par seconde).`, at: first.t0, delay: first.delay };
 }
 /** The verdict of every requirement the bench can judge, on one record. → [{ key, req, oracle, n, sure, verdict, text, at }] */
 export function verdicts(R, S) {
   const out = [];
-  for (const r of (R && R.rows) || []) { if (isNeed(r) || maturityOf(r) === "out") continue; const O = oraclesFor(R, r);
+  for (const r of (R && R.rows) || []) { if (isNeed(r) || maturityOf(r) === "out") continue; const O = oraclesFor(R, r, S.kind || "battery");
     O.list.forEach((o, n) => out.push({ key: keyOf(r), req: r, oracle: o, n, sure: O.sure, ...judge(o, S) })); }
   return out;
 }
 export const verdictWord = (v) => VERDICT[v] || v;
 /** What a chart panel draws : one dashed line per limit, tagged by the key of its requirement. panel : "v" | "i" | "t". → [{ key, value, when, sure, verdict, kind }] */
 export function chartLines(R, results, panel) {
-  const lines = [], put = (x, signal, value, o) => { const S = SIGNALS[signal]; if (!S || S.panel !== panel) return; lines.push({ key: x.key, value, when: o.mode || "", sure: x.sure, verdict: x.verdict, kind: o.kind }); };
+  const lines = [], put = (x, signal, value, o) => { const S = signalOf(signal); if (!S || S.panel !== panel) return; lines.push({ key: x.key, value, when: o.mode || "", sure: x.sure, verdict: x.verdict, kind: o.kind }); };
   for (const x of results) { const o = x.oracle;
     if (o.kind === "reaction") for (const c of o.if) { put(x, c.signal, c.value, o); if (c.signal === "current_abs") put(x, c.signal, -c.value, o); }
     else { if (o.min !== undefined) put(x, o.signal, o.min, o); if (o.max !== undefined) put(x, o.signal, o.max, o); } }
   return lines;
 }
 /** For the guide : the requirements proven by a test that the machine reads, to confirm ; those it cannot read, to write. disc : the discipline seen. */
-export function oracleGuide(R, reqs) {
+export function oracleGuide(R, reqs, kind = "battery") {
   const unsure = [], unread = [];
-  for (const r of reqs) { const O = oraclesFor(R, r); if (O.list.length && !O.sure) unsure.push(keyOf(r)); else if (!O.list.length && (O.why === "unread" || O.why === "tbd")) unread.push(keyOf(r)); }
+  for (const r of reqs) { const O = oraclesFor(R, r, kind); if (O.list.length && !O.sure) unsure.push(keyOf(r)); else if (!O.list.length && (O.why === "unread" || O.why === "tbd")) unread.push(keyOf(r)); }
   const out = [];
   if (unsure.length) out.push({ level: "warn", text: `${unsure.length} exigence${unsure.length > 1 ? "s" : ""} lue${unsure.length > 1 ? "s" : ""} par la machine : la lecture (signal, borne, durée, réponse) est proposée par l'outil — confirmez-la.`, keys: unsure });
   if (unread.length) out.push({ level: "tip", text: `${unread.length} exigence${unread.length > 1 ? "s" : ""} prouvée${unread.length > 1 ? "s" : ""} par essai que la machine ne sait pas lire (signal non relevé par le banc, ou valeur TBD) : à écrire, ou à jouer hors du banc.`, keys: unread });

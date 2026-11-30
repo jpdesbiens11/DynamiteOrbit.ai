@@ -7,7 +7,7 @@
    of a test case, limits drawn as dashed reference lines with their tag (the convention of the bench's Mission view, modules/sw_mission.js). */
 
 import { svg } from "../core/dom.js";
-import { profileSeries, tagLines, LANES } from "../sw/sw_mission_plan.js";
+import { profileSeries, tagLines, LANES, VEH_LANES } from "../sw/sw_mission_plan.js";
 
 const VC = { pass: "#16a34a", fail: "#dc2626", none: "#94a3b8", covered: "#0891b2", uncovered: "#d97706" };
 const fr = (x) => String(+(+x).toFixed(2)).replace(".", ",");
@@ -17,7 +17,7 @@ const mins = (s) => (s >= 120 ? `${Math.round(s / 60)} min` : `${Math.round(s)} 
 export function missionGraph(p, R, C = null, C1 = 36, amb = 25) {
   const G = profileSeries(p, C1, amb), T = tagLines(p, R, C);
   /* a limit on a quantity the mission does not impose (a nominal charge : the cell blocks) : its lane carries only the dashed tags */
-  for (const k of ["i", "t", "v"]) if (T.some((x) => x.lane === k) && !G.lanes.some((l) => l.key === k)) G.lanes.push({ key: k, ...LANES[k], note: "jugée par le banc, non imposée", pts: [] });
+  for (const k of ["i", "t", "v", "sp", "d", "b"]) if (T.some((x) => x.lane === k) && !G.lanes.some((l) => l.key === k)) G.lanes.push({ key: k, ...(LANES[k] || VEH_LANES[k]), note: "jugée par le banc, non imposée", pts: [] });
   G.lanes.sort((a, b) => "iptv".indexOf(a.key) - "iptv".indexOf(b.key));
   const band = (G.phases || []).length ? 16 : 0, W = 600, L = 46, Rm = 92, top = 26 + band, laneH = 46, gap = 20, end = Math.max(1, G.end), X = (t) => L + (t / end) * (W - L - Rm);
   const H = top + G.lanes.length * (laneH + gap) + 14, kids = [];

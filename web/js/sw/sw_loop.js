@@ -13,7 +13,7 @@ import { problems } from "./sw_design.js";
 import { cpuOf } from "./sw_cpu.js";
 import { findingsCsv, findingsMd } from "./sw_campaign.js";
 import { forDiscipline, keyOf } from "../core/reqs.js";
-import { oraclesFor, oracleText, verdictWord } from "../core/req_oracle.js";
+import { oraclesFor, oracleText, verdictWord, benchKind } from "../core/req_oracle.js";
 import { stampText } from "../core/brand.js";
 
 /* what the loop never lets an answer change : the bench and the missions are the yardstick, the board is the hardware */
@@ -51,7 +51,7 @@ export function loopPrompt(project, d, C0) {
 /** The requirements of the software, for the assistant : statement and the limits the machine reads. */
 export function requirementsMd(project) {
   const R = project && project.reqs, mine = R ? forDiscipline(R, "sw").reqs : [];
-  return stampText("requirements.md", `${["# Exigences du logiciel", "", ...mine.map((r) => { const O = oraclesFor(R, r); return `- **${keyOf(r)}** — ${r.statement || r.title || ""}${O.list.length ? `\n  - lu par la machine${O.sure ? "" : " (à confirmer)"} : ${O.list.map(oracleText).join(" ; ")}` : ""}`; })].join("\n")}\n`);
+  return stampText("requirements.md", `${["# Exigences du logiciel", "", ...mine.map((r) => { const O = oraclesFor(R, r, benchKind(project)); return `- **${keyOf(r)}** — ${r.statement || r.title || ""}${O.list.length ? `\n  - lu par la machine${O.sure ? "" : " (à confirmer)"} : ${O.list.map(oracleText).join(" ; ")}` : ""}`; })].join("\n")}\n`);
 }
 /** The package : files for a .zip. → [{ name, bytes }] */
 export function loopFiles(project, d, C) {

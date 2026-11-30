@@ -16,13 +16,15 @@ import { registerModule, setGuide, go } from "../core/app.js";
 import { store } from "../core/store.js";
 import { leanOf } from "../sw/sw_lean.js";
 import { plantOf, packStart } from "../sw/sw_pack.js";
-import { ORIGINS, GAPS, missionGaps, projectProfiles, missionSeconds } from "../sw/sw_req_missions.js";
+import { ORIGINS, gapsOf, missionGaps, projectProfiles, missionSeconds } from "../sw/sw_req_missions.js";
+import { vehicleOf } from "../sw/sw_vehicle.js";
 import { CLASSES, LEVELS, classOf, moveMission, nudgeMission, setOff, setLevel, confirmLevels, sortByLevel, benchLinks, dropMission } from "../sw/sw_mission_plan.js";
 import { linkChip, benchSection, openNewProfile } from "./sw_bench_link.js";
 import { oracleText } from "../core/req_oracle.js";
 import { swShell } from "./sw_vband.js";
 import { leanHead, leanDesign, lastCampaign, missionsOf } from "./sw_lean_ui.js";
 import { missionGraph } from "./sw_mission_graph.js";
+import { roverButton } from "./sw_rover.js";
 
 const KIND = { charge: { fr: "Charge", icon: "power" }, discharge: { fr: "Décharge", icon: "bolt" } }, OTHER = { fr: "Mission", icon: "flow" };
 const VCOL = { pass: "#16a34a", fail: "#dc2626", covered: "#0891b2" }, VFR = { pass: "tenues", fail: "échouées", covered: "enveloppe atteinte" };
@@ -76,8 +78,8 @@ function render(main) {
   }
   function draw() {
     const d = leanDesign(); head.replaceChildren(leanHead("missions", d));
-    if (!d) { page.replaceChildren(el("div", { class: "empty" }, el("h2", null, "Les missions"), el("p", null, "Le projet n'a pas encore de logiciel."))); setGuide([]); return; }
-    const M = missionsOf(d), C = lastCampaign(d), L = leanOf("missions"), R = store.project && store.project.reqs, gaps = plantOf(d) ? missionGaps(store.project) : [], bench = projectProfiles(d).bench;
+    if (!d) { page.replaceChildren(el("div", { class: "empty" }, el("h2", null, "Les missions"), el("p", null, "Le projet n'a pas encore de logiciel."), el("div", { class: "form-actions" }, roverButton()))); setGuide([]); return; }
+    const M = missionsOf(d), C = lastCampaign(d), L = leanOf("missions"), R = store.project && store.project.reqs, gaps = plantOf(d) || vehicleOf(d) ? missionGaps(store.project) : [], bench = projectProfiles(d).bench;
     const S = plantOf(d) ? packStart(d).S : { capAh: 36, amb: 25 }, guess = M.filter((m) => !m.levelSure), on = M.filter((m) => !m.off);
     const groups = CLASSES.map((Cl) => ({ Cl, list: M.filter((m) => m.cls === Cl.key) })).filter((g) => g.list.length), B = benchLinks(M, d.missionPlan || {});
     clear(left); left.append(el("div", { class: "side-head" }, el("h2", null, "Missions")),
@@ -109,7 +111,7 @@ function render(main) {
       el("div", { class: "side-section", "data-fold-note": `${gaps.length}`, "data-sw-mission-gaps": String(gaps.length) }, el("h3", null, "Limites sans mission"), gaps.length ? gaps.map((x) => el("p", { class: "small" }, icon("warning"), ` ${x.key} — ${oracleText(x.o)} : le banc ne sait pas la faire varier.`)) : el("p", { class: "small muted" }, "Chaque limite lue par la machine a sa mission.")),
       el("div", { class: "side-section", "data-fold-note": C ? `${unc.length}` : "—" }, el("h3", null, "Enveloppe des exigences"), !C ? el("p", { class: "small muted" }, "Connue après la campagne (Constats).") : unc.length ? unc.map((r) => el("p", { class: "small" }, icon("warning"), ` ${r.key} — ${r.text}`)) : el("p", { class: "small muted" }, "Toute l'enveloppe est atteinte.")),
       bench.length ? el("div", { class: "side-section", "data-fold-note": `${bench.length}` }, el("h3", null, "Restent sur le banc"), el("p", { class: "small" }, `${bench.map((p) => `« ${p.name} »`).join(", ")} : écrits par l'outil à partir des seuils du logiciel. Ils restent sur le banc pour essayer à la main ; la campagne ne les joue pas — une mesure tirée du logiciel jugerait le logiciel contre lui-même.`)) : null,
-      el("div", { class: "side-section", "data-fold-note": `${GAPS.length}` }, el("h3", null, "Ce que les missions ne font pas"), el("ul", { class: "small" }, GAPS.map((t) => el("li", null, t))))));
+      el("div", { class: "side-section", "data-fold-note": `${gapsOf(d).length}` }, el("h3", null, "Ce que les missions ne font pas"), el("ul", { class: "small" }, gapsOf(d).map((t) => el("li", null, t))))));
     setGuide([...(guess.length ? [{ level: "check", text: `${guess.length} difficulté${guess.length > 1 ? "s" : ""} proposée${guess.length > 1 ? "s" : ""} par l'outil : à confirmer ou à changer.` }] : []),
       ...gaps.map((x) => ({ level: "tip", text: `${x.key} : ${oracleText(x.o)} — aucune mission ne peut la faire varier.` })), ...unc.map((r) => ({ level: "tip", text: `${r.key} : ${r.text} — aucune mission ne l'atteint.` }))]);
   }

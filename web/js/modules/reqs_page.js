@@ -21,7 +21,7 @@ import { DISCIPLINES, categoryOf, VERIFY, CRIT, COLUMN_FR, STAGES, readAgile, ma
 import { openMerge } from "./reqs_merge_ui.js";
 import { openImport } from "./sw_lib_ui.js";
 import { oracleLine, oracleSection } from "./reqs_oracle_ui.js";
-import { oracleGuide } from "../core/req_oracle.js";
+import { oracleGuide, benchKind } from "../core/req_oracle.js";
 import { leanHead } from "./sw_lean_ui.js";
 import { alignButton } from "./reqs_align_ui.js";
 import { isOrbit, alignState } from "../core/req_align.js";
@@ -100,7 +100,7 @@ function page(disc) {
         setGuide(reqsGuide(null, disc)); return;
       }
       const AL = alignState(L, swDesign()), AG = AL.todo ? [{ level: "check", text: `Aligner avec Orbit : ${AL.proposals.length} changement${AL.proposals.length > 1 ? "s" : ""} proposé${AL.proposals.length > 1 ? "s" : ""} aux exigences du client, ${AL.waiting.length} exigence${AL.waiting.length > 1 ? "s" : ""} d'Orbit à mettre à côté — tant qu'elles ne sont pas gelées.` }] : [];
-      const { needs, reqs } = forDiscipline(L, disc), G = [...reqsGuide(L, disc), ...(disc === "sw" ? oracleGuide(L, reqs) : []), ...AG], guess = reqs.filter((r) => !(L.alloc[keyOf(r)] || {}).sure), S = stageOf(L), draft = S.stage === "draft";
+      const { needs, reqs } = forDiscipline(L, disc), G = [...reqsGuide(L, disc), ...(disc === "sw" ? oracleGuide(L, reqs, benchKind(store.project)) : []), ...AG], guess = reqs.filter((r) => !(L.alloc[keyOf(r)] || {}).sure), S = stageOf(L), draft = S.stage === "draft";
       const ai = btn(draft ? "Ébauche avec l'IA" : "Concevoir avec l'IA", async () => toast((await copyText(designPrompt(L, disc, store.project))) ? `Consigne copiée : ${reqs.length} exigences et ${needs.length} besoins${draft ? ", en brouillon" : ""}. Collez-la dans votre assistant ; rapportez sa réponse par ${disc === "sw" ? "« Coller la réponse… », ici ou au bouton « IA » du Logiciel" : `la porte « Avec l'IA »${disc === "mech" ? " de l'Atelier" : ""}`}.` : "Copie impossible.", "success", 8000),
         { primary: true, small: true, icon: "sparkle", tip: draft ? "La consigne qui demande à un assistant d'éprouver le brouillon : ce qui manque, ce qui se contredit, une valeur pour chaque TBD" : "La consigne qui demande à un assistant de concevoir cette discipline à partir de ses exigences" });
       const toAgile = btn("Vers DynamiteAgile (.csv)", () => download(`exigences_${slug(store.project.name)}.csv`, toAgileCsv(L), "text/csv"), { small: true, icon: "download", tip: "Toute la liste, les mêmes colonnes, l'allocation remplie : Goldmine → Importer (une ligne sans clé y est créée)" }); toAgile.dataset.rqToAgile = "";

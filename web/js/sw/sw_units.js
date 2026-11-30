@@ -7,7 +7,7 @@
    Pure : no page. */
 
 /** unit inside → { u : unit shown, k : how many inside per shown, d : decimals shown } */
-export const PHYS = { mV: { u: "V", k: 1000, d: 3 }, mA: { u: "A", k: 1000, d: 3 }, "0.1 °C": { u: "°C", k: 10, d: 1 }, mWh: { u: "Wh", k: 1000, d: 3 }, "‰": { u: "%", k: 10, d: 1 }, kPa: { u: "kPa", k: 1, d: 0 }, rpm: { u: "tr/min", k: 1, d: 0 }, ms: { u: "ms", k: 1, d: 0 } };
+export const PHYS = { mV: { u: "V", k: 1000, d: 3 }, mA: { u: "A", k: 1000, d: 3 }, "0.1 °C": { u: "°C", k: 10, d: 1 }, mWh: { u: "Wh", k: 1000, d: 3 }, "‰": { u: "%", k: 10, d: 1 }, kPa: { u: "kPa", k: 1, d: 0 }, rpm: { u: "tr/min", k: 1, d: 0 }, ms: { u: "ms", k: 1, d: 0 }, mm: { u: "m", k: 1000, d: 3 }, "mm/s": { u: "m/s", k: 1000, d: 2 }, "µs": { u: "ms", k: 1000, d: 3 } };
 export const STATE_NAMES = ["NORMAL", "DÉRATÉ", "URGENCE", "ARRÊT"];
 /** The unit shown for a unit inside. */
 export const shownUnit = (unit) => (PHYS[unit] ? PHYS[unit].u : unit === "counts" ? "comptes" : unit === "0/1" ? "" : unit || "");

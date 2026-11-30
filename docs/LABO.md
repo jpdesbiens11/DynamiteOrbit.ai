@@ -711,5 +711,5 @@ principale) et la carte qu'elle écoute (une carte de cell block, comptée autan
   essayer la perte de liaison) et une **Electronic load** qui tire son 5 V, le shunt emulator et la sonde SWD — 9 stimuli, 3 sorties, 1 bus, 1 debug.
   Chaque channel atteint l'entrée ou la sortie du microcontrôleur qu'il doit : PWM_A, PWM_B, DIN0 / DIN1 / DIN4, AIN0 à AIN2, DIN2, DIN3, UART
   (`mcuReach` entre aussi dans un bloc par un de ses nets internes : le fil d'un codeur entre son connecteur et son filtre).
-- **Pas encore** (v0.285.0) : le logiciel du Rover, le modèle du véhicule et ses missions ; les pictogrammes des nouveaux appareils sont ceux de
+- **Fait en v0.285.0** : le logiciel du Rover, le véhicule simulé sur le banc HIL et ses missions (`docs/LOGICIEL.md`, « Le Rover : un véhicule sur le banc HIL ») ; le rig en écrit les vecteurs et lit les relevés d'un véhicule. Les pictogrammes des nouveaux appareils sont ceux de
   la famille de l'application (power, settings, refresh, ruler, block, ban, chip). Essais : `tests/node/rover_board.test.mjs`.

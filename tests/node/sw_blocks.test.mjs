@@ -62,13 +62,18 @@ test("the C of the conventional blocks and of a sensor, compiled with every warn
     objects: [...P.objects, { id: "btn", kind: "pin_din", name: "Bouton", params: { pin: 1 }, x: 0, y: 200 }, { id: "db", kind: "debounce", name: "Debounce", params: { t: 30 }, x: 300, y: 200 },
       { id: "ton", kind: "on_delay", name: "TON", params: { pt: 100 }, x: 600, y: 200 }, { id: "en", kind: "pin_din", name: "Enable", params: { pin: 2 }, x: 0, y: 400 },
       { id: "and", kind: "logic", name: "AND", params: { op: "AND" }, x: 900, y: 200 }, { id: "rmp", kind: "ramp", name: "Ramp", params: { unit: "0.1 °C", rate: 2000 }, x: 600, y: 20 },
-      { id: "pi", kind: "pid", name: "PI", params: { unit: "0.1 °C", kp: 800, ki: 50, umin: 0, umax: 1000 }, x: 900, y: 20 }, { id: "heat", kind: "pin_dout", name: "Heater", device: "heater", params: { pin: 3 }, x: 1200, y: 200 }],
-    wires: [...P.wires, ...[["btn.level", "db.in"], ["db.out", "ton.in"], ["ton.q", "and.a"], ["en.level", "and.b"], ["and.y", "heat.level"], ["ntc.value", "rmp.x"], ["rmp.y", "pi.sp"], ["ntc.value", "pi.pv"]].map(([from, to]) => ({ from, to }))],
-    scenario: { steps: 90, pins: { ntc_pin: { points: [[0, 2048], [300, 1500]] }, btn: { points: [[0, 0], [100, 1], [120, 0], [130, 1]] }, en: { points: [[0, 1], [700, 0]] } } } };
+      { id: "pi", kind: "pid", name: "PI", params: { unit: "0.1 °C", kp: 800, ki: 50, umin: 0, umax: 1000 }, x: 900, y: 20 }, { id: "heat", kind: "pin_dout", name: "Heater", device: "heater", params: { pin: 3 }, x: 1200, y: 200 },
+      /* the blocks of a vehicle (v0.285.0) : an encoder on its timer, a speed held, the pulse of an ESC */
+      { id: "sp_pin", kind: "pin_adc", name: "Setpoint", params: { channel: 5 }, x: 0, y: 600 }, { id: "sp_v", kind: "analog_in", name: "Speed asked", params: { unit: "mm/s", num: 1, den: 1, lo: 0, hi: 3300, n: 1 }, x: 300, y: 600 },
+      { id: "enc", kind: "pin_qei", name: "Encoder", params: { channel: 8, mm_k: 200, window: 50 }, x: 0, y: 800 }, { id: "spd", kind: "speed_ctrl", name: "Speed", params: { unit: "mm/s" }, x: 600, y: 600 },
+      { id: "esc", kind: "servo_pwm", name: "ESC", params: { channel: 0, safe: -1000 }, x: 900, y: 600 }],
+    wires: [...P.wires, ...[["btn.level", "db.in"], ["db.out", "ton.in"], ["ton.q", "and.a"], ["en.level", "and.b"], ["and.y", "heat.level"], ["ntc.value", "rmp.x"], ["rmp.y", "pi.sp"], ["ntc.value", "pi.pv"], ["sp_pin.counts", "sp_v.counts"], ["sp_v.value", "spd.sp"], ["enc.speed", "spd.pv"], ["en.level", "spd.slow"], ["spd.u", "esc.cmd"], ["db.out", "esc.inhibit"]].map(([from, to]) => ({ from, to }))],
+    scenario: { steps: 90, pins: { ntc_pin: { points: [[0, 2048], [300, 1500]] }, btn: { points: [[0, 0], [100, 1], [120, 0], [130, 1]] }, en: { points: [[0, 1], [700, 0]] }, sp_pin: { points: [[0, 0], [50, 1200]] },
+      enc: { points: Array.from({ length: 18 }, (_, k) => [k * 50, (65500 + k * k * 9) % 65536]) } } } };
   for (const o of d.objects) o.sure = KINDS[o.kind].params.map((p) => p.key);
   assert.deepEqual(problems(d).filter((p) => p.level === "error"), []); const R = simulate(d); assert.ok(R.ports["heat.level"].includes(1), "the heater is commanded");
   assert.match(requirement(d, d.objects.find((o) => o.id === "pi")), /shall command, in per mille between 0 and 1000/); assert.match(requirement(d, d.objects.find((o) => o.id === "db")), /held its new value for 30 ms/);
-  const files = cFiles(d, { cpu: cpuOf(d) }), names = files.map((f) => f.name); for (const m of ["dw_debounce", "dw_ton", "dw_logic", "dw_pi", "dw_ramp"]) assert.ok(names.includes(`bms/lib/${m}.c`), m);
+  const files = cFiles(d, { cpu: cpuOf(d) }), names = files.map((f) => f.name); for (const m of ["dw_debounce", "dw_ton", "dw_logic", "dw_pi", "dw_ramp", "dw_qei", "dw_speed", "dw_pulse"]) assert.ok(names.includes(`bms/lib/${m}.c`), m);
   const cc = spawnSync("cc", ["--version"]); if (cc.error || cc.status !== 0) { t.diagnostic("no C compiler here : the back-to-back run is skipped"); return; }
   const dir = mkdtempSync(join(tmpdir(), "dwblk-")); for (const f of files) { const p = join(dir, f.name); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, f.text); }
   const B = join(dir, "bms"), src = files.filter((f) => /\.c$/.test(f.name) && !/hal\/(?!host)/.test(f.name)).map((f) => join(dir, f.name)), inc = ["lib", "cfg", "io", "app", "hal"].map((x) => `-I${join(B, x)}`);

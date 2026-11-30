@@ -15,6 +15,7 @@
    file cannot say is refused line by line, with its reason ; nothing is applied until the person accepts. Pure : no page. */
 
 import { liveInputs } from "./sw_live.js";
+import { vehicleOf } from "./sw_vehicle.js";
 import { plantOf, packLimits } from "./sw_pack.js";
 import { shownUnit, toShown, toInside } from "./sw_units.js";
 
@@ -35,7 +36,22 @@ export const PLANT_VARS = [
   { key: "cMax", name: "module.c_max", unit: "C", min: 0.05, max: 10, text: "le courant de charge le plus fort que le chargeur donne, en C (la capacité d'un cell block par heure)" },
   { key: "tlim", name: "module.thermal_limit", unit: "", values: ["0", "1"], text: "1 : le chargeur et le véhicule suivent le plafond thermique (la puissance baisse près du plafond de la marge de droite) ; 0 : ils imposent ce qu'ils demandent" },
   { key: "where", name: "module.place", unit: "", values: ["station", "cavity"], text: "où est le module — station (l'air de la station de charge) ou cavity (son boîtier fermé, convection naturelle) ; sans elle : station en charge, cavity ailleurs" }];
-const pv = (k) => PLANT_VARS.find((v) => v.name === k.trim().toLowerCase() || v.key === k.trim());
+/** What drives a VEHICLE on the bench (sw/sw_vehicle.js vehDrive) : the onboard computer, the obstacle, the contacts, the battery emulator. */
+export const VEH_VARS = [
+  { key: "speed", name: "vehicle.speed", unit: "m/s", min: 0, max: 5, text: "la vitesse que l'ordinateur de bord demande par la liaison série" },
+  { key: "steer", name: "vehicle.steer", unit: "‰", min: -1000, max: 1000, text: "le braquage qu'il demande (+ à gauche)" },
+  { key: "obstacle", name: "vehicle.obstacle", unit: "m", min: 0, max: 20, text: "un obstacle posé devant, à cette distance (0 : plus d'obstacle)" },
+  { key: "link", name: "vehicle.link", unit: "", values: ["0", "1"], text: "0 : l'ordinateur de bord se tait (liaison perdue)" },
+  { key: "estop", name: "vehicle.estop", unit: "", values: ["0", "1"], text: "1 : l'arrêt d'urgence du robot est enfoncé" },
+  { key: "appStop", name: "vehicle.app_stop", unit: "", values: ["0", "1"], text: "1 : l'arrêt d'urgence de l'application" },
+  { key: "bump", name: "vehicle.bump", unit: "", values: ["0", "1"], text: "1 : le pare-chocs s'ouvre (un choc de côté)" },
+  { key: "cellV", name: "vehicle.cell", unit: "V", min: 0, max: 5, text: "l'émulateur de batterie tient chaque élément à cette tension (0 : la batterie du modèle)" },
+  { key: "soc", name: "vehicle.soc", unit: "%", min: 0, max: 100, text: "la charge de la batterie au départ" },
+  { key: "dsens", name: "vehicle.distance_sensor", unit: "", values: ["0", "1"], text: "0 : le fil du capteur de distance est coupé" },
+  { key: "enc", name: "vehicle.encoder", unit: "", values: ["0", "1"], text: "0 : le codeur est débranché" },
+];
+const plantVars = (d) => (vehicleOf(d) ? VEH_VARS : PLANT_VARS);
+const pv = (k, d) => plantVars(d).find((v) => v.name === k.trim().toLowerCase() || v.key === k.trim());
 const KINDS = ["charge", "discharge", "mission", "test"];
 const num = (x) => String(+x.toFixed(3));
 const vars = (d) => liveInputs(d).filter((i) => i.kind !== "contact");
@@ -45,7 +61,7 @@ export function profileTxt(p, d) {
   const by = Object.fromEntries(vars(d).map((i) => [i.id, i]));
   const val = (id, v) => { const i = by[id]; return i && i.kind === "analog" ? `${num(toShown(v, i.unit))} ${shownUnit(i.unit)}`.trim() : String(v); };
   const lines = [`# DynamiteOrbit.ai — mission profile (${PROFILE_FORMAT})`, `name: ${p.name || p.id}`, `kind: ${p.kind || "mission"}`, "# t (s) | title | what happens | changes : variable = value unit ; …"];
-  for (const e of p.events || []) { if (e.hidden) continue; const ch = [...Object.entries(e.plant || {}).map(([k, v]) => { const V = PLANT_VARS.find((x) => x.key === k); return V ? `${V.name} = ${V.values ? v : `${num(Number(v))} ${V.unit}`}`.trim() : null; }).filter(Boolean),
+  for (const e of p.events || []) { if (e.hidden) continue; const ch = [...Object.entries(e.plant || {}).map(([k, v]) => { const V = plantVars(d).find((x) => x.key === k); return V ? `${V.name} = ${V.values ? v : `${num(Number(v))} ${V.unit}`}`.trim() : null; }).filter(Boolean),
       ...Object.entries(e.set || {}).map(([k, v]) => `${k} = ${val(k, v)}`), ...Object.entries(e.pulse || {}).map(([k, ms]) => `${k} = pulse ${num(ms / 1000)} s`)];
     const covers = [].concat(e.target || []);
     lines.push([num(e.t / 1000), e.title, e.says, ch.join(" ; "), ...(covers.length ? [covers.join(", ")] : [])].map((x) => String(x || "").replace(/\|/g, "/")).join(" | ")); }
@@ -60,11 +76,11 @@ export function parseProfileTxt(text, d, id = null) {
     const head = line.match(/^(name|nom|kind|genre)\s*:\s*(.+)$/i); if (head) { if (/^(name|nom)$/i.test(head[1])) name = head[2].trim(); else kind = KINDS.includes(head[2].trim().toLowerCase()) ? head[2].trim().toLowerCase() : "mission"; return; }
     const f = line.split("|").map((x) => x.trim()); if (f.length < 3) { errors.push({ line: at, text: "Une ligne d'événement a au moins trois champs : t (s) | titre | ce qui arrive | changements." }); return; }
     const t = Math.round(Number(String(f[0]).replace(",", ".")) * 1000); if (!Number.isFinite(t) || t < 0) { errors.push({ line: at, text: `Le temps « ${f[0]} » n'est pas un nombre de secondes.` }); return; }
-    const set = {}, pulse = {}, plant = {}, hasPlant = !!plantOf(d);
+    const set = {}, pulse = {}, plant = {}, hasPlant = !!(plantOf(d) || vehicleOf(d));
     for (const c of (f[3] || "").split(";").map((x) => x.trim()).filter(Boolean)) {
       const m = c.match(/^(.+?)\s*=\s*(.+)$/); if (!m) { errors.push({ line: at, text: `« ${c} » : attendu variable = valeur.` }); continue; }
-      const P = pv(m[1]); if (P) { if (!hasPlant) { errors.push({ line: at, text: `${P.name} : ce logiciel n'a pas de module simulé sur son banc.` }); continue; }
-        const v = m[2].trim(); if (P.values) { if (!P.values.includes(v)) errors.push({ line: at, text: `${P.name} prend ${P.values.join(", ")}.` }); else plant[P.key] = P.key === "cvFail" || P.key === "tlim" ? Number(v) : v; continue; }
+      const P = pv(m[1], d); if (P) { if (!hasPlant) { errors.push({ line: at, text: `${P.name} : ce logiciel n'a pas de module simulé sur son banc.` }); continue; }
+        const v = m[2].trim(); if (P.values) { if (!P.values.includes(v)) errors.push({ line: at, text: `${P.name} prend ${P.values.join(", ")}.` }); else plant[P.key] = P.key === "cvFail" || P.key === "tlim" || (vehicleOf(d) && P.values) ? Number(v) : v; continue; }
         const q = v.match(/^(-?[\d.,]+)\s*(.*)$/), x = q ? Number(q[1].replace(",", ".")) : NaN; if (!q || (q[2] && q[2] !== P.unit)) { errors.push({ line: at, text: `${P.name} se donne en ${P.unit}.` }); continue; }
         if (x < P.min || x > P.max) { errors.push({ line: at, text: `${P.name} : ${v} est hors de ${P.min} à ${P.max} ${P.unit}.` }); continue; } plant[P.key] = x; continue; }
       const i = find(m[1]); if (!i) { errors.push({ line: at, text: `« ${m[1]} » n'est pas une entrée du banc de ce logiciel (${inputs.map((x) => x.id).join(", ")}).` }); continue; }
@@ -87,7 +103,8 @@ export function parseProfileTxt(text, d, id = null) {
 /** The prompt an AI is given to write a mission profile for THIS software : the format, the variables of its bench with their units and ranges. */
 export function profilePrompt(d, ask = "") {
   const rows = vars(d).map((i) => i.kind === "analog" ? `- ${i.id} — ${i.name} — en ${shownUnit(i.unit)}, de ${num(toShown(i.min, i.unit))} à ${num(toShown(i.max, i.unit))}${i.lo !== undefined ? ` (plage vraisemblable ${num(toShown(i.lo, i.unit))} à ${num(toShown(i.hi, i.unit))})` : ""}` : `- ${i.id} — ${i.name} — logique : 0 ou 1, ou « pulse 0.3 s » (appuyé puis relâché)`);
-  const pl = plantOf(d), mod = pl ? ["", "LE MODULE SIMULÉ (il mène les tensions, le courant et la température ; le logiciel lui répond — contacteur, dératation, pompe) :", ...PLANT_VARS.map((v) => `- ${v.name} — ${v.text}${v.values ? ` (${v.values.join(" | ")})` : ` — en ${v.unit}, de ${v.min} à ${v.max}`}`),
+  const vk = vehicleOf(d), pl = plantOf(d), mod = vk ? ["", "LE VÉHICULE SIMULÉ (il mène la batterie, la distance, le codeur, les contacts et ce que l'ordinateur de bord dit ; le logiciel lui répond — ESC, servo) :", ...VEH_VARS.map((v) => `- ${v.name} — ${v.text}${v.values ? ` (${v.values.join(" | ")})` : ` — en ${v.unit}, de ${v.min} à ${v.max}`}`),
+    "Les entrées que le véhicule mène ne se donnent pas à la main : pilote le véhicule. Une mission commence à la mise sous tension : l'ordinateur de bord démarre, le logiciel se dit prêt, puis elle agit."] : pl ? ["", "LE MODULE SIMULÉ (il mène les tensions, le courant et la température ; le logiciel lui répond — contacteur, dératation, pompe) :", ...PLANT_VARS.map((v) => `- ${v.name} — ${v.text}${v.values ? ` (${v.values.join(" | ")})` : ` — en ${v.unit}, de ${v.min} à ${v.max}`}`),
     "Les entrées que le module mène ne se donnent pas à la main : pilote le module. Un 5e champ, facultatif, nomme les seuils qu'un événement doit franchir :", ...packLimits(d).map((l) => `- ${l.id} — ${l.name} (${l.what})`)] : [];
   return [`Tu écris un PROFIL DE MISSION pour le logiciel « ${(d && d.name) || "logiciel"} » de DynamiteOrbit.ai, au format ${PROFILE_FORMAT}.`,
     "Un profil est une suite d'événements dans le temps : ce qui arrive au produit (courant, tension, température, communication, boutons), dit en une phrase, et ce que cela met sur les entrées du banc.",

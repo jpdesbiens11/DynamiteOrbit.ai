@@ -11,6 +11,7 @@ import { store } from "../core/store.js";
 import { registerModule, setGuide } from "../core/app.js";
 import { guideBox } from "../core/guide.js";
 import { demoDesign } from "../sw/sw_design.js";
+import { roverButton } from "./sw_rover.js";
 import { cpuOf } from "../sw/sw_cpu.js";
 import { reqsOf, trace, reqGuide, TRACE_STATES, REQ_KINDS } from "../sw/sw_req.js";
 import { testsOf, addTest, copyTest, setTest, runAll, modelCoverage, testGuide, pinScales, pointsText, parsePoints, outputsOf, expectText, OPS } from "../sw/sw_test.js";
@@ -103,7 +104,7 @@ function render(main, args) {
     const d = design(), cpu = d ? cpuOf(d) : null; run = d ? runAll(d) : null;
     head.replaceChildren(vBand(d, cpu, "verify", run, d ? stdAsks(d).lines[0] : "Le logiciel n'existe pas encore."));
     if (!d) { page.replaceChildren(el("div", { class: "empty" }, el("h2", null, "Prouver chaque exigence"), el("p", null, "Un essai rejoue un scénario sur le modèle et dit si ce que l'on attend arrive. L'exemple en apporte cinq."),
-      (() => { const b = btn("Partir de l'exemple", () => store.commit("Logiciel : exemple posé", (p) => { p.software = [{ ...demoDesign(), example: "software" }]; }), { primary: true, icon: "play" }); b.dataset.swDemo = ""; return b; })())); drawLeft(null); clear(right); setGuide([]); return; }
+      (() => { const b = btn("Partir de l'exemple", () => store.commit("Logiciel : exemple posé", (p) => { p.software = [{ ...demoDesign(), example: "software" }]; }), { primary: true, icon: "play" }); b.dataset.swDemo = ""; return b; })(), roverButton())); drawLeft(null); clear(right); setGuide([]); return; }
     drawCentre(d); drawLeft(d); drawRight(d);
     setGuide([...testGuide(d, run).map((x) => ({ ...x, go: x.test ? () => pick(x.test) : null })), ...reqGuide(d, run.results).filter((x) => x.level === "error")]);
   }

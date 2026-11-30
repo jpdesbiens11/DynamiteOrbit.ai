@@ -20,6 +20,7 @@ import { STATE_NAMES } from "../sw/sw_units.js";
 import { openBank } from "./sw_profile_bank.js";
 import { store } from "../core/store.js";
 import { seriesOf, verdicts, chartLines, verdictWord, oracleText } from "../core/req_oracle.js";
+import { drawVehicleMission } from "./sw_mission_veh.js";
 
 /* the limits of the REQUIREMENTS (core/req_oracle.js, JP 27 novembre : « tagger les ID de requis… lignes pointillées pour les limites min / max ») : the colour is the verdict */
 const RQ_COL = { pass: "#4ade80", covered: "#4ade80", fail: "#f87171", none: "#cbd5e1", uncovered: "#fbbf24" }, RQ_RANK = { fail: 4, uncovered: 3, none: 2, pass: 1, covered: 1 };
@@ -76,8 +77,9 @@ export function swMission(bench, design, story, change, showPieces) {
   /* Esc in the browser's full screen leaves it : the mission follows */
   const fsChange = () => { if (st.full && document.fullscreenElement !== node) setFull(false, true); };
   document.addEventListener("fullscreenchange", fsChange);
+  const note = el("p", { class: "swmi-note muted small" }, "Une ligne par seconde du module simulé (valeurs TYPIQUES). En jaune et rouge, les seuils du LOGICIEL ; en pointillé tagué, les limites des EXIGENCES, colorées par leur verdict (vert tenue, rouge échoue, gris non exercée, ambre enveloppe non couverte ; trait fin : lecture à confirmer). Une bande pleine, un composant en marche, avec son taux de marche à gauche. Un chiffre en haut : un événement du profil."), BATTERY_NOTE = note.textContent;
   const node = el("div", { class: "swmi", "data-sw-mission": "" }, el("header", { class: "swmi-head" }, icon("report"), title, clock, el("span", { class: "swmi-gap" }), go, full, exp, imp, rec, back), fin, viewBar, el("div", { class: "swmi-body" }, canvas),
-    reqBox, el("p", { class: "swmi-note muted small" }, "Une ligne par seconde du module simulé (valeurs TYPIQUES). En jaune et rouge, les seuils du LOGICIEL ; en pointillé tagué, les limites des EXIGENCES, colorées par leur verdict (vert tenue, rouge échoue, gris non exercée, ambre enveloppe non couverte ; trait fin : lecture à confirmer). Une bande pleine, un composant en marche, avec son taux de marche à gauche. Un chiffre en haut : un événement du profil."));
+    reqBox, note);
   /* the banner of a limit met */
   function halted(h) {
     halt.hidden = !h; if (!h) { halt.replaceChildren(); return; } const ok = story.canClear();
@@ -95,6 +97,10 @@ export function swMission(bench, design, story, change, showPieces) {
   }
   function draw() {
     const L = bench.L, d = design(); if (!L || !L.rec || !d) return; const p = cur(); title.textContent = `Mission — ${p ? p.name : "profil"}`; clock.textContent = story.done ? `terminée à ${hms(story.done.t)} — au plus ${hms(story.total)}` : `${hms(L.t)} sur ${hms(story.total)}`;
+    /* a VEHICLE on the bench : its own panels (modules/sw_mission_veh.js), ten lines a second */
+    if (L.kind === "vehicle") { viewBar.style.display = "none"; note.textContent = "Dix lignes par seconde du véhicule simulé (valeurs TYPIQUES). En pointillé tagué, les limites des EXIGENCES, colorées par leur verdict (vert tenue, rouge échoue, gris non exercée ; trait fin : lecture à confirmer) ; la zone de distance d'une borne de vitesse en pointillé sur la distance. Une bande pleine, ce qui est en marche, avec son taux de marche à gauche. Un chiffre en haut : un événement de la mission.";
+      const RQ = store.project && store.project.reqs, res = RQ ? verdicts(RQ, seriesOf(L.rec, L.recRefs, d.plant)) : []; showVerdicts(res); drawVehicleMission({ canvas, L, story, RQ, res, names: names() }); return; }
+    viewBar.style.display = ""; note.textContent = BATTERY_NOTE;
     const w = Math.max(320, ((canvas.parentNode && canvas.parentNode.clientWidth) || 900) - 4), refs = L.recRefs, nm = names(), lanes = [...refs.map((r, k) => ({ k, label: nm[r] || r })), { k: -1, label: "Équilibrage (au moins un cell block)" }];
     /* the left column narrows with the pane ; each panel has its title ABOVE it, across the width, and its scale at the right of the column */
     /* full screen : the three panels share what the window leaves, so that the lanes and the time axis stay in sight */
