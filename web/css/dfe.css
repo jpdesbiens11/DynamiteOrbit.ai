@@ -1,0 +1,43 @@
+/* DynamiteOrbit.ai — DFE (Design for Environment) : the life cycle assessment screen (modules/dfe.js, modules/dfe_view.js). */
+.dfe-page { max-width: 1280px; }
+.dfe-lede { margin: .2rem 0 .4rem; }
+.dfe-row { display: flex; align-items: center; gap: .45rem; margin: .35rem 0; font-size: .84rem; } .dfe-row input[type=text] { flex: 1; min-width: 0; }
+.dfe-sec { margin-bottom: 1rem; } .dfe-sec > h2 { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.dfe-swatch { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .35rem; vertical-align: -1px; }
+.dfe-tags { display: inline-flex; gap: .18rem; vertical-align: middle; }
+.dfe-tag { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; border: 1.5px solid currentColor; background: var(--surface); }
+.dfe-tag .sk-icon { width: .95rem; height: .95rem; }
+.dfe-tag.eco { color: #15803d; } .dfe-tag.waste { color: #a16207; } .dfe-tag.toxic { color: #dc2626; background: color-mix(in srgb, #dc2626 10%, var(--surface)); }
+.dfe-light { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; vertical-align: -1px; border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.dfe-light.red { background: #dc2626; } .dfe-light.orange { background: #d97706; } .dfe-light.green { background: #16a34a; }
+.dfe-ex { border-bottom: 1.5px dashed var(--warn); padding-bottom: 1px; animation: need-edge-g 1.6s ease-in-out infinite; border-left: 0; }
+@media (prefers-reduced-motion: reduce) { .dfe-ex { animation: none; } }
+.dfe-synth td:nth-child(2), .dfe-synth td:nth-child(3), .dfe-synth td:nth-child(4), .dfe-lines td:nth-child(3), .dfe-lines td:nth-child(4), .dfe-lines td:nth-child(5), .dfe-lines td:nth-child(6) { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dfe-synth tr.dfe-total td { border-top: 2px solid var(--ink); background: color-mix(in srgb, var(--graphite) 6%, transparent); }
+.dfe-synth tr.dfe-d td { color: var(--ok); font-style: italic; }
+.dfe-lines tbody tr { cursor: pointer; } .dfe-lines tbody tr:hover, .dfe-lines tbody tr:focus-visible { background: color-mix(in srgb, var(--acc) 10%, transparent); outline: none; }
+.dfe-lines tbody tr.on { background: color-mix(in srgb, var(--acc) 18%, transparent); box-shadow: inset 3px 0 0 var(--acc); }
+.dfe-cite { font-size: .78rem; font-weight: 650; padding: 0 .1rem; }
+.dfe-fig { margin: .8rem 0 0; text-align: center; } .dfe-fig img { max-width: 100%; height: auto; border: 1px solid color-mix(in srgb, var(--graphite) 20%, transparent); border-radius: 6px; background: #fff; }
+.dfe-better { color: var(--ok); font-weight: 650; } .dfe-worse { color: var(--danger); }
+.dfe-refs li { margin: .35rem 0; } .dfe-refs a { word-break: break-all; font-size: .8rem; }
+.dfe-kpis .kpi b { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; } .dfe-kpi-tag { display: inline-flex; align-items: center; gap: .15rem; font-size: 1rem; }
+.dfe-kpi-d b { color: var(--ok); } .dfe-kpi-ex b { color: var(--warn-ink, var(--warn)); }
+.dfe-hi { border-top: 4px solid #eab308; }
+.dfe-hot { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr); gap: 1rem; align-items: start; }
+.dfe-hot-list li { margin: .3rem 0; cursor: pointer; } .dfe-hot-list li:hover { text-decoration: underline; }
+.dfe-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .7rem; margin-top: .9rem; }
+.dfe-card { padding: .6rem .75rem; background: var(--surface); border: 1.4px solid color-mix(in srgb, var(--graphite) 20%, transparent); border-radius: var(--r-card); box-shadow: var(--shadow-sketch); }
+.dfe-card header { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; } .dfe-card p { margin: .35rem 0 0; font-size: .86rem; }
+.dfe-card.ai { border-style: dashed; border-color: var(--warn); }
+.dfe-recos { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; } .dfe-reco-col { display: grid; gap: .6rem; align-content: start; } .dfe-reco-col > h3 { margin: 0; }
+.dfe-tagcols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } .dfe-tagcol h3 { display: flex; align-items: center; gap: .3rem; font-size: .9rem; }
+.dfe-tagcol ul { padding-left: 1rem; } .dfe-tagcol li { margin: .3rem 0; }
+.dfe-legend { list-style: none; padding: 0; margin: 0; font-size: .82rem; } .dfe-legend li { display: flex; align-items: center; gap: .35rem; margin: .3rem 0; }
+.dfe-line-card > b { display: block; } .dfe-line-card p { margin: .3rem 0; }
+.dfe-plan { margin-top: .6rem; max-height: 46vh; overflow: auto; } .dfe-plan .bad { color: var(--danger); } .dfe-plan .warn { color: var(--warn-ink, var(--warn)); }
+.dfe-out .form-actions, .dfe-ai .form-actions { flex-wrap: wrap; }
+@media (max-width: 900px) { .dfe-hot, .dfe-recos, .dfe-tagcols { grid-template-columns: 1fr; } }
+.dfe-stage-ico { display: inline-grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 2px solid var(--g); color: var(--g); background: color-mix(in srgb, var(--g) 12%, var(--surface)); margin-right: .4rem; vertical-align: middle; }
+.dfe-stage-ico .sk-icon { width: 1.15rem; height: 1.15rem; } .dfe-stage-cell { display: flex; align-items: flex-start; gap: .1rem; }
+.dfe-two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; } @media (max-width: 1100px) { .dfe-two { grid-template-columns: 1fr; } }
