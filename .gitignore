@@ -4,3 +4,6 @@ __pycache__/
 .DS_Store
 node_modules/
 *.log
+
+# the rule books of the skills are source, not data (v0.288.0)
+!web/js/skills/data/
