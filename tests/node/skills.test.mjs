@@ -130,6 +130,34 @@ test("the Skills screen : the step up leads back to where one came from ; the «
   assert.match(readFileSync(new URL("../../web/js/core/app.js", import.meta.url), "utf8"), /installSkill\(\)/);
 });
 
-test("the packs of the repository (skills/orbit) are up to date — node tools/gen_skill_packs.mjs", async () => {
-  for (const f of await packFiles()) { const p = new URL(`../../skills/orbit/${f.name}`, import.meta.url); assert.ok(existsSync(p), `skills/orbit/${f.name} — run node tools/gen_skill_packs.mjs`); assert.equal(readFileSync(p, "utf8"), f.text, `skills/orbit/${f.name} is up to date — run node tools/gen_skill_packs.mjs`); }
+test("the packs are where Claude Code reads them (.claude/skills) and up to date — node tools/gen_skill_packs.mjs", async () => {
+  for (const f of await packFiles()) { const p = new URL(`../../.claude/skills/${f.name}`, import.meta.url); assert.ok(existsSync(p), `.claude/skills/${f.name} — run node tools/gen_skill_packs.mjs`); assert.equal(readFileSync(p, "utf8"), f.text, `.claude/skills/${f.name} is up to date — run node tools/gen_skill_packs.mjs`); }
+  for (const f of (await packFiles()).filter((x) => /SKILL\.md$/.test(x.name))) { const name = /^name: (.*)$/m.exec(f.text)[1]; assert.equal(`${name}/SKILL.md`, f.name, "the folder is the name of the skill"); assert.ok(f.text.startsWith("---\n"), "the frontmatter first"); }
+  assert.ok(!existsSync(new URL("../../skills/orbit", import.meta.url)), "one place for the packs");
+});
+
+/* The rules read in French (JP, 4 décembre 2026 : « les règles en français avec tous les termes techniques et les termes "skill" en anglais
+   pour faciliter la revue ») : every skill has its French words — every rule, section and line —, the same numbers as the English ; what is
+   read in French is a copy for the eyes : the agent skill, the AI and the import stay English. */
+test("every skill reads in French : all its rules, sections and lines, the same numbers as the English", async () => {
+  const { loadSkillFr } = await import("../../web/js/skills/catalog.js"), { numbersOf } = await import("../../tools/skill_from_json.mjs");
+  for (const s of all) {
+    const fr = await loadSkillFr(s.id); assert.ok(fr, `web/js/skills/fr/${s.id}.js`); assert.ok(fr.when);
+    for (const sec of s.sections) { assert.ok(fr.sections[sec.id], `${s.id} : section ${sec.id} in French`);
+      for (const r of sec.rules) { const t = fr.rules[r.id]; assert.ok(t && t[0] && t[1], `${r.id} in French`); assert.equal(numbersOf(t[0]), numbersOf(r.text), `${r.id} : the same numbers`); assert.equal(numbersOf(t[1]), numbersOf(r.why), `${r.id} : the same numbers in why`); } }
+    assert.equal(Object.keys(fr.rules).length, s.sections.flatMap((x) => x.rules).length, `${s.id} : no rule that is not in the skill`);
+    for (const k of ["review", "deliverables", "gaps"]) assert.equal(fr[k].length, s[k].length, `${s.id} : ${k}`);
+  }
+});
+
+test("French for the eyes only : localize keeps ids and the English beside ; the agent skill and the AI stay English ; the review document carries both", async () => {
+  const { loadSkillFr } = await import("../../web/js/skills/catalog.js"), { localize } = await import("../../web/js/core/skills.js"), { skillReviewDoc, skillReviewMd } = await import("../../web/js/core/skills_doc.js");
+  const s = byId["pcba-circuit"], fr = await loadSkillFr("pcba-circuit"), shown = localize(s, fr), r0 = first(s), f0 = shown.sections[0].rules[0];
+  assert.equal(f0.id, r0.id); assert.equal(f0.en.text, r0.text); assert.notEqual(f0.text, r0.text); assert.equal(shown.lang, "fr");
+  assert.equal(skillFiles(s, P())[0].text, skillFiles(s, P())[0].text); assert.ok(skillFiles(s, P())[0].text.includes(r0.text), "SKILL.md : the English");
+  assert.ok(skillBrief(s, P()).includes(r0.text), "the AI : the English");
+  const md = skillReviewMd(shown, P()); assert.ok(md.includes(f0.text) && md.includes(`EN : ${r0.text}`));
+  const doc = skillReviewDoc(shown, P()); assert.ok(doc.blocks.some((b) => b.type === "table" && b.rows.some((row) => row[1].includes(f0.text) && row[2].includes(r0.text))));
+  assert.equal(localize(s, null), s, "no French : the English as it is");
+  const ui = readFileSync(new URL("../../web/js/modules/skills.js", import.meta.url), "utf8"); assert.match(ui, /data-skill-lang/); assert.match(ui, /dw\.skills\.lang/);
 });

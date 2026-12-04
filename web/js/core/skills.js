@@ -285,3 +285,17 @@ export function skillRows(project) {
   }
   return out;
 }
+
+/* ---------- to read in French ---------- */
+/** The skill to READ in another language (fr : skills/fr/<id>.js — JP, 4 décembre 2026 : « les règles en français avec tous les termes
+    techniques et les termes "skill" en anglais pour faciliter la revue ») : each rule, section, review line, deliverable and gap in its words,
+    the English beside (`en`). What goes to an AI, to an agent and to an import stays the English skill : this copy is for the eyes.
+    → a copy (lang « fr »), or the skill itself when there is nothing to put */
+export function localize(skill, fr) {
+  if (!skill || !fr || !fr.rules) return skill;
+  const list = (mine, en) => (Array.isArray(mine) && mine.length === (en || []).length ? mine : en);
+  return { ...skill, lang: "fr", en: skill, when: fr.when || skill.when,
+    sections: (skill.sections || []).map((s) => ({ ...s, title: (fr.sections || {})[s.id] || s.title, enTitle: s.title,
+      rules: s.rules.map((r) => { const t = fr.rules[r.id]; return t ? { ...r, text: t[0], why: t[1], ai: t[2] || r.ai, en: { text: r.text, why: r.why, ai: r.ai } } : r; }) })),
+    review: list(fr.review, skill.review), deliverables: list(fr.deliverables, skill.deliverables), gaps: list(fr.gaps, skill.gaps) };
+}

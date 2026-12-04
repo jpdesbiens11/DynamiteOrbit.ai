@@ -8,7 +8,10 @@
 
 import { el, btn, toast, modal, download, copyText, field, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
-import { app } from "../core/app.js";
+import { app, docMeta } from "../core/app.js";
+import { docx } from "../core/docx.js";
+import { pdfDoc } from "../core/pdfdoc.js";
+import { skillReviewDoc, skillReviewMd } from "../core/skills_doc.js";
 import { zip } from "../core/zip.js";
 import { unzipTexts } from "../core/unzip.js";
 import { stampText } from "../core/brand.js";
@@ -114,8 +117,17 @@ export function skillPrompt(skill, request) {
 /** The round trip with an AI (app.aiLoop for the key « skill:<id> »). */
 export const openSkillAi = (skill) => openImport(skill, { ai: true });
 
-/** The export / import row of the left panel. */
-export function ioButtons(skill) {
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+/** The skill on paper, for its review — in the language it is read (shown : localize of core/skills.js), the English original beside. */
+export function exportReview(skill, shown, kind) {
+  const p = store.project, name = `${agentName(skill)}-revue${shown.lang === "fr" ? "-fr" : ""}`;
+  if (kind === "md") { download(`${name}.md`, skillReviewMd(shown, p), "text/markdown"); return; }
+  const model = { ...skillReviewDoc(shown, p, { date: new Date(), author: (p && ((p.drawing && p.drawing.drawnBy) || p.author)) || "" }), ...docMeta() };
+  if (kind === "docx") download(`${name}.docx`, docx(model), DOCX); else download(`${name}.pdf`, pdfDoc(model), "application/pdf");
+  toast(`La revue du skill « ${skill.fr} » : ${kind === "docx" ? "Word, pour l'annoter" : "PDF"}.`, "success", 4000);
+}
+/** The export / import row of the left panel. shown : the skill as it is read (French for the review). */
+export function ioButtons(skill, shown = skill) {
   const pickFile = el("input", { type: "file", accept: ".md,.json,.zip,.txt", hidden: true, "data-skill-file": "", onChange: (e) => { const f = e.target.files && e.target.files[0]; if (f) openImport(skill, { file: f }); e.target.value = ""; } });
   return el("div", { class: "skill-io" },
     el("div", { class: "side-actions-row" },
@@ -124,6 +136,10 @@ export function ioButtons(skill) {
     el("div", { class: "side-actions-row" },
       btn("rules.json", () => exportSkill(skill, "json"), { icon: "download", tip: "Les règles pour un outil — DynamiteOrbit.ai le relit avec ses règles maison" }),
       btn("Tous les skills (.zip)", () => exportAll(), { icon: "download", tip: "Un dossier par métier, avec les règles maison de ce projet" })),
+    el("div", { class: "side-actions-row", "data-skill-review": "" },
+      btn("Revue (Word)", () => exportReview(skill, shown, "docx"), { icon: "download", tip: `Le skill pour sa revue, ${shown.lang === "fr" ? "en français, l'original anglais à côté de chaque règle" : "en anglais"} — à annoter dans Word`, cls: "skill-review-docx" }),
+      btn("PDF", () => exportReview(skill, shown, "pdf"), { icon: "pdf", tip: "Le même document en PDF" }),
+      btn(".md", () => exportReview(skill, shown, "md"), { icon: "download", tip: "Le même en Markdown" })),
     el("div", { class: "side-actions-row" }, btn("Importer…", () => pickFile.click(), { icon: "upload", tip: "Un SKILL.md, un rules.json ou un .zip — exporté d'un autre projet, écrit par vous ou par une IA : aperçu règle par règle, puis une étape annulable", cls: "skill-import" }), pickFile),
     el("p", { class: "muted small" }, icon("info"), " L'export emporte vos règles maison ; l'import les ramène. Un dossier « orbit-… » se copie dans ", el("code", null, ".claude/skills/"), " pour Claude Code."));
 }

@@ -51,5 +51,12 @@ export function loadSkill(id) {
   if (!cache.has(id)) cache.set(id, import(`./data/${id}.js`).then((m) => ({ ...m.default, ...meta })));
   return cache.get(id);
 }
+const frCache = new Map();
+/** Its words in French, to read (skills/fr/<id>.js : rules, sections, review, deliverables, gaps) ; null when it has none. → Promise<fr | null> */
+export function loadSkillFr(id) {
+  if (!skillMeta(id)) return Promise.resolve(null);
+  if (!frCache.has(id)) frCache.set(id, import(`./fr/${id}.js`).then((m) => m.default).catch(() => null));
+  return frCache.get(id);
+}
 /** Several skills ; one that cannot be read is left out (the others still go). → Promise<[skill]> */
 export const loadSkills = (ids) => Promise.allSettled([...new Set(ids || [])].filter(skillMeta).map(loadSkill)).then((r) => r.filter((x) => x.status === "fulfilled").map((x) => x.value));

@@ -12,12 +12,16 @@ import { store } from "../core/store.js";
 import { registerModule, setGuide } from "../core/app.js";
 import { guideBox } from "../core/guide.js";
 import { pickList } from "../core/pick_list.js";
-import { skillView, skillGuide, addOwn, bonify, setOwn, copyOwn, removeOwn, setIndustry, LEVELS, LEVEL_KEYS, HOUSE_COLOR } from "../core/skills.js";
-import { SKILLS, SKILL_GROUPS, skillMeta, groupOf, loadSkill } from "../skills/catalog.js";
+import { skillView, skillGuide, addOwn, bonify, setOwn, copyOwn, removeOwn, setIndustry, localize, LEVELS, LEVEL_KEYS, HOUSE_COLOR } from "../core/skills.js";
+import { SKILLS, SKILL_GROUPS, skillMeta, groupOf, loadSkill, loadSkillFr } from "../skills/catalog.js";
 import { drawRules, howChip } from "./skills_cards.js";
 import { ioButtons } from "./skills_io.js";
 
 const memo = { levels: new Set(LEVEL_KEYS), origin: "all", q: "", editing: null, adding: null };      // the filter stays while one goes and comes back, for the visit
+/* the language the rules are READ in (JP, 4 décembre 2026 : « les règles en français… pour faciliter la revue ») — kept by the browser ; the AI and the agents keep the English */
+const LANG_KEY = "dw.skills.lang";
+const langOf = () => { try { return localStorage.getItem(LANG_KEY) === "en" ? "en" : "fr"; } catch (e) { return "fr"; } };
+const setLang = (l) => { try { localStorage.setItem(LANG_KEY, l); } catch (e) { /* no storage : for the visit */ } };
 const ORIGINS = [["all", "Toutes", "library"], ["house", "Maison", "user"], ["industry", "Industrie", "report"], ["off", "À Off", "eye-off"]];
 const enc = encodeURIComponent;
 
@@ -31,7 +35,8 @@ function render(main, args) {
   const left = el("aside", { class: "side" }), view = el("div", { class: "viewport skill-view", "data-skill-view": id }), right = el("aside", { class: "side right" });
   main.append(el("div", { class: "studio skills-studio" }, left, view, right));
   const host = el("div", { class: "skill-host" }); view.append(host);
-  let skill = null, alive = true, focusSrc = null;
+  let skill = null, fr = null, lang = langOf(), alive = true, focusSrc = null;
+  const shown = () => (lang === "fr" ? localize(skill, fr) : skill);      // what the eyes read ; the actions name rules by their id, on the English skill
   const go = (k) => { location.hash = `#/skills/${enc(k)}${from ? `/${enc(from)}` : ""}`; };
   const step = (label, fn) => { store.commit(`Skill ${skill.id} : ${label}`, fn); };
 
@@ -62,20 +67,25 @@ function render(main, args) {
         btn("Ajouter une règle maison", () => act("add-in", null, {}), { primary: true, icon: "plus", tip: "Ce que l'expérience de l'équipe a appris : une règle que l'IA suit en premier, gardée dans le projet" }))));
     const body = el("div", { class: "side-scroll" }); left.append(body);
     body.append(el("div", { class: "side-section", "data-fold-note": skill.title }, el("h3", null, "Quand l'IA s'en sert"),
-      el("p", { class: "small" }, skill.when || ""),
+      el("p", { class: "small" }, shown().when || ""),
       el("p", { class: "muted small" }, "Ces règles partent avec l'artéfact chaque fois qu'il est confié à une IA (bouton « IA » de l'écran, paquet de l'Écosystème) : les règles maison d'abord, elles l'emportent ; puis celles de l'industrie qui sont On."),
       from ? el("p", { class: "small" }, el("a", { href: `#/${from}` }, icon("undo"), " Revenir à l'écran d'où vous venez")) : null));
+    /* the language of the rules, for the review : French with the technical terms in English, or the English original — the AI always gets the English */
+    body.append(el("div", { class: "side-section", "data-fold-note": lang === "fr" ? "Français" : "English" }, el("h3", null, "Langue des règles"),
+      el("div", { class: "skill-filter", role: "radiogroup", "aria-label": "Langue des règles", "data-skill-lang": lang }, [["fr", "Français"], ["en", "English"]].map(([k, label]) => el("button", { type: "button", role: "radio", class: `skill-toggle${lang === k ? " on" : ""}`, "aria-checked": lang === k ? "true" : "false", style: { "--c": "#0f766e" }, "data-lang": k, disabled: k === "fr" && !fr,
+        onClick: () => { lang = k; setLang(k); memo.editing = null; draw(); } }, label))),
+      el("p", { class: "muted small" }, fr ? "En français pour la revue, les termes techniques en anglais comme le métier les dit ; l'original anglais s'affiche au survol d'une règle. L'IA et votre agent reçoivent toujours l'original anglais." : "Ce skill n'a pas encore sa version française : les règles se lisent en anglais.")));
     const lv = el("div", { class: "skill-filter" }, LEVEL_KEYS.map((k) => el("button", { type: "button", class: `skill-toggle${memo.levels.has(k) ? " on" : ""}`, "aria-pressed": memo.levels.has(k) ? "true" : "false", style: { "--c": LEVELS[k].color }, "data-filter-level": k,
       onClick: () => { if (memo.levels.has(k) && memo.levels.size > 1) memo.levels.delete(k); else memo.levels.add(k); draw(); } }, icon(LEVELS[k].icon), LEVELS[k].label)));
     const or = el("div", { class: "skill-filter", role: "radiogroup", "aria-label": "Origine" }, ORIGINS.map(([k, label, ico]) => el("button", { type: "button", role: "radio", class: `skill-toggle${memo.origin === k ? " on" : ""}`, "aria-checked": memo.origin === k ? "true" : "false", style: { "--c": k === "house" ? HOUSE_COLOR : "#475569" }, "data-filter-origin": k, onClick: () => { memo.origin = k; draw(); } }, icon(ico), label)));
     const q = el("input", { type: "search", placeholder: "Chercher : un mot, un id, une source", value: memo.q, "data-skill-search": "", onInput: (e) => { memo.q = e.target.value; drawCentre(); } });
     body.append(el("div", { class: "side-section", "data-fold-note": memo.q ? `« ${memo.q} »` : `${memo.levels.size} niveaux` }, el("h3", null, "Filtrer"), lv, or, q));
-    body.append(el("div", { class: "side-section", "data-fold-note": "SKILL.md · rules.json" }, el("h3", null, "Exporter, importer"), ioButtons(skill)));
+    body.append(el("div", { class: "side-section", "data-fold-note": "SKILL.md · rules.json · revue" }, el("h3", null, "Exporter, importer"), ioButtons(skill, shown())));
     const gd = skillGuide(skill, store.project);
     body.append(el("div", { class: "side-section", "data-fold-note": gd.length ? `${gd.length}` : "rien" }, el("h3", null, "À régler — le guide"), store.project ? guideBox(gd) : el("p", { class: "muted small" }, "Ouvrez un projet pour y garder vos règles maison ; les règles de l'industrie se lisent sans projet.")));
   }
   function drawRight() {
-    clear(right);
+    clear(right); const sk = shown();
     right.append(el("div", { class: "side-head" }, el("h2", null, "Sources et revue")));
     const body = el("div", { class: "side-scroll" }); right.append(body);
     const ORDER = ["read", "tested", "page", "excerpt", "typed", "unread", "usual", "own"], S = [...(skill.sources || [])].sort((a, b) => ORDER.indexOf(a.how) - ORDER.indexOf(b.how)), by = (h) => S.filter((s) => s.how === h).length;      // what was read first
@@ -84,18 +94,18 @@ function render(main, args) {
       el("ul", { class: "skill-sources" }, S.map((s) => el("li", { class: s.id === focusSrc ? "hit" : "", "data-source": s.id }, el("div", null, howChip(s.how), " ", el("b", null, s.title)),
         el("small", { class: "muted" }, [s.id, s.by && s.by !== "—" ? s.by : "", s.date].filter(Boolean).join(" · ")), s.note ? el("small", null, s.note) : null,
         s.url ? el("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", class: "small" }, icon("external"), " Ouvrir la source") : null)))));
-    body.append(el("div", { class: "side-section", "data-fold-note": `${(skill.review || []).length}` }, el("h3", null, "La revue d'un expert"),
+    body.append(el("div", { class: "side-section", "data-fold-note": `${(sk.review || []).length}` }, el("h3", null, "La revue d'un expert"),
       el("p", { class: "muted small" }, "Les questions qu'un expert du métier pose en revue : l'IA les passe avant de rendre."),
-      el("ul", { class: "skill-check" }, (skill.review || []).map((x) => el("li", null, icon("check"), el("span", null, x))))));
-    body.append(el("div", { class: "side-section", "data-fold-note": `${(skill.deliverables || []).length}` }, el("h3", null, "Les livrables"),
-      el("ul", { class: "skill-check" }, (skill.deliverables || []).map((x) => el("li", null, icon("download"), el("span", null, x))))));
-    body.append(el("div", { class: "side-section", "data-fold-note": `${(skill.gaps || []).length}` }, el("h3", null, "Ce qui n'est pas vérifié"),
-      el("ul", { class: "skill-check gaps" }, (skill.gaps || []).map((x) => el("li", null, icon("warning"), el("span", null, x))))));
+      el("ul", { class: "skill-check" }, (sk.review || []).map((x) => el("li", null, icon("check"), el("span", null, x))))));
+    body.append(el("div", { class: "side-section", "data-fold-note": `${(sk.deliverables || []).length}` }, el("h3", null, "Les livrables"),
+      el("ul", { class: "skill-check" }, (sk.deliverables || []).map((x) => el("li", null, icon("download"), el("span", null, x))))));
+    body.append(el("div", { class: "side-section", "data-fold-note": `${(sk.gaps || []).length}` }, el("h3", null, "Ce qui n'est pas vérifié"),
+      el("ul", { class: "skill-check gaps" }, (sk.gaps || []).map((x) => el("li", null, icon("warning"), el("span", null, x))))));
   }
   const howChipWord = (h) => ({ read: "lues", page: "page lue", excerpt: "en extrait", unread: "non lues", usual: "usage" })[h] || h;
   function drawCentre() {
-    const v = skillView(skill, store.project);
-    drawRules(host, { skill, view: v, color: groupOf(skill.id).color, filter: memo, editing: memo.editing, adding: memo.adding, act, pickSource });
+    const sk = shown(), v = skillView(sk, store.project);
+    drawRules(host, { skill: sk, view: v, color: groupOf(skill.id).color, filter: memo, editing: memo.editing, adding: memo.adding, act, pickSource });
   }
   function draw() {
     if (!skill || !alive) return;
@@ -104,7 +114,7 @@ function render(main, args) {
     setGuide(store.project ? skillGuide(skill, store.project) : []);
   }
   host.append(el("p", { class: "muted" }, "Lecture du skill…"));
-  loadSkill(id).then((s) => { skill = s; if (alive) draw(); }).catch((e) => { clear(host); host.append(el("p", { class: "form-error" }, e.message)); });
+  Promise.all([loadSkill(id), loadSkillFr(id)]).then(([s, f]) => { skill = s; fr = f; if (!fr) lang = "en"; if (alive) draw(); }).catch((e) => { clear(host); host.append(el("p", { class: "form-error" }, e.message)); });
   const off = store.on("change", (e) => { if (!e || !e.history) draw(); }), off2 = store.on("project", () => draw());
   return () => { alive = false; off(); off2(); };
 }

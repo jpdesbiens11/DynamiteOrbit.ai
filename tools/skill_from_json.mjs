@@ -3,6 +3,8 @@
 // deliverables, gaps. It checks what a skill must hold — ids unique and of the skill's prefix, levels known, every source cited exists, every
 // « check » is a check the tool really has — and says what it fixed. After that, the .js file is the source : edit it there.
 //   node tools/skill_from_json.mjs <research.json> [--date 2026-12-01]
+// A French pass ({ skill, when, sections: { id: title }, rules: { id: [text, why, ai?] }, review, deliverables, gaps }) writes web/js/skills/fr/<id>.js
+// instead, refused when a rule, a line or a number is missing.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,11 +55,37 @@ export function dataFile(j, meta, checks, o = {}) {
   return { text: out.join("\n"), notes };
 }
 
+/** The numbers of a text, in order of value (a decimal comma read as a point) : a translation keeps them all. */
+export const numbersOf = (t) => (String(t || "").match(/\d+(?:[.,]\d+)?/g) || []).map((x) => x.replace(",", ".")).sort().join(" ");
+/** The French words of a skill (web/js/skills/fr/<id>.js) from a translation pass — { skill, when, sections: { id: title }, rules: { id: [text, why, ai?] },
+    review, deliverables, gaps } — checked against the English : every rule, section and line, the same numbers in each rule. → { text, problems } */
+export function frFile(j, en, o = {}) {
+  const problems = [], rules = en.sections.flatMap((s) => s.rules), out = [];
+  for (const s of en.sections) if (!(j.sections || {})[s.id]) problems.push(`section ${s.id} : no title`);
+  for (const r of rules) { const t = (j.rules || {})[r.id]; if (!t || !t[0] || !t[1]) { problems.push(`${r.id} : missing`); continue; }
+    if (numbersOf(r.text) !== numbersOf(t[0]) || numbersOf(r.why) !== numbersOf(t[1])) problems.push(`${r.id} : numbers differ`); }
+  for (const k of ["review", "deliverables", "gaps"]) if ((j[k] || []).length !== (en[k] || []).length) problems.push(`${k} : ${(j[k] || []).length} lines for ${(en[k] || []).length}`);
+  out.push(`/* DynamiteOrbit.ai — skill « ${j.skill} » en français, pour le LIRE (JP, 4 décembre 2026 : « les règles en français avec tous les termes techniques`,
+    `   et les termes "skill" en anglais pour faciliter la revue ») — translated on ${o.date || "2026-12-04"} from skills/data/${j.skill}.js, the technical terms`,
+    "   kept in English as the trade says them, the same numbers. The AI and the agents receive the English : a rule changed there is changed here. */",
+    "export default {", `  when: ${q(j.when)},`, `  sections: { ${en.sections.map((s) => `${q(s.id)}: ${q((j.sections || {})[s.id] || s.title)}`).join(", ")} },`, "  rules: {");
+  for (const r of rules) { const t = (j.rules || {})[r.id]; if (t) out.push(`    ${q(r.id)}: [${[t[0], t[1], ...(t[2] ? [t[2]] : [])].map(q).join(", ")}],`); }
+  out.push("  },");
+  for (const k of ["review", "deliverables", "gaps"]) { out.push(`  ${k}: [`); for (const t of j[k] || []) out.push(`    ${q(t)},`); out.push("  ],"); }
+  out.push("};", "");
+  return { text: out.join("\n"), problems };
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const file = process.argv[2], at = process.argv.indexOf("--date"), date = at > 0 ? process.argv[at + 1] : "2026-12-01";
   if (!file) { console.error("node tools/skill_from_json.mjs <research.json> [--date YYYY-MM-DD]"); process.exit(1); }
   const j = JSON.parse(readFileSync(file, "utf8")), { skillMeta } = await import(path.join(root, "web/js/skills/catalog.js")), meta = skillMeta(j.skill);
   if (!meta) { console.error(`skill « ${j.skill} » is not in web/js/skills/catalog.js`); process.exit(1); }
+  if (j.rules && !Array.isArray(j.rules)) {
+    const en = (await import(path.join(root, "web/js/skills/data", `${j.skill}.js`))).default, { text, problems } = frFile(j, en, { date });
+    if (problems.length) { console.error(problems.slice(0, 30).join("\n")); process.exit(1); }
+    const out = path.join(root, "web/js/skills/fr", `${j.skill}.js`); writeFileSync(out, text); console.log(`${path.relative(root, out)} written — ${text.split("\n").length} lines`); process.exit(0);
+  }
   const { text, notes } = dataFile(j, meta, await toolChecks(), { date });
   const out = path.join(root, "web/js/skills/data", `${j.skill}.js`); writeFileSync(out, text);
   console.log(`${path.relative(root, out)} written — ${text.split("\n").length} lines`); for (const x of notes) console.log(`  fixed: ${x}`);

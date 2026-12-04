@@ -106,7 +106,7 @@ Tout fichier exporté porte la note de la plateforme (`core/brand.js` : en pied 
 - `core/skills.js` — pur : la couche maison, la vue, l'export, l'import, la fusion, le guide.
 - `tools/skill_from_json.mjs` — écrit un fichier de données à partir d'une passe de recherche (JSON) et vérifie ce qu'un skill
   doit tenir (ids, niveaux, sources citées qui existent, `check` qui est une vérification réelle de l'outil).
-- `tools/gen_skill_packs.mjs` — écrit `skills/orbit/` : chaque skill comme skill d'agent (règles de l'industrie seulement), et
+- `tools/gen_skill_packs.mjs` — écrit `.claude/skills/orbit-<id>/`, là où Claude Code lit les skills d'un dépôt : chaque skill comme skill d'agent (règles de l'industrie seulement), et
   son README ; un essai tient qu'ils sont à jour.
 - `tests/node/skills.test.mjs` — chaque écran de la barre du haut suit un skill ; chaque livre de règles tient ses règles ;
   la couche maison ; l'aller-retour SKILL.md / rules.json ; la fusion d'équipe ; le journal ; les packs.
@@ -114,6 +114,31 @@ Tout fichier exporté porte la note de la plateforme (`core/brand.js` : en pied 
 **Un nouvel écran a sa ligne dans `screens` d'un skill** ; **un nouveau skill** arrive avec son fichier de données (au moins
 30 règles, des MUST, sa revue et ses livrables), sa ligne dans le catalogue et dans `skillsOfTarget` s'il a un artéfact ;
 **une nouvelle vérification de l'outil** qui tient une règle se note dans son `check`.
+
+## 6 bis. Où les skills vivent, qui les tient à jour (v0.289.0)
+
+Question de JP (4 décembre 2026) : « Dans Claude Code, où sont les skills qu'on vient de créer ? Je dois les soumettre moi-même et
+les entretenir quand elles évolueront ? »
+
+| Ce qui | Où | Qui le tient à jour |
+|---|---|---|
+| Les règles de l'industrie (la source) | `web/js/skills/data/<id>.js`, en anglais | Claude, dans une session 🛠 PF ; un essai tient chaque règle |
+| Leur version française, pour lire | `web/js/skills/fr/<id>.js` | la même session PF : une règle changée dans `data/` se change dans `fr/` (un essai compare les ids et les nombres) |
+| Les skills d'agent du dépôt | `.claude/skills/orbit-<id>/` — Claude Code les lit tout seul dans toute session sur ce dépôt | `node tools/gen_skill_packs.mjs` ; un essai tient qu'ils sont à jour |
+| Les règles maison d'un projet | `project.skills`, dans son `.project.dwiz` (Drive du propriétaire) | la personne, sur l'écran Skills ; Claude par l'aller-retour IA, au journal |
+| Les skills d'agent d'un projet, avec ses règles maison | `.claude/skills/orbit-<id>/` du **dépôt privé** du projet | une session 📐 DSG qui conçoit, au début : `node tools/gen_skill_packs.mjs --to <dépôt privé>/.claude/skills --project <Projet.project.dwiz>`, puis commit dans le dépôt privé (refusé vers ce dépôt public) |
+| Sur claude.ai (les conversations) | Customize › Skills, un .zip par skill | la personne seulement (aucun outil de session ne téléverse) — facultatif : les sessions de Claude Code ont déjà les skills par leur dépôt |
+
+## 6 ter. Les lire en français
+
+Demande de JP (4 décembre 2026) : « mettre les règles en français avec tous les termes techniques et les termes "skill" en anglais
+pour faciliter la revue… la traduction automatique, les termes ne disent rien ». L'écran Skills a « Langue des règles » —
+**Français** d'office (gardé par le navigateur), English au choix : chaque règle, section, ligne de revue, livrable et manque en
+français d'ingénieur, les termes techniques en anglais comme le métier les dit, les mêmes nombres (virgule décimale) ; l'original
+anglais au survol de la règle et de son « pourquoi ». **L'IA, les agents, l'export SKILL.md et l'import restent en anglais** : ce
+que l'on lit en français n'est pas ce que l'on envoie (`localize` de `core/skills.js` est une copie pour les yeux). La revue du
+skill sort en **Word** (à annoter), **PDF** ou **.md** : chaque règle en français, l'original anglais à côté
+(`core/skills_doc.js`). Une règle maison s'écrit dans la langue de son auteur ; l'IA la lit telle quelle.
 
 ## 7. Ce que ce n'est pas
 

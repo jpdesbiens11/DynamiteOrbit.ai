@@ -47,8 +47,8 @@ export function ruleCard(o) {
       el("span", { class: "grow" }),
       house ? [btn("", () => o.act("edit", r), { small: true, icon: "edit", tip: "Modifier cette règle maison" }), btn("", () => o.act("copy", r), { small: true, icon: "copy", tip: "Copier — la copie naît à Off, pour comparer deux tournures" }), btn("", () => o.act("remove", r), { small: true, icon: "trash", tip: r.replaces ? `Retirer — ${r.replaces} revient On` : "Retirer cette règle maison" })]
         : btn("Bonifier", () => o.act("bonify", r), { small: true, icon: "edit", tip: "Écrire votre version de cette règle : une règle maison qui la remplace ; celle de l'industrie reste, à Off, et le dit" })),
-    el("p", { class: "skill-text" }, r.text),
-    r.why ? el("p", { class: "skill-why" }, el("b", null, "Why "), r.why) : null,
+    el("p", { class: "skill-text", "data-tip": r.en ? `Original (ce que l'IA reçoit) — ${r.en.text}` : null, "data-en": r.en ? "" : null }, r.text),
+    r.why ? el("p", { class: "skill-why", "data-tip": r.en && r.en.why ? `Why — ${r.en.why}` : null }, el("b", null, r.en ? "Pourquoi " : "Why "), r.why) : null,
     r.ai ? el("p", { class: "skill-ai" }, icon("sparkle"), el("span", null, r.ai)) : null,
     srcs.length || r.at ? el("div", { class: "skill-srcs" }, srcs.map((s, i) => el("button", { type: "button", class: "skill-src", "data-src": s.id, "data-tip": `${s.title}${s.by && s.by !== "—" ? ` — ${s.by}` : ""} · ${howOf(s.how).label}`, onClick: () => o.pickSource(s.id) }, icon("library"), el("span", null, s.id), howChip(s.how))), r.at ? el("small", { class: "muted" }, r.at) : null) : null);
   if (o.editing === `bonify:${r.id}`) return el("div", { class: "skill-bonify" }, card, ruleEditor({ title: `Bonifier ${r.id}`, note: "Votre version la remplace ; celle de l'industrie reste, à Off.", rule: { ...r, section: r.section }, sections: o.sections, saveLabel: "Bonifier", onSave: (p) => o.act("bonified", r, p), onCancel: () => o.act("cancel", r) }));
