@@ -95,6 +95,7 @@ Tout fichier exporté porte la note de la plateforme (`core/brand.js` : en pied 
   et mène au skill.
 - Le **paquet de l'Écosystème** porte `skill-<id>.md` pour l'artéfact visé, et la consigne dit de le lire.
 - Le **Logiciel** : le prompt des exigences porte `requirements`, « tout le logiciel » porte `embedded-sw` et `sw-verification`.
+- **Pas encore** : les consignes qui ouvrent un projet transversal — la porte « Avec l'IA » de l'Atelier, le premier design, « Concevoir avec l'IA » des Exigences, le paquet « tout le projet » (qui ne porte que `co-design`) — ni celles de la DFE, du HIL rig et de la boucle du Logiciel.
 - Sur l'écran Skills, le bouton « IA » confie **le skill lui-même** (« bonifie-le avec nos leçons apprises », « relis-le contre
   IPC-7351 ») ; la réponse revient par le même aperçu et entre **au journal des réponses d'IA** : « Revenir à avant » la défait.
 
