@@ -21,6 +21,7 @@ import { installFolds } from "./fold.js";
 import { installStairs } from "./stairs_ui.js";
 import { installWhere } from "./where_ui.js";
 import { installShare } from "./share_ui.js";
+import { installSkill } from "./skill_ui.js";
 import { installPanelKeep } from "./panel_keep.js";
 import { installLoupe } from "./loupe.js";
 import { installUpdateCheck, versionChip, sayUpdated } from "./update_check.js";
@@ -28,7 +29,7 @@ import { installWhatsNew, newsButton } from "./whats_new_ui.js";
 import { installMemory, memoryButton } from "./memory_ui.js";
 import { navKeys } from "../sw/sw_lean.js";
 
-export const APP_VERSION = "0.287.0";
+export const APP_VERSION = "0.288.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();
@@ -40,7 +41,7 @@ export const NAV = [
   /* the Logiciel group (JP, 27 novembre 2026, par menu : « Alléger le parcours d'abord ») : the lean path for everyone — Exigences · Interfaces · Missions ·
      Banc HIL · Constats · Export ; the screens of the V and of the detailed design added at the Expert level (sw/sw_lean.js navKeys) */
   { id: "soft", label: "Logiciel", icon: "code", color: "#0891b2", hint: "Exigences, interfaces, missions, banc HIL, constats, export — le cycle en V au niveau Expert", keys: ["lreq", "swio", "swmis", "swsim", "swfind", "swrel", "swreq", "swarch", "sw", "swcode", "swtest", "swref"], shown: () => navKeys(swLevel()) },
-  { id: "product", label: "Produit", icon: "report", color: "#7c3aed", hint: "Règles, environnement, revue, dossier", keys: ["dfx", "dfe", "review", "report", "history", "memory", "eco", "backup"], tiles: { backup: { label: "Sauvegarde", sub: "Le fichier du projet, daté, dans Google Drive › Backup ou sur ce PC ; le dossier complet à la demande ; mettre de côté, rouvrir" }, memory: { label: "Mémoire", sub: "Décidé, écarté, mis de côté, la file de travail, les questions — et le mini-scrum pour reprendre" } } },
+  { id: "product", label: "Produit", icon: "report", color: "#7c3aed", hint: "Règles, environnement, revue, dossier", keys: ["dfx", "dfe", "review", "report", "history", "memory", "eco", "skills", "backup"], tiles: { skills: { label: "Skills", sub: "Les règles du métier que l'IA suit, module par module : les lire avec leurs sources, les bonifier de votre expertise, exporter, importer" }, backup: { label: "Sauvegarde", sub: "Le fichier du projet, daté, dans Google Drive › Backup ou sur ce PC ; le dossier complet à la demande ; mettre de côté, rouvrir" }, memory: { label: "Mémoire", sub: "Décidé, écarté, mis de côté, la file de travail, les questions — et le mini-scrum pour reprendre" } } },
 ];
 /* the level a person reads the software at (modules/sw_level_ui.js keeps it in the browser) : the top bar shows the screens of that level */
 const swLevel = () => { try { return localStorage.getItem("dw.sw.level") || "novice"; } catch (e) { return "novice"; } };
@@ -241,6 +242,7 @@ export async function start() {
   installWhere();      // where am I : the project, then what the screen shows, under the head of every left panel (core/where.js)
   installStairs({ ai: (key) => app.aiLoop && app.aiLoop(key) });       // the step up of every screen, and its « IA » button : one pictogram at the head of the left panel, towards what the screen is made from
   installShare();       // « Partager » on every studio : the link of the element, the files the screen makes, an animation of its 3D view (core/share_ui.js)
+  installSkill();       // « Skill » on every studio : the rules of the trade the AI follows on this screen — read, bonified, exported, imported (core/skill_ui.js, #/skills)
   installPanelKeep();    // a panel drawn anew keeps its place, and the cursor its field
   installLoupe();        // the magnifier : a lens over drawings, boards, diagrams and 3D views — its buttons are beside the zoom of each view (core/view_bar.js)
   sayUpdated(APP_VERSION, (t) => setTimeout(() => toast(t, "success", 9000), 800));      // after an update : said once

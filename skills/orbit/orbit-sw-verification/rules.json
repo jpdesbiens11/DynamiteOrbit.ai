@@ -1,0 +1,750 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "sw-verification",
+  "title": "Software verification: requirements-based tests, missions, MIL / SIL / HIL",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "SWV-01",
+      "section": "test-basis",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Derive every test case and its expected result from a requirement (high-level, low-level or derived); never write a test or an expected value by reading the code.",
+      "why": "Tests written from code reproduce its bugs and cannot find a requirement that was never implemented.",
+      "src": [
+        "nasa-mcdc-tutorial",
+        "npr-7150-2d"
+      ],
+      "at": "Tutorial §2.4 (DO-248A FAQ #44); NPR §4.5.3 SWE-066"
+    },
+    {
+      "id": "SWV-02",
+      "section": "test-basis",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Fix the expected result before the run; never accept the current output of the software as the oracle (no 'golden' output captured from the build under test).",
+      "why": "An oracle captured from the build under test turns every defect into the expected behaviour.",
+      "src": [
+        "nasa-mcdc-tutorial"
+      ],
+      "at": "§2.4"
+    },
+    {
+      "id": "SWV-03",
+      "section": "test-basis",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Send back as not verifiable any requirement without a measurable quantity, a limit with its unit and, for a reaction, a time (e.g. 'open K+ within 200 ms after a cell exceeds 4250 mV').",
+      "why": "Words like 'fast', 'safe' or 'adequate' give no pass/fail criterion; the reviewer rejects the test.",
+      "src": [
+        "nasa-se-handbook"
+      ],
+      "at": "Appendix C, verifiability checklist"
+    },
+    {
+      "id": "SWV-04",
+      "section": "test-basis",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep a bidirectional trace: each requirement to its test cases and results, each test case to the requirements it verifies; list requirements with no test and tests with no requirement.",
+      "why": "Without the trace the reviewer cannot see requirement coverage or orphan tests.",
+      "src": [
+        "wikipedia-do178c",
+        "parasoft-26262",
+        "nasa-mcdc-tutorial"
+      ],
+      "at": "Wikipedia 'Traceability'; Tutorial §2.2"
+    },
+    {
+      "id": "SWV-05",
+      "section": "test-basis",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Place the software, models, plant model, test scripts, stimuli and test tools under configuration management before a run counts as verification evidence.",
+      "why": "A verdict on an unidentified build or bench cannot be reproduced or audited.",
+      "src": [
+        "npr-7150-2d"
+      ],
+      "at": "§4.5.4 SWE-187"
+    },
+    {
+      "id": "SWV-06",
+      "section": "oracles",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Write each oracle as one of four kinds: bound (stays within min–max), envelope (time-varying band), reaction (event then response within t_max) or state (mode reached and held).",
+      "why": "A typed oracle can be judged by a machine and reviewed; free text cannot.",
+      "src": [
+        "practice",
+        "nasa-se-handbook"
+      ],
+      "at": "Table 5.3-1 (values with tolerances)"
+    },
+    {
+      "id": "SWV-07",
+      "section": "oracles",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give each limit a tolerance and say where it comes from (requirement accuracy, sensor accuracy, sample period); judge pass/fail numerically, never by eye on a plot.",
+      "why": "Visual judgement is not repeatable and an expert reviewer will reject it.",
+      "src": [
+        "nasa-se-handbook"
+      ],
+      "at": "Table 5.3-1"
+    },
+    {
+      "id": "SWV-08",
+      "section": "oracles",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Time a reaction from the instant the stimulus crosses its threshold to the output change, and log at a period well below the limit (typically ≤ 1/10 of t_max).",
+      "why": "A coarse log can hide a late reaction or report a false failure at the edge.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "SWV-09",
+      "section": "oracles",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Judge each oracle over the whole recorded run, not only at the end; a transient excursion outside a bound fails the case.",
+      "why": "End-value checks miss overshoot, glitches and short unsafe states.",
+      "src": [
+        "practice",
+        "mw-b2b"
+      ]
+    },
+    {
+      "id": "SWV-10",
+      "section": "oracles",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Report a requirement the oracle cannot read (no signal recorded, TBD value, analysis-only) as 'not judged' with its reason; never count it as passed.",
+      "why": "Silent gaps inflate the pass rate and hide unverified requirements.",
+      "src": [
+        "practice",
+        "npr-7150-2d"
+      ],
+      "at": "§4.5.9 SWE-189 (explain what is not covered)"
+    },
+    {
+      "id": "SWV-11",
+      "section": "test-design",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Partition every input, output, configuration, timing and interface parameter into non-overlapping equivalence classes, valid and invalid, and exercise each class at least once.",
+      "why": "Untested classes (e.g. invalid or saturated inputs) are where field failures appear.",
+      "src": [
+        "istqb-ctfl-4",
+        "parasoft-26262"
+      ],
+      "at": "§4.2.1; ISO 26262-6 10.4.3"
+    },
+    {
+      "id": "SWV-12",
+      "section": "test-design",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use 3-value boundary analysis on every ordered limit: the boundary and both neighbours at the signal resolution (e.g. 4249, 4250, 4251 mV).",
+      "why": "2-value BVA misses a '≤' coded as '='; the 3-value set catches it.",
+      "src": [
+        "istqb-ctfl-4",
+        "istqb-bva"
+      ],
+      "at": "§4.2.2; white paper §1, §3"
+    },
+    {
+      "id": "SWV-13",
+      "section": "test-design",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "For a threshold with a confirmation time, play approach, cross, hold just under the confirmation time, hold past it, then return below the hysteresis band.",
+      "why": "Debounce, latch and hysteresis defects only show on these timed sequences.",
+      "src": [
+        "practice",
+        "istqb-ctfl-4"
+      ],
+      "at": "§4.2.1 (time-related partitions)"
+    },
+    {
+      "id": "SWV-14",
+      "section": "test-design",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Cover state machines with every valid transition and attempt each invalid transition, one invalid transition per test case.",
+      "why": "Missing or illegal transitions are common mode-logic defects; several per case mask each other.",
+      "src": [
+        "istqb-ctfl-4"
+      ],
+      "at": "§4.2.4"
+    },
+    {
+      "id": "SWV-15",
+      "section": "test-design",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use a decision table for any requirement that combines conditions and cover every feasible column.",
+      "why": "Combinations of conditions are otherwise sampled at random and gaps stay hidden.",
+      "src": [
+        "istqb-ctfl-4"
+      ],
+      "at": "§4.2.3"
+    },
+    {
+      "id": "SWV-16",
+      "section": "test-design",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Add robustness cases for each input: out of range, implausible, stale, missing and saturated values, and check the specified reaction.",
+      "why": "Normal-range tests alone leave the defensive code unverified.",
+      "src": [
+        "nasa-mcdc-tutorial",
+        "parasoft-26262"
+      ],
+      "at": "Tutorial §2.2.1 (normal and robustness testing)"
+    },
+    {
+      "id": "SWV-17",
+      "section": "fault-injection",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Inject each fault named in the safety analysis (sensor open or short, stuck value, bus timeout, bad CRC, watchdog) and check the specified safe reaction and its time.",
+      "why": "Safety mechanisms that are never triggered in test are unproven; ISO 26262-6 rates fault injection ++ at ASIL C and D.",
+      "src": [
+        "parasoft-26262",
+        "iso-26262-6",
+        "mw-hil"
+      ],
+      "at": "ISO 26262-6 10.4.2 (as summarised)"
+    },
+    {
+      "id": "SWV-18",
+      "section": "fault-injection",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Inject one fault at a time first, then only the multiple-fault combinations the safety concept names; record the injection and reaction instants.",
+      "why": "Simultaneous faults mask each other and make a failure impossible to diagnose.",
+      "src": [
+        "practice",
+        "istqb-ctfl-4"
+      ],
+      "at": "§4.2.4 (one invalid transition per case)"
+    },
+    {
+      "id": "SWV-19",
+      "section": "fault-injection",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Check that a latched fault stays latched through the conditions the requirement lists and clears only by the specified recovery action.",
+      "why": "Unintended self-recovery after a safety fault is a classic review finding.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "SWV-20",
+      "section": "fault-injection",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Verify by test every requirement tied to a hazard, a hazard cause or a mitigation; analysis alone is not enough.",
+      "why": "Hazard controls need test evidence for the safety case.",
+      "src": [
+        "npr-7150-2d"
+      ],
+      "at": "§4.5.12 SWE-192"
+    },
+    {
+      "id": "SWV-21",
+      "section": "fault-injection",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Run fault-injection cases back to back on the model and on the generated code on the target, with the same faults and oracles.",
+      "why": "A safety reaction correct in the model can differ in code (scaling, timing).",
+      "src": [
+        "chalmers-b2b-fi",
+        "mw-b2b"
+      ]
+    },
+    {
+      "id": "SWV-22",
+      "section": "missions",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Build missions from the operational profile: nominal use, each envelope corner (temperature, voltage, load), foreseeable misuse and each life-cycle phase (start-up, run, shutdown, storage).",
+      "why": "Tests that only cover nominal use miss the corners and phases where products fail.",
+      "src": [
+        "musa-1989",
+        "fraunhofer-mission-profile",
+        "nasa-se-handbook"
+      ],
+      "at": "NASA SE §5.3.1.2.2 (operational scenarios)"
+    },
+    {
+      "id": "SWV-23",
+      "section": "missions",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Take limit missions from the requirement limits, never from thresholds read in the software under test.",
+      "why": "Missions copied from the code's thresholds pass by construction even when the code is wrong.",
+      "src": [
+        "nasa-mcdc-tutorial",
+        "practice"
+      ],
+      "at": "§2.4"
+    },
+    {
+      "id": "SWV-24",
+      "section": "missions",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Write each mission as timed stimuli in physical units (V, A, °C, s) with its class (functional, performance, safety, corner case, malfunction), its target requirement keys and its end goal.",
+      "why": "A mission without targets and goal cannot be judged or ordered for review.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "SWV-25",
+      "section": "missions",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Include long duty-cycle runs that exercise accumulation: counters, integrators, filters, timer wrap (a 32-bit ms tick wraps after about 49.7 days), thermal drift.",
+      "why": "Accumulation and wrap-around defects never show in short test cases.",
+      "src": [
+        "practice",
+        "musa-1989"
+      ]
+    },
+    {
+      "id": "SWV-26",
+      "section": "missions",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Draw random or statistical runs from the operational profile and seed every random generator so any run can be replayed bit for bit.",
+      "why": "An unseeded failure cannot be reproduced, fixed or regression-tested.",
+      "src": [
+        "musa-1989",
+        "practice"
+      ]
+    },
+    {
+      "id": "SWV-27",
+      "section": "ladder",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "State what each rung proves: MIL the algorithm against the plant model; SIL the C code on the host; PIL the cross-compiled object code on the target CPU; HIL the real ECU's I/O and timing in real time.",
+      "why": "Claiming a rung proves more than it does is a frequent review comment.",
+      "src": [
+        "mw-sil-pil",
+        "mw-hil"
+      ]
+    },
+    {
+      "id": "SWV-28",
+      "section": "ladder",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Run the same test vectors and oracles on every rung; moving from one rung to the next must not change any expected result.",
+      "why": "Rung-specific expectations hide divergence between model, code and hardware.",
+      "src": [
+        "mw-sil-pil",
+        "asam-xil"
+      ]
+    },
+    {
+      "id": "SWV-29",
+      "section": "ladder",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Compare model and code back to back (SIL and PIL) at every time step, with per-signal absolute and relative tolerances set by data type; any mismatch blocks the release.",
+      "why": "Back-to-back shows the generated code is equivalent to the verified model.",
+      "src": [
+        "mw-b2b",
+        "iso-26262-6",
+        "chalmers-b2b-fi"
+      ]
+    },
+    {
+      "id": "SWV-30",
+      "section": "ladder",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not claim target behaviour from SIL: compiler settings, overflow, code replacement, execution time and memory are shown only on the target (PIL or HIL).",
+      "why": "The host compiler and CPU differ from the target; SIL cannot see those defects.",
+      "src": [
+        "mw-sil-pil"
+      ]
+    },
+    {
+      "id": "SWV-31",
+      "section": "ladder",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Measure execution time, stack and memory use on the target under the worst-case mission and compare each with its budget.",
+      "why": "Overruns and stack overflow appear only on the target under load.",
+      "src": [
+        "mw-sil-pil",
+        "parasoft-26262"
+      ],
+      "at": "ISO 26262-6 10.4.2 resource usage (as summarised)"
+    },
+    {
+      "id": "SWV-32",
+      "section": "ladder",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Validate the plant model against measured data inside a stated domain before its MIL/SIL verdicts are used; outside that domain mark results as extrapolated.",
+      "why": "Verdicts against an unvalidated plant prove only that two models agree.",
+      "src": [
+        "nasa-std-7009b",
+        "npr-7150-2d"
+      ],
+      "at": "7009B §4.2.5 M&S 17–18; NPR §4.5.6 SWE-070"
+    },
+    {
+      "id": "SWV-33",
+      "section": "ladder",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Run the final verification on the target processor, or on a simulation matching its processor, timing, memory and interfaces.",
+      "why": "Host-only evidence does not cover the target platform.",
+      "src": [
+        "npr-7150-2d",
+        "verifysoft-26262"
+      ],
+      "at": "NPR §4.5.8 SWE-073; ISO 26262-6 9.4.5 (as summarised)"
+    },
+    {
+      "id": "SWV-34",
+      "section": "coverage",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Measure structural coverage only by running the requirements-based tests; coverage measures how thorough those tests are and is not a test method.",
+      "why": "Tests written to hit lines meet the number but verify nothing against requirements.",
+      "src": [
+        "nasa-mcdc-tutorial"
+      ],
+      "at": "§2.2, §2.4"
+    },
+    {
+      "id": "SWV-35",
+      "section": "coverage",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Pick the coverage criterion from the integrity level: DO-178 asks statement at levels A–C, decision at A–B, MC/DC at A; ISO 26262-6 9.4.4 rates MC/DC ++ only at ASIL D.",
+      "why": "A criterion below the level's objective fails the certification review.",
+      "src": [
+        "nasa-mcdc-tutorial",
+        "verifysoft-26262",
+        "do-178c",
+        "iso-26262-6"
+      ],
+      "at": "Tutorial §2.3 (DO-178B Table A-7); ISO 26262-6 9.4.4"
+    },
+    {
+      "id": "SWV-36",
+      "section": "coverage",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Define the criterion in the report: statement = each statement run; decision = each decision both true and false; MC/DC = each condition shown to change its decision alone (≥ n+1 cases for n inputs).",
+      "why": "Misnamed coverage (e.g. condition coverage called MC/DC) is a common audit finding.",
+      "src": [
+        "nasa-mcdc-tutorial"
+      ],
+      "at": "§2.3.1–2.3.5"
+    },
+    {
+      "id": "SWV-37",
+      "section": "coverage",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Measure coverage on code built with the release compiler and options; where the compiler adds object code not traceable to source, analyse that code at object level.",
+      "why": "Source-level MC/DC does not guarantee object-level MC/DC and vice versa.",
+      "src": [
+        "nasa-mcdc-tutorial"
+      ],
+      "at": "§2.5.1"
+    },
+    {
+      "id": "SWV-38",
+      "section": "coverage",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Never report model coverage from MIL as code coverage; structural coverage comes from executing compiled code (SIL, PIL or target).",
+      "why": "Model coverage says nothing about the statements and branches of the shipped code.",
+      "src": [
+        "mw-sil-pil",
+        "practice"
+      ]
+    },
+    {
+      "id": "SWV-39",
+      "section": "coverage",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Resolve every uncovered item as: missing test, missing or incomplete requirement, dead code (remove it) or deactivated code (justify it); add only requirements-based tests.",
+      "why": "Covering gaps with code-driven tests hides missing requirements and unintended functions.",
+      "src": [
+        "nasa-mcdc-tutorial",
+        "npr-7150-2d"
+      ],
+      "at": "Tutorial §2.4, ch. 6 (DO-178B 6.4.4.3); NPR §4.5.9 SWE-189"
+    },
+    {
+      "id": "SWV-40",
+      "section": "coverage",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "For each safety-critical component reach 100 % MC/DC, or record a reviewed waiver with its rationale for each shortfall.",
+      "why": "NASA requires it for safety-critical software; reviewers ask for every uncovered condition.",
+      "src": [
+        "npr-7150-2d"
+      ],
+      "at": "§3.7.4 SWE-219"
+    },
+    {
+      "id": "SWV-41",
+      "section": "regression",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Re-run the full campaign on every candidate version; a single requirement that passed on the baseline and fails on the candidate rejects the version.",
+      "why": "A fix that breaks an accepted function is the most expensive defect to find late.",
+      "src": [
+        "istqb-ctfl-4",
+        "npr-7150-2d",
+        "nasa-se-handbook"
+      ],
+      "at": "CTFL §2.2.3; NPR §4.5.11 SWE-191; SE §5.4"
+    },
+    {
+      "id": "SWV-42",
+      "section": "regression",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Compare candidate and baseline cell by cell (requirement × mission) and list new failures, fixed failures and cells that became not judged, separately.",
+      "why": "A global pass count can stay equal while one failure is traded for another.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "SWV-43",
+      "section": "regression",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Run the safety-related cases in every regression, even when impact analysis places the change elsewhere.",
+      "why": "Impact analysis misses side effects through shared data, timing and memory.",
+      "src": [
+        "npr-7150-2d",
+        "istqb-ctfl-4"
+      ],
+      "at": "SWE-191; CTFL §2.2.3 (impact analysis)"
+    },
+    {
+      "id": "SWV-44",
+      "section": "regression",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Automate the campaign and keep it repeatable: the same build, inputs and seeds must give the same verdicts.",
+      "why": "Flaky verdicts make the gate meaningless.",
+      "src": [
+        "istqb-ctfl-4",
+        "npr-7150-2d"
+      ],
+      "at": "CTFL §2.2.3; NPR §4.4.6 SWE-186"
+    },
+    {
+      "id": "SWV-45",
+      "section": "regression",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep a held-back reserve set of missions that the developer or the generating AI never sees; play it only at the gate and replace it if it leaks or is used for tuning.",
+      "why": "A design tuned against the visible tests passes them and fails new cases.",
+      "src": [
+        "google-ml-test-set"
+      ]
+    },
+    {
+      "id": "SWV-46",
+      "section": "regression",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Freeze the yardstick for a comparison: requirements, oracles, missions, plant model and reserve set; a candidate may never change them.",
+      "why": "If the candidate can move the yardstick, a regression can be hidden by editing the test.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "SWV-47",
+      "section": "reports",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Record for every run: software version and hash, build options, rung or target, plant model version, test tool versions, configuration, date and who ran it.",
+      "why": "A verdict that cannot be tied to a build and bench is not evidence.",
+      "src": [
+        "nasa-se-handbook",
+        "npr-7150-2d"
+      ],
+      "at": "Table 5.3-1; NPR §4.4.7 SWE-063"
+    },
+    {
+      "id": "SWV-48",
+      "section": "reports",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Report pass/fail per requirement and per case with its evidence: measured value against limit and a link to the recorded data, never a bare tick.",
+      "why": "Reviewers must be able to check each verdict against the raw data.",
+      "src": [
+        "nasa-se-handbook"
+      ],
+      "at": "Table 5.3-1 (verification report)"
+    },
+    {
+      "id": "SWV-49",
+      "section": "reports",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Log each failure as a defect report: ID, test object and environment, steps to reproduce, expected and actual results, severity, priority and status.",
+      "why": "Incomplete defect reports cannot be reproduced or closed.",
+      "src": [
+        "istqb-ctfl-4"
+      ],
+      "at": "§5.5"
+    },
+    {
+      "id": "SWV-50",
+      "section": "reports",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Close a campaign with a completion report: summary, evaluation against exit criteria, deviations from plan, open defects and residual risks.",
+      "why": "The release decision needs the residual risk stated, not just counts.",
+      "src": [
+        "istqb-ctfl-4"
+      ],
+      "at": "§5.3.2"
+    },
+    {
+      "id": "SWV-51",
+      "section": "reports",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Label every result from a model or virtual bench as VIRTUAL, with an uncertainty statement and the model's validation domain; never present it as hardware evidence.",
+      "why": "Decision makers must know a verdict is an estimate from a model, not a measurement.",
+      "src": [
+        "nasa-std-7009b"
+      ],
+      "at": "§4.3.8 M&S 32–33"
+    },
+    {
+      "id": "SWV-52",
+      "section": "reports",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Add an explicit warning to a report when a run broke model assumptions or limits, missed acceptance criteria, or produced execution warnings.",
+      "why": "Hidden caveats lead to accepting results outside the model's validity.",
+      "src": [
+        "nasa-std-7009b"
+      ],
+      "at": "§4.3.8.1 M&S 32"
+    },
+    {
+      "id": "SWV-53",
+      "section": "independence",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Have tests of safety-related requirements designed or reviewed by someone other than the code's author; code generated by an AI counts as authored by it.",
+      "why": "Authors share their own blind spots; DO-178C requires independence for many level A/B objectives.",
+      "src": [
+        "istqb-ctfl-4",
+        "npr-7150-2d",
+        "wikipedia-do178c"
+      ],
+      "at": "CTFL §1.5.3; SWE-219 guidance; Wikipedia 'Software level'"
+    },
+    {
+      "id": "SWV-54",
+      "section": "independence",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Evaluate the test results, record the evaluation, and have tests of critical software witnessed.",
+      "why": "Unreviewed logs are not verification; NASA asks for witnessing for Class A–C.",
+      "src": [
+        "npr-7150-2d"
+      ],
+      "at": "§4.5.5 SWE-068; §4.5.3 SWE-066 note"
+    },
+    {
+      "id": "SWV-55",
+      "section": "independence",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Treat a tool that replaces a verification step (coverage analyser, automatic oracle, code generator) as needing qualification evidence (DO-330, or ISO 26262-8 tool confidence).",
+      "why": "An unqualified tool's verdict is not accepted as certification credit.",
+      "src": [
+        "wikipedia-do178c",
+        "practice"
+      ],
+      "at": "Wikipedia 'Technology supplements' (DO-330)"
+    }
+  ]
+}

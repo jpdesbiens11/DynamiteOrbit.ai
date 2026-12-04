@@ -1,0 +1,695 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "lab-bringup",
+  "title": "Board bring-up and functional lab tests",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "LAB-01",
+      "section": "plan",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Write the bring-up and functional test plan before the boards arrive, from the schematic and the requirements, and have it reviewed.",
+      "why": "Improvised bring-up skips checks and damages the few prototypes available.",
+      "src": [
+        "practice",
+        "nasa-se-handbook"
+      ],
+      "at": "§5.3 (procedures prepared before verification)"
+    },
+    {
+      "id": "LAB-02",
+      "section": "plan",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give each test sheet: purpose, requirement, setup diagram with named test points, instrument settings, numbered steps, expected values with tolerances, record table, pass/fail rule, stop conditions.",
+      "why": "A sheet without tolerances or stop conditions cannot be run by someone else or reviewed.",
+      "src": [
+        "nasa-se-handbook"
+      ],
+      "at": "Table 5.3-1"
+    },
+    {
+      "id": "LAB-03",
+      "section": "plan",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Name in the procedure each hazardous step (energy source, voltage, current) with its precautions and PPE.",
+      "why": "Hazards found during the test, not before, injure people and destroy boards.",
+      "src": [
+        "nasa-se-handbook"
+      ],
+      "at": "Table 5.3-1 (hazardous situations, precautions)"
+    },
+    {
+      "id": "LAB-04",
+      "section": "plan",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "List for each measurement the instrument type, range and accuracy needed, and check the available instrument meets it.",
+      "why": "An instrument coarser than the tolerance cannot decide pass or fail.",
+      "src": [
+        "nasa-se-handbook",
+        "nist-traceability"
+      ],
+      "at": "Table 5.3-1"
+    },
+    {
+      "id": "LAB-05",
+      "section": "plan",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep a known-good board, once one exists, as reference for rail resistances, currents and waveforms.",
+      "why": "Rail resistances vary by design; comparison with a good board is the reliable criterion.",
+      "src": [
+        "jlcpcb-first-power",
+        "ti-slyt638"
+      ]
+    },
+    {
+      "id": "LAB-06",
+      "section": "before-power",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Inspect each board under magnification against BOM and assembly drawing: missing or DNP parts fitted, wrong values, solder bridges, tombstones, lifted leads.",
+      "why": "Assembly errors found before power cost minutes; after power, boards.",
+      "src": [
+        "ti-slyt638",
+        "jlcpcb-first-power"
+      ],
+      "at": "SLYT638 Table 1"
+    },
+    {
+      "id": "LAB-07",
+      "section": "before-power",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Check the orientation of every polarized part: diodes, LEDs, electrolytic and tantalum capacitors, connectors, and IC pin 1 (not rotated 90° or 180°).",
+      "why": "A reversed tantalum or IC fails short at first power.",
+      "src": [
+        "ti-slyt638"
+      ]
+    },
+    {
+      "id": "LAB-08",
+      "section": "before-power",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Check that jumpers and 0 Ω links match the build variant to be tested.",
+      "why": "A missing link looks like a dead rail; an extra one shorts domains.",
+      "src": [
+        "ti-slyt638"
+      ],
+      "at": "Table 1"
+    },
+    {
+      "id": "LAB-09",
+      "section": "before-power",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "With power off, measure resistance from the input and from each rail to ground, and between adjacent rails; do not power a rail that reads near 0 Ω or far from the known-good value.",
+      "why": "This finds shorts before they draw current.",
+      "src": [
+        "altium-first-power",
+        "jlcpcb-first-power"
+      ],
+      "at": "Altium step 1; JLCPCB pre-power"
+    },
+    {
+      "id": "LAB-10",
+      "section": "before-power",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Read resistance values with care: a value that rises shows capacitors charging, dividers and pull-ups lower it; record value and meter polarity.",
+      "why": "Misreading a charging capacitor as a short or a divider as a fault wastes days.",
+      "src": [
+        "altium-first-power",
+        "jlcpcb-first-power"
+      ]
+    },
+    {
+      "id": "LAB-11",
+      "section": "before-power",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "On a power stage, check MOSFETs and diodes in diode mode before power (a body diode reads about 0.3–1 V; a short means a damaged part).",
+      "why": "Damaged switches turn the first power-up into a short.",
+      "src": [
+        "ti-slyt638"
+      ]
+    },
+    {
+      "id": "LAB-12",
+      "section": "first-power",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Power a new board the first time from a bench supply with adjustable current limit; never from a battery, a USB port or a wall adapter.",
+      "why": "Batteries and adapters deliver amps into a short with no limit or reading.",
+      "src": [
+        "appliedee-smoke"
+      ]
+    },
+    {
+      "id": "LAB-13",
+      "section": "first-power",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Set voltage with the output off, set the current limit at 1.5–2× the expected idle current (50–100 mA if unknown), then connect with polarity checked.",
+      "why": "The limit bounds the energy into a fault while letting a good board start.",
+      "src": [
+        "appliedee-smoke",
+        "altium-first-power",
+        "jlcpcb-first-power"
+      ]
+    },
+    {
+      "id": "LAB-14",
+      "section": "first-power",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Ramp the input from 0 V in steps, reading current at each step, and stop at any sudden current jump.",
+      "why": "A jump at a given voltage points to breakdown or a regulator starting into a fault.",
+      "src": [
+        "appliedee-smoke"
+      ]
+    },
+    {
+      "id": "LAB-15",
+      "section": "first-power",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "If the supply enters constant-current mode with the voltage sagging, switch off at once and find the cause before raising the limit.",
+      "why": "Raising the limit on a short burns traces and parts.",
+      "src": [
+        "jlcpcb-first-power",
+        "altium-first-power"
+      ]
+    },
+    {
+      "id": "LAB-16",
+      "section": "first-power",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Watch the current during the first seconds: a millisecond inrush spike is normal; current that stays high or keeps rising means switch off.",
+      "why": "A creeping current is thermal runaway in progress.",
+      "src": [
+        "appliedee-smoke"
+      ]
+    },
+    {
+      "id": "LAB-17",
+      "section": "first-power",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Bring up rails one at a time where the design allows (enable pins, load switches, removable links) and verify each before enabling the next.",
+      "why": "Isolates a fault to one rail and protects downstream ICs from a wrong rail.",
+      "src": [
+        "appliedee-smoke",
+        "practice"
+      ]
+    },
+    {
+      "id": "LAB-18",
+      "section": "first-power",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Look for hot spots with a thermal camera (a rise under 1 °C can locate the part drawing current); do not touch components to feel heat.",
+      "why": "Touching live boards risks burns and shorts; the camera finds the faulty part at low current.",
+      "src": [
+        "altium-first-power",
+        "jlcpcb-first-power"
+      ]
+    },
+    {
+      "id": "LAB-19",
+      "section": "first-power",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "To locate a short, limit the supply current (TI suggests a few amperes at most), stay below the voltage ratings on the net, inject across the shorted net and use the thermal camera.",
+      "why": "Controlled heating pinpoints the shorted part without destroying the board.",
+      "src": [
+        "ti-slyt638"
+      ]
+    },
+    {
+      "id": "LAB-20",
+      "section": "first-power",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Measure every rail voltage and the input current at the board's test points and record them against nominal and tolerance before loading or programming.",
+      "why": "A wrong rail (e.g. 4.2 V instead of 3.3 V) silently damages downstream parts.",
+      "src": [
+        "altium-first-power",
+        "nasa-se-handbook"
+      ]
+    },
+    {
+      "id": "LAB-21",
+      "section": "first-power",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "After smoke or a burnt part: disconnect, find the root cause, check other parts on the same and downstream rails, then restart the bring-up from the start.",
+      "why": "Replacing only the visible part repeats the failure.",
+      "src": [
+        "appliedee-smoke"
+      ]
+    },
+    {
+      "id": "LAB-22",
+      "section": "measurement",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use a DMM and leads rated for the highest measurement category and voltage you could meet; leads rated at least as high as the meter.",
+      "why": "A transient beyond the meter's rating can cause an arc blast in the user's hand.",
+      "src": [
+        "fluke-abc-dmm",
+        "iec-61010-1"
+      ]
+    },
+    {
+      "id": "LAB-23",
+      "section": "measurement",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Know the categories: CAT 0 (formerly CAT I) for circuits not tied to mains, CAT II for plug-in loads, CAT III for distribution, CAT IV at the utility origin.",
+      "why": "A CAT II 1000 V meter is not safer than a CAT III 600 V meter on distribution circuits.",
+      "src": [
+        "fluke-abc-dmm"
+      ],
+      "at": "Table 1, Table 2"
+    },
+    {
+      "id": "LAB-24",
+      "section": "measurement",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Take one measurement at a time, saying where each probe goes; never leave a lead in the A jack when measuring volts (it is a short across the source).",
+      "why": "The amps input left in place is a classic cause of meter explosions and blown fuses.",
+      "src": [
+        "fluke-abc-dmm"
+      ],
+      "at": "Figure 3 (misuse in ammeter mode)"
+    },
+    {
+      "id": "LAB-25",
+      "section": "measurement",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Connect the ground lead first and the live probe last; remove the live probe first; prove a circuit dead with the three-point test (known live, target, known live).",
+      "why": "Reduces exposure and catches a failed meter that would read 'dead' on a live circuit.",
+      "src": [
+        "fluke-abc-dmm"
+      ],
+      "at": "'Work safely'"
+    },
+    {
+      "id": "LAB-26",
+      "section": "measurement",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Measure current in series through the meter's fused A input, after checking the fuse and the input's rating.",
+      "why": "A blown fuse reads as zero current and misleads the debug.",
+      "src": [
+        "fluke-abc-dmm",
+        "ti-slyt638"
+      ]
+    },
+    {
+      "id": "LAB-27",
+      "section": "measurement",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Never clip an oscilloscope ground lead to a node that is not at earth potential; the scope ground is earthed through its mains cord.",
+      "why": "Grounding a live node through the scope shorts it to earth and can destroy board and scope.",
+      "src": [
+        "tek-abc-probes"
+      ],
+      "at": "Explanation of safety precautions"
+    },
+    {
+      "id": "LAB-28",
+      "section": "measurement",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Measure floating or high-side signals with a rated differential or isolated probe, never by floating the scope; use two-probe A−B only for slow, large signals.",
+      "why": "A floated scope chassis becomes live; A−B has skew and poor common-mode rejection.",
+      "src": [
+        "tek-abc-probes"
+      ],
+      "at": "Floating measurements; Differential measurements"
+    },
+    {
+      "id": "LAB-29",
+      "section": "measurement",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Compensate each 10x passive probe on the scope calibrator square wave (flat tops) after connecting it and after changing tip adapters.",
+      "why": "An uncompensated probe distorts edges and amplitudes.",
+      "src": [
+        "tek-abc-probes"
+      ],
+      "at": "Probing tips (Figure 1-11)"
+    },
+    {
+      "id": "LAB-30",
+      "section": "measurement",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "For fast edges and ripple, ground the probe with the shortest path (ground spring, tip-and-barrel or probe jack), not the long ground lead.",
+      "why": "Ground-lead inductance adds ringing and picks up switch-node noise.",
+      "src": [
+        "tek-abc-probes",
+        "ti-ssztb25"
+      ]
+    },
+    {
+      "id": "LAB-31",
+      "section": "measurement",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose scope and probe bandwidth at least 5× the signal frequency, and a system rise time 3–5× faster than the edge measured.",
+      "why": "An under-specified chain attenuates amplitude and slows edges.",
+      "src": [
+        "tek-abc-probes"
+      ]
+    },
+    {
+      "id": "LAB-32",
+      "section": "measurement",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Record with every scope reading the probe ratio, coupling and bandwidth limit used; apply a bandwidth limit (e.g. 20 MHz) only when the specification measures that way.",
+      "why": "Ripple figures differ several-fold with bandwidth; unstated settings make readings incomparable.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "LAB-33",
+      "section": "measurement",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Respect probe and input derating with frequency, and do not handle leads on sources above the RF-burn limits (typically above 300 V and 1 MHz).",
+      "why": "Ratings fall with frequency; RF burns occur without contact with metal.",
+      "src": [
+        "tek-abc-probes"
+      ],
+      "at": "Figure A-1"
+    },
+    {
+      "id": "LAB-34",
+      "section": "esd",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Handle the PCBA only in an ESD protected area run under a written ESD control program (ANSI/ESD S20.20 or IEC 61340-5-1) with training and compliance checks.",
+      "why": "ESD damage is often latent and shows up later as field failures.",
+      "src": [
+        "esda-fund-4",
+        "ansi-esd-s20-20"
+      ]
+    },
+    {
+      "id": "LAB-35",
+      "section": "esd",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Ground each person with a 1 MΩ wrist strap tested daily or continuously monitored; do not wear one where circuits of 250 V or more are exposed.",
+      "why": "An untested strap gives false protection; above 250 V it becomes a shock path.",
+      "src": [
+        "esda-fund-3"
+      ]
+    },
+    {
+      "id": "LAB-36",
+      "section": "esd",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Work on dissipative surfaces (10^6 to 10^9 Ω to ground) bonded to the common point ground; remove insulators or neutralise them with an ionizer.",
+      "why": "Insulators keep charge that grounding cannot remove.",
+      "src": [
+        "esda-fund-3"
+      ]
+    },
+    {
+      "id": "LAB-37",
+      "section": "esd",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Move boards outside the protected area only in shielding packaging, and mark ESD-sensitive assemblies.",
+      "why": "Low-charging bags alone do not shield against an external discharge.",
+      "src": [
+        "esda-fund-3"
+      ]
+    },
+    {
+      "id": "LAB-38",
+      "section": "firmware",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Program only after the rails are verified; power the target from its own supply and let the debug probe sense the target voltage (VTref).",
+      "why": "Back-powering through the debug pins hides rail faults and stresses I/O.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "LAB-39",
+      "section": "firmware",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Connect the debugger and read the device ID (IDCODE / DEV_ID) before any flash write; stop if it does not match the part on the BOM.",
+      "why": "A wrong or counterfeit part, or a dead chain, is found before a bad flash or option-byte write.",
+      "src": [
+        "openocd-tap",
+        "practice"
+      ],
+      "at": "§10.3 -expected-id"
+    },
+    {
+      "id": "LAB-40",
+      "section": "firmware",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep readout protection at its lowest level on development boards; never set an irreversible level (e.g. STM32 RDP Level 2 permanently disables debug).",
+      "why": "An irreversible lock makes the prototype undebuggable and unanalysable.",
+      "src": [
+        "st-an4989"
+      ],
+      "at": "§5.3.1"
+    },
+    {
+      "id": "LAB-41",
+      "section": "firmware",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep the debug pins out of alternate functions in early firmware, and route NRST to the debug header so 'connect under reset' can recover a board.",
+      "why": "Firmware that reassigns SWD pins locks out the debugger.",
+      "src": [
+        "st-an4989"
+      ],
+      "at": "§4.1"
+    },
+    {
+      "id": "LAB-42",
+      "section": "firmware",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Flash a minimal bring-up image first: clock, heartbeat LED, a serial banner with firmware version and reset cause, before the application.",
+      "why": "Separates hardware faults from application faults on the first run.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "LAB-43",
+      "section": "firmware",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Record the firmware version or hash and the programming tool version against the board serial number.",
+      "why": "Results cannot be reproduced without knowing what ran on the board.",
+      "src": [
+        "nasa-se-handbook",
+        "practice"
+      ],
+      "at": "Table 5.3-1 (software version data)"
+    },
+    {
+      "id": "LAB-44",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Record per session: board serial, PCB and PCBA revision, assembly variant, firmware version, each instrument's ID and calibration due date, ambient temperature, operator, date.",
+      "why": "Readings without this context cannot be compared, trusted or audited.",
+      "src": [
+        "nasa-se-handbook",
+        "nist-traceability"
+      ],
+      "at": "Table 5.3-1"
+    },
+    {
+      "id": "LAB-45",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Write raw readings as seen, with units; never erase, overwrite or modify data; leave no blank pages and date and sign each page and attachment.",
+      "why": "Altered or reconstructed data lose all evidence value.",
+      "src": [
+        "nci-lab-records"
+      ]
+    },
+    {
+      "id": "LAB-46",
+      "section": "records",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Record every deviation from the procedure on the as-run copy (redlines), with the reason and who authorised it.",
+      "why": "Unrecorded deviations make a pass meaningless.",
+      "src": [
+        "nasa-se-handbook"
+      ],
+      "at": "Table 5.3-1 (as-run procedure, redlines)"
+    },
+    {
+      "id": "LAB-47",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Mark a reading outside tolerance as a failure, apply the sheet's stop condition, and open a nonconformance report with its disposition.",
+      "why": "Continuing after an out-of-tolerance reading can destroy the board and hide the cause.",
+      "src": [
+        "nasa-se-handbook"
+      ],
+      "at": "Table 5.3-1 (nonconformance instructions)"
+    },
+    {
+      "id": "LAB-48",
+      "section": "energy",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Before connecting a battery, inspect it for swelling, leaks and dents, and measure its open-circuit voltage against the datasheet range.",
+      "why": "A damaged cell can vent or ignite when loaded.",
+      "src": [
+        "dal-battery-swp"
+      ],
+      "at": "§2"
+    },
+    {
+      "id": "LAB-49",
+      "section": "energy",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Connect a battery only after the short check, with V, I and T limits set (BMS or supply) before the test; disconnect in reverse order and insulate the leads.",
+      "why": "A battery has no current limit; order and limits keep a fault from becoming a fire.",
+      "src": [
+        "dal-battery-swp",
+        "appliedee-smoke"
+      ],
+      "at": "Dalhousie §2–4"
+    },
+    {
+      "id": "LAB-50",
+      "section": "energy",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Discharge capacitors and prove dead before handling; above 50–60 V DC use insulated tools, PPE and never work alone.",
+      "why": "Stored energy remains after switch-off and can shock or arc.",
+      "src": [
+        "abdn-hvdc",
+        "dal-battery-swp"
+      ],
+      "at": "Aberdeen §11, §13, §14.2; Dalhousie §1"
+    },
+    {
+      "id": "LAB-51",
+      "section": "energy",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Store lithium-ion cells at about 40 % state of charge on low shelves, leads insulated, away from conductive surfaces.",
+      "why": "Reduces stored energy, drop damage and accidental shorts.",
+      "src": [
+        "dal-battery-swp"
+      ],
+      "at": "§3–4"
+    },
+    {
+      "id": "LAB-52",
+      "section": "production",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep design verification (proves the design, long, run on few units) separate from production test (proves each unit was built right, assumes a good design, short and automated).",
+      "why": "Mixing them gives slow production tests and weak design evidence.",
+      "src": [
+        "ungar-ipc-fbt"
+      ],
+      "at": "Introduction"
+    },
+    {
+      "id": "LAB-53",
+      "section": "production",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Plan production test from the board's failure modes: AOI, X-ray and ICT or flying probe for structural faults, then a functional board test; add test points since ICT often reaches about 70 % of nodes.",
+      "why": "Structural tests miss functional faults; inaccessible nodes cannot be tested.",
+      "src": [
+        "ungar-ipc-fbt"
+      ],
+      "at": "Manufacturing test strategies; FBT section"
+    }
+  ]
+}

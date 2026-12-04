@@ -1,0 +1,664 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "hil",
+  "title": "Hardware-in-the-loop rig and system test bench",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "HIL-01",
+      "section": "inputs",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Specify the rig from the DUT test needs first: requirements to verify, missions to play, the I/O and bus list, the plant model and its real-time step.",
+      "why": "A rig bought before the I/O list is known misses channels or over-buys.",
+      "src": [
+        "ni-hil-arch"
+      ],
+      "at": "Recommendations"
+    },
+    {
+      "id": "HIL-02",
+      "section": "inputs",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Derive the channel list pin by pin from the DUT connectors: pin, net, nature, direction, range with unit, rig instrument, FIU yes/no, and the software signal it reaches.",
+      "why": "Channels typed by hand drift from the board; the reviewer checks the list against the schematic.",
+      "src": [
+        "ni-hil-arch",
+        "opalrt-pitfalls"
+      ],
+      "at": "NI recommendations; OPAL-RT #4, #9"
+    },
+    {
+      "id": "HIL-03",
+      "section": "inputs",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Take each channel range from the board circuit (divider ratio, rail, sensor span) and add the fault values to be played; never use the instrument full scale as the channel range.",
+      "why": "A range copied from the instrument hides overrange and resolution problems.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "HIL-04",
+      "section": "inputs",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Write a contract per channel (unit, scaling, polarity, offset, filtering, source/load impedance, isolation, reference) and keep it as the single source of truth for the channel map.",
+      "why": "Scaling and polarity mismatches are the most common cause of false HIL failures.",
+      "src": [
+        "opalrt-pitfalls"
+      ],
+      "at": "#4, #9"
+    },
+    {
+      "id": "HIL-05",
+      "section": "architecture",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Draw the rig as blocks: operator PC, real-time target with the plant model, I/O, signal conditioning, FIU, loads, bus interfaces, power supplies, emergency stop, DUT.",
+      "why": "The block diagram is the first thing a HIL reviewer asks for.",
+      "src": [
+        "ni-hil-arch",
+        "mw-hil"
+      ]
+    },
+    {
+      "id": "HIL-06",
+      "section": "architecture",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Put signal conditioning between the precision I/O and the DUT for level shifting, isolation, filtering and protection.",
+      "why": "Direct connection exposes costly I/O cards to DUT faults and wrong levels.",
+      "src": [
+        "ni-hil-arch"
+      ]
+    },
+    {
+      "id": "HIL-07",
+      "section": "architecture",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Load every DUT output whose driver diagnostics the software reads (open load, overcurrent) with the real load or an equivalent electronic or resistive load.",
+      "why": "An unloaded output reads as open load, so diagnostics and current paths are not tested.",
+      "src": [
+        "ni-hil-arch",
+        "dspace-fault-sim",
+        "practice"
+      ]
+    },
+    {
+      "id": "HIL-08",
+      "section": "architecture",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Simulate every absent bus node with a restbus generated from the communication database (DBC, LDF, ARXML) at the specified cycle times.",
+      "why": "Without the expected periodic traffic the DUT enters timeout or degraded modes.",
+      "src": [
+        "dspace-restbus",
+        "ni-restbus"
+      ]
+    },
+    {
+      "id": "HIL-09",
+      "section": "architecture",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Make the restbus produce valid E2E protection, rolling/alive counters, CRCs and network-management states, and allow them to be corrupted on purpose.",
+      "why": "Otherwise the DUT flags the simulated nodes as faulty and safety reactions cannot be tested.",
+      "src": [
+        "dspace-restbus",
+        "practice"
+      ]
+    },
+    {
+      "id": "HIL-10",
+      "section": "architecture",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Let each node or frame be switched between simulated and real, so the same rig runs with one real board or the whole chain.",
+      "why": "Lets the campaign grow from one board to the system without rewiring.",
+      "src": [
+        "ni-restbus"
+      ]
+    },
+    {
+      "id": "HIL-11",
+      "section": "architecture",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Power the DUT from programmable supplies with current limits set just above the expected draw, and log the current of each supply rail.",
+      "why": "Supply current is a cheap diagnostic and the limit protects the DUT during fault tests.",
+      "src": [
+        "practice",
+        "dal-battery-swp"
+      ]
+    },
+    {
+      "id": "HIL-12",
+      "section": "architecture",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Never feed a rig supply into a pin already driven by an emulated sensor, actuator or another board.",
+      "why": "Two sources on one net give wrong stimuli and can damage the DUT or the rig.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "HIL-13",
+      "section": "fiu",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Place the fault insertion unit in series between the rig I/O and each DUT pin to be faulted, transparent (pass-through) in its default state.",
+      "why": "Faults must reach the DUT pin as in the vehicle harness, without rewiring.",
+      "src": [
+        "ni-fiu",
+        "ni-hil-arch"
+      ]
+    },
+    {
+      "id": "HIL-14",
+      "section": "fiu",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Offer per faultable channel: open circuit, short to ground, short to supply/battery, pin-to-pin short and intermittent open (pulsed relay).",
+      "why": "These are the harness and connector faults that safety analyses list.",
+      "src": [
+        "ni-fiu",
+        "dspace-fault-sim"
+      ]
+    },
+    {
+      "id": "HIL-15",
+      "section": "fiu",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Rate each FIU path for the channel's continuous and peak current and its voltage; use high-current relay paths for power and load lines.",
+      "why": "Under-rated relays weld or open during a short and corrupt the test.",
+      "src": [
+        "ni-fiu",
+        "ni-hil-arch"
+      ],
+      "at": "NI: e.g. 2 A / 150 V signal FIU vs 12 A FIU"
+    },
+    {
+      "id": "HIL-16",
+      "section": "fiu",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "When a short is inserted, disconnect or protect the rig instrument on that line so the fault current does not flow into it.",
+      "why": "Shorting a line still driven by an analog output can destroy the output stage.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "HIL-17",
+      "section": "fiu",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Map every FIU fault to the requirement or safety mechanism it verifies and to the mission that plays it; list the faults no mission plays.",
+      "why": "Unplayed faults are untested safety mechanisms that reviewers look for.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "HIL-18",
+      "section": "fiu",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Time-stamp each fault insertion and removal in the run record on the same clock as the I/O samples.",
+      "why": "Reaction times cannot be judged without the injection instant.",
+      "src": [
+        "ni-fiu",
+        "opalrt-pitfalls"
+      ],
+      "at": "NI triggers; OPAL-RT #8"
+    },
+    {
+      "id": "HIL-19",
+      "section": "emulation",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Emulate each series cell with an isolated channel stackable to the full pack voltage, with accuracy well below the BMS cell-voltage tolerance (boards of ±0.3 mV class exist).",
+      "why": "An emulator less accurate than the BMS cannot verify its voltage thresholds.",
+      "src": [
+        "dspace-ds5481",
+        "aau-bms-hil"
+      ],
+      "at": "DS5481 table"
+    },
+    {
+      "id": "HIL-20",
+      "section": "emulation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use sink-capable cell channels when the DUT balances cells; a source-only channel cannot verify passive or active balancing.",
+      "why": "Balancing current must flow into the emulator; source-only channels hide balancing faults.",
+      "src": [
+        "aau-bms-hil",
+        "dspace-ds5481"
+      ],
+      "at": "Aalborg §II"
+    },
+    {
+      "id": "HIL-21",
+      "section": "emulation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Emulate thermistors as programmable resistances over the whole R(T) curve, and check the emulator accuracy at the cold-end high resistances.",
+      "why": "Accuracy degrades at high resistance (e.g. ±20 % above 250 kΩ on one board), i.e. at cold NTC temperatures.",
+      "src": [
+        "dspace-ds5486"
+      ],
+      "at": "DS5486 table"
+    },
+    {
+      "id": "HIL-22",
+      "section": "emulation",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Provide open-sensor and shorted-sensor states for each emulated sensor, as well as the in-range values.",
+      "why": "Sensor plausibility and wire-break detection are safety requirements to verify.",
+      "src": [
+        "dspace-ds5486",
+        "dspace-ds5481"
+      ],
+      "at": "DS5486: 400 MΩ open, 1 Ω short (typ.)"
+    },
+    {
+      "id": "HIL-23",
+      "section": "emulation",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Generate encoder and resolver signals from the plant angle on FPGA-timed I/O and verify the pulse error (e.g. below 1 in 100 000 pulses).",
+      "why": "CPU-timed pulse generation drops or jitters edges at speed.",
+      "src": [
+        "twente-encoder",
+        "ni-hil-arch"
+      ]
+    },
+    {
+      "id": "HIL-24",
+      "section": "emulation",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Model sensor non-idealities in the plant: quantization, offset, drift, noise, transport delay, saturation and rate limits.",
+      "why": "Ideal sensors hide filter, windup and recovery defects.",
+      "src": [
+        "opalrt-pitfalls"
+      ],
+      "at": "#7"
+    },
+    {
+      "id": "HIL-25",
+      "section": "emulation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep emulated levels within the DUT absolute maximum ratings unless the case is an abuse test with an approved procedure.",
+      "why": "An over-stressed DUT gives invalid results and a damaged prototype.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "HIL-26",
+      "section": "timing",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Size the model step so Ts ≥ TET_max + HLT_max + idle margin (e.g. 20 % of Ts); log overruns, and treat any overrun as an invalid run.",
+      "why": "An overrun silently stretches simulated time and falsifies timing verdicts.",
+      "src": [
+        "mw-step-budget",
+        "opalrt-pitfalls"
+      ],
+      "at": "MathWorks budget equations; OPAL-RT #1"
+    },
+    {
+      "id": "HIL-27",
+      "section": "timing",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose the step from the fastest phenomenon the test must observe, and keep it several times shorter than the DUT control period.",
+      "why": "Too coarse a step aliases fast dynamics and misjudges the controller.",
+      "src": [
+        "opalrt-pitfalls"
+      ],
+      "at": "#1, #3"
+    },
+    {
+      "id": "HIL-28",
+      "section": "timing",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Measure and record end-to-end loop latency and jitter (rig output → DUT → rig input) and I/O data age under load; state how they enter reaction-time verdicts.",
+      "why": "Unknown rig latency is charged to the DUT and fails or passes it wrongly.",
+      "src": [
+        "opalrt-pitfalls"
+      ],
+      "at": "#1"
+    },
+    {
+      "id": "HIL-29",
+      "section": "timing",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Time-stamp bus messages and measure their age, jitter and loss at worst-case bus load.",
+      "why": "Separates DUT timing defects from network effects.",
+      "src": [
+        "opalrt-pitfalls"
+      ],
+      "at": "#5"
+    },
+    {
+      "id": "HIL-30",
+      "section": "timing",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use FPGA-based I/O for signals faster than the real-time CPU loop: PWM capture, encoders, resolvers, fast fault reactions.",
+      "why": "A CPU loop cannot resolve microsecond edges.",
+      "src": [
+        "ni-hil-arch",
+        "twente-encoder"
+      ]
+    },
+    {
+      "id": "HIL-31",
+      "section": "calibration",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use instruments calibrated with traceability to SI; record each instrument's ID, calibration date and due date in every run.",
+      "why": "Without traceability a measured verdict has no stated uncertainty.",
+      "src": [
+        "nist-traceability",
+        "nasa-se-handbook"
+      ],
+      "at": "Table 5.3-1 (calibration data)"
+    },
+    {
+      "id": "HIL-32",
+      "section": "calibration",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Before a campaign, verify each channel end to end by loopback at known values (zero, mid, full scale) and record the error against the channel contract.",
+      "why": "Wiring, scaling and polarity errors are found before they become false verdicts.",
+      "src": [
+        "opalrt-pitfalls"
+      ],
+      "at": "#4"
+    },
+    {
+      "id": "HIL-33",
+      "section": "calibration",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Check that each rig measurement's uncertainty is small against the requirement tolerance (a ratio of about 4:1 is a typical rule of thumb).",
+      "why": "A measurement as uncertain as the tolerance cannot decide pass or fail.",
+      "src": [
+        "nist-traceability",
+        "practice"
+      ]
+    },
+    {
+      "id": "HIL-34",
+      "section": "calibration",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Re-verify the rig after any wiring, firmware or configuration change; results from before and after are not compared until it passes.",
+      "why": "Rig drift creates false regressions or hides real ones.",
+      "src": [
+        "opalrt-pitfalls"
+      ],
+      "at": "#9"
+    },
+    {
+      "id": "HIL-35",
+      "section": "automation",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Script tests against an abstraction of the bench (ASAM XIL ports: model access, electrical error simulation, ECU, diagnostics, network) so the same test runs on MIL, SIL and HIL.",
+      "why": "Bench-specific scripts block reuse and invite divergent test versions.",
+      "src": [
+        "asam-xil"
+      ]
+    },
+    {
+      "id": "HIL-36",
+      "section": "automation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Seed noise, set deterministic initial conditions and store automatically, per run, the logs, timing traces, configuration and build IDs.",
+      "why": "An unrepeatable HIL failure cannot be debugged or regression-tested.",
+      "src": [
+        "opalrt-pitfalls"
+      ],
+      "at": "#8"
+    },
+    {
+      "id": "HIL-37",
+      "section": "automation",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Record measurements in a standard format such as ASAM MDF, keeping raw values, conversion rules and metadata.",
+      "why": "Proprietary or converted-only logs lose raw data and tool independence.",
+      "src": [
+        "asam-mdf"
+      ]
+    },
+    {
+      "id": "HIL-38",
+      "section": "automation",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Bring the DUT to a defined initial state before each case: power cycle, non-volatile memory content, calibration data set.",
+      "why": "State left by the previous case makes results order-dependent.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "HIL-39",
+      "section": "safety",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Fit a hardwired emergency stop that removes DUT and load power (stop category 0 or 1), latches, overrides all other functions and needs a manual reset that does not restart the test.",
+      "why": "A software stop can fail with the software it protects.",
+      "src": [
+        "ctrl-design-estop",
+        "iec-60204-1",
+        "iso-13850"
+      ]
+    },
+    {
+      "id": "HIL-40",
+      "section": "safety",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Above 50–60 V DC, run the rig in a closed area with warning lights, interlocked access and no lone working; only authorised persons operate it.",
+      "why": "Battery and HV rigs can deliver lethal shock and arc flash.",
+      "src": [
+        "abdn-hvdc",
+        "dal-battery-swp",
+        "en-50191"
+      ],
+      "at": "Aberdeen §10–11 (50 V); Dalhousie §1 (60 V DC)"
+    },
+    {
+      "id": "HIL-41",
+      "section": "safety",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Prefer isolated low-voltage cell emulators to real cells; with real cells add fusing, BMS limits on V, I and T, and isolate the test from common areas.",
+      "why": "Real cells bring fire and thermal-runaway risk into the lab.",
+      "src": [
+        "dal-battery-swp",
+        "aau-bms-hil"
+      ]
+    },
+    {
+      "id": "HIL-42",
+      "section": "safety",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Before touching rig wiring: isolate all supplies, lock the isolation, prove dead at the point of work and discharge capacitors.",
+      "why": "Stored energy in DC links and emulators remains after switch-off.",
+      "src": [
+        "abdn-hvdc"
+      ],
+      "at": "§13, §14.2"
+    },
+    {
+      "id": "HIL-43",
+      "section": "safety",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use FIUs, instruments and leads rated (IEC 61010-1, measurement category) for the rig's highest working voltage.",
+      "why": "Under-rated equipment fails dangerously on the first transient or short.",
+      "src": [
+        "iec-61010-1",
+        "ni-fiu"
+      ]
+    },
+    {
+      "id": "HIL-44",
+      "section": "safety",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Bond the rig chassis to protective earth, keep one signal reference point, and isolate floating high-voltage domains from the low-voltage I/O.",
+      "why": "Ground loops corrupt measurements and unearthed metal can become live.",
+      "src": [
+        "abdn-hvdc",
+        "ni-hil-arch"
+      ],
+      "at": "Aberdeen §14.7.6"
+    },
+    {
+      "id": "HIL-45",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Record per run: DUT serial number, hardware revision, firmware hash, rig configuration and channel-map versions, plant-model version, instruments with calibration dates, mission, operator, date.",
+      "why": "A run that cannot be tied to its DUT and rig state is not evidence.",
+      "src": [
+        "opalrt-pitfalls",
+        "nasa-se-handbook"
+      ],
+      "at": "OPAL-RT #9; Table 5.3-1"
+    },
+    {
+      "id": "HIL-46",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Judge a real-rig record with the same missions, oracles and tolerances as the virtual bench; the judging function must not change between them.",
+      "why": "Different judges make virtual and real verdicts incomparable.",
+      "src": [
+        "practice",
+        "asam-xil"
+      ]
+    },
+    {
+      "id": "HIL-47",
+      "section": "records",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Self-test the judging path: a virtual record exported in the rig record format and read back must give the same verdict.",
+      "why": "Proves the record format and the oracles agree before real data arrive.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "HIL-48",
+      "section": "records",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "When virtual and real verdicts differ, check rig scaling, model fidelity and the DUT before changing anything; update and re-validate the plant model from the real data.",
+      "why": "Editing the model to match one run hides a real DUT defect.",
+      "src": [
+        "nasa-std-7009b",
+        "nasa-se-handbook"
+      ],
+      "at": "7009B M&S 17–18; SE §5.4 (compare with expected)"
+    },
+    {
+      "id": "HIL-49",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Label each verdict with its source, VIRTUAL (model) or REAL (rig, DUT serial), and never add both into one pass count.",
+      "why": "Mixing model and hardware results overstates hardware evidence.",
+      "src": [
+        "nasa-std-7009b"
+      ],
+      "at": "§4.3.8 M&S 32"
+    },
+    {
+      "id": "HIL-50",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Records come only from the rig logger: an AI or a person may annotate a record but never create or edit measured values.",
+      "why": "Edited measurements destroy the evidence value of the whole campaign.",
+      "src": [
+        "practice"
+      ]
+    }
+  ]
+}

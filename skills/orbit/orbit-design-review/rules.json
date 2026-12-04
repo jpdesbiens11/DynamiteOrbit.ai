@@ -1,0 +1,752 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "design-review",
+  "title": "Design reviews, configuration management and revisions",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "REV-01",
+      "section": "gates",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Hold a review when its entrance criteria are met, not on a calendar date; postpone a gate whose data package is incomplete.",
+      "why": "Reviews on immature data waste the board and pass risk forward.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "NPR 7123.1D 5.1.5"
+    },
+    {
+      "id": "REV-02",
+      "section": "gates",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Before each review, agree the agenda, success criteria and instructions to the board between technical lead, project manager and review chair.",
+      "why": "Without agreed success criteria the board cannot decide pass or fail.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "Tables G-4, G-6, G-7, G-10 (entrance criterion 1 or 2)"
+    },
+    {
+      "id": "REV-03",
+      "section": "gates",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Enter a gate only when the previous review's RIDs, RFAs and actions are closed or have a dated closure plan.",
+      "why": "Open findings carried silently from gate to gate are a top audit finding.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "Tables G-4, G-6, G-7 (entrance criterion 1)"
+    },
+    {
+      "id": "REV-04",
+      "section": "gates",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Map gates to the product: SRR (requirements baselined), PDR (preliminary design, allocated baseline), CDR (build-to design, product baseline), TRR per test, PRR before series.",
+      "why": "Each gate releases a specific baseline; skipping one leaves its baseline unset.",
+      "src": [
+        "npr-7123-1d",
+        "nasa-seh"
+      ],
+      "at": "NPR 7123.1D 5.2.2.2, App. G; SEH 6.5.1.2.2"
+    },
+    {
+      "id": "REV-05",
+      "section": "gates",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "SRR passes when requirements answer stakeholder needs and are verifiable, interfaces and major risks are identified, and every TBD/TBR has an owner and date.",
+      "why": "Unverifiable or open requirements at SRR become redesigns at CDR.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "Table G-4 success 1–8"
+    },
+    {
+      "id": "REV-06",
+      "section": "gates",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "PDR passes when the preliminary design meets requirements at acceptable risk, requirements flow down with traces, margins are adequate, and new technology is mature or has a backup.",
+      "why": "These are the NASA PDR success criteria a reviewer checks first.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "Table G-6 success 1–9"
+    },
+    {
+      "id": "REV-07",
+      "section": "gates",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "CDR passes when the detailed design meets requirements with margin, ICDs and the build-to data package are complete, verification plans are complete and parts are selected.",
+      "why": "CDR authorises fabrication; gaps here are paid for in scrap and rework.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "Table G-7 success 1–5, 7, 14, 16"
+    },
+    {
+      "id": "REV-08",
+      "section": "gates",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "TRR passes when test plans and procedures are approved, the test article configuration is released and under CM, discrepancies are dispositioned and test safety is ready.",
+      "why": "Testing an uncontrolled configuration produces data nobody can use.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "Table G-10 entrance 3–10, success 1–8"
+    },
+    {
+      "id": "REV-09",
+      "section": "gates",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "PRR (series of more than about three units) passes when production problems are resolved, production documents and BOM with critical parts exist, materials are certified and inspections defined.",
+      "why": "Production started on development data repeats development defects at volume.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "G.9 and Table G-8"
+    },
+    {
+      "id": "REV-10",
+      "section": "gates",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Scale formality to the project: a tabletop review with a few stakeholders is acceptable for a small project if findings and actions are recorded.",
+      "why": "Heavy boards on small projects stall work; no record at all is never acceptable.",
+      "src": [
+        "nasa-seh"
+      ],
+      "at": "SEH 3.11.4.3"
+    },
+    {
+      "id": "REV-11",
+      "section": "gates",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Cite MIL-STD-1521B only as historical guidance: it was cancelled in 1995 (Notice 3) and its FCA/PCA content moved to MIL-STD-973.",
+      "why": "Citing a cancelled standard as a requirement is an immediate reviewer comment.",
+      "src": [
+        "mil-std-1521b-n3",
+        "mil-std-1521b"
+      ],
+      "at": "Notice 3, 10 Apr 1995"
+    },
+    {
+      "id": "REV-12",
+      "section": "independence",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "The approver of a revision is never its author; the chair and the peer reviewers come from outside the design team, one per discipline in the package, chosen for expertise.",
+      "why": "Self-approval is the first thing a quality auditor looks for; independent reviewers catch what authors no longer see.",
+      "src": [
+        "npr-7123-1d",
+        "ecss-m-st-10-01c",
+        "practice"
+      ],
+      "at": "NPR 7123.1D Table G-19 entrance 2; ECSS-M-ST-10-01C 5.1a, 5.2c–d"
+    },
+    {
+      "id": "REV-13",
+      "section": "independence",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Review a frozen data package that matches the document list required for the gate and is enough to show the review objectives are met.",
+      "why": "A moving or partial package makes findings unreproducible.",
+      "src": [
+        "ecss-m-st-10-01c"
+      ],
+      "at": "ECSS-M-ST-10-01C 5.1e"
+    },
+    {
+      "id": "REV-14",
+      "section": "independence",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Send the data package early enough for reviewers to read it before the meeting, and record the date it was sent.",
+      "why": "Findings raised only in the meeting are shallow and get lost.",
+      "src": [
+        "mil-std-1521b",
+        "practice"
+      ],
+      "at": "MIL-STD-1521B 4.1.3"
+    },
+    {
+      "id": "REV-15",
+      "section": "discipline-checks",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Requirements: each is verifiable, traced to a parent, has a verification method (test, analysis, inspection, demonstration), and interfaces sit in controlled ICDs.",
+      "why": "Untraced or unverifiable requirements cannot be closed at acceptance.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "Table G-6 success 2, 5"
+    },
+    {
+      "id": "REV-16",
+      "section": "discipline-checks",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Margins: mass, power, memory, thermal and structural margins are given as numbers against requirements, with trend since the last gate.",
+      "why": "'Adequate margin' without a number is not reviewable.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "Table G-6 success 9; G-7 success 1, 7"
+    },
+    {
+      "id": "REV-17",
+      "section": "discipline-checks",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Mechanical: loads and stress analysis with margins of safety, tolerance stack-ups, materials and finishes specified, drawings to the drawing standard, DFM/DFA findings closed.",
+      "why": "These are the items a mechanical reviewer opens first before fabrication.",
+      "src": [
+        "npr-7123-1d",
+        "practice"
+      ],
+      "at": "Table G-7 success 13, 16"
+    },
+    {
+      "id": "REV-18",
+      "section": "discipline-checks",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Electronics: ERC/DRC clean or waived, derating, protection and creepage checked, orderable parts with checked footprints, complete fab and assembly package.",
+      "why": "Tool-clean boards still fail expert review on protection, isolation and sourcing.",
+      "src": [
+        "npr-7123-1d",
+        "practice"
+      ],
+      "at": "Table G-7 success 14 (EEE parts)"
+    },
+    {
+      "id": "REV-19",
+      "section": "discipline-checks",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Software and firmware: version identifier embedded and readable, requirements traced to tests, static analysis results, build reproducible from the CM tag.",
+      "why": "Firmware that cannot be identified or rebuilt cannot be supported.",
+      "src": [
+        "mil-hdbk-61b",
+        "practice"
+      ],
+      "at": "MIL-HDBK-61B 5.6.2.1.3"
+    },
+    {
+      "id": "REV-20",
+      "section": "discipline-checks",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Safety and reliability: DFMEA at the phase's maturity, single-point failures listed with rationale for acceptance, residual risk accepted by the right authority.",
+      "why": "Unlisted single-point failures are a CDR show-stopper.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "Table G-6 success 8; G-7 entrance af., success 9; G-10 success 6"
+    },
+    {
+      "id": "REV-21",
+      "section": "discipline-checks",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Manufacturing and test: manufacturability built into the design, heritage parts assessed for the new use, acceptance test plan and special tools defined.",
+      "why": "Heritage reused without assessment and untestable designs are common late surprises.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "Table G-6 success 16–17; G-7 success 16; G-8"
+    },
+    {
+      "id": "REV-22",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Record every finding as a RID: issue and reference violated (document, section), originator's proposed fix, major/minor class, author response, board concurrence, actions, status.",
+      "why": "Findings without a reference or response cannot be closed or audited.",
+      "src": [
+        "ecss-m-st-10-01c"
+      ],
+      "at": "ECSS-M-ST-10-01C 5.6a–c, Annex B.2.1"
+    },
+    {
+      "id": "REV-23",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Class a finding major if it affects a review objective, minor if it is normal work; open majors block a pass decision.",
+      "why": "Without classes, trivia and show-stoppers get the same weight.",
+      "src": [
+        "ecss-m-st-10-01c"
+      ],
+      "at": "ECSS-M-ST-10-01C 5.6b"
+    },
+    {
+      "id": "REV-24",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give each action one owner, a due date, a closure criterion and closure evidence; tell the originator when it closes.",
+      "why": "Actions without owner and date stay open forever.",
+      "src": [
+        "ecss-m-st-10-01c",
+        "mil-std-1521b",
+        "practice"
+      ],
+      "at": "ECSS 5.6d–e; MIL-STD-1521B 4.1.3.5"
+    },
+    {
+      "id": "REV-25",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Close a RID only when all parties agree its disposition and actions; send unresolved RIDs to the review authority for final disposition.",
+      "why": "Unilateral closure by the author is not closure.",
+      "src": [
+        "ecss-m-st-10-01c"
+      ],
+      "at": "ECSS-M-ST-10-01C 5.6f–g"
+    },
+    {
+      "id": "REV-26",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "End each review with a recorded decision: approved, approved with conditions (not complete until actions close), or rejected with reasons.",
+      "why": "'Approved with comments' without closure terms lets defects ship.",
+      "src": [
+        "mil-std-1521b"
+      ],
+      "at": "MIL-STD-1521B 4.2.4 a–c"
+    },
+    {
+      "id": "REV-27",
+      "section": "records",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Record recommendations that were not accepted, with the reason for not accepting them.",
+      "why": "The next team needs to know an option was considered and why it was dropped.",
+      "src": [
+        "mil-std-1521b"
+      ],
+      "at": "MIL-STD-1521B 4.1.3.4"
+    },
+    {
+      "id": "REV-28",
+      "section": "records",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep the review record with the revision: package index with checksums, RIDs, minutes, attendees, decision and approver; correct it only by new dated entries.",
+      "why": "Review plans, data and results are records; edited records lose their value as evidence.",
+      "src": [
+        "npr-7123-1d",
+        "practice"
+      ],
+      "at": "NPR 7123.1D 5.2.1.2"
+    },
+    {
+      "id": "REV-29",
+      "section": "dfmea",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Run the DFMEA in the AIAG-VDA seven steps: planning and preparation, structure, function, failure, risk analysis, optimisation, results documentation.",
+      "why": "Reviewers trained on AIAG-VDA expect this structure and its form sheet.",
+      "src": [
+        "aiag-vda-fmea",
+        "barsalou-2022"
+      ],
+      "at": "Barsalou 2022 p. 60–61"
+    },
+    {
+      "id": "REV-30",
+      "section": "dfmea",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Scope with a boundary diagram and a P-diagram; per row name the focus element, the next higher level (where the effect occurs) and the next lower level (where the cause sits).",
+      "why": "Mixed levels make cause, mode and effect columns meaningless.",
+      "src": [
+        "aiag-vda-fmea",
+        "barsalou-2022"
+      ],
+      "at": "Barsalou 2022 p. 61"
+    },
+    {
+      "id": "REV-31",
+      "section": "dfmea",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Write failure modes as noun plus verb; list effects at the next level, the customer and the end user; rate S, O and D on the 1–10 tables with current prevention and detection controls.",
+      "why": "Vague modes and unexplained ratings are the commonest FMEA review comments.",
+      "src": [
+        "aiag-vda-fmea",
+        "barsalou-2022"
+      ],
+      "at": "Barsalou 2022 p. 61–62"
+    },
+    {
+      "id": "REV-32",
+      "section": "dfmea",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Prioritise with Action Priority, not RPN thresholds: High needs an action or a documented justification; Medium an action or justification; Low none required.",
+      "why": "RPN weights S, O, D equally; AP puts severity first.",
+      "src": [
+        "aiag-vda-fmea",
+        "barsalou-2022"
+      ],
+      "at": "Barsalou 2022 p. 62–63"
+    },
+    {
+      "id": "REV-33",
+      "section": "dfmea",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Start from a foundation FMEA and lessons learned, but re-rate every row for the new design instead of copying old ratings.",
+      "why": "Copied ratings hide new failure causes.",
+      "src": [
+        "barsalou-2022"
+      ],
+      "at": "Barsalou 2022 p. 60"
+    },
+    {
+      "id": "REV-34",
+      "section": "dfmea",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Lower a rating only after the action is implemented and its effect verified; a planned action does not reduce the priority.",
+      "why": "Crediting intentions makes the FMEA report risk that still exists.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "REV-35",
+      "section": "configuration",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Apply the five CM functions: planning and management, identification, change control, status accounting, verification and audit.",
+      "why": "EIA-649 and MIL-HDBK-61B build CM on these functions; a missing one is a gap.",
+      "src": [
+        "mil-hdbk-61b",
+        "eia-649",
+        "nasa-seh"
+      ],
+      "at": "MIL-HDBK-61B 1.1.2; SEH Fig. 6.5-2"
+    },
+    {
+      "id": "REV-36",
+      "section": "configuration",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every configuration item and document a unique identifier plus revision; serialise units that must be told apart, lot-code the rest; a modified unit keeps its serial number.",
+      "why": "Without unique identifiers the right spare or document cannot be found.",
+      "src": [
+        "mil-hdbk-61b",
+        "eia-649"
+      ],
+      "at": "MIL-HDBK-61B 5.6.1, 5.6.2"
+    },
+    {
+      "id": "REV-37",
+      "section": "configuration",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Set baselines at gates: functional (SRR/SDR), allocated (PDR), product (CDR), as-built or as-deployed; any later change to a baseline goes through change control.",
+      "why": "Without baselines there is nothing to measure a change against.",
+      "src": [
+        "nasa-seh"
+      ],
+      "at": "SEH 6.5.1.2.2, Fig. 6.5-3"
+    },
+    {
+      "id": "REV-38",
+      "section": "configuration",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Change control: a change request with reason and impact (cost, schedule, interfaces, interchangeability), decided by a board with change authority, released by change notice, then verified.",
+      "why": "Changes made outside the loop are the usual root cause of configuration escapes.",
+      "src": [
+        "nasa-seh",
+        "mil-hdbk-61b"
+      ],
+      "at": "SEH 6.5.1.2.3, Fig. 6.5-4"
+    },
+    {
+      "id": "REV-39",
+      "section": "configuration",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Class a change major when it touches requirements, interfaces, interchangeability, safety, cost or delivered units; minor otherwise; all affected parties approve interface changes.",
+      "why": "The class sets who must approve; misclassing bypasses the right authority.",
+      "src": [
+        "nasa-seh",
+        "mil-hdbk-61b"
+      ],
+      "at": "SEH 6.5 (types of changes); MIL-HDBK-61B definitions"
+    },
+    {
+      "id": "REV-40",
+      "section": "configuration",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep status accounting: current and past configuration documents, status of each change request, deviation and waiver, audit findings, and which revision went into which unit.",
+      "why": "Effectivity answers 'which units have the fix?' during a field issue.",
+      "src": [
+        "nasa-seh",
+        "mil-hdbk-61b"
+      ],
+      "at": "SEH 6.5.1.2.4; MIL-HDBK-61B 5.7.2"
+    },
+    {
+      "id": "REV-41",
+      "section": "configuration",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Before releasing the product baseline, run the FCA (test results meet the functional baseline) and the PCA (the built item matches its build-to documents).",
+      "why": "Shipping without audits means nobody proved the documents describe the product.",
+      "src": [
+        "nasa-seh"
+      ],
+      "at": "SEH glossary (FCA, PCA)"
+    },
+    {
+      "id": "REV-42",
+      "section": "configuration",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Record deviations and waivers as such: they do not change the baseline; a recurring one means the requirement or the process must change through a major change.",
+      "why": "Permanent waivers hide a requirement nobody meets.",
+      "src": [
+        "nasa-seh",
+        "mil-hdbk-61b"
+      ],
+      "at": "SEH 6.5 (waiver); MIL-HDBK-61B 6.2.1"
+    },
+    {
+      "id": "REV-43",
+      "section": "revisions",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "A released revision never changes: any change, even a typo, goes into the next revision through a change notice; superseded revisions stay retrievable.",
+      "why": "If a released file can change, no build can be traced to its documents.",
+      "src": [
+        "asme-y14-35",
+        "mil-hdbk-61b",
+        "practice"
+      ],
+      "at": "MIL-HDBK-61B 5.7.4"
+    },
+    {
+      "id": "REV-44",
+      "section": "revisions",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give a new part number when a change makes the item non-interchangeable in form, fit or function; otherwise raise the revision and keep the part number.",
+      "why": "Mixed non-interchangeable parts under one number cause wrong assemblies and field failures.",
+      "src": [
+        "mil-hdbk-61b",
+        "eia-649"
+      ],
+      "at": "MIL-HDBK-61B 5.6.2.1.2; definition 'interchangeable item'"
+    },
+    {
+      "id": "REV-45",
+      "section": "revisions",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep a revision history per document: revision identifier, date, change notice number, what changed and where, and approver.",
+      "why": "A revision block without the change described forces reviewers to diff files.",
+      "src": [
+        "asme-y14-35",
+        "practice"
+      ]
+    },
+    {
+      "id": "REV-46",
+      "section": "revisions",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Mark pre-release versions distinctly (draft or X-prefixed) so they can never be taken for a released revision.",
+      "why": "Drafts shared for review are often built by mistake.",
+      "src": [
+        "mil-hdbk-61b"
+      ],
+      "at": "MIL-HDBK-61B 5.7.3"
+    },
+    {
+      "id": "REV-47",
+      "section": "revisions",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "In a new revision change only what the approved change request covers, and list every delta against the previous revision.",
+      "why": "Unrequested edits slip through review because nobody looks for them.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "REV-48",
+      "section": "freeze-archive",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Freeze the exact reviewed files (native CAD, exports, schematic, layout, Gerbers, BOM, firmware image) and record a SHA-256 digest for each in the review record.",
+      "why": "A digest proves later that the released files are the ones reviewed.",
+      "src": [
+        "fips-180-4",
+        "mil-hdbk-61b",
+        "practice"
+      ],
+      "at": "FIPS 180-4; MIL-HDBK-61B 5.6.1.1"
+    },
+    {
+      "id": "REV-49",
+      "section": "freeze-archive",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Release only what was reviewed: if any file's digest differs from the reviewed set, the review does not cover it and a new review is needed.",
+      "why": "Post-review edits are the classic way unreviewed changes reach production.",
+      "src": [
+        "fips-180-4",
+        "practice"
+      ]
+    },
+    {
+      "id": "REV-50",
+      "section": "freeze-archive",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Archive each released configuration in native and neutral formats (e.g. STEP, PDF, Gerber or IPC-2581) so it stays readable when tools change.",
+      "why": "Native files often cannot be opened a few tool versions later.",
+      "src": [
+        "nasa-seh",
+        "practice"
+      ],
+      "at": "SEH 6.5.1.2.4 (neutral viewer), 6.6"
+    },
+    {
+      "id": "REV-51",
+      "section": "decisions-lessons",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Record each significant design decision as an ADR: title, context, decision, status, consequences; number them in sequence, never reuse a number, supersede rather than delete.",
+      "why": "Without the why, the next team reverses good decisions or repeats bad ones.",
+      "src": [
+        "nygard-adr"
+      ]
+    },
+    {
+      "id": "REV-52",
+      "section": "decisions-lessons",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "For a trade study, keep the criteria, alternatives, evaluation method, assumptions and sensitivities, and the final decision with its rationale.",
+      "why": "A chosen option without the rejected ones cannot be re-examined when inputs change.",
+      "src": [
+        "nasa-seh"
+      ],
+      "at": "SEH 6.8.1.2.7, 6.8.1.3.1"
+    },
+    {
+      "id": "REV-53",
+      "section": "decisions-lessons",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Check prior lessons learned at SRR and PDR, and capture new ones after each gate and test campaign with event, lesson and recommendation.",
+      "why": "NASA success criteria expect lessons to be identified and test lessons planned.",
+      "src": [
+        "npr-7123-1d",
+        "nasa-seh"
+      ],
+      "at": "Table G-4 success 13; Table G-10 success 7"
+    },
+    {
+      "id": "REV-54",
+      "section": "decisions-lessons",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Rate technology maturity with the NASA TRL definitions of NPR 7123.1 Appendix E and attach the evidence the level requires; map any other scale back to TRL.",
+      "why": "A TRL without the matching test evidence is a claim, not a rating.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "NPR 7123.1D 5.1.6, Appendix E"
+    },
+    {
+      "id": "REV-55",
+      "section": "decisions-lessons",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use TRLs as published: 4 breadboard in lab, 5 brassboard in relevant environment, 6 high-fidelity prototype in relevant environment, 7 in operational environment, 8 qualified, 9 mission proven.",
+      "why": "Home-made TRL wording inflates maturity.",
+      "src": [
+        "npr-7123-1d"
+      ],
+      "at": "NPR 7123.1D Appendix E"
+    }
+  ]
+}

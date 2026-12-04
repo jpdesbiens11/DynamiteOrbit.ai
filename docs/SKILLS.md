@@ -1,0 +1,121 @@
+# Skills — les règles du métier que l'IA suit, module par module
+
+Demande de JP (1er décembre 2026) : « un bouton "Skill" pour chaque module de DynamiteOrbit.ai, pour voir et lire les règles que
+l'IA doit suivre pour bâtir les artéfacts automatiquement… et même ajouter des règles si on trouve, pour le PCBA par exemple,
+que des guidelines ne sont pas connues de l'expérience, pour les bonifier et traduire notre expertise dans nos propres designs
+IA + humain. Commence par les pratiques de l'industrie de toutes les sources possibles » ; puis « there needs to be an
+export/import or EDIT functions to manage the skill content ». Choix par menu : les règles maison vivent **dans le projet, avec un
+fichier skill** pour les reprendre ailleurs ; les règles s'écrivent **en anglais** (la langue des normes, des experts et des
+agents), l'écran autour reste en français.
+
+## 1. Ce qu'est un skill
+
+Un **skill** est le livre de règles d'un métier : ce qu'une IA suit quand elle écrit un artéfact de ce module, et ce qu'un expert
+relit en revue. La plateforme en porte quinze (`web/js/skills/catalog.js`) :
+
+| Discipline | Skill | Préfixe | Écrans |
+|---|---|---|---|
+| Mécanique | `mech-parts` — Pièces et procédés (DFM, gamme) | MP | Atelier, Pièces, Interfaces, procédés, Atelier de fab, DFx |
+| Mécanique | `assembly` — Assemblage (DFA, visserie, empilements) | ASM | Assemblage, étiquettes, photo, DFx |
+| Mécanique | `drawings` — Dessins et GD&T | DWG | Dessins |
+| Mécanique | `simulation` — Calcul et simulation | SIM | Physique, Simulation, Médias |
+| Électronique | `pcba-circuit` — Schéma et circuit | PCC | PCBA |
+| Électronique | `pcba-layout` — Layout, fabrication et commande | PCL | PCB, PCBA, DFx |
+| Électronique | `isolation` — Isolation (creepage, clearance) | ISO | Isolation |
+| Électronique | `lab-bringup` — Labo et mise en route | LAB | Labo, Table du labo |
+| Électronique | `hil` — HIL rig et banc système | HIL | HIL rig, Table du labo |
+| Logiciel | `embedded-sw` — Logiciel embarqué | SW | Interfaces, Architecture, Conception, Code, Références, Export |
+| Logiciel | `sw-verification` — Vérification du logiciel | SWV | Missions, Banc HIL, Constats, Vérification, Export |
+| Produit | `requirements` — Exigences | REQ | les quatre pages Exigences |
+| Produit | `design-review` — Revues et révisions | REV | Revue, Rapport, Révisions, MVP |
+| Produit | `dfe-lca` — DFE · cycle de vie | LCA | DFE |
+| Produit | `co-design` — Co-conception IA + humain | CD | Historique, Mémoire, Écosystème, Sauvegarde, Équipe |
+
+Chaque règle a un **id** (`PCL-12`), un **niveau** — **MUST** (une revue d'expert le relève, ou la fonction, la sécurité ou la
+fabrication en dépend), **SHOULD** (bonne pratique : un commentaire de revue si elle manque), **TIP** (conseil) —, son texte, son
+**why** (la panne ou le commentaire de revue qu'elle évite), ses **sources** et, quand l'outil la tient déjà par une
+vérification automatique, l'id de cette vérification (`check` : `PCBA-02`, `ERC-07`, `CNC-01`… — pastille « Vérifiée »). Un skill
+porte aussi la **revue d'un expert** (les questions qu'il pose), les **livrables** et **ce qui n'est pas vérifié**.
+
+**Les sources disent comment elles ont été lues**, avec les mots du registre des sources (`core/methods.js`) : `read` (le
+document lui-même, ouvert et lu), `page` (seule la page de présentation d'une norme payante), `excerpt` (vu par une page
+secondaire, elle-même listée), `unread` (citée par sa désignation), `usual` (usage courant, la source « practice »). Aucun texte
+de norme n'est recopié : les règles sont écrites dans nos mots, les nombres avec l'endroit d'où ils viennent (`at`).
+
+## 2. Où on le voit
+
+- **Le bouton « Skill »**, en tête du volet de gauche de chaque studio, après « IA » et « Partager » (posé une fois :
+  `core/skill_ui.js`). Il ouvre le skill de l'écran ; un écran qui en suit deux (le PCBA) ouvre un petit menu.
+- **Produit › Skills** (`#/skills/<skill>/<écran d'où l'on vient>`, `modules/skills.js`) — les trois places de tout studio :
+  - à gauche : le skill (le menu sous « Tour »), « Ajouter une règle maison », le filtre (niveau, origine, mots), l'export et
+    l'import, le guide ;
+  - au centre : les règles par section, une carte chacune — niveau en couleur et en pictogramme, origine (maison en violet),
+    « Vérifiée · PCBA-11 », sources cliquables (`modules/skills_cards.js`) ;
+  - à droite : les sources et leur lecture, la revue d'un expert, les livrables, ce qui n'est pas vérifié.
+- La marche vers le haut ramène à l'écran d'où l'on vient ; le bouton « IA » de l'écran confie le skill à une IA.
+
+## 3. Les règles maison — l'expertise de l'équipe
+
+Elles sont **au projet** (`project.skills[<skill>] = { own, off }`, `core/skills.js`) et voyagent dans le `.dwiz` :
+
+- **ajouter** une règle (id `PCL-H1`, `PCL-H2`…), dans une section du skill ou dans « House rules » ;
+- **bonifier** une règle de l'industrie : votre version la remplace ; l'originale reste, à Off, marquée « Remplacée par » ;
+- **réécrire** une règle maison, la **copier** (la copie naît à Off, pour comparer deux tournures), la **retirer** (la règle de
+  l'industrie qu'elle remplaçait revient On) ;
+- mettre une règle de l'industrie **à Off** pour ce projet (gardée, elle ne part plus vers une IA).
+
+Chaque changement est une étape annulable. **Les règles maison sont hors des points de restauration** (`SKIP` de
+`core/history.js`, comme la mémoire) : revenir à un point n'enlève aucune règle — l'expertise s'accumule. Elles se **fusionnent**
+quand on lit le fichier d'un coéquipier, son miroir ou une itération de Claude (`mergeSkills` : une règle nouvelle entre,
+renumérotée si son id est pris ; la plus récente l'emporte ; rien ne s'efface). Le rapport du projet en porte une section.
+
+## 4. Exporter, importer
+
+- **SKILL.md (.zip)** : le dossier `orbit-<skill>/` d'un **skill d'agent** — `SKILL.md` (l'en-tête `name` / `description` qu'un
+  agent charge, la façon d'appliquer, les règles par section, ce qui n'est pas appliqué dans ce projet), `references/review.md`,
+  `references/sources.md` et `rules.json`. Pour Claude Code : copier le dossier dans `.claude/skills/` d'un dépôt ou dans
+  `~/.claude/skills/`.
+- **Un fichier (.md)** : tout le skill en un seul fichier, à joindre à une conversation.
+- **rules.json** (`dynamiteorbit/skill@1`) : les règles pour un outil, avec la couche maison.
+- **Tous les skills (.zip)** : un dossier par métier et un README.
+- **Importer…** : un SKILL.md, un rules.json ou un .zip — exporté d'un autre projet, écrit à la main ou par une IA. Il est lu
+  (`readSkillText`), montré règle par règle — ajoutée, réécrite, bonifiée, mise à Off, écartée et pourquoi (`importPlan`) — puis
+  appliqué en une étape annulable (`applyImport`). Une ligne de règle s'écrit :
+  `- **PCL-H3** [MUST, house, replaces PCL-12] The rule — Why: the reason · Sources: practice`. Une ligne sans id dans une section
+  (`- [SHOULD, house] …`) ou sous « House rules » est une règle nouvelle ; une règle de l'industrie rendue avec d'autres mots est
+  une bonification ; « ## Not applied in this project » liste ce qui passe à Off.
+
+Tout fichier exporté porte la note de la plateforme (`core/brand.js` : en pied de page d'un .md, `_mark` d'un .json).
+
+## 5. Ce que l'IA reçoit
+
+- Le **bouton « IA »** de chaque écran : la consigne porte le skill de l'artéfact (`skillsOfTarget` : une pièce → `mech-parts`,
+  une carte → `pcba-circuit` et `pcba-layout`, une feuille → `drawings`, un cas de charge → `simulation`…) — les règles maison
+  d'abord, elles l'emportent, puis celles de l'industrie qui sont On, et la revue d'un expert (`skillBrief`). La fenêtre le dit
+  et mène au skill.
+- Le **paquet de l'Écosystème** porte `skill-<id>.md` pour l'artéfact visé, et la consigne dit de le lire.
+- Le **Logiciel** : le prompt des exigences porte `requirements`, « tout le logiciel » porte `embedded-sw` et `sw-verification`.
+- Sur l'écran Skills, le bouton « IA » confie **le skill lui-même** (« bonifie-le avec nos leçons apprises », « relis-le contre
+  IPC-7351 ») ; la réponse revient par le même aperçu et entre **au journal des réponses d'IA** : « Revenir à avant » la défait.
+
+## 6. Dans le dépôt
+
+- `web/js/skills/catalog.js` — les skills, leur place, leurs écrans ; `web/js/skills/data/<skill>.js` — les règles de
+  l'industrie, une par ligne (c'est là qu'on les corrige).
+- `core/skills.js` — pur : la couche maison, la vue, l'export, l'import, la fusion, le guide.
+- `tools/skill_from_json.mjs` — écrit un fichier de données à partir d'une passe de recherche (JSON) et vérifie ce qu'un skill
+  doit tenir (ids, niveaux, sources citées qui existent, `check` qui est une vérification réelle de l'outil).
+- `tools/gen_skill_packs.mjs` — écrit `skills/orbit/` : chaque skill comme skill d'agent (règles de l'industrie seulement), et
+  son README ; un essai tient qu'ils sont à jour.
+- `tests/node/skills.test.mjs` — chaque écran de la barre du haut suit un skill ; chaque livre de règles tient ses règles ;
+  la couche maison ; l'aller-retour SKILL.md / rules.json ; la fusion d'équipe ; le journal ; les packs.
+
+**Un nouvel écran a sa ligne dans `screens` d'un skill** ; **un nouveau skill** arrive avec son fichier de données (au moins
+30 règles, des MUST, sa revue et ses livrables), sa ligne dans le catalogue et dans `skillsOfTarget` s'il a un artéfact ;
+**une nouvelle vérification de l'outil** qui tient une règle se note dans son `check`.
+
+## 7. Ce que ce n'est pas
+
+Les règles d'un skill sont des **consignes** pour l'IA et pour la revue humaine. Seules celles qui portent un `check` sont tenues
+par l'outil ; les autres ne sont pas vérifiées automatiquement, et l'écran le dit. Une norme non lue n'est jamais présentée
+comme lue ; aucune prétention de conformité.

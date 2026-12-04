@@ -8,13 +8,14 @@ import { KINDS, kindOfDoc } from "./dwiz_names.js";
 
 /** The text to give to the AI. help = extra lines about what may be used (library, block templates…) ; context = what
     the tool computes from the artefact, given for reference (a routing sheet…). */
-export function aiBrief(doc, request, help = [], context = "", memory = "") {      // memory : the block of the project's memory (core/memory.js aiBlock) — what was decided, rejected, left open
+export function aiBrief(doc, request, help = [], context = "", memory = "", skills = "") {      // skills : the rules of the trade this artefact follows (core/skills.js skillBrief) — the house rules first      // memory : the block of the project's memory (core/memory.js aiBlock) — what was decided, rejected, left open
   const kind = kindOfDoc(doc), K = KINDS[kind] || { fr: "Document" };
   return [`Tu assistes un bureau d'études. Voici un artéfact DynamiteOrbit.ai — ${K.fr.toLowerCase()} « ${doc.id || ""} » — au format .dwiz : une instruction par ligne, les lignes en retrait précisent la ligne du dessus, « # » commente.`,
     "", `DEMANDE : ${String(request || "").trim() || "(décrire la modification, comme à un technicien)"}`, "",
     "RÈGLES :", "- Ne change que ce que la demande exige ; garde les numéros, les repères et les noms existants.", "- Garde le format .dwiz, la première ligne « dwiz … » comprise.",
     "- Réponds par l'artéfact COMPLET modifié, dans un seul bloc de code, puis par la liste courte de ce que tu as changé et de ce qui reste à vérifier par un humain.", ...help.map((h) => `- ${h}`),
     ...(memory ? ["", String(memory).trimEnd()] : []),
+    ...(skills ? ["", String(skills).trimEnd()] : []),
     "", "ARTÉFACT :", "```dwiz", toDwiz(doc).trimEnd(), "```", "",
     ...(context ? ["POUR RÉFÉRENCE — calculé par l'outil à partir de l'artéfact, à ne pas renvoyer :", "```", String(context).trimEnd(), "```", ""] : [])].join("\n");
 }

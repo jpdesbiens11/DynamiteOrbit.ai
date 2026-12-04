@@ -1,0 +1,1528 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "mech-parts",
+  "title": "Mechanical part design for manufacturing (DFM) and process plan",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "MP-01",
+      "section": "intent",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "State the part's function, loads, environment (temperature, fluids, UV, vibration) and required life before shaping it, and record them in the part notes.",
+      "why": "Without the function a reviewer cannot judge material, walls or tolerances; missing intent is the first review comment.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-02",
+      "section": "intent",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Name every interface (mating part, fastener, seal, locating feature) with a key and its partner before detailing the geometry.",
+      "why": "Unnamed interfaces get wrong fits and untraceable stacks; the platform cannot check mates without them.",
+      "src": [
+        "practice"
+      ],
+      "check": "IF-07"
+    },
+    {
+      "id": "MP-03",
+      "section": "intent",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose the process for the quantity: machining or 3D printing for 1–100 parts, sheet metal or extrusion for thin or constant sections, molding or die casting only when volume repays the tool.",
+      "why": "A hard tool for 50 parts, or a fully machined part at high volume, is a cost error an expert flags at once.",
+      "src": [
+        "practice",
+        "nadca-4a-2021"
+      ],
+      "at": "NADCA 4A-5 (process alternatives)"
+    },
+    {
+      "id": "MP-04",
+      "section": "material",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Call out material by standard designation with grade and temper or resin grade (e.g. EN AW-6082-T6, X5CrNi18-10 / 304, PA66-GF30), never only 'aluminium' or 'plastic'.",
+      "why": "A shop cannot buy or certify a generic material; properties vary by several times with temper and grade.",
+      "src": [
+        "practice"
+      ],
+      "check": "GEN-01"
+    },
+    {
+      "id": "MP-05",
+      "section": "material",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Pick a material the process uses well: 5052-H32 or mild steel for bent sheet, 6060/6063 for intricate extrusions, A380-type alloys for HPDC, PA12 for MJF/SLS.",
+      "why": "A process-material mismatch causes cracking, poor fill or no quote at all.",
+      "src": [
+        "aac-extrusion-manual",
+        "protolabs-sheet-metal",
+        "practice"
+      ],
+      "at": "AAC Table 2",
+      "check": "GEN-03"
+    },
+    {
+      "id": "MP-06",
+      "section": "material",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Avoid 6061-T6 for tight-radius bends: use 5052-H32, or agree a larger radius (typically ≥ 1.5–3 t) or a softer temper with the shop.",
+      "why": "6061-T6 cracks on the outside of tight bends; it is a classic sheet metal review comment.",
+      "src": [
+        "protolabs-bend-radii",
+        "xometry-bending",
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-07",
+      "section": "material",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Size machined blanks from standard plate, bar or tube with a few mm of allowance; avoid removing more than about 90 % of the stock.",
+      "why": "Non-standard stock adds lead time; machining away most of a block wastes cost and distorts thin parts.",
+      "src": [
+        "practice"
+      ],
+      "check": "CNC-11"
+    },
+    {
+      "id": "MP-08",
+      "section": "material",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Check galvanic pairs at every metal contact (stainless or zinc-plated steel on aluminium, carbon fibre on aluminium) and isolate or finish them.",
+      "why": "Unprotected dissimilar metals corrode in humid service; reviewers check every joint.",
+      "src": [
+        "practice"
+      ],
+      "check": "LIB-03"
+    },
+    {
+      "id": "MP-09",
+      "section": "material",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "State whether a conductive part is bonded to chassis or a net, and plan bare or conductive-finish contact areas at bonding points.",
+      "why": "Anodize and paint insulate; an unplanned bond path fails EMC or safety earth tests.",
+      "src": [
+        "practice"
+      ],
+      "check": "GEN-05"
+    },
+    {
+      "id": "MP-10",
+      "section": "tolerancing",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Apply a general tolerance note (e.g. ISO 2768-mK or the shop default) and tighten only the dimensions the function needs.",
+      "why": "Tolerancing every dimension tightly multiplies machining and inspection cost without benefit.",
+      "src": [
+        "iso-2768-1",
+        "hubs-cnc-design",
+        "protolabs-cnc-milling"
+      ],
+      "at": "Hubs 'Tolerances'; Protolabs 'Tolerances'"
+    },
+    {
+      "id": "MP-11",
+      "section": "tolerancing",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Dimension from datums that match how the part locates in assembly (primary face, then two locating features), using ASME Y14.5 or ISO GPS.",
+      "why": "Datums that do not mirror assembly make in-tolerance parts fail to fit.",
+      "src": [
+        "asme-y14-5",
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-12",
+      "section": "tolerancing",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Locate mating hole patterns with a position tolerance derived from the clearance (floating fastener: T = H − F) rather than chained ± dimensions.",
+      "why": "Chained ± tolerances accumulate and let patterns drift; position tolerance guarantees assembly.",
+      "src": [
+        "practice"
+      ],
+      "check": "IF-05"
+    },
+    {
+      "id": "MP-13",
+      "section": "tolerancing",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Specify ISO 286 fits (e.g. H7/g6 slide, H7/p6 press) only where parts slide, locate or press; never on as-cast, as-molded or as-printed surfaces.",
+      "why": "Fits on unmachined surfaces are unachievable; missing fits on bearings and pins cause play or seizure.",
+      "src": [
+        "iso-286",
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-14",
+      "section": "tolerancing",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Run a worst-case tolerance stack on every functional gap, fit and sealing squeeze, and keep the calculation with the part.",
+      "why": "Unchecked stacks are the main cause of interference or leaks found at first assembly.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-15",
+      "section": "tolerancing",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Leave Ra 3.2 µm as-machined as the default; call Ra 1.6 or 0.8 µm only on sealing, sliding or bearing faces, with the symbol on those faces.",
+      "why": "Fine finishes everywhere add passes or polishing; missing finish on a seal face leaks.",
+      "src": [
+        "hubs-as-machined",
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-16",
+      "section": "geometry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Break all sharp edges by a general note (e.g. 'break edges 0.2–0.5 mm, deburr') and use fillets ≥ R0.5 or chamfers ≥ 0.2 mm; mark 'sharp' only where needed.",
+      "why": "Burrs cut operators and cables and prevent seating; reviewers check the edge note.",
+      "src": [
+        "hubs-as-machined",
+        "protolabs-cnc-turning",
+        "practice"
+      ],
+      "check": "CNC-10"
+    },
+    {
+      "id": "MP-17",
+      "section": "geometry",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use standard features: standard drill diameters, metric threads M2–M12 in coarse pitch, standard counterbores for ISO 4762 heads.",
+      "why": "Odd sizes need special tools, add cost and lead time, and raise a review comment.",
+      "src": [
+        "protolabs-cnc-milling",
+        "hubs-cnc-design"
+      ],
+      "at": "Protolabs 'Threads'; Hubs 'Holes'",
+      "check": "CNC-04"
+    },
+    {
+      "id": "MP-18",
+      "section": "geometry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give tapped threads an engagement of ≥ 1 × d in steel and ≥ 1.5 × d in aluminium, copper or brass; use threaded inserts in plastics.",
+      "why": "Short engagement in soft metal strips the thread before the screw yields.",
+      "src": [
+        "practice"
+      ],
+      "check": "IF-02"
+    },
+    {
+      "id": "MP-19",
+      "section": "geometry",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Compute mass from the model and density, compare it with the mass budget, and remove material that carries no load.",
+      "why": "Overweight parts fail system budgets and cost more material and machining time.",
+      "src": [
+        "practice"
+      ],
+      "check": "GEN-04"
+    },
+    {
+      "id": "MP-20",
+      "section": "cnc-milling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give vertical inside corners a radius ≥ depth / 6 (tool L/D ≤ 3) and ≥ 0.5 mm; prefer ≥ depth / 3 and slightly above a standard cutter radius.",
+      "why": "A sharp inside corner cannot be milled; a radius equal to the tool radius chatters and costs time.",
+      "src": [
+        "hubs-cnc-design",
+        "protolabs-cnc-milling"
+      ],
+      "at": "Hubs 'Internal edges'",
+      "check": "CNC-01"
+    },
+    {
+      "id": "MP-21",
+      "section": "cnc-milling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Limit pocket depth to 4 × its smallest width; deeper than 6 × tool diameter is a deep cavity needing long tools.",
+      "why": "Long slender cutters deflect and chatter, degrade finish and multiply cycle time.",
+      "src": [
+        "hubs-cnc-design"
+      ],
+      "at": "Hubs 'Cavities and pockets'",
+      "check": "CNC-02"
+    },
+    {
+      "id": "MP-22",
+      "section": "cnc-milling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep walls ≥ 0.8 mm in metal (0.5 mm limit) and ≥ 1.5 mm in plastic (1.0 mm limit).",
+      "why": "Thin walls vibrate, deflect and warp during cutting, so tolerances and finish are lost.",
+      "src": [
+        "hubs-cnc-design",
+        "protolabs-cnc-milling"
+      ],
+      "at": "Hubs 'Thin walls'",
+      "check": "CNC-07"
+    },
+    {
+      "id": "MP-23",
+      "section": "cnc-milling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Make hole depth ≤ 4 × Ø where possible and ≤ 10 × Ø as a practical maximum; deeper holes need gun drills.",
+      "why": "Deep holes wander, break drills and need peck cycles or special tooling.",
+      "src": [
+        "hubs-cnc-design"
+      ],
+      "at": "Hubs 'Holes' (4× recommended, 10× typical)",
+      "check": "CNC-03"
+    },
+    {
+      "id": "MP-24",
+      "section": "cnc-milling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Size tap drills to the ISO tap drill diameter of the thread (e.g. M4 → 3.3 mm, M5 → 4.2 mm).",
+      "why": "A wrong pilot gives shallow threads or broken taps.",
+      "src": [
+        "practice"
+      ],
+      "check": "CNC-12"
+    },
+    {
+      "id": "MP-25",
+      "section": "cnc-milling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Specify thread depth 1.5 × d to 3 × d; in blind holes drill deeper than the thread (Hubs: + 1.5 × d below M6) for the tap lead.",
+      "why": "Thread beyond 3 × d adds no strength; no tap run-out leaves incomplete threads at the bottom.",
+      "src": [
+        "hubs-cnc-design"
+      ],
+      "at": "Hubs 'Threads'",
+      "check": "CNC-05"
+    },
+    {
+      "id": "MP-26",
+      "section": "cnc-milling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not model thread helices; call threads by designation, class and depth (e.g. M5×0.8-6H, 10 deep) on the drawing.",
+      "why": "Modelled threads confuse CAM and inspection; the callout is what the shop executes.",
+      "src": [
+        "protolabs-cnc-milling",
+        "protolabs-cnc-turning"
+      ],
+      "at": "Protolabs 'Threads'"
+    },
+    {
+      "id": "MP-27",
+      "section": "cnc-milling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Align features with the six principal directions and aim for ≤ 2 setups; machine features that relate tightly in the same setup.",
+      "why": "Each extra setup adds fixturing time and a re-location error between related features.",
+      "src": [
+        "hubs-cnc-design"
+      ],
+      "at": "Hubs 'Machine setups and part orientation'",
+      "check": "CNC-09"
+    },
+    {
+      "id": "MP-28",
+      "section": "cnc-milling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Avoid undercuts; if needed, use standard T-slot or dovetail cutter sizes (45° or 60°) and leave ≥ 4 × the undercut depth to other walls.",
+      "why": "Custom undercut cutters cost lead time; tight clearance prevents tool access.",
+      "src": [
+        "hubs-cnc-design"
+      ],
+      "at": "Hubs 'Undercuts'"
+    },
+    {
+      "id": "MP-29",
+      "section": "cnc-turning",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep turned parts axisymmetric; put off-axis holes, flats and slots only where live tooling or a milling operation is planned, parallel or perpendicular to the axis.",
+      "why": "Off-axis features force a second machine or 5-axis work; hard metals may not be live-toolable.",
+      "src": [
+        "protolabs-cnc-turning"
+      ],
+      "at": "'Live tooling'",
+      "check": "TRN-02"
+    },
+    {
+      "id": "MP-30",
+      "section": "cnc-turning",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep unsupported length ≤ 4 × diameter; beyond that plan a tailstock, steady rest or a sliding-head lathe.",
+      "why": "Slender stock deflects under the tool, giving taper, chatter and out-of-tolerance diameters.",
+      "src": [
+        "practice"
+      ],
+      "check": "TRN-01"
+    },
+    {
+      "id": "MP-31",
+      "section": "cnc-turning",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give internal shoulders a radius ≥ 0.4 mm (insert nose radius) or a relief groove where a sharp corner must seat a part.",
+      "why": "A truly sharp turned inside corner is impossible; mating parts then do not seat.",
+      "src": [
+        "practice",
+        "protolabs-cnc-turning"
+      ],
+      "check": "TRN-03"
+    },
+    {
+      "id": "MP-32",
+      "section": "cnc-turning",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Add a thread run-out groove or relief at external thread ends and a 45° chamfer at thread starts.",
+      "why": "Without run-out the last threads are incomplete; without chamfer the start burrs and cross-threads.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-33",
+      "section": "sheet-metal",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use one sheet thickness from the shop's standard gauge list for the whole part.",
+      "why": "A part folded from one blank cannot change thickness; odd gauges add lead time.",
+      "src": [
+        "protolabs-sm-7ways",
+        "protolabs-sheet-metal"
+      ],
+      "check": "MAT-01"
+    },
+    {
+      "id": "MP-34",
+      "section": "sheet-metal",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Set the inside bend radius ≥ the material minimum (≈ 1 × t for 5052-H32, mild steel, copper) on a standard tool radius (0.76/1.52/2.29/3.05 mm), the same on every bend.",
+      "why": "Below the minimum the outer fibre cracks; mixed or odd radii need tool changes and special tooling.",
+      "src": [
+        "protolabs-sheet-metal",
+        "protolabs-bend-radii",
+        "practice"
+      ],
+      "at": "Protolabs 'Bend radius and bend angle'",
+      "check": "SM-01"
+    },
+    {
+      "id": "MP-35",
+      "section": "sheet-metal",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Make flanges ≥ 4 × t long so the brake die supports them on both sides.",
+      "why": "Short flanges slip into the die and bend inaccurately or not at all.",
+      "src": [
+        "protolabs-sheet-metal",
+        "sendcutsend-bending"
+      ],
+      "at": "Protolabs 'Minimum flange length'",
+      "check": "SM-02"
+    },
+    {
+      "id": "MP-36",
+      "section": "sheet-metal",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep holes and slots ≥ 2.5 × t + R from a bend; features within about 4 × t of a bend line are at risk of distortion.",
+      "why": "Holes close to a bend stretch into ovals and move out of position.",
+      "src": [
+        "protolabs-sheet-metal",
+        "practice"
+      ],
+      "at": "Protolabs 'Feature proximity to bends'",
+      "check": "SM-03"
+    },
+    {
+      "id": "MP-37",
+      "section": "sheet-metal",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Add a relief cut where a bend ends at an edge or meets another bend: width ≈ t (≥ 0.8 mm), running just past the bend zone.",
+      "why": "Without relief the corner tears and bulges, and flanges interfere.",
+      "src": [
+        "protolabs-bend-radii",
+        "protolabs-sm-7ways"
+      ],
+      "at": "'Bend relief'",
+      "check": "SM-07"
+    },
+    {
+      "id": "MP-38",
+      "section": "sheet-metal",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep holes ≥ 2 × t from part edges and ≥ 2 × t apart; at minimum 1.6 mm for t ≤ 0.9 mm and 3.2 mm for thicker sheet.",
+      "why": "Narrow webs deform when punched or tear in service.",
+      "src": [
+        "protolabs-sheet-metal",
+        "practice"
+      ],
+      "at": "'Holes and slots'",
+      "check": "SM-04"
+    },
+    {
+      "id": "MP-39",
+      "section": "sheet-metal",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Make punched or cut holes ≥ t in diameter; smaller holes are laser-only or drilled.",
+      "why": "Punches smaller than the sheet thickness break; tiny laser holes are tapered and dirty.",
+      "src": [
+        "protolabs-sheet-metal"
+      ],
+      "check": "SM-06"
+    },
+    {
+      "id": "MP-40",
+      "section": "sheet-metal",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Make notches ≥ max(t, 1.0 mm) wide and ≤ 5 × their width long; tabs ≥ max(2 t, 3.2 mm) wide and ≤ 5 × their width long.",
+      "why": "Narrow notches and tabs deform during cutting and bending.",
+      "src": [
+        "protolabs-sheet-metal",
+        "protolabs-sm-7ways"
+      ],
+      "at": "'Notches and tabs'",
+      "check": "SM-08"
+    },
+    {
+      "id": "MP-41",
+      "section": "sheet-metal",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Unfold with the shop's K-factor (≈ 0.33 air bend for R < t, rising toward 0.5 at large radii) and let the shop own the flat pattern.",
+      "why": "A wrong K-factor shifts every bent dimension; shops recompute flats with their tooling.",
+      "src": [
+        "protolabs-bend-radii"
+      ],
+      "at": "K-factor paragraph"
+    },
+    {
+      "id": "MP-42",
+      "section": "sheet-metal",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Place tight-radius bends across the rolling direction, and note 'bend across grain' on hard tempers.",
+      "why": "Bending parallel to the grain cracks hard or thick sheet at the bend.",
+      "src": [
+        "practice",
+        "xometry-bending"
+      ]
+    },
+    {
+      "id": "MP-43",
+      "section": "sheet-metal",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep critical features on one flat face; expect ±1° on bend angles and about ±0.38–0.76 mm across 2–3+ bends (t < 3.3 mm).",
+      "why": "Tolerances across bends accumulate; tight dimensions across folds are not achievable.",
+      "src": [
+        "protolabs-sheet-metal",
+        "sendcutsend-bending"
+      ],
+      "at": "Protolabs 'Tolerances (across bends)'"
+    },
+    {
+      "id": "MP-44",
+      "section": "sheet-metal",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose self-clinching hardware harder than the sheet: S/SS for steel or aluminium ≤ HRB 80, SP for stainless ≤ HRB 90; hole and edge per the PEM datasheet.",
+      "why": "A clinch nut in a sheet as hard as itself does not flow-lock and spins or pushes out.",
+      "src": [
+        "pem-clinch-nuts"
+      ],
+      "at": "Catalog type descriptions"
+    },
+    {
+      "id": "MP-45",
+      "section": "sheet-metal",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Agree whether press-in hardware goes in before or after plating or powder coat; mask or chase holes and threads that get coated.",
+      "why": "Coating clogs threads and changes hole size, so hardware pulls out or screws bind.",
+      "src": [
+        "protolabs-sm-7ways",
+        "sendcutsend-powder",
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-46",
+      "section": "laser-waterjet",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Design laser or waterjet parts as through-profiles from flat stock; pockets, blind holes and countersinks need a separate machining operation.",
+      "why": "Profile cutters cannot make depth features; the part would be quoted incomplete.",
+      "src": [
+        "practice",
+        "sendcutsend-laser"
+      ],
+      "check": "LC-01"
+    },
+    {
+      "id": "MP-47",
+      "section": "laser-waterjet",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep laser-cut holes ≥ 0.5 × t in metals (and ≥ the shop minimum), slots ≥ t and ≥ 1 mm; drill or ream holes that need accuracy.",
+      "why": "Small holes in thick plate come out tapered, burnt or incomplete.",
+      "src": [
+        "sendcutsend-laser"
+      ],
+      "at": "'Minimum hole/cutout size'",
+      "check": "LAS-03"
+    },
+    {
+      "id": "MP-48",
+      "section": "laser-waterjet",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Supply one part per 1:1 DXF in mm (quantity in the order), closed contours on one layer, text as outlines, floating islands bridged.",
+      "why": "Open contours, scale errors and live text are the top reasons cut files are returned.",
+      "src": [
+        "sendcutsend-laser"
+      ],
+      "at": "'File format requirements'"
+    },
+    {
+      "id": "MP-49",
+      "section": "laser-waterjet",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Draw nominal geometry and leave kerf compensation to the shop; for slip fits, state which part carries the clearance.",
+      "why": "Kerf drawn into the file is compensated twice and parts come out undersize.",
+      "src": [
+        "sendcutsend-laser"
+      ]
+    },
+    {
+      "id": "MP-50",
+      "section": "laser-waterjet",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Expect micro-joint tabs (≈ 0.4–0.8 mm wide) to stay on cut edges unless removal is specified; keep them off functional and visible edges.",
+      "why": "Tab stubs left on a locating or cosmetic edge cause fit and appearance rejects.",
+      "src": [
+        "sendcutsend-powder",
+        "practice"
+      ],
+      "at": "Tabs/micro joints"
+    },
+    {
+      "id": "MP-51",
+      "section": "laser-waterjet",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Never laser-cut PVC, PTFE or other chlorinated or fluorinated plastics; use waterjet or routing.",
+      "why": "They release toxic, corrosive gases that harm operators and machines; shops refuse them.",
+      "src": [
+        "practice"
+      ],
+      "check": "LAS-01"
+    },
+    {
+      "id": "MP-52",
+      "section": "laser-waterjet",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Allow for the oxidised, heat-affected laser edge on steel (nitrogen cut or edge removal before welding, painting or fatigue loading); use waterjet where no HAZ is allowed.",
+      "why": "Oxide scale spoils paint and welds; a hardened edge cracks under fatigue.",
+      "src": [
+        "practice"
+      ],
+      "check": "LAS-06"
+    },
+    {
+      "id": "MP-53",
+      "section": "laser-waterjet",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "For waterjet, keep holes ≥ 1.8 mm and inside corner radii ≥ 0.8 mm (stream diameter), and expect edge taper on thick plate.",
+      "why": "Smaller features are below the stream size; taper spoils fits on thick parts.",
+      "src": [
+        "sendcutsend-waterjet",
+        "practice"
+      ],
+      "at": "Waterjet minimums"
+    },
+    {
+      "id": "MP-54",
+      "section": "injection-molding",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep nominal wall within the resin's range (e.g. ABS 1.1–3.6 mm, PC 1.0–3.8 mm, PA 0.8–2.9 mm, PP 0.9–3.8 mm).",
+      "why": "Too thin short-shots; too thick sinks, voids and lengthens cycle time.",
+      "src": [
+        "protolabs-im"
+      ],
+      "at": "Wall thickness table",
+      "check": "MLD-01"
+    },
+    {
+      "id": "MP-55",
+      "section": "injection-molding",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep walls uniform (≤ 1.5:1) and taper any change over about 3 × the step in thickness.",
+      "why": "Uneven walls cool unevenly and cause sink, voids and warp.",
+      "src": [
+        "xometry-ribs",
+        "practice"
+      ],
+      "check": "MLD-08"
+    },
+    {
+      "id": "MP-56",
+      "section": "injection-molding",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Draft all faces in the pull direction: ≥ 0.5° minimum, 2° in most cases, ≥ 3° at shut-offs and PM-T1 texture, ≥ 5° for PM-T2 texture.",
+      "why": "Undrafted faces drag, scuff and stick in the tool and slow ejection.",
+      "src": [
+        "protolabs-im"
+      ],
+      "at": "Draft table",
+      "check": "MLD-02"
+    },
+    {
+      "id": "MP-57",
+      "section": "injection-molding",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Make ribs ≤ 60 % of the wall (≈ 40 % on glossy resins), ≤ 3 × their thickness tall, ≥ 2.5–3 × wall apart, with 0.5–1.5° draft and a base radius.",
+      "why": "Thick ribs sink on the cosmetic face; tall thin ribs short-shot and stick.",
+      "src": [
+        "xometry-ribs"
+      ]
+    },
+    {
+      "id": "MP-58",
+      "section": "injection-molding",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Core bosses with a wall of 40–60 % of the base wall, outside Ø about 2 × the hole, draft 0.5–3°, and tie them to walls with ribs or gussets.",
+      "why": "Solid or thick bosses sink and void; isolated tall bosses crack under screw torque.",
+      "src": [
+        "protolabs-boss",
+        "practice"
+      ],
+      "check": "MLD-03"
+    },
+    {
+      "id": "MP-59",
+      "section": "injection-molding",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Radius inside corners ≥ 0.5 × wall and make the outside radius = inside radius + wall.",
+      "why": "Sharp corners concentrate stress, block flow and cause cracking at the corner.",
+      "src": [
+        "practice",
+        "xometry-ribs"
+      ],
+      "check": "MLD-04"
+    },
+    {
+      "id": "MP-60",
+      "section": "injection-molding",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Avoid undercuts; otherwise use pass-through cores with ≥ 3° shut-off draft, side actions or lifters within the molder's size limits.",
+      "why": "Each slide or lifter adds tool cost, maintenance and cycle time.",
+      "src": [
+        "protolabs-im"
+      ],
+      "at": "Draft table; side core limits",
+      "check": "MLD-07"
+    },
+    {
+      "id": "MP-61",
+      "section": "injection-molding",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Mark A-surfaces and where gate, parting line, ejector pin marks and vestige are acceptable; have the molder confirm them in DFM.",
+      "why": "Gate and ejector marks on a cosmetic face are a common rejection.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-62",
+      "section": "injection-molding",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Put molded text on faces parallel to the parting plane, raised 0.25–0.5 mm on the part (cut into the tool), sans-serif with stroke ≥ 0.5 mm.",
+      "why": "Text on drafted side walls drags; recessed part text needs raised tool detail that is costly to machine or edit.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-63",
+      "section": "injection-molding",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Allow resin tolerance of at least ±0.002 mm/mm plus about ±0.08 mm tool tolerance; keep critical dimensions few and in one tool half.",
+      "why": "Shrink varies with resin, flow and section; tight dims everywhere need costly tool tuning.",
+      "src": [
+        "protolabs-im"
+      ],
+      "at": "'Tolerances'"
+    },
+    {
+      "id": "MP-64",
+      "section": "injection-molding",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep snap-fit strain within the resin's permissible short-term strain (e.g. PC 4 %, PC/ABS 2.5 %, 10–20 % GF PC 2.0–2.2 %); use 60 % of it for repeated assembly.",
+      "why": "Over-strained snaps crack at the root on first assembly or after a few cycles.",
+      "src": [
+        "bayer-snapfit"
+      ],
+      "at": "Table 1 and Table 2",
+      "check": "MLD-11"
+    },
+    {
+      "id": "MP-65",
+      "section": "injection-molding",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose the resin family for the function (PC or PC/ABS for impact housings, PA-GF for stiffness, POM for sliding, PP for living hinges) and state UL94 and colour.",
+      "why": "A resin chosen by habit fails impact, creep, chemical or flame requirements.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-66",
+      "section": "injection-molding",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Apply a UL94 flame class only at walls ≥ the thickness the resin was rated at.",
+      "why": "A V-0 rating at 1.5 mm does not hold on a 1.0 mm wall; certification fails.",
+      "src": [
+        "practice"
+      ],
+      "check": "MLD-05"
+    },
+    {
+      "id": "MP-67",
+      "section": "die-casting",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep HPDC walls thin and uniform, typically 1.0–5.0 mm (≈ 1.5–4.5 mm for A380), with the thickness range within 2 × the thinnest wall.",
+      "why": "Thick or uneven sections trap shrink porosity and lengthen solidification and cycle time.",
+      "src": [
+        "nadca-4a-2021",
+        "practice"
+      ],
+      "at": "4A-5; 4A-36 §1.1",
+      "check": "CST-01"
+    },
+    {
+      "id": "MP-68",
+      "section": "die-casting",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Draft cast walls about 1–2° and give inside walls (cores) about twice the draft of outside walls.",
+      "why": "Metal shrinks onto cores; too little draft drags, solders and damages the die.",
+      "src": [
+        "nadca-4a-2021",
+        "cwm-diecast"
+      ],
+      "at": "NADCA 4A-21 'Draft requirements'",
+      "check": "CST-02"
+    },
+    {
+      "id": "MP-69",
+      "section": "die-casting",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Radius every corner: fillets typically 3.5 mm (≥ 1.5 mm) and corner radii 1.5 mm (≥ 0.5 mm) on large castings.",
+      "why": "Sharp corners hinder flow, crack the die and concentrate stress in the casting.",
+      "src": [
+        "nadca-4a-2021",
+        "cwm-diecast"
+      ],
+      "at": "NADCA 4A-36 §2",
+      "check": "CST-03"
+    },
+    {
+      "id": "MP-70",
+      "section": "die-casting",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Machine only datums, bores, threads and sealing faces; keep machining stock minimal (≥ 0.25 mm, ≤ 1.5 mm on large castings) to stay in the dense skin.",
+      "why": "Deep cuts open sub-surface porosity on sealing faces and threads.",
+      "src": [
+        "nadca-4a-2021",
+        "cwm-diecast"
+      ],
+      "at": "NADCA 4A-34; 4A-37 §5",
+      "check": "CST-05"
+    },
+    {
+      "id": "MP-71",
+      "section": "die-casting",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Place casting datums in the same die half as the features to be machined, and show both the cast and the machined dimension.",
+      "why": "Datums across the parting line add parting-line shift to every machined feature.",
+      "src": [
+        "nadca-4a-2021",
+        "cwm-diecast"
+      ],
+      "at": "NADCA 4A-34"
+    },
+    {
+      "id": "MP-72",
+      "section": "die-casting",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Mark zones where porosity is unacceptable (seal faces, tapped holes) and specify X-ray level, vacuum assist or impregnation for pressure-tight parts.",
+      "why": "Zero porosity is not achievable; unmarked critical zones are found leaking at test.",
+      "src": [
+        "cwm-diecast",
+        "nadca-4a-2021"
+      ],
+      "at": "CWM §3 'Minimizing part porosity'"
+    },
+    {
+      "id": "MP-73",
+      "section": "die-casting",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Show where gate, overflow, parting-line trim and ejector-pin marks (≈ +1.5 to −0.8 mm) are allowed; keep cosmetic faces in the cover half.",
+      "why": "Trim and ejector marks on functional or cosmetic faces are rejected at inspection.",
+      "src": [
+        "nadca-4a-2021",
+        "cwm-diecast"
+      ],
+      "at": "NADCA 4A-37 §6–7; CWM §2"
+    },
+    {
+      "id": "MP-74",
+      "section": "die-casting",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use NADCA standard linear tolerances by default (Al: ±0.25 mm up to 25 mm, plus ±0.025 mm per extra 25 mm) and add parting-line and moving-component allowances.",
+      "why": "Precision tolerances everywhere raise die cost and shorten die life.",
+      "src": [
+        "nadca-4a-2021",
+        "cwm-diecast"
+      ],
+      "at": "NADCA Table S-4A-1"
+    },
+    {
+      "id": "MP-75",
+      "section": "die-casting",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Core holes parallel to the die draw; on large castings keep cored holes ≥ 6 mm Ø and L/D ≤ 4 below 12.5 mm Ø (≤ 10 above).",
+      "why": "Slender core pins bend or break; cored holes reduce machining and porosity.",
+      "src": [
+        "nadca-4a-2021"
+      ],
+      "at": "4A-36 §3"
+    },
+    {
+      "id": "MP-76",
+      "section": "extrusion",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use 6060/6063 for intricate or decorative sections and 6005A/6061/6082 for structures, multiplying the minimum wall by 1.25 for the structural alloys.",
+      "why": "Harder alloys extrude slower and need thicker walls; a wrong alloy fails strength or finish.",
+      "src": [
+        "aac-extrusion-manual"
+      ],
+      "at": "Table 2; Graph 1 notes"
+    },
+    {
+      "id": "MP-77",
+      "section": "extrusion",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Size walls from the circumscribing circle (typical ≥ 1.2 mm to CCD 100, 1.5 mm to 150, 2.0 mm above); walls below 1.2 mm need special presses.",
+      "why": "Thin walls in large sections tear, distort or are not quoted.",
+      "src": [
+        "aac-extrusion-manual",
+        "practice"
+      ],
+      "at": "Graph 1 note 3",
+      "check": "EXT-01"
+    },
+    {
+      "id": "MP-78",
+      "section": "extrusion",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep walls as uniform as possible (≤ 2:1) and blend thickness changes with radii.",
+      "why": "Thick-thin junctions distort, break dies and leave streaks visible after anodize.",
+      "src": [
+        "aac-extrusion-manual",
+        "aec-key-design"
+      ],
+      "at": "'Thickness'; design tips",
+      "check": "EXT-02"
+    },
+    {
+      "id": "MP-79",
+      "section": "extrusion",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep slot and channel aspect ratio (area / gap²) ≤ 3:1, lower when the gap is below 3 mm.",
+      "why": "The die tongue forming the slot breaks under pressure at higher ratios.",
+      "src": [
+        "aac-extrusion-manual",
+        "aec-key-design"
+      ],
+      "at": "'Slots', Figure 5",
+      "check": "EXT-03"
+    },
+    {
+      "id": "MP-80",
+      "section": "extrusion",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep the CCD small: most economical below about 200 mm (8 in), ideally with mass ≤ 4.5 kg/m (3 lb/ft); very large sections need rare presses.",
+      "why": "Large CCD sections need bigger presses and dies, few suppliers, and cost more per kg.",
+      "src": [
+        "aec-key-design",
+        "aac-extrusion-manual"
+      ],
+      "at": "AEC 'CCD'",
+      "check": "EXT-06"
+    },
+    {
+      "id": "MP-81",
+      "section": "extrusion",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Radius all corners (≥ 0.5 mm) and avoid knife edges; use a blunt or rounded tip.",
+      "why": "Sharp corners shorten die life and show lines under paint; knife edges come out wavy.",
+      "src": [
+        "aac-extrusion-manual"
+      ],
+      "at": "'Corners'; 'Avoid knife edges'",
+      "check": "EXT-04"
+    },
+    {
+      "id": "MP-82",
+      "section": "extrusion",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Minimise hollows: widen openings to make semi-hollows, keep voids symmetric and small.",
+      "why": "Each hollow needs a porthole or bridge die; fragile tongues raise cost and scrap.",
+      "src": [
+        "aac-extrusion-manual",
+        "aec-key-design"
+      ],
+      "at": "Section classification; design tips",
+      "check": "EXT-05"
+    },
+    {
+      "id": "MP-83",
+      "section": "extrusion",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Apply EN 755-9 (or ANSI H35.2) standard section tolerances, saw-cut length about ±0.5 mm, and machine features that need tighter tolerance.",
+      "why": "Asking extrusion tolerances tighter than the standard means die trials and rejects.",
+      "src": [
+        "en-755-9",
+        "practice"
+      ],
+      "check": "EXT-11"
+    },
+    {
+      "id": "MP-84",
+      "section": "additive",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose the AM process for the need: FDM for large cheap fixtures, SLA for fine smooth detail, SLS/MJF for functional nylon without supports, LPBF for complex metal.",
+      "why": "A mismatched process gives weak, rough or expensive parts.",
+      "src": [
+        "hubs-am-rules",
+        "practice"
+      ],
+      "check": "AM-10"
+    },
+    {
+      "id": "MP-85",
+      "section": "additive",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep walls above the process minimum: FDM 1.0 mm, SLA 0.4–0.6 mm, SLS 0.76 mm, MJF 0.5 mm (0.9 mm advised), LPBF 0.4 mm (1 mm advised).",
+      "why": "Thinner walls fail to print, warp, or break during depowdering or support removal.",
+      "src": [
+        "uzh-fdm",
+        "formlabs-specs",
+        "protolabs-nylon-am",
+        "hubs-am-rules",
+        "practice"
+      ],
+      "check": "HSG-01"
+    },
+    {
+      "id": "MP-86",
+      "section": "additive",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep holes and pins above the process minimum: FDM holes 2 mm and pins 3 mm, SLA holes 0.8 mm, SLS holes 1.5 mm.",
+      "why": "Small holes close up and thin pins break; ream or drill critical holes afterwards.",
+      "src": [
+        "uzh-fdm",
+        "formlabs-specs",
+        "hubs-am-rules"
+      ],
+      "check": "HSG-08"
+    },
+    {
+      "id": "MP-87",
+      "section": "additive",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Respect overhang limits: FDM ≤ 45° from vertical, SLA ≥ 19° from level and ≤ 3 mm unsupported, LPBF ≥ 45° with bridges ≤ 2 mm and channels ≤ 8 mm (teardrop).",
+      "why": "Unsupported overhangs sag or fail; supports scar surfaces and cost removal time.",
+      "src": [
+        "uzh-fdm",
+        "formlabs-specs",
+        "protolabs-dmls"
+      ],
+      "check": "AM-13"
+    },
+    {
+      "id": "MP-88",
+      "section": "additive",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Set and state the build orientation: main loads in the layer plane (FDM is weakest across layers), critical faces up or horizontal, supports off functional faces.",
+      "why": "Layered parts are anisotropic; a load across layers splits them.",
+      "src": [
+        "protolabs-dmls",
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-89",
+      "section": "additive",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give enclosed cavities escape holes: SLA drain holes ≥ 3.5 mm, powder processes at least two openings on opposite sides.",
+      "why": "Trapped resin or powder adds mass, cracks the part or contaminates the product.",
+      "src": [
+        "formlabs-specs",
+        "protolabs-nylon-am",
+        "practice"
+      ],
+      "check": "AM-14"
+    },
+    {
+      "id": "MP-90",
+      "section": "additive",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Leave clearance between printed mating parts: FDM 0.5 mm, SLA 0.5 mm, SLS 0.3 mm; keep gaps ≥ 0.76 mm in SLS/MJF so features do not fuse.",
+      "why": "Tighter gaps fuse moving parts together or need fitting by hand.",
+      "src": [
+        "uzh-fdm",
+        "formlabs-specs",
+        "hubs-am-rules",
+        "protolabs-nylon-am"
+      ],
+      "check": "HSG-12"
+    },
+    {
+      "id": "MP-91",
+      "section": "additive",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Shell thick nylon sections to about 2.5–3.2 mm uniform walls; expect warp on SLS/MJF parts longer than about 180 mm.",
+      "why": "Thick sections hold heat, distort and cost powder and time.",
+      "src": [
+        "protolabs-nylon-am"
+      ],
+      "check": "AM-02"
+    },
+    {
+      "id": "MP-92",
+      "section": "additive",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "For metal LPBF expect ±0.1–0.2 mm + 0.005 mm/mm; add machining stock on fits and seal faces, tap threads after print, and plan stress relief (and HIP for fatigue).",
+      "why": "As-built surfaces and holes are rough and inaccurate; residual stress distorts the part off the plate.",
+      "src": [
+        "protolabs-dmls"
+      ],
+      "check": "AM-16"
+    },
+    {
+      "id": "MP-93",
+      "section": "surface-treatment",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Call every finish by specification, type, class and thickness on the drawing (e.g. 'ANODIZE PER MIL-PRF-8625, TYPE II, CLASS 2, BLACK').",
+      "why": "An unspecified finish is quoted differently by each shop and cannot be inspected.",
+      "src": [
+        "mil-a-8625f",
+        "nasa-prc-5006",
+        "nasa-prc-5002"
+      ],
+      "at": "PRC-5006 §2 drawing note"
+    },
+    {
+      "id": "MP-94",
+      "section": "surface-treatment",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Pick anodize thickness from the type: Type II about 1.8–25 µm, Type III 13–114 µm; Type III defaults to 51 µm ±20 % when unspecified.",
+      "why": "Unspecified hard anodize thickness gives unexpected growth and interference on fits.",
+      "src": [
+        "mil-a-8625f",
+        "nasa-prc-5006"
+      ],
+      "at": "MIL-A-8625F Table IV, 3.7.2.1; PRC-5006 §3.1"
+    },
+    {
+      "id": "MP-95",
+      "section": "surface-treatment",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Allow for coating growth: each anodized surface grows about half the coating thickness, a 60° thread pitch diameter grows 4 × that; give machine-to and final dimensions.",
+      "why": "Fits, bores and threads end up undersize or interfering after hard anodize.",
+      "src": [
+        "mil-a-8625f",
+        "nasa-prc-5006"
+      ],
+      "at": "MIL-A-8625F 6.10.1–6.10.2"
+    },
+    {
+      "id": "MP-96",
+      "section": "surface-treatment",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Radius edges and inside corners before anodize: about 0.8 mm for 25 µm and 1.6 mm for 51 µm coatings; do not leave chamfers with sharp edges.",
+      "why": "Anodic coatings void and chip at sharp edges, leaving bare spots that corrode.",
+      "src": [
+        "mil-a-8625f",
+        "nasa-prc-5006"
+      ],
+      "at": "MIL-A-8625F 6.10.3, Table III"
+    },
+    {
+      "id": "MP-97",
+      "section": "surface-treatment",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not hard-anodize threads; avoid Type III on alloys above 5 % copper, and choose 6060/6063 over 6061/6082 for decorative anodize.",
+      "why": "Hard coat galls threads; high-copper alloys coat poorly; 6061 colour varies.",
+      "src": [
+        "nasa-prc-5006",
+        "mil-a-8625f",
+        "aac-extrusion-manual"
+      ],
+      "at": "PRC-5006 §3.1; MIL-A-8625F 3.4.3; AAC Table 7"
+    },
+    {
+      "id": "MP-98",
+      "section": "surface-treatment",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Show masked areas (bonding points, bores, threads) and allowed rack contact points on the drawing; anodize is an electrical insulator.",
+      "why": "Contacts leave bare spots in the wrong place; unmasked bonding faces break grounding.",
+      "src": [
+        "nasa-prc-5006",
+        "mil-a-8625f",
+        "practice"
+      ],
+      "at": "PRC-5006 §2 (contact points)"
+    },
+    {
+      "id": "MP-99",
+      "section": "surface-treatment",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Passivate machined stainless steel after machining per AMS 2700 / ASTM A967 with a lot test (water immersion, humidity, 2 h salt spray or copper sulfate); never nitrided or carburized steel.",
+      "why": "Free iron from tooling rusts; passivating case-hardened steel causes pitting.",
+      "src": [
+        "nasa-prc-5002",
+        "ams-2700",
+        "astm-a967"
+      ],
+      "at": "PRC-5002G §6.1–6.2"
+    },
+    {
+      "id": "MP-100",
+      "section": "surface-treatment",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Allow 0.05–0.13 mm per side for powder coat, keep holes ≥ 1 mm, add a hang hole ≥ 1.6 mm, and mask or chase threads and contact faces.",
+      "why": "Powder fills small holes and threads and changes fits; unhung parts get bare spots.",
+      "src": [
+        "sendcutsend-powder"
+      ]
+    },
+    {
+      "id": "MP-101",
+      "section": "surface-treatment",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "For plated high-strength steel (≥ about 39 HRC) require a hydrogen-embrittlement relief bake, and state plating thickness and passivate colour.",
+      "why": "Hydrogen from plating makes hard steel parts crack under load days later.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-102",
+      "section": "routing",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Write the routing as numbered operations with machine and work centre (e.g. 10 saw, 20 mill OP1, 30 mill OP2, 40 deburr, 50 inspect, 60 finish, 70 hardware, 80 final inspect).",
+      "why": "Without a routing, cost, lead time and inspection points cannot be reviewed.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-103",
+      "section": "routing",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Machine datum features first and locate every later operation from them; keep features that relate tightly in one setup.",
+      "why": "Re-locating on non-datum faces adds error between related features.",
+      "src": [
+        "hubs-cnc-design",
+        "nadca-4a-2021",
+        "practice"
+      ],
+      "at": "Hubs 'Machine setups'; NADCA 4A-34"
+    },
+    {
+      "id": "MP-104",
+      "section": "routing",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Define how each operation holds the part (vise, soft jaws, fixture, tabs) and leave clamping stock or tabs where there are no parallel faces.",
+      "why": "Parts that cannot be held are re-fixtured at the shop's cost, or quoted 'no bid'.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-105",
+      "section": "routing",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Sequence heat treatment before finish machining of fits, and finish before press-in hardware: machine → deburr → clean → coat with masking → hardware → final inspect.",
+      "why": "Wrong order distorts fits, coats threads or loosens inserts.",
+      "src": [
+        "practice",
+        "protolabs-sm-7ways",
+        "nasa-prc-5006"
+      ]
+    },
+    {
+      "id": "MP-106",
+      "section": "routing",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Place inspection points after the operations that create critical features (first-off, in-process, final) and list each critical characteristic with method and gauge.",
+      "why": "Defects found only at final inspection waste all downstream work.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-107",
+      "section": "routing",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Require a first article inspection report (ballooned drawing with measured values) on the first lot and after any design or process change.",
+      "why": "Without FAI, systematic errors reach the assembly line on the whole lot.",
+      "src": [
+        "as9102",
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-108",
+      "section": "routing",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Send the RFQ package to the shop, request its DFM feedback, and record each response (accepted change, waiver, rejection) against the rule it concerns.",
+      "why": "Shop feedback ignored or lost reappears as nonconformances and delays.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-109",
+      "section": "package",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Deliver a STEP model (AP242 with PMI if possible) and a 2D drawing with title block, material and temper, finish, general tolerance and revision.",
+      "why": "Shops quote from STEP and drawing; missing notes make the quote ambiguous.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "MP-110",
+      "section": "package",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Add process-specific data: flat pattern DXF and bend table (sheet), draft, parting line and gates (molding), cast vs machined views (casting), build orientation (AM).",
+      "why": "Process data missing from the package is guessed by the shop, often wrongly.",
+      "src": [
+        "practice",
+        "sendcutsend-laser",
+        "nadca-4a-2021"
+      ]
+    }
+  ]
+}

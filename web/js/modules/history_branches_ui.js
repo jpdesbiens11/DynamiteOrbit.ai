@@ -16,6 +16,7 @@ import { laneColor } from "./history_tree.js";
 import { pickInDrive, signedIn, sayGoogle } from "./team.js";
 import { session } from "../core/access.js";
 import { memoryOf, mergeMemory } from "../core/memory.js";
+import { mergeSkills } from "../core/skills.js";
 import { entryRow } from "../core/memory_bits.js";
 
 const tag = (b, data) => { Object.assign(b.dataset, data); return b; };      // a button marked for the tests and the news
@@ -110,16 +111,20 @@ function readMate(text, fileName, by, ctx) {
   const mem = mergeMemory(memoryOf(store.project), memoryOf(other)), news = [...mem.added, ...mem.changed], who = by || (own && own.by) || other.name || "l'équipe";
   const memRows = () => news.slice(0, 8).map((id) => entryRow(mem.list.find((e) => e.id === id), store.project, { compact: true }));
   const takeMemory = () => store.commit(`Mémoire de ${who} : ${news.length} entrée${news.length > 1 ? "s" : ""}`, (x) => { x.memory = mergeMemory(memoryOf(x), memoryOf(other)).list; });
+  /* the house rules of their skills (core/skills.js) : merged rule by rule, shown before — they come with the branch or alone, like the memory */
+  const sk = mergeSkills(store.project.skills, other.skills), skNews = sk.added.length + sk.changed.length;
+  const takeSkills = () => store.commit(`Skills de ${who} : ${skNews} règle${skNews > 1 ? "s" : ""} maison`, (x) => { const k = mergeSkills(x.skills, other.skills).skills; if (Object.keys(k).length) x.skills = k; });
+  const skLine = () => (skNews ? el("p", { class: "hist-merge-group", "data-history-skills": "" }, `Ses règles maison (Skills) — ${skNews} nouvelle${skNews > 1 ? "s" : ""} ou modifiée${skNews > 1 ? "s" : ""} : ${[...sk.added, ...sk.changed].slice(0, 6).join(", ")}${skNews > 6 ? "…" : ""}`) : null);
   const current = sameProduct(store.project, other);      // the product of their file is the one open here (a memory delivered alone, work saved since the last point)
-  if ((plan.same || current) && news.length) {
+  if ((plan.same || current) && (news.length || skNews)) {
     const mm = modal("Lire la mémoire d'un coéquipier", [el("p", { class: "small" }, `Le produit de « ${fileName} » est déjà celui d'un point d'ici ; sa mémoire apporte ${news.length} entrée${news.length > 1 ? "s" : ""} nouvelle${news.length > 1 ? "s" : ""} ou modifiée${news.length > 1 ? "s" : ""}${mem.renamed.length ? ` (${mem.renamed.map(([a, b]) => `${a} devient ${b}`).join(", ")})` : ""}.`),
-      el("div", { class: "mem-list", "data-history-memory": "" }, memRows()), el("div", { class: "form-actions" }, btn("Annuler", () => mm.close()), btn("Ajouter à la mémoire", () => { mm.close(); takeMemory(); toast("Sa mémoire est dans celle du projet : Produit › Mémoire.", "success", 6000); }, { primary: true, icon: "notebook" }))], { wide: true });
+      el("div", { class: "mem-list", "data-history-memory": "" }, memRows()), skLine(), el("div", { class: "form-actions" }, btn("Annuler", () => mm.close()), btn(news.length ? "Ajouter à la mémoire" : "Ajouter ses règles maison", () => { mm.close(); if (news.length) takeMemory(); if (skNews) takeSkills(); toast(news.length ? "Sa mémoire est dans celle du projet : Produit › Mémoire." : "Ses règles maison sont dans les Skills du projet.", "success", 6000); }, { primary: true, icon: news.length ? "notebook" : "library" }))], { wide: true });
     return;
   }
   if (plan.same || current) { toast(`Le produit de « ${fileName} » est déjà ${current ? "celui que vous avez ouvert" : "celui d'un point d'ici"} : rien à importer.`, "info", 5000); return; }
   const name = el("input", { type: "text", value: plan.name, maxlength: "40", "data-history-branch-name": "" });
   const memOn = el("input", { type: "checkbox", checked: true, "data-history-memory-on": "" });
-  const go = () => { m.close(); if (news.length && memOn.checked) takeMemory(); let pt = null; store.writeHistory("Branche importée", (x) => { pt = importBranch(x, other, { ...plan, name: freeName(historyOf(x), name.value) }, { by: by || "", label: own ? own.label : `Travail de ${by || other.name || "l'équipe"}`, ...(own && own.note ? { note: own.note } : {}) }); }); ctx.pick(pt.id);
+  const go = () => { m.close(); if (news.length && memOn.checked) takeMemory(); if (skNews) takeSkills(); let pt = null; store.writeHistory("Branche importée", (x) => { pt = importBranch(x, other, { ...plan, name: freeName(historyOf(x), name.value) }, { by: by || "", label: own ? own.label : `Travail de ${by || other.name || "l'équipe"}`, ...(own && own.note ? { note: own.note } : {}) }); }); ctx.pick(pt.id);
     toast(`${pt.id} : la branche « ${pt.branch} » est dans l'arbre. Comparez-la, puis « Fusionner dans MAIN » quand elle est prête.`, "success", 7000); };
   const m = modal("Lire le travail d'un coéquipier", [
     own ? el("p", { class: "small" }, el("strong", {}, own.label), own.note ? ` — ${own.note}` : "") : null,
@@ -127,6 +132,7 @@ function readMate(text, fileName, by, ctx) {
     el("p", { class: "hist-merge-group" }, `Ce que son produit change depuis ${plan.base} — ${changeCount(plan.changes)}`), ctx.changeList(plan.changes, 40),
     news.length ? el("p", { class: "hist-merge-group" }, `Sa mémoire — ${news.length} entrée${news.length > 1 ? "s" : ""} nouvelle${news.length > 1 ? "s" : ""} ou modifiée${news.length > 1 ? "s" : ""}`) : null, news.length ? el("div", { class: "mem-list", "data-history-memory": "" }, memRows()) : null,
     news.length ? el("label", { class: "toggle-line" }, memOn, " Ajouter aussi ces entrées à la mémoire du projet (une étape annulable)") : null,
+    skLine(),
     field("Nom de la branche", name), el("p", { class: "muted small" }, "« Vous êtes ici » ne bouge pas : rien ne change dans le produit sur lequel vous travaillez."),
     el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), btn("Ajouter la branche", go, { primary: true, icon: "branch" })),
   ], { wide: true });

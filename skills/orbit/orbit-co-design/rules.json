@@ -1,0 +1,253 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "co-design",
+  "title": "AI + human co-design with DynamiteOrbit.ai",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "CD-01",
+      "section": "round-trip",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Return only the artefacts you create or change, each one complete, in .dwiz (first line « dwiz … ») in a single code block.",
+      "why": "The tool previews and applies whole artefacts; a fragment or a diff cannot be applied.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-02",
+      "section": "round-trip",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep the ids, reference designators, names and interface keys of everything that exists.",
+      "why": "The tool matches by id: a renamed item reads as removed and re-created, which breaks mates, nets, history and reviews.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-03",
+      "section": "round-trip",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Change only what the request requires; leave every other part, value, note and description as it is.",
+      "why": "Iterations must not lose earlier good ideas; reviewers compare versions line by line.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-04",
+      "section": "round-trip",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Never modify a frozen or released revision: propose the change for the next revision.",
+      "why": "What a review froze no longer changes; the files of a frozen revision are the evidence.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-05",
+      "section": "round-trip",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Never modify the geometry of a part imported from STEP; its interfaces read from the file stay proposed until a person confirms them.",
+      "why": "The STEP file is the source of that part; the tool does not edit it.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-06",
+      "section": "round-trip",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "End the answer with « What this disturbs »: the artefacts that depend on what changed and what to re-check (interfaces, mates, DFx, load cases, drawings).",
+      "why": "A change in one artefact breaks others silently unless they are named.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-07",
+      "section": "round-trip",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "When information is missing, ask one question at a time, each with a proposed default answer, before writing the artefact.",
+      "why": "An interview gets the intent right; a guess costs an iteration.",
+      "src": [
+        "orbit-conventions",
+        "practice"
+      ]
+    },
+    {
+      "id": "CD-08",
+      "section": "evidence",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "A value that no requirement, rule or datasheet gives is an example: say so; the tool shows it as an example until a person enters or confirms it.",
+      "why": "Invented values passed as data are the first cause of review comments.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-09",
+      "section": "evidence",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Never write or rewrite a lab reading, a HIL record, a test verdict, an approval or a confirmation by a person.",
+      "why": "Evidence comes from the bench and from people; an AI answer is never evidence.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-10",
+      "section": "evidence",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Cite a standard at the level it was actually read (read, scope page, unread) and never copy its text; give numbers with where they come from.",
+      "why": "A claim on an unread standard misleads the reviewer and the certifier.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-11",
+      "section": "evidence",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "When a design choice follows from a skill rule, cite the rule id (e.g. PCL-12) in the answer or in the artefact's note.",
+      "why": "Traceability makes the expert review fast.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-12",
+      "section": "evidence",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Follow the house rules of a skill before the industry rules; meet every MUST rule or state why it cannot be met.",
+      "why": "House rules are the team's experience; a silent skip is a review finding.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-13",
+      "section": "evidence",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Before handing over, go through the skill's review checklist and list what is still open for a person.",
+      "why": "Self-review catches what the expert would flag.",
+      "src": [
+        "orbit-conventions",
+        "practice"
+      ]
+    },
+    {
+      "id": "CD-14",
+      "section": "units-words",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Write lengths in mm and engineering calculations in SI inside artefacts; screens convert for display.",
+      "why": "The project is in mm and SI; a converted value written back drifts.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-15",
+      "section": "units-words",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Name technical things as the trade does in English (PCB, PCBA, cell, contactor, draft, parting line), with the explanation around in the person's language.",
+      "why": "Translated technical terms are ambiguous to experts.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-16",
+      "section": "history",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Put a new concept on its own variant or branch; the first version stays (« Origine »); never overwrite an alternative.",
+      "why": "Several iterations are compared before one is kept; nothing is lost.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-17",
+      "section": "history",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not propose again what the project memory lists as rejected without saying so and why it is back.",
+      "why": "Rejected options come back otherwise, and the decision history is lost.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-18",
+      "section": "history",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Write what was decided, rejected and left open in the memory entries of the answer when asked, each with where it comes from.",
+      "why": "The next session starts from the memory, like a briefing.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-19",
+      "section": "history",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Offer a bold alternative as a separate variant with its trade-offs rather than changing the current one.",
+      "why": "The person chooses with both in view.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "CD-20",
+      "section": "privacy",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Never put a user's project data (names, dimensions, thresholds, requirements) into the public platform repository or a public page; examples are fictitious.",
+      "why": "Projects are confidential and live in their owner's storage.",
+      "src": [
+        "orbit-conventions"
+      ]
+    }
+  ]
+}

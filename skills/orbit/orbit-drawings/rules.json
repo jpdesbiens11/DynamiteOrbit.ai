@@ -1,0 +1,897 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "drawings",
+  "title": "Technical drawings, GD&T and part documentation",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "DWG-01",
+      "section": "sheet-title-block",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give each part or assembly one drawing whose number is the part number base, unique within the owner; the part number never includes the revision.",
+      "why": "Duplicate or revision-carrying numbers break the BOM, ordering and change control.",
+      "src": [
+        "is-11665",
+        "iso-7200",
+        "ksc-gp-435",
+        "ndia-y14-35"
+      ],
+      "at": "ISO 7200 5.1.3; KSC 2.4-2.5"
+    },
+    {
+      "id": "DWG-02",
+      "section": "sheet-title-block",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Fill the mandatory title block fields: owner, identification number, title, date of issue, sheet number, creator, approver and document type; add revision and status.",
+      "why": "A drawing missing owner, approval or sheet count cannot be released or quoted.",
+      "src": [
+        "is-11665",
+        "iso-7200"
+      ],
+      "at": "ISO 7200 Tables 1-3"
+    },
+    {
+      "id": "DWG-03",
+      "section": "sheet-title-block",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Title the item with a singular noun or noun phrase describing what it is (e.g. MOTOR BRACKET), no abbreviations, consistent with the next assembly's title.",
+      "why": "Vague or abbreviated titles make parts hard to find and get confused with similar items.",
+      "src": [
+        "ndia-y14-35",
+        "is-11665",
+        "asme-y14-100"
+      ],
+      "at": "NDIA slides 21-24; ISO 7200 5.2.2"
+    },
+    {
+      "id": "DWG-04",
+      "section": "sheet-title-block",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Call out material completely: standard designation, grade, temper or condition and form (e.g. EN AW-6082-T6 plate per EN 485), never just 'aluminium'.",
+      "why": "An incomplete material callout is the most common quote query and gives wrong strength or finish.",
+      "src": [
+        "ksc-gp-435",
+        "uf-shop-checklist"
+      ],
+      "at": "KSC 2.3 l"
+    },
+    {
+      "id": "DWG-05",
+      "section": "sheet-title-block",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Call out finish and protective treatment completely: process, specification, type or class, colour, thickness, and areas to mask.",
+      "why": "An undefined finish is quoted wrong and masking omissions spoil threads, fits and grounding faces.",
+      "src": [
+        "ksc-gp-435"
+      ],
+      "at": "KSC 2.3 m"
+    },
+    {
+      "id": "DWG-06",
+      "section": "sheet-title-block",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "State the units (mm) once on the sheet and keep every dimension in the system the part was designed in.",
+      "why": "Mixed or unstated units cause scrap; inch / mm confusion is a known costly error.",
+      "src": [
+        "ndia-y14-35",
+        "uf-shop-checklist"
+      ],
+      "at": "NDIA slide 21"
+    },
+    {
+      "id": "DWG-07",
+      "section": "sheet-title-block",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Show the projection symbol (first or third angle) and use one projection method throughout the drawing.",
+      "why": "A view read in the wrong projection gives a mirrored feature and a scrapped part.",
+      "src": [
+        "iso-5456-2",
+        "ksc-gp-435",
+        "is-11665"
+      ],
+      "at": "ISO 5456-2 5.1-5.2; KSC 2.2 q"
+    },
+    {
+      "id": "DWG-08",
+      "section": "sheet-title-block",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Give the sheet scale and the scale under any view drawn at another scale; write NONE for diagrams not to scale.",
+      "why": "Without scale, inspectors and quoters misjudge sizes; view scale overrides sheet scale.",
+      "src": [
+        "ksc-gp-435",
+        "ndia-y14-35"
+      ],
+      "at": "KSC 2.3 k; NDIA slide 19"
+    },
+    {
+      "id": "DWG-09",
+      "section": "sheet-title-block",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Put the general tolerance near the title block: 'ISO 2768-m' (ISO) or an ASME 'UNLESS OTHERWISE SPECIFIED' block by number of decimals, plus default edge and surface notes.",
+      "why": "Untoleranced dimensions have no acceptance criterion; the shop applies its own default.",
+      "src": [
+        "iso-2768-1",
+        "is-11665",
+        "practice"
+      ],
+      "at": "ISO 2768-1 clause 5"
+    },
+    {
+      "id": "DWG-10",
+      "section": "sheet-title-block",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "State the governing dimensioning standard (ASME Y14.5-2018 or ISO GPS per ISO 8015) and never mix ASME and ISO symbols or defaults on one drawing.",
+      "why": "The same callout means different things under ASME and ISO (envelope vs independency).",
+      "src": [
+        "ksc-gp-435",
+        "keyence-gdt",
+        "asme-y14-5",
+        "iso-8015"
+      ],
+      "at": "KSC 2.2 f, 2.3 j"
+    },
+    {
+      "id": "DWG-11",
+      "section": "sheet-title-block",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Enter the part or assembly mass in the title block, rounded to meaningful significant figures (e.g. 0.15-10 kg as X.X).",
+      "why": "Mass on the drawing lets receiving inspection and logistics catch wrong material or missing parts.",
+      "src": [
+        "ksc-gp-435"
+      ],
+      "at": "KSC 2.3 v, Table 2"
+    },
+    {
+      "id": "DWG-12",
+      "section": "sheet-title-block",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep lettering legible: drawing number ≥ 6 mm, title ≥ 5 mm, field notes and dimensions ≥ 3 mm on C-size and larger sheets, ≥ 1.5 mm on A/B sizes.",
+      "why": "Small text becomes unreadable on prints and scans and causes misreads.",
+      "src": [
+        "ksc-gp-435"
+      ],
+      "at": "KSC Table 1"
+    },
+    {
+      "id": "DWG-13",
+      "section": "sheet-title-block",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Identify the CAD model the drawing comes from (file name and version) and keep model and drawing at the same revision.",
+      "why": "When model and drawing differ, the shop does not know which one rules.",
+      "src": [
+        "ksc-gp-435"
+      ],
+      "at": "KSC 2.3 a"
+    },
+    {
+      "id": "DWG-14",
+      "section": "views",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose as principal view the most informative view, shown in the functional, manufacturing or mounting position.",
+      "why": "A poorly chosen main view needs more views and hides the features that matter.",
+      "src": [
+        "iso-5456-2",
+        "mcgill-drawing-review"
+      ],
+      "at": "ISO 5456-2 4.1; slide 9"
+    },
+    {
+      "id": "DWG-15",
+      "section": "views",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use the minimum number of views, sections and details needed to define the part without ambiguity; one or two views are enough when notes complete them.",
+      "why": "Redundant views add conflicting information; missing views leave features undefined.",
+      "src": [
+        "iso-5456-2",
+        "ksc-gp-435",
+        "mcgill-drawing-review"
+      ],
+      "at": "ISO 5456-2 4.1; KSC 2.3 b"
+    },
+    {
+      "id": "DWG-16",
+      "section": "views",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Show interior features in sections and small features in enlarged details rather than with hidden lines; label each section or detail with a letter used once.",
+      "why": "Dimensioning hidden lines is error-prone; reused letters send the reader to the wrong view.",
+      "src": [
+        "ksc-gp-435",
+        "mcgill-drawing-review"
+      ],
+      "at": "KSC 2.7 f-h; slide 11"
+    },
+    {
+      "id": "DWG-17",
+      "section": "views",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Cross-reference sections and details located on other sheets with sheet and zone.",
+      "why": "Readers of multi-sheet drawings lose views that are not cross-referenced.",
+      "src": [
+        "ksc-gp-435"
+      ],
+      "at": "KSC 2.7 f-g"
+    },
+    {
+      "id": "DWG-18",
+      "section": "views",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Use an isometric view for orientation only; do not dimension in a pictorial view except along its axes.",
+      "why": "Dimensions in pictorials are ambiguous and cannot be measured as drawn.",
+      "src": [
+        "ksc-gp-435",
+        "mcgill-drawing-review"
+      ],
+      "at": "KSC 2.7 b-e"
+    },
+    {
+      "id": "DWG-19",
+      "section": "views",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Dimension sheet-metal parts in the formed condition; show the flat pattern for reference only.",
+      "why": "Flat-pattern dimensions ignore the shop's bend allowance and give wrong formed sizes.",
+      "src": [
+        "ksc-gp-435"
+      ],
+      "at": "KSC 2.3 q"
+    },
+    {
+      "id": "DWG-20",
+      "section": "dimensioning",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Dimension functionally from datums, the way the part mates and is inspected; locate features from the datum features, not from convenient edges.",
+      "why": "Dimensions from non-functional edges stack tolerances into the function and fail fits that measure good.",
+      "src": [
+        "qualitymag-datums",
+        "ksc-gp-435",
+        "mcgill-drawing-review"
+      ],
+      "at": "KSC 2.3 p; slide 21"
+    },
+    {
+      "id": "DWG-21",
+      "section": "dimensioning",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Dimension each feature once, in the view where it is clearest; any repeated value is marked as reference (in parentheses or REF).",
+      "why": "Double dimensions conflict once tolerances apply and the reviewer asks which one rules.",
+      "src": [
+        "mcgill-drawing-review",
+        "ksc-gp-435"
+      ],
+      "at": "slide 23"
+    },
+    {
+      "id": "DWG-22",
+      "section": "dimensioning",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not close a dimension chain: leave one link undimensioned or as reference, or use baseline/ordinate dimensioning from the datum.",
+      "why": "Closed chains over-define the part and accumulate tolerance in an uncontrolled link.",
+      "src": [
+        "mcgill-drawing-review",
+        "practice"
+      ],
+      "at": "slides 19-21"
+    },
+    {
+      "id": "DWG-23",
+      "section": "dimensioning",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Fully define size, location and orientation of every feature so nothing must be scaled from the print or the model.",
+      "why": "An unlocated feature is the first checker comment and stops quoting.",
+      "src": [
+        "uf-shop-checklist",
+        "mcgill-drawing-review"
+      ]
+    },
+    {
+      "id": "DWG-24",
+      "section": "dimensioning",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Add useful reference dimensions (overall sizes, stock size) marked REF so the shop does not calculate; never tolerance them.",
+      "why": "Missing overall sizes force calculations and slow quoting; a toleranced REF is a contradiction.",
+      "src": [
+        "ksc-gp-435"
+      ],
+      "at": "KSC 2.3 u"
+    },
+    {
+      "id": "DWG-25",
+      "section": "dimensioning",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Call holes completely: quantity (4X), Ø, depth or THRU, counterbore or countersink symbols and sizes, and standard drill sizes; blind holes keep the drill point.",
+      "why": "Incomplete hole notes cause wrong tools, flat-bottom specials or missing counterbores.",
+      "src": [
+        "uf-shop-checklist",
+        "is-1821",
+        "iso-273",
+        "practice"
+      ],
+      "check": "CNC-04"
+    },
+    {
+      "id": "DWG-26",
+      "section": "dimensioning",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Call threads with the standard designation (M6 or M6×0.75 fine, class 6H/6g, or 1/4-20 UNC-2B), thread depth, tap drill and drill depth; do not model threads as geometry.",
+      "why": "Ambiguous thread notes give wrong pitch or depth; modelled threads confuse CAM and quotes.",
+      "src": [
+        "iso-965-1",
+        "protolabs-cnc",
+        "uf-shop-checklist",
+        "practice"
+      ],
+      "at": "ISO 965-1 clause 4",
+      "check": "CNC-12"
+    },
+    {
+      "id": "DWG-27",
+      "section": "dimensioning",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Dimension chamfers (e.g. 0.5 × 45°) and radii (R2) explicitly where they matter; cover the rest with a general edge note.",
+      "why": "Unspecified edges come out sharp or random, causing cuts, poor seal entry and paint failures.",
+      "src": [
+        "iso-2768-1",
+        "practice"
+      ],
+      "at": "ISO 2768-1 Table 2"
+    },
+    {
+      "id": "DWG-28",
+      "section": "dimensioning",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Place dimensions outside the outline, readable from the bottom, not on hidden lines and without crossing; first line about 10 mm from the part, 6 mm between lines.",
+      "why": "Cluttered dimensions are misread on the shop floor.",
+      "src": [
+        "mcgill-drawing-review"
+      ],
+      "at": "slides 23-25"
+    },
+    {
+      "id": "DWG-29",
+      "section": "dimensioning",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Prefer round nominal values over arbitrary decimals when function allows.",
+      "why": "Odd values cost setup time and invite typing errors.",
+      "src": [
+        "uf-shop-checklist"
+      ]
+    },
+    {
+      "id": "DWG-30",
+      "section": "gdt",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Select datums from function: primary = the mounting face that sets orientation, secondary and tertiary = the features that locate against the mating part (pin hole, slot, edge).",
+      "why": "Datums chosen for convenience give parts that measure good and do not fit.",
+      "src": [
+        "qualitymag-datums"
+      ]
+    },
+    {
+      "id": "DWG-31",
+      "section": "gdt",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Put datum feature symbols on real, accessible, stable features with enough extent; avoid short datum features paired with distant ones; letters skip I, O and Q.",
+      "why": "Datums on small or unstable features make CMM results unrepeatable and reject good parts.",
+      "src": [
+        "qualitymag-datums"
+      ]
+    },
+    {
+      "id": "DWG-32",
+      "section": "gdt",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Locate features of size, especially hole patterns, with position tolerances to the datums and basic (boxed) dimensions; apply MMC to clearance holes.",
+      "why": "± coordinate tolerances give square zones, no bonus and no link to the datum frame.",
+      "src": [
+        "ksc-gp-435",
+        "asme-y14-5"
+      ],
+      "at": "KSC 2.3 p"
+    },
+    {
+      "id": "DWG-33",
+      "section": "gdt",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "For floating fasteners (clearance holes in both parts) set each part's position tolerance at MMC to T = H − F (M6 in Ø6.6 holes: Ø0.6).",
+      "why": "Without the formula, hole patterns are either over-tight and costly or do not assemble.",
+      "src": [
+        "gdtp-fasteners",
+        "is-1821"
+      ],
+      "at": "GDTP 9.2",
+      "check": "IF-05"
+    },
+    {
+      "id": "DWG-34",
+      "section": "gdt",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "For fixed fasteners (tapped or pressed in one part) split H − F between the two parts and use a projected tolerance zone on the tapped hole equal to the mating part thickness.",
+      "why": "Tilt of a tapped hole moves the screw at the mating part; forgetting it causes interference.",
+      "src": [
+        "gdtp-fasteners",
+        "practice"
+      ],
+      "at": "GDTP 9.2"
+    },
+    {
+      "id": "DWG-35",
+      "section": "gdt",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use profile of a surface to control complex shapes and to locate non-size surfaces relative to datums.",
+      "why": "Coordinate tolerances on free-form or offset surfaces are ambiguous and cannot be inspected.",
+      "src": [
+        "asme-y14-5"
+      ],
+      "at": "Y14.5-2018 summary (profile emphasis)"
+    },
+    {
+      "id": "DWG-36",
+      "section": "gdt",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Prefer position and runout over concentricity, symmetry and cylindricity unless function needs them.",
+      "why": "Concentricity and symmetry need derived median points, are costly to inspect and rarely functional.",
+      "src": [
+        "ksc-gp-435"
+      ],
+      "at": "KSC 2.3 p"
+    },
+    {
+      "id": "DWG-37",
+      "section": "gdt",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Apply flatness, perpendicularity and parallelism only to functional faces (sealing, mounting, bearing seats) and only when tighter than the general geometric tolerance.",
+      "why": "Unneeded form tolerances add inspection cost without improving the product.",
+      "src": [
+        "iso-2768-2",
+        "uf-shop-checklist"
+      ],
+      "at": "ISO 2768-2 Tables 1-2"
+    },
+    {
+      "id": "DWG-38",
+      "section": "gdt",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Set tolerances the process holds: milling and turning about ±0.05 to ±0.13 mm, reaming ±0.013 to ±0.05 mm, grinding ±0.005 to ±0.025 mm; a shop without drawing assumes ±0.13 mm.",
+      "why": "Tolerances beyond the process add operations or scrap; looser ones than needed are free.",
+      "src": [
+        "uf-tolerances",
+        "protolabs-cnc"
+      ],
+      "at": "UF Fig. 15.5"
+    },
+    {
+      "id": "DWG-39",
+      "section": "gdt",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Make every tolerance as large as function allows; justify each tight one by a fit, seal, stack-up or interface.",
+      "why": "Cost grows steeply as tolerances tighten; unexplained tight values draw reviewer comments.",
+      "src": [
+        "uf-shop-checklist",
+        "uf-tolerances"
+      ]
+    },
+    {
+      "id": "DWG-40",
+      "section": "gdt",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Say whether size controls form: ASME applies the envelope (Rule #1) by default; ISO 8015 applies independency, so add Ⓔ to fit features on ISO drawings.",
+      "why": "Under ISO a Ø10 h6 shaft may be bent and still conform unless Ⓔ or a form tolerance is given.",
+      "src": [
+        "keyence-gdt",
+        "iso-8015",
+        "iso-2768-2"
+      ],
+      "at": "ISO 2768-2 5.1.3 note"
+    },
+    {
+      "id": "DWG-41",
+      "section": "gdt",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Call fits with ISO 286 tolerance classes on both parts, hole basis preferred (Ø10 H7 and Ø10 g6), limits in parentheses when useful.",
+      "why": "Fits given as arbitrary ± values cannot be checked with standard gauges.",
+      "src": [
+        "iso-286-1",
+        "amesweb-fits"
+      ]
+    },
+    {
+      "id": "DWG-42",
+      "section": "general-tolerances-surface",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use ISO 2768-1 class m by default: ±0.1 (0.5-6 mm), ±0.2 (6-30), ±0.3 (30-120), ±0.5 (120-400), ±0.8 (400-1000); class f is half or less for precision parts.",
+      "why": "A general class not matched to the process is either unmet by the shop or needlessly costly.",
+      "src": [
+        "iso-2768-1",
+        "protolabs-cnc"
+      ],
+      "at": "ISO 2768-1 Table 1"
+    },
+    {
+      "id": "DWG-43",
+      "section": "general-tolerances-surface",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Know the angular general tolerances of class m: ±1° up to 10 mm short side, ±0°30′ to 50 mm, ±0°20′ to 120 mm; tolerance critical angles individually.",
+      "why": "Angles left to the general class may be far looser than the function assumes.",
+      "src": [
+        "iso-2768-1"
+      ],
+      "at": "ISO 2768-1 Table 3"
+    },
+    {
+      "id": "DWG-44",
+      "section": "general-tolerances-surface",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Note that ISO 2768-2 (H/K/L) is withdrawn and replaced by ISO 22081:2021; for new drawings use an ISO 22081 general specification or state the edition you invoke.",
+      "why": "Citing a withdrawn standard without its edition is an audit and contract finding.",
+      "src": [
+        "iso-22081",
+        "iso-2768-2"
+      ],
+      "at": "ISO 22081 foreword"
+    },
+    {
+      "id": "DWG-45",
+      "section": "general-tolerances-surface",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Tolerance every functional feature individually: a part outside the general tolerance is not automatically rejected if its function is unimpaired.",
+      "why": "Relying on general tolerances for fits leaves the acceptance of critical features open to argument.",
+      "src": [
+        "iso-2768-1"
+      ],
+      "at": "ISO 2768-1 clause 6"
+    },
+    {
+      "id": "DWG-46",
+      "section": "general-tolerances-surface",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Indicate surface texture per ISO 21920-1 (replaces ISO 1302): a general Ra symbol near the title block and individual symbols only on functional surfaces.",
+      "why": "Surfaces without texture requirements get any finish; over-specified finishes cost time.",
+      "src": [
+        "iso-21920-1"
+      ]
+    },
+    {
+      "id": "DWG-47",
+      "section": "general-tolerances-surface",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Pick Ra the process gives in normal use: milling 0.8-6.3 µm, turning 0.4-6.3, reaming 0.8-3.2, grinding 0.1-1.6, die casting 0.8-1.6, sand casting 12.5-25; use the coarsest that works.",
+      "why": "Finer finish than needed multiplies machining time; finer than the process needs extra operations.",
+      "src": [
+        "uf-tolerances"
+      ],
+      "at": "UF Fig. 15.10"
+    },
+    {
+      "id": "DWG-48",
+      "section": "general-tolerances-surface",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Specify functional finishes: O-ring static sealing faces Ra ≤ 0.8 µm (gas face seals ≤ 0.4 µm); bolted contact faces Ra ≤ 3.2 µm.",
+      "why": "Rough sealing faces leak; rough bolted faces embed and lose preload.",
+      "src": [
+        "parker-oring",
+        "bossard-surface-pressure"
+      ],
+      "at": "Parker 4.1; Bossard p. 54"
+    },
+    {
+      "id": "DWG-49",
+      "section": "notes",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Put notes on sheet 1 under the heading NOTES, numbered; never renumber or reuse a deleted note number; flag specific notes on the field of the drawing.",
+      "why": "Renumbered notes invalidate references in procedures and change history.",
+      "src": [
+        "ksc-gp-435",
+        "ndia-y14-35"
+      ],
+      "at": "KSC 2.6 a, i-k"
+    },
+    {
+      "id": "DWG-50",
+      "section": "notes",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Write notes short, specific and in shop terms; do not repeat what the views show and do not prescribe manufacturing methods unless the method is a requirement.",
+      "why": "Duplicated or method-prescribing notes conflict with the views and block cheaper processes.",
+      "src": [
+        "ksc-gp-435",
+        "mcgill-drawing-review"
+      ],
+      "at": "KSC 2.6 o-t; slide 23"
+    },
+    {
+      "id": "DWG-51",
+      "section": "notes",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Add an edge note: remove burrs and break sharp edges (e.g. 0.2-0.5 mm), or use ISO 13715 edge symbols where edge state matters.",
+      "why": "Burrs cut fitters and harnesses, and stop parts from seating.",
+      "src": [
+        "uf-shop-checklist",
+        "practice"
+      ]
+    },
+    {
+      "id": "DWG-52",
+      "section": "notes",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "State in the finish note whether dimensions apply before or after coating, and give the coating thickness on fits and threads.",
+      "why": "Coating builds up on fits and threads; undefined order of finish and dimensions gives rejects.",
+      "src": [
+        "ksc-gp-435",
+        "practice"
+      ],
+      "at": "KSC 2.3 m"
+    },
+    {
+      "id": "DWG-53",
+      "section": "notes",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Specify part marking: content (part number and revision, serial or lot when traceable), method, size and location.",
+      "why": "Unmarked parts cannot be traced or told apart from older revisions.",
+      "src": [
+        "ksc-gp-435",
+        "practice"
+      ],
+      "at": "KSC 2.2 n, 7"
+    },
+    {
+      "id": "DWG-54",
+      "section": "notes",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Identify critical characteristics (fits, seal faces, interface positions) with a symbol or note and say how they are inspected (first article, 100 %, sampling).",
+      "why": "Inspection effort goes to the wrong features when critical ones are not flagged.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "DWG-55",
+      "section": "assembly-drawings",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Show the assembly in operating position with a balloon (find number) on every item at least once and a parts list: find number, part number, description, quantity, material or MPN.",
+      "why": "Items without balloons or list entries are missed at build and at ordering.",
+      "src": [
+        "ksc-gp-435",
+        "mcgill-drawing-review",
+        "asme-y14-34"
+      ],
+      "at": "KSC 2.3 d; slides 31-32"
+    },
+    {
+      "id": "DWG-56",
+      "section": "assembly-drawings",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Prepare the parts list per ASME Y14.34 practice (integral or separate list), show reference items in brackets or phantom and keep the list revision with the drawing.",
+      "why": "A parts list out of step with the drawing causes wrong builds.",
+      "src": [
+        "asme-y14-34",
+        "ksc-gp-435"
+      ],
+      "at": "KSC 2.3 e-g, 2.6 c"
+    },
+    {
+      "id": "DWG-57",
+      "section": "assembly-drawings",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give torque notes per joint: value and tolerance in N·m, total or above running torque, lubricant and where applied, head or nut, and tightening sequence.",
+      "why": "A joint without a complete torque note cannot be assembled or verified repeatably.",
+      "src": [
+        "nasa-std-5020b"
+      ],
+      "at": "TFSR 26 e-g; 4.8.1"
+    },
+    {
+      "id": "DWG-58",
+      "section": "assembly-drawings",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give adhesive, thread-locker and sealant notes (product, area, cure) and the type, location and quantity of washers.",
+      "why": "Unspecified locking compounds and washers are omitted or mixed at build.",
+      "src": [
+        "nasa-std-5020b"
+      ],
+      "at": "TFSR 26 b, d"
+    },
+    {
+      "id": "DWG-59",
+      "section": "assembly-drawings",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Dimension on the assembly drawing only what is set or checked at assembly (critical clearances, interface positions, adjustments) and reference the inspection.",
+      "why": "Repeating part dimensions on the assembly creates conflicts at each part revision.",
+      "src": [
+        "mcgill-drawing-review",
+        "practice"
+      ],
+      "at": "slide 31"
+    },
+    {
+      "id": "DWG-60",
+      "section": "revisions",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use revision letters A, B, C... skipping I, O, Q, S, X and Z, at most two characters, with '-' for the initial release.",
+      "why": "Ambiguous letters read as digits and break revision tracking.",
+      "src": [
+        "ndia-y14-35",
+        "asme-y14-35",
+        "is-11665"
+      ],
+      "at": "NDIA slide 9"
+    },
+    {
+      "id": "DWG-61",
+      "section": "revisions",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Record every change after release in the revision history block (letter, description or change order, zone, date, approval) and mark changed areas; keep all sheets at one revision.",
+      "why": "Unrecorded changes leave the shop building to an unknown configuration.",
+      "src": [
+        "ndia-y14-35",
+        "asme-y14-35",
+        "ksc-gp-435"
+      ],
+      "at": "NDIA slides 10-12; KSC 2.2 i"
+    },
+    {
+      "id": "DWG-62",
+      "section": "revisions",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Assign a new part number, not just a new revision, when interchangeability (form, fit or function) is lost; change part numbers up to the level where interchangeability returns.",
+      "why": "Mixing non-interchangeable parts under one number causes field failures and wrong spares.",
+      "src": [
+        "ksc-gp-435"
+      ],
+      "at": "KSC 6.4-6.5"
+    },
+    {
+      "id": "DWG-63",
+      "section": "revisions",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not advance the revision for a redraw without change, and do not revise by crossing out.",
+      "why": "Spurious revisions trigger needless requalification; crossed-out data is unreadable.",
+      "src": [
+        "ksc-gp-435",
+        "ndia-y14-35"
+      ],
+      "at": "KSC 2.2 j, 5.3 c"
+    },
+    {
+      "id": "DWG-64",
+      "section": "checking",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Have an independent checker review the drawing against the model, BOM, stack-ups and process before release, and record the checker and approver.",
+      "why": "Self-checked drawings carry errors that the shop finds at first article.",
+      "src": [
+        "is-11665",
+        "uf-shop-checklist",
+        "practice"
+      ],
+      "at": "ISO 7200 5.3.4"
+    }
+  ]
+}

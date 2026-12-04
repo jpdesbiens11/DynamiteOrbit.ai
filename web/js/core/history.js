@@ -15,7 +15,7 @@ import { iterationState, stateLabel } from "./mvp.js";
 import { releases } from "./plm.js";
 import { stateOf, REV_STATES } from "./plm_review.js";
 
-const SKIP = new Set(["history", "log", "memory", "updated", "created", "id"]);           // what is not the definition : the history itself, the activity log, the memory of the project (core/memory.js : going back to a point undoes no decision), the clocks, the name of the file
+const SKIP = new Set(["history", "log", "memory", "skills", "updated", "created", "id"]);      // skills : the house rules of the trade (core/skills.js) — expertise that accumulates : going back to a point takes none away           // what is not the definition : the history itself, the activity log, the memory of the project (core/memory.js : going back to a point undoes no decision), the clocks, the name of the file
 const LISTS = { part: "parts", assembly: "assemblies", board: "boards" };
 const LIST_KIND = Object.fromEntries(Object.entries(LISTS).map(([k, v]) => [v, k]));
 const KEEP_JOURNAL = 40;

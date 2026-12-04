@@ -49,6 +49,7 @@ import "./modules/plm.js";
 import "./modules/history.js";
 import "./modules/memory.js";
 import "./modules/eco.js";
+import "./modules/skills.js";
 import "./modules/backup.js";
 import "./modules/report.js";
 import "./modules/onshape.js";
@@ -75,7 +76,7 @@ app.onImported = (r) => {
 app.pickFile = () => pickFile(app.onImported);
 app.connect = connect; app.saveToDrive = saveToDrive; app.openFromDrive = openFromDrive;
 app.firstDesign = (seed) => import("./modules/first_design.js").then((m) => m.openFirstDesign(seed));      // a detailed description, an interview led by an AI, a first complete design to review
-app.aiLoop = (key, more) => (key && /^dfe:/.test(key) && app.dfeAi ? Promise.resolve(app.dfeAi()) : null) || (key && /^memory:/.test(key) && app.memoryAi ? Promise.resolve(app.memoryAi()) : null) || (key && /^hil:/.test(key) ? import("./modules/hil_rig_ai.js").then((m) => m.openHilAi()) : null) || (key && /^sw:/.test(key) ? import("./modules/sw_ai.js").then((m) => m.openSwAi(key)) : null) || import("./modules/ai_loop.js").then((m) => (key ? m.openAiLoopFor(key, more) : m.openCurrentAiLoop()));     // from any screen : the artefact it shows goes to an AI and comes back
+app.aiLoop = (key, more) => (key && /^dfe:/.test(key) && app.dfeAi ? Promise.resolve(app.dfeAi()) : null) || (key && /^memory:/.test(key) && app.memoryAi ? Promise.resolve(app.memoryAi()) : null) || (key && /^hil:/.test(key) ? import("./modules/hil_rig_ai.js").then((m) => m.openHilAi()) : null) || (key && /^skill:/.test(key) ? Promise.all([import("./modules/skills_io.js"), import("./skills/catalog.js")]).then(([m, c]) => c.loadSkill(key.slice(6)).then((sk) => m.openSkillAi(sk))) : null) || (key && /^sw:/.test(key) ? import("./modules/sw_ai.js").then((m) => m.openSwAi(key)) : null) || import("./modules/ai_loop.js").then((m) => (key ? m.openAiLoopFor(key, more) : m.openCurrentAiLoop()));     // from any screen : the artefact it shows goes to an AI and comes back
 installImport(app.onImported);
 // On this machine the application opens at once. Hosted: approved Google accounts only, and their own Google Drive is the store.
 gate().then((who) => { if (who && !who.local && session.fs) store.useDrive(session.fs); return start(); });

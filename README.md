@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Deux cent quatre-vingt-septième itération (v0.287.0 : le Rover v2 — sa mécanique alignée sur sa carte RVR-PCBA, en variante : la carte au-dessus du Raspberry Pi dans un boîtier v2 étanche, le capteur infrarouge bas, le pare-chocs relevé, la première version gardée sous « Origine » ; v0.286.0 : le Rover freine, puis coupe — le second pôle de son arrêt d'urgence passe par une temporisation de sa carte ; son logiciel lit les trames de l'ordinateur de bord, CRC et battement de cœur compris, et contourne un obstacle isolé dans le plan, son cap repris ; un 5 V de 3 A pour l'ordinateur de bord ; v0.285.0 : le Rover, exemple mécatronique du Logiciel — son logiciel, aligné sur les nets de sa carte, tourne contre un véhicule simulé sur le banc HIL, ses exigences lues par la machine deviennent des missions, et la campagne les juge toutes, dix lignes par seconde ; le HIL rig attend des relevés aux colonnes d'un véhicule ; v0.284.0 : le Rover, exemple mécatronique de l'Électronique — sa carte d'interface se montre et se retire dans le PCBA, le Labo et la Table du labo, où ses appareils sont lus de ses connecteurs, et le HIL rig s'en génère). Pour commencer :
+> Deux cent quatre-vingt-huitième itération (v0.288.0 : un bouton « Skill » sur chaque studio — les règles du métier que l'IA suit, quinze skills tirés des pratiques de l'industrie avec leurs sources, les règles maison de l'équipe, l'export en skill d'agent et l'import ; v0.287.0 : le Rover v2 — sa mécanique alignée sur sa carte RVR-PCBA, en variante : la carte au-dessus du Raspberry Pi dans un boîtier v2 étanche, le capteur infrarouge bas, le pare-chocs relevé, la première version gardée sous « Origine » ; v0.286.0 : le Rover freine, puis coupe — le second pôle de son arrêt d'urgence passe par une temporisation de sa carte ; son logiciel lit les trames de l'ordinateur de bord, CRC et battement de cœur compris, et contourne un obstacle isolé dans le plan, son cap repris ; un 5 V de 3 A pour l'ordinateur de bord ; v0.285.0 : le Rover, exemple mécatronique du Logiciel — son logiciel, aligné sur les nets de sa carte, tourne contre un véhicule simulé sur le banc HIL, ses exigences lues par la machine deviennent des missions, et la campagne les juge toutes, dix lignes par seconde ; le HIL rig attend des relevés aux colonnes d'un véhicule ; v0.284.0 : le Rover, exemple mécatronique de l'Électronique — sa carte d'interface se montre et se retire dans le PCBA, le Labo et la Table du labo, où ses appareils sont lus de ses connecteurs, et le HIL rig s'en génère). Pour commencer :
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
 
@@ -142,6 +142,8 @@ L'essai pilote d'une heure est dans [docs/ESSAI_PILOTE.md](docs/ESSAI_PILOTE.md)
 - [docs/ONSHAPE.md](docs/ONSHAPE.md) — clés d'API, ce qui est envoyé, ce qui est confirmé ou non.
 - [docs/IMPORT_STEP.md](docs/IMPORT_STEP.md) — une pièce faite ailleurs (Onshape, Inventor, un fournisseur) : le STEP déposé sur l'Assemblage, ses interfaces lues et confirmées, glissée devant une interface compatible pour s'y emboîter.
 - [docs/SOUS_ASSEMBLAGES.md](docs/SOUS_ASSEMBLAGES.md) — un assemblage dans un assemblage : porté d'un seul bloc, joints entre niveaux, nomenclature par niveaux ou à plat, ce qui suit et ce qui ne suit pas encore.
+- [docs/SKILLS.md](docs/SKILLS.md) — **les Skills** : les règles du métier que l'IA suit, module par module — le bouton « Skill » de chaque studio, les règles de l'industrie avec leurs sources, les règles maison, l'export en skill d'agent et l'import.
+- [skills/orbit/README.md](skills/orbit/README.md) — les quinze skills d'agent de la plateforme (`orbit-…/SKILL.md`), à copier dans `.claude/skills/` ou à donner à votre propre agent.
 - [skills/README.md](skills/README.md) — **ce que le projet prête aux autres** : le skill `ergonomie-ui` et sa version anglaise `ui-ergonomics` (ergonomie d'interface et façon de travailler avec un agent), en dossier et en un seul fichier à joindre à une conversation.
 
 ## Composants tiers
@@ -173,6 +175,10 @@ design loop before production starts.**
   (plastic or metal) draws itself from the volume it must hold and the moulder's rules of thumb. A **first complete
   design** can be asked from an AI through an interview, then reviewed piece by piece in the **Review** screen. An interview
   with Claude (generic prompt, pasted answer) goes further.
+- **Skills**: every studio has a « Skill » button — the rule book of its trade the AI follows (PCBA circuit and layout, part DFM,
+  assembly, drawings and GD&T, analysis, isolation, lab bring-up, HIL, embedded software, verification, requirements, reviews,
+  life-cycle assessment), each rule with its level (MUST · SHOULD · TIP), why, its sources and how each was read. A team adds and
+  bonifies its own **house rules**, exports the skill as an agent skill (`SKILL.md`) and imports it back.
 - **One file format, `.dwiz`**: one instruction per line, read the same way by an engineer, a shop and an AI;
   lossless twin of the JSON model; its vocabulary grows module by module (`part`, `assembly`, `project` today;
   `order`, `test`, `board`, `harness`, `firmware`… reserved). See [docs/FORMAT.md](docs/FORMAT.md).

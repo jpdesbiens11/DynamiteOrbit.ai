@@ -1,0 +1,759 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "requirements",
+  "title": "Writing and managing product requirements",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "REQ-01",
+      "section": "structure",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Derive requirements from stakeholder needs, the concept of operations and constraints; trace each to a parent need or requirement, or mark it self-derived.",
+      "why": "Requirements with no source are wants, not needs; reviewers ask where each one comes from.",
+      "src": [
+        "nasa-seh-6-2",
+        "nasa-seh-4-2"
+      ],
+      "at": "SEH §6.2.1.2.3; §4.2.1.2"
+    },
+    {
+      "id": "REQ-02",
+      "section": "structure",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every requirement a unique, permanent ID that is never reused, even after deletion; let the ID show level or type.",
+      "why": "Reused or changing IDs break traces, test references and change history.",
+      "src": [
+        "ecss-10-06",
+        "nasa-seh-c"
+      ],
+      "at": "ECSS-E-ST-10-06C §8.2.6; SEH App. C.4 Traceability"
+    },
+    {
+      "id": "REQ-03",
+      "section": "structure",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Attach a rationale to each requirement (reason, assumptions, parent or trade study, why a constraint) and keep it out of the requirement sentence.",
+      "why": "Without rationale nobody can judge a later change; mixed into the text it hides the binding part.",
+      "src": [
+        "nasa-seh-4-2",
+        "jama-gtwr",
+        "faa-remh"
+      ],
+      "at": "SEH §4.2.1.2.3 Rationale; REMH §2.11"
+    },
+    {
+      "id": "REQ-04",
+      "section": "structure",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Record per requirement: ID, text, rationale, type, parent(s), allocation, verification method, status, owner and version.",
+      "why": "Missing attributes make allocation, verification planning and change impact impossible to check.",
+      "src": [
+        "ecss-10-06",
+        "nasa-seh-d",
+        "ieee-29148",
+        "practice"
+      ],
+      "at": "ECSS §8.2.2b (responsible entity); SEH App. D; 29148 scope (attributes)"
+    },
+    {
+      "id": "REQ-05",
+      "section": "structure",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Type each requirement: functional, performance, interface, environmental, operational, physical, safety, design constraint or verification.",
+      "why": "Typing exposes missing categories and routes each requirement to the right reviewer.",
+      "src": [
+        "ecss-10-06",
+        "nasa-seh-4-2"
+      ],
+      "at": "ECSS §6.2; SEH §4.2.1.2.2"
+    },
+    {
+      "id": "REQ-06",
+      "section": "structure",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Write each requirement at its level: a system requirement states the system's need and leaves component values to lower levels.",
+      "why": "Component detail at system level freezes design choices before trade studies.",
+      "src": [
+        "jama-gtwr",
+        "incose-gtwr",
+        "nasa-seh-c"
+      ],
+      "at": "GtWR C2 (Appropriate); SEH App. C.4 Compliance"
+    },
+    {
+      "id": "REQ-07",
+      "section": "quality",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep only necessary requirements: if removing one would harm no need, parent or hazard control, delete it.",
+      "why": "Unneeded requirements cost design and verification effort and constrain the solution.",
+      "src": [
+        "nasa-seh-c",
+        "incose-gtwr"
+      ],
+      "at": "SEH App. C.4 Traceability; GtWR C1"
+    },
+    {
+      "id": "REQ-08",
+      "section": "quality",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Make each requirement singular: one subject, one 'shall', one capability; split sentences joined by and, or, with, also, unless.",
+      "why": "A compound requirement half passes a test; compound requirements are a listed hazard cause.",
+      "src": [
+        "incose-gtwr",
+        "ecss-10-06",
+        "nasa-seh-c",
+        "nasa-8739"
+      ],
+      "at": "GtWR R18–R19; ECSS §8.2.7; 8739.8B hazard-cause list"
+    },
+    {
+      "id": "REQ-09",
+      "section": "quality",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Make each requirement unambiguous: one reading for every audience, no indefinite pronouns (it, this, these), only terms defined in the project glossary.",
+      "why": "Two readings mean two designs; the conflict surfaces at integration or acceptance.",
+      "src": [
+        "nasa-seh-c",
+        "incose-gtwr",
+        "ecss-10-06"
+      ],
+      "at": "SEH App. C.4 Clarity; GtWR C3, R4; ECSS §8.2.4"
+    },
+    {
+      "id": "REQ-10",
+      "section": "quality",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Make each requirement complete and self-contained: condition, value, unit and tolerance in the sentence, no need to read another paragraph.",
+      "why": "A requirement that relies on context is read differently by designer and tester.",
+      "src": [
+        "ecss-10-06",
+        "incose-gtwr"
+      ],
+      "at": "ECSS §8.2.8; GtWR C4"
+    },
+    {
+      "id": "REQ-11",
+      "section": "quality",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Confirm each requirement is feasible within cost, schedule and technology, with an analysis or prototype for any value at the edge of the state of the art.",
+      "why": "An infeasible requirement forces a late waiver or redesign.",
+      "src": [
+        "incose-gtwr",
+        "nasa-seh-c"
+      ],
+      "at": "GtWR C6; SEH App. C.4 Correctness"
+    },
+    {
+      "id": "REQ-12",
+      "section": "quality",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Make each requirement verifiable: a pass/fail criterion must exist by inspection, analysis, demonstration or test at the level where it is stated.",
+      "why": "A requirement with no threshold can neither fail nor pass.",
+      "src": [
+        "ecss-10-06",
+        "nasa-seh-c",
+        "incose-gtwr",
+        "ieee-29148"
+      ],
+      "at": "ECSS §8.2.9; SEH App. C.4 Verifiability; GtWR C7; 29148 scope"
+    },
+    {
+      "id": "REQ-13",
+      "section": "quality",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "State what is needed, not how to build it; impose an implementation only as a design constraint with its rationale.",
+      "why": "Solutions disguised as requirements block better designs and hide the real need.",
+      "src": [
+        "nasa-seh-c",
+        "ecss-10-06",
+        "incose-gtwr"
+      ],
+      "at": "SEH App. C.2; ECSS §8.3.1a; GtWR R31"
+    },
+    {
+      "id": "REQ-14",
+      "section": "quality",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Write in active voice with the responsible item as subject ('The controller shall…'), positively where possible, and keep operator tasks in the ConOps.",
+      "why": "Passive statements name no owner; 'the operator shall' is an operations statement, not a product requirement.",
+      "src": [
+        "nasa-seh-c",
+        "incose-gtwr",
+        "ecss-10-06"
+      ],
+      "at": "SEH App. C.2–C.3; GtWR R2; ECSS §8.3.1b"
+    },
+    {
+      "id": "REQ-15",
+      "section": "quality",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep the set consistent: no conflicts, no duplicates, one unit system and one name per item across all documents.",
+      "why": "Conflicting or duplicated requirements produce contradictory designs and double verification.",
+      "src": [
+        "incose-gtwr",
+        "nasa-seh-c",
+        "ecss-10-06"
+      ],
+      "at": "GtWR C11; SEH App. C.4 Consistency; ECSS §8.2.5"
+    },
+    {
+      "id": "REQ-16",
+      "section": "quality",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Check the set for missing areas: functional, performance, interface, environment, safety, security, reliability, maintainability, physical, human factors.",
+      "why": "Omissions are found late and cost most; the checklist makes absence visible.",
+      "src": [
+        "nasa-seh-c"
+      ],
+      "at": "SEH App. C.4 Completeness"
+    },
+    {
+      "id": "REQ-17",
+      "section": "wording",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use 'shall' for binding requirements only; 'should' for goals, 'may' for permission, 'will' for facts or declarations; never 'must' for a requirement.",
+      "why": "Mixed verbs make the binding set unclear; contracts and tests read only the 'shall' statements.",
+      "src": [
+        "nasa-seh-c",
+        "mil-961e",
+        "ecss-10-06"
+      ],
+      "at": "SEH App. C.1; MIL-STD-961E §4.6.6 h–k; ECSS §8.3.2"
+    },
+    {
+      "id": "REQ-18",
+      "section": "wording",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Ban vague and escape terms: and/or, etc., appropriate, adequate, sufficient, suitable, user-friendly, easy, fast, quick, minimize, maximize, optimize, if possible.",
+      "why": "Such words cannot be measured and give a documented excuse for non-compliance.",
+      "src": [
+        "ecss-10-06",
+        "nasa-seh-c",
+        "mil-961e",
+        "incose-gtwr"
+      ],
+      "at": "ECSS §8.3.3 (27 terms); SEH App. C.4; MIL-STD-961E §4.6.6 l; GtWR R7–R8"
+    },
+    {
+      "id": "REQ-19",
+      "section": "wording",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "State limits as 'not greater than' or 'not less than' a value, or a value ± tolerance; use decimals, not fractions.",
+      "why": "Open phrasing such as 'up to' or 'about' leaves the pass limit undefined.",
+      "src": [
+        "mil-961e"
+      ],
+      "at": "MIL-STD-961E §4.6.6 e, §4.7"
+    },
+    {
+      "id": "REQ-20",
+      "section": "wording",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every quantity a value, an SI unit and a tolerance or limit; do not soft-convert units.",
+      "why": "A number without unit or tolerance cannot be built or tested; unit mix-ups are classic failures.",
+      "src": [
+        "mil-961e",
+        "ecss-10-06",
+        "nasa-seh-c"
+      ],
+      "at": "MIL-STD-961E §4.7–4.8; ECSS §8.2.10; SEH App. C.2"
+    },
+    {
+      "id": "REQ-21",
+      "section": "wording",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "State the measurement conditions when the value depends on them: measurement point, temperature, load, averaging window, instrument or method.",
+      "why": "The same product passes or fails depending on where and how it is measured.",
+      "src": [
+        "ecss-10-06",
+        "jama-gtwr"
+      ],
+      "at": "ECSS §8.2.1b; Jama example (undefined measurement point)"
+    },
+    {
+      "id": "REQ-22",
+      "section": "ears",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Ubiquitous (always active): 'The <system> shall <response>.' Use only when no state or trigger applies.",
+      "why": "A requirement written as always-on but meant for one mode is violated in the other modes.",
+      "src": [
+        "ears"
+      ],
+      "at": "EARS §4.2"
+    },
+    {
+      "id": "REQ-23",
+      "section": "ears",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Event-driven: 'When <trigger>, the <system> shall <response>.' Name one detectable trigger.",
+      "why": "Without an explicit trigger, the tester cannot know when the response is due.",
+      "src": [
+        "ears"
+      ],
+      "at": "EARS §4.3"
+    },
+    {
+      "id": "REQ-24",
+      "section": "ears",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "State-driven: 'While <state>, the <system> shall <response>.' The response holds for the whole time in that state.",
+      "why": "Mixing states and events in prose leaves unclear when a behaviour starts and stops.",
+      "src": [
+        "ears"
+      ],
+      "at": "EARS §4.5"
+    },
+    {
+      "id": "REQ-25",
+      "section": "ears",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Unwanted behaviour: 'If <unwanted condition>, then the <system> shall <response>.' Write one for each failure, invalid input and out-of-range case.",
+      "why": "Unwanted behaviour is the main source of omitted requirements in the EARS study.",
+      "src": [
+        "ears"
+      ],
+      "at": "EARS §4.4"
+    },
+    {
+      "id": "REQ-26",
+      "section": "ears",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Optional feature: 'Where <feature is included>, the <system> shall <response>.' Use for variant- or option-specific behaviour.",
+      "why": "Variant behaviour written as general requirements is wrongly imposed on all variants.",
+      "src": [
+        "ears"
+      ],
+      "at": "EARS §4.6"
+    },
+    {
+      "id": "REQ-27",
+      "section": "ears",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Combine keywords for complex cases with preconditions first: 'While <state>, when <trigger>, the <system> shall…'; split if it needs more than one condition of each kind.",
+      "why": "Clause order fixes which condition must already hold when the trigger occurs.",
+      "src": [
+        "ears"
+      ],
+      "at": "EARS §4.1, §4.7"
+    },
+    {
+      "id": "REQ-28",
+      "section": "ears",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Specify each output's value in every mode and condition, including initialization and failed modes, so the behaviour table has no holes.",
+      "why": "Undefined outputs in INIT or FAILED modes are where unsafe behaviour hides.",
+      "src": [
+        "faa-remh"
+      ],
+      "at": "REMH §2.8.2–2.8.3"
+    },
+    {
+      "id": "REQ-29",
+      "section": "oracles",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every reaction a latency: the maximum time from the triggering change to the output reaching its new value, with its rationale.",
+      "why": "A reaction with no deadline cannot fail a test, and timing faults stay hidden.",
+      "src": [
+        "faa-remh"
+      ],
+      "at": "REMH §2.8.7"
+    },
+    {
+      "id": "REQ-30",
+      "section": "oracles",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every numerical output an accepted tolerance around its ideal value; Boolean or enumerated outputs need none.",
+      "why": "Without a tolerance, every measurement is a dispute between designer and tester.",
+      "src": [
+        "faa-remh",
+        "ecss-10-06"
+      ],
+      "at": "REMH §2.8.8; ECSS §8.2.10"
+    },
+    {
+      "id": "REQ-31",
+      "section": "oracles",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Define each input's type, range, resolution and units as assumptions, and require the behaviour for values outside that range.",
+      "why": "Undocumented input ranges hide the sensor contract; out-of-range handling is then left to chance.",
+      "src": [
+        "faa-remh"
+      ],
+      "at": "REMH §2.4.1"
+    },
+    {
+      "id": "REQ-32",
+      "section": "oracles",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Define the validity status of monitored values (valid, unknown, stale) and the required behaviour in each status.",
+      "why": "Systems acting on unknown or stale values have caused serious accidents.",
+      "src": [
+        "faa-remh"
+      ],
+      "at": "REMH §2.4.5"
+    },
+    {
+      "id": "REQ-33",
+      "section": "oracles",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Write each requirement so it gives a test oracle: precondition or state, stimulus, expected value with tolerance, and deadline.",
+      "why": "A requirement that cannot be turned into an expected result leaves the pass decision to opinion.",
+      "src": [
+        "nasa-seh-c",
+        "practice"
+      ],
+      "at": "SEH App. C.4 Verifiability (test success criteria)"
+    },
+    {
+      "id": "REQ-34",
+      "section": "oracles",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Specify the operating envelope (supply, temperature, load) and require performance at its corners, not only at nominal.",
+      "why": "Designs checked only at nominal fail at the envelope corners where qualification tests them.",
+      "src": [
+        "nasa-seh-5-3",
+        "practice"
+      ],
+      "at": "SEH §5.3 (qualification at the environmental extremes)"
+    },
+    {
+      "id": "REQ-35",
+      "section": "oracles",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Avoid TBD: give a best estimate marked TBR with owner, action and due date, and keep the TBD/TBR list with the requirements.",
+      "why": "Open values block design and test; an untracked TBD survives until acceptance.",
+      "src": [
+        "nasa-seh-c",
+        "npr-7123"
+      ],
+      "at": "SEH App. C.3; NPR 7123.1D Table G-4"
+    },
+    {
+      "id": "REQ-36",
+      "section": "oracles",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Challenge each tight tolerance by checking what a two- or three-times wider band would cost in function before accepting it.",
+      "why": "Needless tightness drives cost in parts, process and test.",
+      "src": [
+        "nasa-seh-c"
+      ],
+      "at": "SEH App. C.4 Performance"
+    },
+    {
+      "id": "REQ-37",
+      "section": "verification",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Assign each requirement a verification method (inspection, analysis, demonstration or test), the level where it is verified and its success criteria.",
+      "why": "A requirement with no planned method is found unverifiable at the end, when it is costly.",
+      "src": [
+        "nasa-seh-5-3",
+        "mil-961e",
+        "ecss-10-06"
+      ],
+      "at": "SEH §5.3 methods; MIL-STD-961E §5.9.1; ECSS §8.2.9"
+    },
+    {
+      "id": "REQ-38",
+      "section": "verification",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use test for performance and timed reactions, analysis when the case cannot be produced safely, demonstration for a capability, inspection for physical features and markings.",
+      "why": "A mismatched method gives weak evidence, e.g. a demonstration claimed for a numerical limit.",
+      "src": [
+        "nasa-seh-5-3"
+      ],
+      "at": "SEH §5.3 (definitions of analysis, demonstration, inspection, test)"
+    },
+    {
+      "id": "REQ-39",
+      "section": "verification",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep a requirements verification matrix: each 'shall' by ID, source document, method, level, success criteria, procedure and result.",
+      "why": "Reviewers and customers close verification from the matrix, not from scattered reports.",
+      "src": [
+        "nasa-seh-d",
+        "nasa-seh-5-3"
+      ],
+      "at": "SEH App. D; §5.3 verification report"
+    },
+    {
+      "id": "REQ-40",
+      "section": "allocation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Allocate each system requirement to the elements that realize it (mechanical, electronic, software, test) and write child requirements per discipline.",
+      "why": "Unallocated requirements belong to nobody and are not designed.",
+      "src": [
+        "nasa-seh-4-2",
+        "faa-remh",
+        "npr-7123"
+      ],
+      "at": "SEH §4.2.1.2.2; REMH §2.10; NPR 7123.1D Table G-4"
+    },
+    {
+      "id": "REQ-41",
+      "section": "allocation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep traceability both ways: each child to its parent, each parent to its children and verification; no orphans, and children must fully cover the parent.",
+      "why": "Orphans are unneeded or show a missing parent; uncovered parents are never verified.",
+      "src": [
+        "nasa-seh-6-2",
+        "ecss-10-06",
+        "jama-gtwr",
+        "do178c-wiki"
+      ],
+      "at": "SEH §6.2.1.2.3; ECSS §8.2.3; DO-178C traceability"
+    },
+    {
+      "id": "REQ-42",
+      "section": "allocation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Flag design decisions that change externally visible behaviour (saturation, filtering, fallback values, timeouts) as derived requirements and send them to safety review.",
+      "why": "Derived requirements have no parent to check them against; safety must assess them explicitly.",
+      "src": [
+        "faa-remh",
+        "do178c-wiki"
+      ],
+      "at": "REMH §2.9.6; DO-178C derived requirements"
+    },
+    {
+      "id": "REQ-43",
+      "section": "interfaces",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Write interface requirements for every external and internal interface (mechanical, electrical, data, thermal, software) and hold the details in an IRD/ICD.",
+      "why": "ICD and interface requirement errors are a listed hazard cause and a top integration failure.",
+      "src": [
+        "nasa-seh-6-3",
+        "ecss-10-06",
+        "nasa-8739"
+      ],
+      "at": "SEH §6.3; ECSS §6.2.4; 8739.8B hazard-cause list"
+    },
+    {
+      "id": "REQ-44",
+      "section": "interfaces",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "In each ICD give: purpose, responsibility of each side, change authority, coordinate system, units and tolerances, and each interface type's values (connector, pins, levels, timing, frame).",
+      "why": "Interfaces defined from one side only are interpreted two ways at integration.",
+      "src": [
+        "nasa-seh-l"
+      ],
+      "at": "SEH App. L §1.3, §3.1.1–3.1.4, §3.2"
+    },
+    {
+      "id": "REQ-45",
+      "section": "interfaces",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Change a baselined interface only through the change process with approval of both sides and an update of the ICD and affected requirements.",
+      "why": "A one-sided interface change breaks the other side silently.",
+      "src": [
+        "nasa-seh-6-3",
+        "nasa-seh-6-2"
+      ],
+      "at": "SEH §6.3.1.2.4; §6.2.1.2.4"
+    },
+    {
+      "id": "REQ-46",
+      "section": "environment-safety",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Derive environmental requirements from the product's life-cycle profile (manufacture, transport, storage, operation): temperature, humidity, vibration, shock, EMC, ingress.",
+      "why": "Copied generic levels over- or under-test; tailoring to the real life cycle is the accepted method.",
+      "src": [
+        "wiki-810",
+        "mil-810h",
+        "nasa-seh-c",
+        "ecss-10-06"
+      ],
+      "at": "MIL-STD-810 Part One (via Wikipedia); SEH App. C.4 Completeness; ECSS §6.2.5"
+    },
+    {
+      "id": "REQ-47",
+      "section": "environment-safety",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Derive safety requirements from the hazard analysis: each names the hazard it controls and inherits that hazard's integrity level (ASIL, SIL or DAL).",
+      "why": "Safety requirements not tied to hazards cannot be shown complete, nor given the right rigour.",
+      "src": [
+        "nasa-8739",
+        "iso26262-wiki"
+      ],
+      "at": "SWE-052 (software requirements to hazards); ISO 26262 ASIL inheritance"
+    },
+    {
+      "id": "REQ-48",
+      "section": "environment-safety",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "For each hazard require the detection, the reaction, the safe state and the maximum reaction time.",
+      "why": "A detection without a timed reaction and a defined safe state does not control the hazard.",
+      "src": [
+        "nasa-8739",
+        "practice"
+      ],
+      "at": "SWE-134 items j and l"
+    },
+    {
+      "id": "REQ-49",
+      "section": "environment-safety",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Require error detection, reporting and recovery, and the response to undesired events such as data loss, operator error or single-event upset.",
+      "why": "Off-nominal behaviour left unspecified is designed ad hoc or not at all.",
+      "src": [
+        "nasa-seh-c"
+      ],
+      "at": "SEH App. C.4 Reliability"
+    },
+    {
+      "id": "REQ-50",
+      "section": "lifecycle",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Track a status per requirement, e.g. draft → reviewed → approved (baselined) → implemented → verified, with deleted ones kept as tombstones.",
+      "why": "Without status nobody knows which requirements are safe to design and test against.",
+      "src": [
+        "practice",
+        "nasa-seh-6-2"
+      ],
+      "at": "SEH §6.2 (compliance status reporting)"
+    },
+    {
+      "id": "REQ-51",
+      "section": "lifecycle",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Hold a System Requirements Review before design: requirements ready to baseline, allocation started, V&V method per requirement, interfaces identified, TBD/TBR plan.",
+      "why": "Design started on unreviewed requirements is redone when they change.",
+      "src": [
+        "npr-7123"
+      ],
+      "at": "NPR 7123.1D Table G-4"
+    },
+    {
+      "id": "REQ-52",
+      "section": "lifecycle",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "After SRR put requirements under configuration control; a change board approves each change after assessing cost, schedule, interfaces, verification and safety.",
+      "why": "Uncontrolled changes cause requirements creep and silent inconsistency with tests.",
+      "src": [
+        "nasa-seh-6-2",
+        "ecss-10-06"
+      ],
+      "at": "SEH §6.2.1.2.4 (CCB, creep); ECSS §8.2.3a"
+    },
+    {
+      "id": "REQ-53",
+      "section": "lifecycle",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Baseline the set with a version and date; record for each change its reason, author, approval and affected children, interfaces and tests.",
+      "why": "Without history, a reviewer cannot tell which version a design or test result answers.",
+      "src": [
+        "nasa-seh-6-2",
+        "practice"
+      ],
+      "at": "SEH §6.2 outputs (approved changes, rationale and disposition)"
+    }
+  ]
+}

@@ -13,6 +13,10 @@ import { fabPlayable } from "./fab_path.js";
 import { flatAsm } from "./asm_levels.js";
 
 const enc = encodeURIComponent;
+/* the pictogram of a screen one comes back to, from the Skills screen */
+const SCREEN_ICON = { shop: "atelier", parts: "part", interfaces: "interfaces", process: "atelier", extrusion: "extrusion", library: "library", busbar: "bar", flex: "pcb", fab: "mill", assembly: "assembly", labels: "flag", render: "camera", drawings: "drawing", physics: "physics", fea: "physics", media: "physics",
+  pcb: "pcb", pcba: "chip", elab: "sensor", bench: "link", hilrig: "sensor", creepage: "creepage", sw: "code", swio: "code", swarch: "chip", swcode: "code", swref: "library", swrel: "download", swmis: "flow", swsim: "play", swfind: "check", swtest: "check",
+  mreq: "report", ereq: "report", lreq: "report", swreq: "report", dfx: "dfx", dfe: "leaf", review: "check", report: "report", plm: "flag", mvp: "flag", history: "history", memory: "notebook", eco: "branch", backup: "save", team: "user" };
 /** The step up from a screen. key, args : its address (`#/key/args…`) ; project.
     o.lastPart : the id of the part last opened in its studio, if any (the way back to it, from its assembly).
     → null when the screen hangs from nothing, or { hash, icon, color, label (where it leads), tip (what the step does, in a sentence) } */
@@ -57,6 +61,7 @@ export function stairOf(key, args, project, o = {}) {
     case "creepage": { const b = a[0] === "board" ? boards.find((x) => x.id === a[1]) : null; return b ? { hash: `#/pcba/${enc(b.id)}`, icon: "chip", color: "#16a34a", label: b.name || b.id, tip: "La carte analysée : l'ouvrir dans le PCBA" } : toAsm(asm(a[0]) || asms[0], "L'assemblage analysé"); }      // a board analysed alone hangs from its PCBA
     case "render": return toAsm(asm(a[0]) || asms[0], "Le produit photographié");
     case "labels": return toAsm(asm(a[0]) || asms[0], "Le produit étiqueté");
+    case "skills": { const f = String(a[1] || ""), k = f.split("/")[0]; return f && k !== "skills" ? { hash: `#/${f}`, icon: SCREEN_ICON[k] || "undo", color: null, label: "Retour", tip: "Monter d'un niveau : l'écran d'où vous venez, qui suit ce skill" } : null; }      // the button « Skill » of a screen leads here (core/skill_ui.js)
     case "mvp": case "team": case "plm": case "history": case "eco": case "backup": return { hash: "#/review", icon: "check", color: null, label: "Revue", tip: "Monter d'un niveau : la revue du produit" };
     default: return null;
   }
@@ -115,7 +120,8 @@ export function aiTargetOf(key, args, project) {
     case "dfx": return (a[0] === "points" ? P(part(a[1])) : null) || all;
     case "dfe": return { key: "dfe:lca", label: "l'analyse du cycle de vie (DFE)" };
     case "memory": return { key: "memory:all", label: "la mémoire du projet" };      // its own round trip : the memory, the format of its entries, the answer previewed (modules/memory_ai.js)      // its own round trip : the package of the analysis, the answer brought back (modules/dfe_out.js)
-    case "hilrig": return { key: "hil:rig", label: "le HIL rig" };      // its own round trip : the rig and its settings (modules/hil_rig_ai.js)      // its own round trip : the package of the analysis, the answer brought back (modules/dfe_out.js)
+    case "hilrig": return { key: "hil:rig", label: "le HIL rig" };
+    case "skills": return { key: `skill:${a[0] || "mech-parts"}`, label: `le skill « ${a[0] || "mech-parts"} »` };      // its own round trip : the skill and the request, the answer previewed rule by rule (modules/skills_io.js)      // its own round trip : the rig and its settings (modules/hil_rig_ai.js)      // its own round trip : the package of the analysis, the answer brought back (modules/dfe_out.js)
     case "creepage": return (a[0] === "board" ? I("board", boards.find((b) => b.id === a[1])) : I("assembly", asm(a[0]) || asms[0])) || all;
     case "render": case "labels": return A(asm(a[0]) || asms[0]) || all;
     case "swreq": return { key: "sw:req", label: "les exigences du logiciel" };      // the Logiciel group has its own round trip (modules/sw_ai.js)

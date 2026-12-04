@@ -35,7 +35,7 @@ const read = (f) => readFileSync(new URL(f, SRC), "utf8");
 const PICKS = {      // key → the file that draws its list
   parts: "part_studio.js", pcb: "part_studio.js", extrusion: "part_studio.js", assembly: "assembly.js", drawings: "drawings.js", fab: "fab.js",
   fea: "fea.js", physics: "physics.js", render: "render.js", labels: "labels.js", flex: "flex.js", busbar: "busbar.js",
-  creepage: "creepage.js", pcba: "pcba.js", elab: "elab.js", bench: "elab_table.js", eco: "eco.js",
+  creepage: "creepage.js", pcba: "pcba.js", elab: "elab.js", bench: "elab_table.js", eco: "eco.js", skills: "skills.js",
 };
 const NONE = {      // key → why it has nothing to choose
   home: "les projets, pas un artéfact du projet", start: "un parcours", help: "l'aide", account: "le compte", onshape: "la connexion", media: "une base de l'outil, pas du projet",

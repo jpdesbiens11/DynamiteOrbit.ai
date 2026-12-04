@@ -143,7 +143,7 @@ export const planApplies = (rows) => (rows || []).some((r) => r.action === "crea
 
 const LIST = { part: "parts", assembly: "assemblies", board: "boards", case: "cases", software: "software", lca: "lca" }, KEEP = 20;      // lca : the life cycle assessment of the DfE screen (core/lca.js), one study by id      // the load cases of the Simulation are a list by id too ; the title block of the drawings is one object (« sheet »)
 /** What a project holds, artefact by artefact — taken BEFORE a change, to tell afterwards what the change did (the common AI loop : modules/ai_loop.js). */
-export function snapshotLists(project) { const out = { journal: (project && project.aiJournal) || [] }; for (const [kind, key] of Object.entries(LIST)) out[kind] = new Map(((project && project[key]) || []).map((x) => [x.id, JSON.stringify(x)])); out.sheet = JSON.stringify((project && project.drawing) ?? null); out.memory = JSON.stringify((project && project.memory) ?? null); out.rig = JSON.stringify((project && project.hilRig) ?? null); return out; }      // rig : the settings of the HIL rig (pcba/hil_rig.js), one object
+export function snapshotLists(project) { const out = { journal: (project && project.aiJournal) || [] }; for (const [kind, key] of Object.entries(LIST)) out[kind] = new Map(((project && project[key]) || []).map((x) => [x.id, JSON.stringify(x)])); out.sheet = JSON.stringify((project && project.drawing) ?? null); out.memory = JSON.stringify((project && project.memory) ?? null); out.rig = JSON.stringify((project && project.hilRig) ?? null); out.skills = JSON.stringify((project && project.skills) ?? null); return out; }      // rig : the settings of the HIL rig (pcba/hil_rig.js), one object
 /** The journal entry of a change made between a snapshot and now : what appeared, what changed, what went. Written in project.aiJournal ; null when nothing changed.
     To be called inside the step that makes the change (a hook of the store). */
 export function journalChange(before, project, o = {}) {
@@ -156,6 +156,7 @@ export function journalChange(before, project, o = {}) {
   if (before.sheet !== undefined && before.sheet !== JSON.stringify(project.drawing ?? null)) entry.modified.push({ kind: "sheet", id: "cartouche", before: JSON.parse(before.sheet) });
   if (before.memory !== undefined && before.memory !== JSON.stringify(project.memory ?? null)) entry.modified.push({ kind: "memory", id: "mémoire", before: JSON.parse(before.memory) });      // the memory of the project (core/memory.js) : one block
   if (before.rig !== undefined && before.rig !== JSON.stringify(project.hilRig ?? null)) entry.modified.push({ kind: "rig", id: "HIL rig", before: JSON.parse(before.rig) });
+  if (before.skills !== undefined && before.skills !== JSON.stringify(project.skills ?? null)) entry.modified.push({ kind: "skills", id: "skills", before: JSON.parse(before.skills) });      // the house rules of the skills (core/skills.js) : one block
   if (!entry.created.length && !entry.modified.length && !entry.removed.length) return null;
   project.aiJournal = [entry, ...(project.aiJournal || before.journal || [])].slice(0, KEEP);
   autoNote(project, { type: "ai", ask: entry.ask, journal: entry }, { now: entry.when });      // the memory writes itself : what was accepted (core/memory_auto.js)
@@ -191,8 +192,9 @@ export function revertEntry(project, entryId) {
   for (const m of e.modified.filter((x) => x.kind === "sheet")) { if (m.before === null || m.before === undefined) delete project.drawing; else project.drawing = JSON.parse(JSON.stringify(m.before)); out.restored.push("cartouche"); }
   for (const m of e.modified.filter((x) => x.kind === "rig")) { const runs = project.hilRig && project.hilRig.runs; if (m.before === null || m.before === undefined) delete project.hilRig; else project.hilRig = JSON.parse(JSON.stringify(m.before));
     if (runs) project.hilRig = { ...(project.hilRig || { target: "proto" }), runs }; else if (project.hilRig) delete project.hilRig.runs; out.restored.push("HIL rig"); }      // the records read since stay : an AI never wrote them
+  for (const m of e.modified.filter((x) => x.kind === "skills")) { if (m.before === null || m.before === undefined) delete project.skills; else project.skills = JSON.parse(JSON.stringify(m.before)); out.restored.push("skills"); }
   for (const m of e.modified.filter((x) => x.kind === "memory")) { if (m.before === null || m.before === undefined) delete project.memory; else project.memory = JSON.parse(JSON.stringify(m.before)); out.restored.push("mémoire"); }
-  for (const m of e.modified.filter((x) => x.kind !== "sheet" && x.kind !== "memory" && x.kind !== "rig")) { const list = project[LIST[m.kind]] || [], i = list.findIndex((x) => x.id === m.id); if (i >= 0) { list[i] = JSON.parse(JSON.stringify(m.before)); out.restored.push(m.id); } }
+  for (const m of e.modified.filter((x) => x.kind !== "sheet" && x.kind !== "memory" && x.kind !== "rig" && x.kind !== "skills")) { const list = project[LIST[m.kind]] || [], i = list.findIndex((x) => x.id === m.id); if (i >= 0) { list[i] = JSON.parse(JSON.stringify(m.before)); out.restored.push(m.id); } }
   project.aiJournal = J.filter((x) => x.id !== entryId);
   autoNote(project, { type: "ai-undo", id: e.id, ask: e.ask, out, journal: e });      // the memory says it was undone, and closes what it had written
   return out;

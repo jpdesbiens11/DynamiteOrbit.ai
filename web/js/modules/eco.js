@@ -7,6 +7,7 @@
    checks, each with how far it was verified. The tool calls no AI : the package is a .zip one carries to an assistant ; the answer comes back
    by the « IA » button of a screen or the door « Avec l'IA » of the Shop. Every rule is in core/eco.js. */
 
+import { loadSkills, skillsOfTarget } from "../skills/catalog.js";
 import { el, clear, btn, toast, download, copyText, modal, field, onOff, badge } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { registerModule, setGuide, app } from "../core/app.js";
@@ -41,11 +42,12 @@ function render(main, args) {
   main.append(el("div", { class: "studio" }, left, view, right));
   const host = el("div", { class: "eco-host" }); view.append(host);
   const valid = (k) => { const p = store.project; if (!p || k === "project") return "project"; const [kind, ...r] = String(k || "").split(":"), L = { part: "parts", assembly: "assemblies", board: "boards" }[kind]; return L && (p[L] || []).some((x) => x.id === r.join(":")) ? k : "project"; };
-  const st = { target: valid(args[0]), from: args[1] || "", rulebook: [], language: "" };
+  const st = { target: valid(args[0]), from: args[1] || "", rulebook: [], language: "", skills: [] };
   const mapView = ecoMapView(host, { onPick: (key) => { if (/^(part|assembly|board):/.test(key)) choose(key); } });
-  const choose = (key) => { st.target = valid(key); try { history.replaceState(null, "", `#/eco/${encodeURIComponent(st.target)}${st.from ? `/${encodeURIComponent(st.from)}` : ""}`); } catch (e) { /* a page without history */ } draw(); };
+  const takeSkills = () => loadSkills(skillsOfTarget(st.target)).then((l) => { st.skills = l; if (main.isConnected) draw(); }).catch(() => {});      // the rule books of the artefact handed over (skills/catalog.js)
+  const choose = (key) => { st.target = valid(key); takeSkills(); try { history.replaceState(null, "", `#/eco/${encodeURIComponent(st.target)}${st.from ? `/${encodeURIComponent(st.from)}` : ""}`); } catch (e) { /* a page without history */ } draw(); };
   const screen = () => { const m = st.from && app.modules.get(st.from); return m ? m.label : { part: "Pièces", assembly: "Assemblage", board: "PCBA", project: "Projet" }[st.target.split(":")[0]] || "Projet"; };
-  const files = () => ecoFiles(store.project, { target: { key: st.target, label: labelOf(store.project, st.target) }, screen: screen(), ask: memo.ask, keep: memo.keep, done: memo.done, questions: memo.questions, rulebook: st.rulebook, language: st.language, toDwiz });
+  const files = () => ecoFiles(store.project, { target: { key: st.target, label: labelOf(store.project, st.target) }, screen: screen(), ask: memo.ask, keep: memo.keep, done: memo.done, questions: memo.questions, rulebook: st.rulebook, language: st.language, skills: st.skills, toDwiz });
   function pack() {
     const p = store.project, f = files();
     download(`${fileName(p.name || p.id)}_ecosysteme_pour_IA.zip`, new Blob([zip(f.map((x) => ({ name: x.name, bytes: stampText(x.name, x.text) })))], { type: "application/zip" }), "application/zip");
@@ -106,6 +108,7 @@ function render(main, args) {
   /* the rules of the tool and the language of a part are loaded once, then the package carries them */
   Promise.all([import("../analysis/dfx_api.js").then((m) => m.rulebook()).catch(() => []), import("../cad/language_doc.js").then((m) => m.LANGUAGE_REFERENCE).catch(() => "")])
     .then(([book, lang]) => { st.rulebook = book || []; st.language = lang || ""; if (main.isConnected) draw(); });
+  takeSkills();
   return () => { off(); mapView.destroy(); };
 }
 

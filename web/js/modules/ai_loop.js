@@ -3,8 +3,10 @@
    apply — or not. One undoable step ; the human stays in the loop. It works from every screen, on the artefact the
    screen shows or on any other artefact of the project : a part, an assembly, a board, or the whole project. */
 
+import { loadSkills, skillsOfTarget } from "../skills/catalog.js";
+import { skillBrief } from "../core/skills.js";
 import { aiBlock } from "../core/memory.js";
-import { el, btn, badge, toast, modal, copyText, download } from "../core/dom.js";
+import { el, btn, badge, toast, modal, copyText, download, icon } from "../core/dom.js";
 import { aiBrief, aiRead, aiDiff } from "../core/ai_loop.js";
 import { toDwiz } from "../core/dwiz.js";
 import { dwizFileName } from "../core/dwiz_names.js";
@@ -118,8 +120,9 @@ export function openAiLoop(opts) {
   m = modal(opts.title || "Confier à l'IA", el("div", { class: "ai-loop" },
     opts.context ? el("p", { class: "atelier-hint" }, "La gamme calculée part avec l'artéfact, pour référence : l'IA peut l'annoter (notes par phase, points à discuter) ou modifier ce qui la produit.") : null,
     el("p", { class: "muted small" }, "Le même geste partout, comme sur DynamiteAgile : on copie pour l'IA, on travaille avec l'assistant de son choix, on réimporte avec un aperçu. L'artéfact part en texte lisible (.dwiz) ; rien ne quitte votre poste sans votre geste. Au retour, la vérification est un essai à blanc : chaque changement se voit avant d'être importé — une seule étape, annulable."),
-    pick, el("h3", null, "1. Votre demande"), ask,
-    el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, btn("Copier pour l'IA", async () => { await copyText(aiBrief(opts.doc, ask.value, opts.help || [], opts.context, aiBlock(store.project))); toast("Copié : collez-le dans votre assistant IA.", "success"); }, { primary: true, icon: "copy" }),
+    pick, opts.skills && (opts.skillIds || []).length ? el("p", { class: "muted small", "data-ai-skills": "" }, icon("library"), " Les règles du métier partent avec la demande — vos règles maison d'abord : ", ...(opts.skillIds || []).map(([k, fr], i) => [i ? " · " : "", el("a", { href: `#/skills/${encodeURIComponent(k)}`, onClick: () => m && m.close() }, `Skill « ${fr} »`)])) : null,
+    el("h3", null, "1. Votre demande"), ask,
+    el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, btn("Copier pour l'IA", async () => { await copyText(aiBrief(opts.doc, ask.value, opts.help || [], opts.context, aiBlock(store.project), opts.skills || "")); toast("Copié : collez-le dans votre assistant IA.", "success"); }, { primary: true, icon: "copy" }),
       btn("Télécharger l'artéfact (.dwiz)", () => download(dwizFileName(opts.doc), toDwiz(opts.doc), "text/plain"), { icon: "download" }),
       opts.ecoKey ? btn("Tout le contexte (.zip)", () => { m.close(); location.hash = `#/eco/${encodeURIComponent(opts.ecoKey)}${opts.from ? `/${encodeURIComponent(opts.from)}` : ""}`; }, { icon: "branch", tip: "Le paquet d'écosystème : tout le produit, ce qui dépend de quoi, les vérifications, le cadre de conception et une entrevue — pour que l'IA voie les compromis" }) : null),
     el("h3", null, "2. Importer d'une IA"), answer, out,
@@ -136,7 +139,8 @@ export async function openAiLoopFor(key, more = {}) {
   const apply = o.apply, own = t.key === "project" ? null : [t.key];           // the project marks its own changes, artefact by artefact
   let dlg = null;
   const art = /^(part|assembly|board):(.+)$/.exec(t.key), disturb = art ? (d) => disturbs(store.project, art[1], art[2], d) : null;
-  dlg = openAiLoop({ ...o, disturb, ecoKey: t.host || t.key, from: addressOf(location.hash).key, apply: (d) => { applying = own; journaling = { before: snapshotLists(store.project), ask: dlg ? dlg.ask.value : "" }; try { return apply(d); } finally { applying = null; journaling = null; } }, help: [...(o.help || []), ...(more.help || [])], context: more.context || "", targets, target: t.key });
+  const books = await loadSkills(skillsOfTarget(t.key)).catch(() => []), skillIds = books.map((sk) => [sk.id, sk.fr]), skills = books.map((sk) => skillBrief(sk, store.project)).join("\n\n");      // the rules of the trade the artefact follows, house rules first (core/skills.js)
+  dlg = openAiLoop({ ...o, skills, skillIds, disturb, ecoKey: t.host || t.key, from: addressOf(location.hash).key, apply: (d) => { applying = own; journaling = { before: snapshotLists(store.project), ask: dlg ? dlg.ask.value : "" }; try { return apply(d); } finally { applying = null; journaling = null; } }, help: [...(o.help || []), ...(more.help || [])], context: more.context || "", targets, target: t.key });
   if (more.ask && dlg) dlg.ask.value = more.ask;                                // the note of the review becomes the request
   return dlg;
 }

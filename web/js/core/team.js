@@ -16,6 +16,7 @@
 
 import { signature, REVIEW_KINDS } from "./review.js";
 import { mergeMemory } from "./memory.js";
+import { mergeSkills } from "./skills.js";
 
 const LISTS = { part: "parts", assembly: "assemblies", board: "boards", physics: "physics", simulation: "simulations", case: "cases" };      // case : the load case of a part or an assembly, under its id (analysis/fea/case_store.js)
 const KIND_NAMES = { case: "Cas de charge" };
@@ -118,6 +119,8 @@ export function mergeMirror(mine, theirs, me, date) {
   if (Object.keys(R).length) { mine.review = mine.review || { items: {} }; mine.review.items = mine.review.items || {}; for (const [k, e] of Object.entries(R)) { const x = mine.review.items[k]; if (!x || String(e.when || "") > String(x.when || "")) mine.review.items[k] = clone(e); } }
   /* the memory of the project (core/memory.js) : merged by id — the latest edit of an entry stands, a new one comes in, nothing is erased */
   if ((theirs.memory || []).length) { const m = mergeMemory(mine.memory || [], theirs.memory); if (m.added.length || m.changed.length) { mine.memory = m.list; rep.memory = m.added.length + m.changed.length; } }
+  /* the house rules of the skills (core/skills.js) : merged rule by rule — a new one comes in, the latest edit stands, nothing is erased */
+  if (theirs.skills && Object.keys(theirs.skills).length) { const k = mergeSkills(mine.skills, theirs.skills); if (k.added.length || k.changed.length) { mine.skills = k.skills; rep.skills = k.added.length + k.changed.length; } }
   /* the released revisions : a release is never erased, so theirs are added to mine ; the artefact whose content is the one a release froze takes its number and its revision */
   const theirRel = (theirs.plm && theirs.plm.releases) || []; rep.releases = 0;
   if (theirRel.length) { mine.plm = mine.plm || { releases: [] }; mine.plm.releases = mine.plm.releases || []; const got = new Set(mine.plm.releases.map((r) => r.id)), now = artefacts(mine);

@@ -62,7 +62,7 @@ test("read back : from a complete folder's .zip, from a Drive folder's project f
 });
 
 test("wired : the last tile of Produit, the home button, the screen — a backup writes the project file alone, the complete folder is apart — the identity kept on reopening", () => {
-  const app = read("core/app.js"); assert.match(app, /"eco", "backup"\], tiles: \{ backup: \{ label: "Sauvegarde", sub: "Le fichier du projet, daté/);
+  const app = read("core/app.js"); assert.match(app, /"eco", "skills", "backup"\], tiles: \{ skills: \{[^}]*\}, backup: \{ label: "Sauvegarde", sub: "Le fichier du projet, daté/);      // the Skills (v0.288.0) come just before : the backup stays the last tile
   assert.match(read("modules/home.js"), /reopenDialog\(\)/); assert.match(read("modules/home.js"), /backupReopen/);
   assert.ok(read("modules/remove_project.js").includes("await store.remove(id)"), "putting aside removes the project through removeProject, which says a refusal");
   const m = read("modules/backup.js"); for (const w of ["saveBackupFile", "saveFolder", "backupFileName", "folderEntries", "checkBackup", "removeProject(p.id, p.name)", "keepId", "listBackups", "backupText(b.id, b.kind)", "Sauvegarder et mettre de côté", "Exporter le dossier complet", "backupRun", "backupFolder"]) assert.ok(m.includes(w), w);

@@ -2,6 +2,7 @@
    assembly and of each part, BOM, interface register, isolation verdicts, DFM / DFA findings, drawings, and the
    review decisions. Printable (PDF through the browser) or saved as one self-contained HTML file. */
 
+import { skillRows } from "../core/skills.js";
 import { productBoards, roleOf, BOARD_ROLES } from "../pcba/board_role.js";
 import { assemblyHealth, HEALTH } from "../core/joint_health.js";
 import { el, clear, icon, btn, badge, table, fmt, fmtMass, download, toast } from "../core/dom.js";
@@ -244,6 +245,10 @@ function render(main) {
     if (own.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Cadre de conception — règles du projet"),
       el("p", { class: "muted" }, `Ce que le projet impose et que l'outil ne vérifie pas ; une règle à Off est gardée mais ne part pas vers une IA. Le produit compte ${eco.nodes.length} artéfacts reliés par ${eco.edges.length} liens de dépendance. Tenu dans l'écran Écosystème.`),
       table(["Règle", "Texte", "État"], own)));
+    const skr = skillRows(store.project);      // the house rules of the skills (core/skills.js) : the expertise the team added to the rules of the trade
+    if (skr.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Skills — règles maison"),
+      el("p", { class: "muted" }, "Ce que l'équipe a ajouté aux règles de l'industrie que l'IA suit, ou mis de côté, skill par skill ; une règle maison l'emporte et part la première vers une IA. Tenu dans Produit › Skills ; voyage dans le .dwiz et s'exporte en SKILL.md."),
+      table(["Skill", "Règle", "Niveau", "Texte", "État"], skr)));
     const iters = mvpRows(store.project);
     if (iters.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Itérations MVP ", badge(trlReached(store.project) ? `TRL ${trlReached(store.project)} atteint` : "aucun niveau atteint", trlReached(store.project) ? "ok" : "neutral")),
       el("p", { class: "muted" }, `Cible du projet : TRL ${(store.project.mvp || {}).target || 6}. Chaque itération est gelée, passée en revue puis close par une décision ; la convergence est la part de ce qui a bougé depuis l'itération gelée précédente. Tenu dans l'écran Itérations MVP.`),

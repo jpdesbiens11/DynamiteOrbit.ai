@@ -1,0 +1,1251 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "embedded-sw",
+  "title": "Embedded software architecture, design and C coding",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "SW-01",
+      "section": "inputs",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Start from a numbered software requirements list; give every module, task and test the requirement IDs it serves.",
+      "why": "Code with no parent requirement is a function nobody asked for; reviewers flag untraceable modules first.",
+      "src": [
+        "nasa-8739",
+        "do178c-wiki"
+      ],
+      "at": "NPR 7150.2 SWE-052 row; DO-178C Traceability"
+    },
+    {
+      "id": "SW-02",
+      "section": "inputs",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Classify the software's safety relevance from the hazard analysis (QM/ASIL, SIL, DAL or none) and record the standard and level chosen.",
+      "why": "The level sets the rigour (coverage, independence, tool confidence); unknown level means unknown evidence to produce.",
+      "src": [
+        "nasa-8739",
+        "iso26262-wiki",
+        "do178c-wiki",
+        "iec61508-3"
+      ],
+      "at": "8739.8B definition of safety-critical software; ISO 26262 ASIL; DO-178C software level"
+    },
+    {
+      "id": "SW-03",
+      "section": "inputs",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Build the hardware/software interface table from the board netlist: pin, net, signal name in code, direction, range, scaling, state at reset, safe level.",
+      "why": "Pin or polarity mistakes between schematic and code are a classic integration failure; the table is checked against both.",
+      "src": [
+        "practice",
+        "nasa-8739"
+      ],
+      "at": "8739.8B hazard-cause list: misunderstanding of hardware configuration, interface errors"
+    },
+    {
+      "id": "SW-04",
+      "section": "inputs",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Record for each input its type, range, resolution, units and update period as explicit assumptions; a value outside them is a fault, not data.",
+      "why": "Undocumented input ranges hide sensor contracts; values out of range get silently processed.",
+      "src": [
+        "faa-remh"
+      ],
+      "at": "REMH §2.4.1"
+    },
+    {
+      "id": "SW-05",
+      "section": "inputs",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Set a fault reaction time budget per hazard: detection time plus reaction time must stay below the fault tolerant time interval (FTTI).",
+      "why": "Without a budget, debounce and task periods add up to a reaction too slow to prevent the hazard.",
+      "src": [
+        "autosar-e2e",
+        "nasa-8739"
+      ],
+      "at": "E2E Table 2.1 (FTTI); SWE-134 item j"
+    },
+    {
+      "id": "SW-06",
+      "section": "architecture",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Layer the code: application, services, board/ECU abstraction (external devices), MCU abstraction (HAL); only the HAL and drivers touch registers, pragmas or asm.",
+      "why": "Register access spread in application code ties logic to one chip and defeats review and host testing.",
+      "src": [
+        "autosar-lsa",
+        "barr-c"
+      ],
+      "at": "AUTOSAR LSA pp. 24–28; BARR-C §1.1c"
+    },
+    {
+      "id": "SW-07",
+      "section": "architecture",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Call downward only; do not skip a layer, never skip two or more, never bypass the MCU abstraction, and avoid calls between drivers of the HAL.",
+      "why": "Layer skipping recreates hidden coupling; a reviewer cannot reason about one layer at a time.",
+      "src": [
+        "autosar-lsa"
+      ],
+      "at": "AUTOSAR LSA p. 88, general interfacing rules"
+    },
+    {
+      "id": "SW-08",
+      "section": "architecture",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give each .c file one responsibility (one driver, protocol, filter or state machine) and exactly one .h of the same name, included by that .c.",
+      "why": "Mixed-purpose files grow coupling; the own-header include lets the compiler check every prototype.",
+      "src": [
+        "barr-c"
+      ],
+      "at": "BARR-C §4.2a, §4.3a, §4.3c"
+    },
+    {
+      "id": "SW-09",
+      "section": "architecture",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Treat each header as the module contract: only the types, constants and prototypes others need; no storage and no extern variables in headers.",
+      "why": "Wide headers expose internals and invite writes from anywhere; storage in headers duplicates objects.",
+      "src": [
+        "barr-c",
+        "jpl-c"
+      ],
+      "at": "BARR-C §4.2c; JPL rule 13 (extern in headers only when unavoidable)"
+    },
+    {
+      "id": "SW-10",
+      "section": "architecture",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Declare every private function and file-scope variable static, and every data object at the smallest scope possible.",
+      "why": "Global scope lets any module corrupt a value and multiplies the places to inspect when it goes wrong.",
+      "src": [
+        "barr-c",
+        "jpl-c",
+        "p10"
+      ],
+      "at": "BARR-C §1.8a, §6.2e; JPL rule 13; P10 rule 6"
+    },
+    {
+      "id": "SW-11",
+      "section": "architecture",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Give each shared data object one owner task that writes it; others read it or send messages, and ownership passes explicitly.",
+      "why": "Several writers need locks; missed locking corrupts data intermittently and is hard to find in test.",
+      "src": [
+        "jpl-c"
+      ],
+      "at": "JPL rules 6 and 8"
+    },
+    {
+      "id": "SW-12",
+      "section": "architecture",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep safety-critical code and data in modules separate from non-safety code, and use the MPU to fence them when the MCU has one.",
+      "why": "A fault in a comfort feature must not corrupt a safety function; isolation is a standard assurance check.",
+      "src": [
+        "nasa-8739",
+        "jpl-c"
+      ],
+      "at": "SWE-134 assurance tasks 4a–4b; JPL rule 10"
+    },
+    {
+      "id": "SW-13",
+      "section": "scheduling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Run control in fixed-period tasks driven by one timer tick, and list each task with period, priority, deadline and measured worst-case time.",
+      "why": "Free-running loops give jitter that changes filter and control behaviour; the task table is the first thing reviewed.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "SW-14",
+      "section": "scheduling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Measure each task's and ISR's worst-case execution time on the target (pin toggle or cycle counter) and keep CPU load under the margin set in the requirements.",
+      "why": "Timing estimated on a PC or by guess fails under worst-case inputs and interrupt load.",
+      "src": [
+        "practice",
+        "p10"
+      ],
+      "at": "P10 rules 1–3 rationale (boundedness)"
+    },
+    {
+      "id": "SW-15",
+      "section": "scheduling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every loop a fixed upper bound a tool can prove (only the scheduler or main loop is unbounded, marked so) and use no recursion, direct or indirect.",
+      "why": "Unbounded loops hang on dead hardware; recursion makes stack depth unbounded and blocks stack analysis.",
+      "src": [
+        "p10",
+        "jpl-c"
+      ],
+      "at": "P10 rules 1–2; JPL rules 3–4"
+    },
+    {
+      "id": "SW-16",
+      "section": "scheduling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not allocate memory dynamically (malloc, alloca, sbrk) after initialization; size all buffers statically at compile time.",
+      "why": "Heap fragmentation and allocation failure appear only after hours in the field.",
+      "src": [
+        "p10",
+        "jpl-c"
+      ],
+      "at": "P10 rule 3; JPL rule 5"
+    },
+    {
+      "id": "SW-17",
+      "section": "scheduling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Size each stack from a static call-graph analysis (e.g. GCC -fstack-usage plus ISR nesting) and confirm it on target by stack painting and a high-water mark.",
+      "why": "Guessed stacks overflow under rare call paths and corrupt neighbouring data without a visible crash.",
+      "src": [
+        "memfault-stack",
+        "p10"
+      ],
+      "at": "Interrupt blog: -fstack-usage, stack painting; P10 rule 3 rationale"
+    },
+    {
+      "id": "SW-18",
+      "section": "scheduling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Reserve a guard band at each stack limit filled with a known pattern (or an MPU guard region) and check it periodically; a hit is a fault.",
+      "why": "Stack overflow is otherwise silent; a barrier pattern turns it into a detected, logged event.",
+      "src": [
+        "jpl-c",
+        "st-an4435"
+      ],
+      "at": "JPL rule 10; AN4435 Table 11 (stack overflow monitoring)"
+    },
+    {
+      "id": "SW-19",
+      "section": "scheduling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not synchronize tasks with delays; use events, messages or the scheduler tick.",
+      "why": "Delay-based synchronization guesses durations; a wrong guess gives races and deadlock.",
+      "src": [
+        "jpl-c"
+      ],
+      "at": "JPL rule 7"
+    },
+    {
+      "id": "SW-20",
+      "section": "scheduling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Count interrupt events and cross-check their rate against an independent time base; a missing or excessive rate is a fault.",
+      "why": "A stuck or storming interrupt starves tasks or stops a function while the main loop still runs.",
+      "src": [
+        "st-an4435"
+      ],
+      "at": "AN4435 §4.2.3"
+    },
+    {
+      "id": "SW-21",
+      "section": "scheduling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Install a default handler on every unused interrupt vector that records the vector and goes to the fault reaction.",
+      "why": "A spurious interrupt with no handler jumps to an undefined address.",
+      "src": [
+        "barr-c",
+        "st-an4435"
+      ],
+      "at": "BARR-C §6.5d; AN4435 §4.2.3"
+    },
+    {
+      "id": "SW-22",
+      "section": "interrupts",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep ISRs short: acknowledge, capture data into a buffer or flag, return; process in tasks; never block or wait on a register in an ISR.",
+      "why": "Long ISRs add latency to everything else and break the measured timing budget.",
+      "src": [
+        "barr-c",
+        "practice"
+      ],
+      "at": "BARR-C §6.5 reasoning"
+    },
+    {
+      "id": "SW-23",
+      "section": "interrupts",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Declare volatile every variable shared with an ISR or another thread and every pointer to a peripheral register.",
+      "why": "Without volatile the compiler may cache or drop reads and writes; the bug appears only with optimization on.",
+      "src": [
+        "barr-c"
+      ],
+      "at": "BARR-C §1.8c"
+    },
+    {
+      "id": "SW-24",
+      "section": "interrupts",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Access multi-byte shared data atomically: a short critical section (interrupt mask or priority mask) or double buffering; volatile alone is not atomic.",
+      "why": "A 32-bit value read in two halves while an ISR updates it gives a torn, wrong value.",
+      "src": [
+        "barr-c",
+        "memfault-wdt"
+      ],
+      "at": "BARR-C §6.5 reasoning; Interrupt blog (BASEPRI critical sections)"
+    },
+    {
+      "id": "SW-25",
+      "section": "interrupts",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Pair every lock or interrupt disable with its release in the same function, keep the section bounded, and if locks nest take them in one documented order.",
+      "why": "Unpaired or reordered locks deadlock; long masked sections miss interrupts.",
+      "src": [
+        "jpl-c"
+      ],
+      "at": "JPL rule 9"
+    },
+    {
+      "id": "SW-26",
+      "section": "interrupts",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Avoid floating point in ISRs unless the FPU context save is enabled and its cost is measured.",
+      "why": "Unsaved FPU registers corrupt task computations; soft-float in an ISR adds large, variable latency.",
+      "src": [
+        "practice",
+        "barr-c"
+      ],
+      "at": "BARR-C §5.4 reasoning (cost of float emulation)"
+    },
+    {
+      "id": "SW-27",
+      "section": "states",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Write each controller as an explicit state machine: an enum of states, one transition table or switch, each transition with guard and action.",
+      "why": "Implicit states spread over flags produce untested combinations; reviewers want a diagram matching the code.",
+      "src": [
+        "faa-remh",
+        "nasa-8739"
+      ],
+      "at": "REMH §2.7.2; SWE-134 item b"
+    },
+    {
+      "id": "SW-28",
+      "section": "states",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Start in an INIT state with outputs safe; leave it only after self-tests pass and every needed input has a valid status.",
+      "why": "Acting on unsensed inputs at power-up is a known accident cause.",
+      "src": [
+        "faa-remh",
+        "nasa-8739"
+      ],
+      "at": "REMH §2.7.2, §2.4.5; SWE-134 item a"
+    },
+    {
+      "id": "SW-29",
+      "section": "states",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Define the safe state (each output's safe level) and make it reachable from every state in one transition; shutdown also ends in it.",
+      "why": "A safe state not reachable from some state leaves a hazard uncontrolled exactly when a fault occurs.",
+      "src": [
+        "nasa-8739"
+      ],
+      "at": "SWE-134 items c and l; safe-state definition"
+    },
+    {
+      "id": "SW-30",
+      "section": "states",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every switch on a state, event or command a default branch and every else-if chain a final else, both leading to the fault reaction.",
+      "why": "Corrupted or new enum values otherwise fall through silently.",
+      "src": [
+        "barr-c"
+      ],
+      "at": "BARR-C §8.2d, §8.3b"
+    },
+    {
+      "id": "SW-31",
+      "section": "states",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Reject commands that arrive out of sequence or in a wrong state when acting on them could cause a hazard; check prerequisites before any safety-critical command.",
+      "why": "Out-of-sequence commands are a listed hazard cause in flight software.",
+      "src": [
+        "nasa-8739"
+      ],
+      "at": "SWE-134 items e and h"
+    },
+    {
+      "id": "SW-32",
+      "section": "states",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Require two independent conditions (e.g. arm then fire, two separate variables checked) before any hazardous output; no single event may start a hazard.",
+      "why": "One corrupted bit or one bad message must not be enough to energize a hazardous actuator.",
+      "src": [
+        "nasa-8739"
+      ],
+      "at": "SWE-134 items d and i"
+    },
+    {
+      "id": "SW-33",
+      "section": "states",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Test every transition and every invalid event in every state (a state-by-event matrix), including entry to the safe state from each state.",
+      "why": "State transition and unknown-state termination errors are listed software hazard causes.",
+      "src": [
+        "nasa-8739",
+        "practice"
+      ],
+      "at": "8739.8B hazard-cause list items 53–56"
+    },
+    {
+      "id": "SW-34",
+      "section": "faults",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Check every sensor input for range (electrical and physical), rate of change and stuck-at (no change over N samples when change is expected).",
+      "why": "An open wire, shorted ADC input or frozen sensor otherwise looks like a valid value.",
+      "src": [
+        "nasa-8739",
+        "faa-remh",
+        "practice"
+      ],
+      "at": "SWE-134 item g; REMH §2.4.1"
+    },
+    {
+      "id": "SW-35",
+      "section": "faults",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Carry a status with each measured value (valid, unknown, stale); start as unknown at power-up and set stale when not refreshed in time.",
+      "why": "Decisions on stale or never-sensed values have caused serious accidents.",
+      "src": [
+        "faa-remh"
+      ],
+      "at": "REMH §2.4.5"
+    },
+    {
+      "id": "SW-36",
+      "section": "faults",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Cross-check related signals: redundant sensors, ADC against the internal reference, and the expected sensor response to an actuator command.",
+      "why": "Plausibility between signals catches drifts that single-signal range checks miss.",
+      "src": [
+        "st-an4435"
+      ],
+      "at": "AN4435 §4.2.1–4.2.2"
+    },
+    {
+      "id": "SW-37",
+      "section": "faults",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Put a timeout on every communication and every wait on hardware; on expiry use the defined substitute value or go to the safe state.",
+      "why": "A missing message or a peripheral that never answers otherwise freezes a function or the whole loop.",
+      "src": [
+        "autosar-e2e",
+        "p10",
+        "memfault-wdt"
+      ],
+      "at": "E2E §6.2 (timeout detection); P10 rule 2"
+    },
+    {
+      "id": "SW-38",
+      "section": "faults",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "On a detected fault set each output to the safe default defined for it, through one fail-safe routine, within the fault reaction time budget.",
+      "why": "Ad-hoc reactions scattered in code leave outputs in mixed states; one routine is reviewable and testable.",
+      "src": [
+        "nasa-8739",
+        "st-an4435"
+      ],
+      "at": "SWE-134 items j and l; AN4435 §5.1.1"
+    },
+    {
+      "id": "SW-39",
+      "section": "faults",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Decide per fault whether it latches until reset or service, or recovers automatically after debounce and hysteresis with a recurrence counter; document each choice.",
+      "why": "Auto-recovery of a dangerous fault can cycle a hazard; latching a benign one causes needless downtime.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "SW-40",
+      "section": "faults",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Log each fault with code, time and context in non-volatile memory with an occurrence counter; read and log the reset cause at every boot, then clear it.",
+      "why": "Without breadcrumbs, field resets and intermittent faults cannot be diagnosed.",
+      "src": [
+        "memfault-wdt",
+        "ganssle-wdt"
+      ],
+      "at": "Interrupt blog (reset reason); Great Watchdogs (characteristics list)"
+    },
+    {
+      "id": "SW-41",
+      "section": "faults",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Validate parameters at every public function entry and check the return value of every non-void call; cast to (void) only with a stated reason.",
+      "why": "Ignored error returns are the most frequent cause of errors propagating unseen.",
+      "src": [
+        "p10",
+        "jpl-c",
+        "cert-c"
+      ],
+      "at": "P10 rule 7; JPL rules 14–15; CERT ERR33-C"
+    },
+    {
+      "id": "SW-42",
+      "section": "faults",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use side-effect-free assertions for conditions that must never occur (P10: two per function on average) with an explicit recovery path, not a halt.",
+      "why": "Assertions catch defects early; a field assertion must recover or reach the safe state.",
+      "src": [
+        "p10",
+        "jpl-c"
+      ],
+      "at": "P10 rule 5; JPL rule 16 (one per function over 10 lines)"
+    },
+    {
+      "id": "SW-43",
+      "section": "supervision",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Service the watchdog from one place in the main loop or a supervisor task, only when every task has checked in within its window; never from a timer ISR.",
+      "why": "A timer ISR keeps kicking while tasks are dead; the watchdog then protects nothing.",
+      "src": [
+        "ganssle-wdt",
+        "memfault-wdt"
+      ],
+      "at": "Great Watchdogs (multitasking, main loop not ISR); Interrupt blog (task watchdog)"
+    },
+    {
+      "id": "SW-44",
+      "section": "supervision",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use a windowed watchdog (minimum and maximum service time) and, for safety functions, one clocked independently of the CPU or an external supervisor.",
+      "why": "A plain watchdog misses code running too fast; one sharing the CPU clock dies with the crystal.",
+      "src": [
+        "ganssle-wdt",
+        "st-an4435"
+      ],
+      "at": "Great Watchdogs (external WDTs, summary); AN4435 Table 11 (program counter)"
+    },
+    {
+      "id": "SW-45",
+      "section": "supervision",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Guard the watchdog kick with a sequence check (a state value updated at loop start and end) so a runaway jump into the kick code cannot service it.",
+      "why": "Crashed code that lands on the kick instruction keeps a broken system alive.",
+      "src": [
+        "ganssle-wdt"
+      ],
+      "at": "Great Watchdogs, Using an Internal WDT"
+    },
+    {
+      "id": "SW-46",
+      "section": "supervision",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Enable the watchdog early at boot, lock its configuration, keep it on in debug builds (use the debug-freeze option) and account for it in the bootloader.",
+      "why": "Software that can reconfigure the watchdog can disable it; a debug-only disable ships by mistake.",
+      "src": [
+        "ganssle-wdt",
+        "memfault-wdt"
+      ],
+      "at": "Great Watchdogs, characteristics; Interrupt blog (debug, bootloader)"
+    },
+    {
+      "id": "SW-47",
+      "section": "supervision",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Make a watchdog timeout cause a full reset, have hardware pulls hold outputs safe during reset, and test the watchdog at start-up or in production test.",
+      "why": "A watchdog never proven to fire may not; outputs floating during reset can actuate.",
+      "src": [
+        "ganssle-wdt",
+        "st-an4435"
+      ],
+      "at": "Great Watchdogs, characteristics; AN4435 §6.2.2 (watchdog start-up self test)"
+    },
+    {
+      "id": "SW-48",
+      "section": "supervision",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Make silent recoveries visible: count watchdog and brown-out resets and expose the count (log, LED or diagnostic frame).",
+      "why": "A product that resets thousands of times quietly looks merely slow until customers complain.",
+      "src": [
+        "ganssle-wdt"
+      ],
+      "at": "Great Watchdogs (LED, warm boot anecdote)"
+    },
+    {
+      "id": "SW-49",
+      "section": "supervision",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Enable the MCU brown-out reset at a level above its minimum operating voltage and treat a brown-out reset like any fault (log it, restart through INIT).",
+      "why": "Below-spec supply corrupts execution and flash writes before a clean reset occurs.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "SW-50",
+      "section": "supervision",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Check program flash with a CRC: full at start-up, block by block in the background when the function is safety-relevant.",
+      "why": "Flash bit errors otherwise run as corrupted code without detection.",
+      "src": [
+        "st-an4435",
+        "nasa-8739"
+      ],
+      "at": "AN4435 Table 11 (invariable memory); SWE-134 item f"
+    },
+    {
+      "id": "SW-51",
+      "section": "supervision",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "For safety-relevant software add start-up self-tests of CPU registers, RAM (e.g. March C-) and clock (cross-checked against an independent oscillator).",
+      "why": "Permanent hardware faults in core, memory or clock are the faults Class B style self-tests target.",
+      "src": [
+        "st-an4435"
+      ],
+      "at": "AN4435 §4.1, Table 11"
+    },
+    {
+      "id": "SW-52",
+      "section": "supervision",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Store each critical variable with an inverted copy in separate memory and compare on each read; a mismatch is a fault.",
+      "why": "A single upset bit in a critical variable is otherwise used as valid data.",
+      "src": [
+        "st-an4435",
+        "nasa-8739"
+      ],
+      "at": "AN4435 Table 11 (variable memory); SWE-134 item f"
+    },
+    {
+      "id": "SW-53",
+      "section": "numerics",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use fixed-width integer types (uint8_t to int64_t) wherever size matters, bool for flags, char only for text; do not use short or long.",
+      "why": "int and long sizes vary by compiler and MCU; code silently changes behaviour when ported.",
+      "src": [
+        "barr-c",
+        "jpl-c"
+      ],
+      "at": "BARR-C §5.2, §5.6; JPL rule 17"
+    },
+    {
+      "id": "SW-54",
+      "section": "numerics",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not mix signed and unsigned operands in an expression or comparison; suffix unsigned constants with u; no bitwise operators on signed values.",
+      "why": "Implicit conversion makes a negative value huge and flips comparisons.",
+      "src": [
+        "barr-c"
+      ],
+      "at": "BARR-C §5.3"
+    },
+    {
+      "id": "SW-55",
+      "section": "numerics",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Show that each arithmetic operation cannot overflow (signed) or wrap (unsigned, unless intended): precondition check or a wider intermediate type.",
+      "why": "Signed overflow is undefined behaviour; wrap turns a large value into a small one.",
+      "src": [
+        "cert-c"
+      ],
+      "at": "CERT INT32-C, INT30-C"
+    },
+    {
+      "id": "SW-56",
+      "section": "numerics",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Saturate computed control values at their physical limits instead of letting them wrap; comment intentional wraparound such as tick counters.",
+      "why": "A wrapped PWM or current setpoint jumps from maximum to zero or the reverse.",
+      "src": [
+        "cert-c",
+        "faa-remh"
+      ],
+      "at": "CERT INT30-C (EX1, intended wrap); REMH §2.9.6 (saturation is a derived requirement)"
+    },
+    {
+      "id": "SW-57",
+      "section": "numerics",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Check every narrowing conversion, and give each cast a comment explaining why it is safe across the full input range.",
+      "why": "Truncation in conversions corrupts values and indexes.",
+      "src": [
+        "cert-c",
+        "barr-c"
+      ],
+      "at": "CERT INT31-C; BARR-C §1.6a"
+    },
+    {
+      "id": "SW-58",
+      "section": "numerics",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Guard every division and modulo against a zero divisor (and INT_MIN / -1), and every shift count against negative values or the operand width.",
+      "why": "Division by zero traps or returns garbage; oversized shifts are undefined behaviour.",
+      "src": [
+        "cert-c"
+      ],
+      "at": "CERT INT33-C, INT34-C"
+    },
+    {
+      "id": "SW-59",
+      "section": "numerics",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Put the unit in the name of every physical variable and constant (e.g. temp_dC, current_mA, period_ms) and document scaling (LSB value, offset) beside it.",
+      "why": "Unit and scaling confusion is a listed software hazard cause and a frequent review comment.",
+      "src": [
+        "practice",
+        "nasa-8739"
+      ],
+      "at": "8739.8B hazard-cause list, human-machine interface item 1"
+    },
+    {
+      "id": "SW-60",
+      "section": "numerics",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Prefer fixed-point maths on MCUs without FPU; with float use float32_t and f-suffixed constants, no equality tests, isfinite() checks on results and no float loop counters.",
+      "why": "Soft-float is slow; float equality fails on rounding; NaN propagates to outputs; float counters give variable iteration counts.",
+      "src": [
+        "barr-c",
+        "cert-c"
+      ],
+      "at": "BARR-C §5.4; CERT FLP30-C"
+    },
+    {
+      "id": "SW-61",
+      "section": "numerics",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Initialize every variable at its definition and every pointer without a target to NULL; never read a value before it is written.",
+      "why": "Uninitialized reads give values that change with stack history and optimisation.",
+      "src": [
+        "barr-c",
+        "cert-c"
+      ],
+      "at": "BARR-C §7.2; CERT EXP33-C"
+    },
+    {
+      "id": "SW-62",
+      "section": "numerics",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Check every array index and pointer offset against the object's bounds before access.",
+      "why": "Out-of-bounds writes corrupt neighbouring data and are a top cause of memory faults.",
+      "src": [
+        "cert-c"
+      ],
+      "at": "CERT ARR30-C"
+    },
+    {
+      "id": "SW-63",
+      "section": "numerics",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Prevent padding and bit-order surprises in structs mapped to registers or frames; check their sizes with static assertions or pack frames byte by byte.",
+      "why": "Compiler padding and bit-field order differ between toolchains and break frame layouts.",
+      "src": [
+        "barr-c"
+      ],
+      "at": "BARR-C §5.5"
+    },
+    {
+      "id": "SW-64",
+      "section": "coding",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Write ISO C (C99 or later, as chosen for the project) with no reliance on undefined or unspecified behaviour; keep compiler extensions to the driver layer.",
+      "why": "Behaviour that depends on one compiler changes at the next toolchain update.",
+      "src": [
+        "jpl-c",
+        "barr-c"
+      ],
+      "at": "JPL rule 1; BARR-C §1.1"
+    },
+    {
+      "id": "SW-65",
+      "section": "coding",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Compile from day one with all warnings at the most pedantic level and warnings as errors (e.g. gcc -Wall -Wextra -pedantic -Wconversion -Wshadow -Werror); record compiler and version.",
+      "why": "Warnings flag real defects often; a build that tolerates them accumulates hundreds.",
+      "src": [
+        "p10",
+        "jpl-c",
+        "practice"
+      ],
+      "at": "P10 rule 10; JPL rule 2 (flag list)"
+    },
+    {
+      "id": "SW-66",
+      "section": "coding",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Run at least one static analyser on every build with zero unjustified findings; rewrite code that confuses the tool rather than suppress the warning.",
+      "why": "Static analysis finds overflow, null and uninitialized-use defects that tests rarely reach.",
+      "src": [
+        "p10",
+        "jpl-c",
+        "nasa-8739"
+      ],
+      "at": "P10 rule 10; JPL rule 2; SWE-135"
+    },
+    {
+      "id": "SW-67",
+      "section": "coding",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Declare a coding standard (e.g. MISRA C:2012/2023, BARR-C, JPL); record a deviation for each violated required rule, none for mandatory ones, and issue a per-rule compliance summary.",
+      "why": "A compliance claim is meaningless unless each violation is authorized and recorded; assessors ask for the summary.",
+      "src": [
+        "misra-compliance",
+        "misra-c",
+        "nasa-8739"
+      ],
+      "at": "MISRA Compliance:2020 §4.1–4.2, §5, §7.3; SWE-061"
+    },
+    {
+      "id": "SW-68",
+      "section": "coding",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep control flow simple: no goto, setjmp, longjmp, abort or exit; no assignments in conditions; Boolean conditions free of side effects.",
+      "why": "Non-structured jumps and side effects in tests defeat both reviewers and analysers.",
+      "src": [
+        "p10",
+        "jpl-c",
+        "barr-c"
+      ],
+      "at": "P10 rule 1; JPL rules 11, 19; BARR-C §8.2c, §8.5"
+    },
+    {
+      "id": "SW-69",
+      "section": "coding",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep functions short (about 60 lines in P10/JPL, 100 at most in BARR-C), with at most 6 parameters and cyclomatic complexity of 15 or less for safety-critical code.",
+      "why": "Long, complex functions cannot be reviewed or tested to coverage; NASA requires a waiver above 15.",
+      "src": [
+        "p10",
+        "jpl-c",
+        "barr-c",
+        "nasa-8739"
+      ],
+      "at": "P10 rule 4; JPL rule 25; BARR-C §6.2a; SWE-220"
+    },
+    {
+      "id": "SW-70",
+      "section": "coding",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Limit the preprocessor to includes, include guards and simple constants; prefer inline functions to function-like macros; no #undef or macros in blocks.",
+      "why": "Macros hide side effects and double evaluation and confuse analysers.",
+      "src": [
+        "p10",
+        "jpl-c",
+        "barr-c"
+      ],
+      "at": "P10 rule 8; JPL rules 20–22; BARR-C §6.3"
+    },
+    {
+      "id": "SW-71",
+      "section": "coding",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Restrict pointers: no more than two levels of indirection, no dereference hidden in a macro or typedef, function pointers only in const tables with justification.",
+      "why": "Pointer-heavy code blocks data-flow and call-graph analysis, including the proof of no recursion.",
+      "src": [
+        "p10",
+        "jpl-c"
+      ],
+      "at": "P10 rule 9; JPL rules 26–29"
+    },
+    {
+      "id": "SW-72",
+      "section": "coding",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use const for read-only data and parameters, and an explicit parenthesized order in compound expressions.",
+      "why": "const lets the compiler block unintended writes; parentheses remove precedence mistakes.",
+      "src": [
+        "barr-c",
+        "jpl-c"
+      ],
+      "at": "BARR-C §1.8b; JPL rules 13 and 18"
+    },
+    {
+      "id": "SW-73",
+      "section": "config",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep thresholds, delays, scales and limits in configuration tables in their own files, one per object, with name, unit and source; no magic numbers in logic.",
+      "why": "Numbers buried in code are changed in one place and missed in another; calibration needs one table.",
+      "src": [
+        "barr-c",
+        "practice"
+      ],
+      "at": "BARR-C §8.4a (no magic numbers in loops)"
+    },
+    {
+      "id": "SW-74",
+      "section": "config",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Version each configuration and calibration set, store it with a CRC and a layout version, and fall back to safe defaults when either check fails.",
+      "why": "Loading a table built for another software version silently mis-scales every signal.",
+      "src": [
+        "practice",
+        "nasa-8739"
+      ],
+      "at": "SWE-134 assurance task 3 (loaded data)"
+    },
+    {
+      "id": "SW-75",
+      "section": "config",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Write non-volatile configuration and logs as two alternating copies, each with a CRC and sequence number, and only while the supply is good.",
+      "why": "A reset or brown-out during a write otherwise leaves no valid copy.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "SW-76",
+      "section": "communication",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Protect each safety-relevant message with a CRC, a sequence counter and a data ID, and check all three at the receiver before using the data.",
+      "why": "CRC alone misses repeated, delayed, inserted or misaddressed messages.",
+      "src": [
+        "autosar-e2e",
+        "st-an4435"
+      ],
+      "at": "E2E §6.2 and Table 6.4; AN4435 §4.2.4"
+    },
+    {
+      "id": "SW-77",
+      "section": "communication",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose the CRC from published tables for the message length and the Hamming distance needed; document polynomial, initial value, reflection and final XOR.",
+      "why": "A habitual polynomial can give a much lower Hamming distance at the actual frame length.",
+      "src": [
+        "koopman-crc"
+      ],
+      "at": "Best CRC Polynomials, how to read the tables"
+    },
+    {
+      "id": "SW-78",
+      "section": "communication",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Detect loss, repetition, delay and wrong order through the counter, and loss of link through a receive timeout or heartbeat; define the reaction to each.",
+      "why": "Each communication fault needs its own detection; an undefined reaction is a review finding.",
+      "src": [
+        "autosar-e2e",
+        "st-an4435"
+      ],
+      "at": "E2E Table 6.4; AN4435 §4.2.4"
+    },
+    {
+      "id": "SW-79",
+      "section": "communication",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Validate every received field (length, range, enumeration, command code) before use; reject the whole frame on any error.",
+      "why": "Trusting frame content lets a corrupted or malicious frame drive outputs.",
+      "src": [
+        "nasa-8739",
+        "cert-c"
+      ],
+      "at": "SWE-134 item g; CERT INT31-C (untrusted values)"
+    },
+    {
+      "id": "SW-80",
+      "section": "update",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Verify the application image (hash, plus signature when security matters) in the bootloader before jumping to it; never run an image that fails.",
+      "why": "A partly written or tampered image otherwise runs as valid code.",
+      "src": [
+        "mcuboot"
+      ],
+      "at": "MCUboot design, image validation"
+    },
+    {
+      "id": "SW-81",
+      "section": "update",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep a fallback image: boot a new image in test mode and revert on the next reset unless it confirms itself after its self-tests pass.",
+      "why": "A faulty update with no way back bricks the product in the field.",
+      "src": [
+        "mcuboot"
+      ],
+      "at": "MCUboot design, swap types (TEST, PERM, REVERT), image confirmation"
+    },
+    {
+      "id": "SW-82",
+      "section": "update",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Make the update power-loss safe: record progress in flash so an interrupted swap resumes or reverts at the next boot.",
+      "why": "Power lost mid-update is a normal field event, not a corner case.",
+      "src": [
+        "mcuboot"
+      ],
+      "at": "MCUboot design, power-loss resilience"
+    },
+    {
+      "id": "SW-83",
+      "section": "update",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "When security matters, reject downgrades to older images with a version or security-counter check stored in protected memory.",
+      "why": "Rollback to an old image reopens fixed vulnerabilities.",
+      "src": [
+        "mcuboot"
+      ],
+      "at": "MCUboot design, downgrade prevention"
+    },
+    {
+      "id": "SW-84",
+      "section": "verification",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep bidirectional traceability requirement ↔ design module ↔ code ↔ test, including traces to the hazards the software controls.",
+      "why": "Missing traces leave requirements untested and code unjustified; assessors check both directions.",
+      "src": [
+        "nasa-8739",
+        "do178c-wiki"
+      ],
+      "at": "SWE-052 table; DO-178C traceability"
+    },
+    {
+      "id": "SW-85",
+      "section": "verification",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Unit-test each module on the host, back-to-back with the model, and measure structural coverage, reaching 100 % MC/DC where the level asks it (NASA: every safety-critical component).",
+      "why": "Untested paths hide defects; NASA requires 100 % MC/DC for safety-critical components.",
+      "src": [
+        "nasa-8739"
+      ],
+      "at": "SWE-219"
+    },
+    {
+      "id": "SW-86",
+      "section": "verification",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Inject each detectable fault (sensor out of range, stuck, link loss, bad CRC, watchdog starvation, stack overflow, brown-out) and record detection and reaction time.",
+      "why": "A fault path never executed is assumed, not shown; untested unexpected conditions are a listed hazard cause.",
+      "src": [
+        "memfault-wdt",
+        "nasa-8739"
+      ],
+      "at": "Interrupt blog (testing the watchdog); 8739.8B hazard-cause item 36"
+    },
+    {
+      "id": "SW-87",
+      "section": "verification",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Test each threshold at the limit and one LSB on each side, each timeout at its limit, and safety-relevant loaded data at its extreme values.",
+      "why": "Off-by-one comparisons (> vs >=) are found only at exact boundaries.",
+      "src": [
+        "nasa-8739",
+        "practice"
+      ],
+      "at": "8739.8B hazard-cause item 36; SWE-134 assurance task 3"
+    },
+    {
+      "id": "SW-88",
+      "section": "standards",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Name the applicable standard and level (ISO 26262-6, IEC 61508-3, DO-178C or none) and the evidence kept; never state compliance, which needs a process and an assessor.",
+      "why": "A compliance claim from a design tool misleads; reviewers reject unsupported claims.",
+      "src": [
+        "iso26262-6",
+        "iec61508-3",
+        "do178c",
+        "iso26262-wiki"
+      ],
+      "at": "Scope pages only; standards not read"
+    },
+    {
+      "id": "SW-89",
+      "section": "standards",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Assess every tool whose output is not fully verified (code generator, compiler, coverage tool): ISO 26262-8 tool confidence (TI, TD → TCL) or DO-330 qualification.",
+      "why": "An unqualified generator can insert faults that no later step detects.",
+      "src": [
+        "iso26262-8",
+        "synopsys-tcl",
+        "do330",
+        "do178c-wiki"
+      ],
+      "at": "Synopsys WP (ISO 26262-8 Table 3 as cited); DO-178C page, DO-330"
+    },
+    {
+      "id": "SW-90",
+      "section": "standards",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Have safety-critical verification done or reviewed by someone other than the author, as the chosen level asks.",
+      "why": "Independence is an objective at higher levels (e.g. 30 of 71 DO-178C level A objectives).",
+      "src": [
+        "do178c-wiki"
+      ],
+      "at": "DO-178C software level table"
+    }
+  ]
+}

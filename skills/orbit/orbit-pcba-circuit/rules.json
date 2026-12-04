@@ -1,0 +1,1467 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "pcba-circuit",
+  "title": "Schematic and circuit design of a PCBA",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "PCC-01",
+      "section": "requirements",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Start from a numbered requirement list: functions, every input source and its range, loads, interfaces, ambient range, altitude, lifetime, safety goals and the standards that apply.",
+      "why": "Without stated inputs no rating, margin or derating can be checked; reviewers reject limits that were guessed.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-02",
+      "section": "requirements",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Draw a block diagram in which every required function is met by at least one block, and trace each requirement ID to its block.",
+      "why": "A function with no block is a forgotten requirement, found only at test or in the field.",
+      "src": [
+        "practice"
+      ],
+      "check": "ERC-01"
+    },
+    {
+      "id": "PCC-03",
+      "section": "requirements",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every block a reason: a requirement ID or a named protection or support need. Remove blocks that nothing justifies.",
+      "why": "An unjustified circuit adds cost, heat, failure rate and review questions.",
+      "src": [
+        "practice"
+      ],
+      "check": "ERC-02"
+    },
+    {
+      "id": "PCC-04",
+      "section": "requirements",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Show on the block diagram every power domain (source, voltage range, max current) and every galvanic barrier with its working voltage.",
+      "why": "Domains and barriers decided late force re-layout; the first review question is where the barrier is and what it sees.",
+      "src": [
+        "practice",
+        "iec-60664-1"
+      ]
+    },
+    {
+      "id": "PCC-05",
+      "section": "requirements",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Classify each function by criticality (safety, mission, comfort) and the environment class (consumer, industrial, 12/24 V vehicle, battery pack); this sets the protection and derating applied below.",
+      "why": "Mixed criticality without separation lets a minor fault defeat a safety function; the wrong class under-protects inputs.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-06",
+      "section": "power-entry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Protect every external supply input against reverse polarity: series diode or Schottky at low current, high-side P-FET or low-side N-FET, or an ideal-diode controller with N-FET.",
+      "why": "A reversed battery or miswired supply destroys ICs and polarized capacitors at once.",
+      "src": [
+        "ti-slva139",
+        "ti-slvae57"
+      ],
+      "at": "SLVA139 Fig. 1–3; SLVAE57 §2, §4"
+    },
+    {
+      "id": "PCC-07",
+      "section": "power-entry",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Size the reverse-polarity element on loss: a diode dissipates VF·I, a FET I²·RDS(on). Prefer a FET or ideal-diode controller when the diode heats up or its drop costs cold-crank headroom.",
+      "why": "A hot Schottky wastes power and headroom (a 12 V battery can fall to about 3–4 V at crank); reviewers question it.",
+      "src": [
+        "ti-slva139",
+        "ti-slvae57",
+        "practice"
+      ],
+      "at": "SLVAE57 §2.1"
+    },
+    {
+      "id": "PCC-08",
+      "section": "power-entry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Put a TVS or surge clamp at each power input: standoff VRWM ≥ max normal input, clamping voltage at the test-pulse current below the absolute maximum of every part behind it.",
+      "why": "Without a clamp, transients exceed the regulator or FET rating; with a low VRWM the TVS conducts in normal use.",
+      "src": [
+        "ti-sszb130",
+        "ti-slvae57"
+      ],
+      "at": "SSZB130 §2.1, §2.6; SLVAE57 §7.3"
+    },
+    {
+      "id": "PCC-09",
+      "section": "power-entry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "On 12/24 V vehicle supplies, rate the input for ISO 16750-2 load dump (35 V suppressed on 12 V; up to 101 V / 202 V unsuppressed) and ISO 7637-2 pulse 1 (−150 V, 10 Ω, 2 ms on 12 V).",
+      "why": "Load dump and pulse 1 are the classic automotive killers of input stages; the test lab applies them.",
+      "src": [
+        "ti-slvae57",
+        "iso-16750-2",
+        "iso-7637-2"
+      ],
+      "at": "SLVAE57 §6.6, §7.3"
+    },
+    {
+      "id": "PCC-10",
+      "section": "power-entry",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "For vehicle inputs also check superimposed AC (2–4 Vpp, 20 Hz–30 kHz) and cold crank: protection must not overheat by rectifying and the supply must keep running or reset cleanly.",
+      "why": "A Schottky rectifies the AC ripple and heats; a crank dip resets an MCU that was not designed for it.",
+      "src": [
+        "ti-slvae57"
+      ],
+      "at": "SLVAE57 §2.1, §4.3"
+    },
+    {
+      "id": "PCC-11",
+      "section": "power-entry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Fuse every energy source that can feed a fault: supply inputs, battery terminals and each battery or cell tap leaving the pack; put the fuse or limiting resistor as close to the source as possible.",
+      "why": "An unfused tap shorted by damaged insulation sees the full cell or string fault current: fire risk and a standard review finding.",
+      "src": [
+        "apc-battcon-2002",
+        "littelfuse-fuseology",
+        "practice"
+      ],
+      "at": "Battcon 2002, Clearing or limiting fault current"
+    },
+    {
+      "id": "PCC-12",
+      "section": "power-entry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Rate each fuse's voltage at or above the highest voltage it must interrupt (DC rating for DC; full string voltage for battery taps) and its breaking capacity at or above the prospective fault current.",
+      "why": "An under-rated fuse keeps arcing and can explode instead of clearing a DC fault.",
+      "src": [
+        "littelfuse-fuseology",
+        "apc-battcon-2002"
+      ],
+      "at": "Fuseology: Voltage rating, Interrupting rating; Battcon 2002 Fig. 2"
+    },
+    {
+      "id": "PCC-13",
+      "section": "power-entry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Load a fuse to ≤ 75 % of its rating at 25 °C, apply the vendor's ambient rerating curve on top, and keep repetitive pulse I²t ≤ 20 % of the fuse's nominal melting I²t.",
+      "why": "Inrush and high ambient age the element and cause nuisance opening in service.",
+      "src": [
+        "littelfuse-fuseology"
+      ],
+      "at": "Fuseology: Rerating; Fuse Selection Checklist, pulses"
+    },
+    {
+      "id": "PCC-14",
+      "section": "power-entry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Limit inrush into large input or DC-link capacitance with a hot-swap or soft-start controller, NTC, or precharge resistor and switch, so fuses, connectors and contactors stay within rating.",
+      "why": "Inrush welds or pits contactor contacts, damages connectors and blows fuses.",
+      "src": [
+        "ti-slvafb0",
+        "littelfuse-fuseology"
+      ],
+      "at": "SLVAFB0 Introduction"
+    },
+    {
+      "id": "PCC-15",
+      "section": "power-entry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Size a precharge resistor for ½·C·V² per attempt and for repeated attempts into a shorted bus; close the main contactor only when the bus is within a stated ΔV of the source; add a precharge timeout fault.",
+      "why": "An undersized resistor burns open on a shorted bus; closing on a large ΔV welds the main contactor.",
+      "src": [
+        "practice",
+        "ti-slvafb0"
+      ]
+    },
+    {
+      "id": "PCC-16",
+      "section": "power-entry",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Place hold-up capacitance after the reverse-blocking element so a negative transient cannot discharge it, and size it for the stated dropout ride-through time.",
+      "why": "Without blocking, pulse 1 drains the hold-up capacitors and the MCU resets.",
+      "src": [
+        "ti-slvae57"
+      ],
+      "at": "SLVAE57 §7.3"
+    },
+    {
+      "id": "PCC-17",
+      "section": "power-entry",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Add over- and under-voltage lockout at the input when the source can exceed downstream ratings or fall below the regulator minimum; state thresholds and hysteresis.",
+      "why": "Running out of range damages parts or causes brown-out chatter that corrupts memory.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-18",
+      "section": "power-conversion",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose LDO or buck from dissipation: P_LDO = (VIN − VOUT)·IOUT + VIN·IQ. Use a switcher when the LDO's junction temperature at max ambient exceeds the derated limit.",
+      "why": "An LDO dropping 12 V to 3.3 V at 200 mA burns 1.7 W and overheats in a small package.",
+      "src": [
+        "ti-slva118"
+      ],
+      "at": "SLVA118A §3 eq. 3–4"
+    },
+    {
+      "id": "PCC-19",
+      "section": "power-conversion",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Compute TJ = TA + θJA·PD for every regulator and power device at max VIN, max load and max ambient; state the copper area that θJA assumes.",
+      "why": "θJA depends on copper and airflow; a datasheet number on minimal copper hides an overheating part.",
+      "src": [
+        "ti-slva118"
+      ],
+      "at": "SLVA118A §4 eq. 6–7"
+    },
+    {
+      "id": "PCC-20",
+      "section": "power-conversion",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use X5R or better ceramics at switching-regulator input and output, from the datasheet minimum with DC-bias derating applied; never Y5V or Z5U there.",
+      "why": "Low-grade dielectrics lose most of their capacitance with DC bias and temperature, giving ripple or instability.",
+      "src": [
+        "ti-slva477",
+        "murata-dc-bias"
+      ],
+      "at": "SLVA477C §6–7"
+    },
+    {
+      "id": "PCC-21",
+      "section": "power-conversion",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep each regulator stable: output capacitance and ESR inside the datasheet's stable range (some LDOs need ESR); with external compensation, recompute it for the effective capacitance.",
+      "why": "An out-of-range output capacitor makes the loop oscillate, often only at temperature or light load.",
+      "src": [
+        "ti-slva477",
+        "practice"
+      ],
+      "at": "SLVA477C §7"
+    },
+    {
+      "id": "PCC-22",
+      "section": "power-conversion",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Check inductor saturation current ≥ peak switch current at max load and current limit; if the datasheet gives no ripple target, design for 20–40 % of IOUT(max).",
+      "why": "A saturating inductor makes current spike past the switch limit and the converter trips or fails.",
+      "src": [
+        "ti-slva477"
+      ],
+      "at": "SLVA477C §2–3"
+    },
+    {
+      "id": "PCC-23",
+      "section": "power-conversion",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Set each feedback divider current ≥ 100× the FB pin bias current and compute output tolerance from VFB and resistor tolerances.",
+      "why": "A high-impedance divider adds offset from bias current and picks up noise.",
+      "src": [
+        "ti-slva477"
+      ],
+      "at": "SLVA477C §5 eq. 9"
+    },
+    {
+      "id": "PCC-24",
+      "section": "power-conversion",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Define power-up/down sequencing where ICs need it (e.g., VDD above VCAP) with enable and power-good chaining, and route power-good or a supervisor to reset so logic never runs below its minimum.",
+      "why": "Wrong sequencing causes latch-up or current injection; running below minimum corrupts flash and drives outputs unpredictably.",
+      "src": [
+        "st-an4488",
+        "practice"
+      ],
+      "at": "AN4488 §2"
+    },
+    {
+      "id": "PCC-25",
+      "section": "decoupling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Decouple every IC supply pin with a ceramic capacitor (typ. 100 nF, or the datasheet value) and give each IC or rail group one bulk capacitor (typ. 4.7–10 µF).",
+      "why": "Without local decoupling an IC oscillates, resets or radiates.",
+      "src": [
+        "st-an4488",
+        "adi-mt101"
+      ],
+      "at": "AN4488 §8.3; MT-101 Fig. 2",
+      "check": "ERC-07"
+    },
+    {
+      "id": "PCC-26",
+      "section": "decoupling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use the datasheet's own network where one is given (VCAP, VDDA, VREF+, REGx pins), e.g., STM32F4 VCAP 2 × 2.2 µF with ESR < 2 Ω; it overrides generic values.",
+      "why": "A wrong VCAP or REG capacitor stops the internal regulator; this is a top cause of a dead first board.",
+      "src": [
+        "st-an4488",
+        "ti-sluaaq5"
+      ],
+      "at": "AN4488 §2, Table 11; SLUAAQ5 §7.6"
+    },
+    {
+      "id": "PCC-27",
+      "section": "decoupling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Mark placement intent: each small decoupling capacitor at its pin (≤ 4 mm) with a via straight to the ground plane, the bulk capacitor within about 50 mm of the IC.",
+      "why": "Trace inductance between capacitor and pin cancels the decoupling and enlarges the loop.",
+      "src": [
+        "adi-mt101",
+        "practice"
+      ],
+      "at": "MT-101 Fig. 2, Fig. 6",
+      "check": "PCBA-36"
+    },
+    {
+      "id": "PCC-28",
+      "section": "decoupling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Derate class 2 MLCC (X5R, X7R) for DC bias: read the vendor curve at the real DC voltage and use the effective value in every calculation; C0G has no DC-bias loss.",
+      "why": "A small high-value MLCC can lose a large share of its capacitance at rated voltage; ripple and stability calculations then fail.",
+      "src": [
+        "murata-dc-bias",
+        "murata-faq-dc-bias"
+      ]
+    },
+    {
+      "id": "PCC-29",
+      "section": "decoupling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "When DC bias leaves too little capacitance, choose a larger case or higher rated voltage, or add parts, rather than a higher nominal value in the same small case.",
+      "why": "Raising the nominal value in a small case often gains little effective capacitance under bias.",
+      "src": [
+        "practice",
+        "murata-faq-dc-bias"
+      ]
+    },
+    {
+      "id": "PCC-30",
+      "section": "decoupling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Filter analog supplies (VDDA, VREF+) from digital ones with a ferrite bead or small resistor plus local capacitors; check bead saturation at DC current and damp the LC resonance.",
+      "why": "Digital noise on VDDA ruins ADC accuracy; a saturated bead or an undamped LC peak amplifies noise.",
+      "src": [
+        "adi-mt101",
+        "st-an4488"
+      ],
+      "at": "MT-101 ferrite beads, resonance; AN4488 §2"
+    },
+    {
+      "id": "PCC-31",
+      "section": "mcu-support",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Bring reset to a defined state per the MCU datasheet (internal pull-up, typ. 100 nF to ground on STM32) with a reset test pad; add an external supervisor if internal POR/BOR does not cover the supply.",
+      "why": "A floating or noisy reset gives random restarts; review checklists start with the reset pin.",
+      "src": [
+        "st-an4488"
+      ],
+      "at": "AN4488 §3.1, Table 11"
+    },
+    {
+      "id": "PCC-32",
+      "section": "mcu-support",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Tie every boot-mode pin to a defined level through a resistor (e.g., 10 kΩ) and provide a way to enter the bootloader (pad or jumper).",
+      "why": "A floating boot pin makes the MCU start from the wrong memory on some boards only.",
+      "src": [
+        "st-an4488",
+        "practice"
+      ],
+      "at": "AN4488 §4.4, Table 11"
+    },
+    {
+      "id": "PCC-33",
+      "section": "mcu-support",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Provide SWD on the 10-pin 1.27 mm Cortex Debug header (1 VTref, 2 SWDIO, 4 SWCLK, 6 SWO, 10 nRESET, 3/5/9 GND, 7 key) or an equivalent pad footprint; tie VTref to the MCU VDD.",
+      "why": "No debug access means no bring-up; a non-standard pinout needs custom cables.",
+      "src": [
+        "arm-cortex-debug",
+        "keil-ulinkpro-connectors"
+      ],
+      "at": "Cortex-M Debug Connectors, 10-pin figure"
+    },
+    {
+      "id": "PCC-34",
+      "section": "mcu-support",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Compute crystal load capacitors from CL = CL1·CL2/(CL1 + CL2) + Cs, with Cs the pin and PCB stray (e.g., 5 pF): CL 15 pF gives CL1 = CL2 = 20 pF. Use C0G capacitors.",
+      "why": "Wrong load capacitance pulls the frequency off; UART or CAN timing then fails at temperature.",
+      "src": [
+        "st-an2867",
+        "practice"
+      ],
+      "at": "AN2867 §3.3"
+    },
+    {
+      "id": "PCC-35",
+      "section": "mcu-support",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Check oscillator gain margin gm/gmcrit ≥ 5 with gmcrit = 4·(ESR + RExt)·(2πF)²·(C0 + CL)², and keep the crystal drive level below its rating (RExt only if needed).",
+      "why": "Low gain margin gives crystals that fail to start on some boards or when cold.",
+      "src": [
+        "st-an2867"
+      ],
+      "at": "AN2867 §3.4–3.5"
+    },
+    {
+      "id": "PCC-36",
+      "section": "mcu-support",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Place the crystal next to the MCU, surround it with a ground guard and local ground tied to the MCU ground, and route no fast signal near or under it.",
+      "why": "Long oscillator traces pick up noise and radiate; startup and EMC suffer.",
+      "src": [
+        "st-an2867"
+      ],
+      "at": "AN2867 §5.1"
+    },
+    {
+      "id": "PCC-37",
+      "section": "mcu-support",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not leave unused MCU pins floating: set them analog or output-low in firmware, or tie them with a resistor, and list them in the pin table.",
+      "why": "Floating inputs draw current and pick up noise; ST lists this for EMC.",
+      "src": [
+        "st-an4488"
+      ],
+      "at": "AN4488 §4.3.1"
+    },
+    {
+      "id": "PCC-38",
+      "section": "mcu-support",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Enable brown-out reset above the MCU and flash minimum supply and an independent watchdog on its own clock; for safety functions add an external windowed watchdog that forces outputs safe.",
+      "why": "Without BOR the MCU runs corrupt below minimum voltage; an internal watchdog cannot catch a dead clock.",
+      "src": [
+        "st-an4488",
+        "practice"
+      ],
+      "at": "AN4488 Table 11 (PVD, PDR)"
+    },
+    {
+      "id": "PCC-39",
+      "section": "mcu-support",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep every output that drives a power stage, contactor, heater or squib inactive during reset and boot: pins are high-Z then, so add a pull resistor to the safe state at the driver input.",
+      "why": "A floating gate driver input during boot can switch a load or fire an initiator.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-40",
+      "section": "mcu-support",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Deliver an MCU pin table (pin, function, net, direction, reset state, pull, peripheral) checked against the alternate-function map of the exact package.",
+      "why": "Peripheral pin conflicts found after layout force a respin.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-41",
+      "section": "analog-front-end",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Wire every sensor to a measurement input: each thermistor, divider and shunt amplifier ends on a named ADC channel or comparator listed in the pin table; no sensor drawn without a path.",
+      "why": "A thermistor drawn but not connected gives no protection; reviewers flag it as a basic error.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-42",
+      "section": "analog-front-end",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Design each NTC divider: bias resistor near the geometric mean of the NTC resistance at the range ends, ratiometric to the ADC reference, 1 % resistor, capacitor across the NTC for sampling.",
+      "why": "A poorly chosen bias resistor compresses resolution at the temperature that matters; non-ratiometric reading adds reference error.",
+      "src": [
+        "ti-sbaa338"
+      ],
+      "at": "SBAA338A NTC design"
+    },
+    {
+      "id": "PCC-43",
+      "section": "analog-front-end",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Make open and shorted sensors read outside the valid range (e.g., near 0 % or 100 % of full scale) so firmware can flag the fault instead of reporting a plausible value.",
+      "why": "A broken thermistor that reads a normal temperature hides an overheating cell.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-44",
+      "section": "analog-front-end",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Size high-voltage dividers per resistor for power and working voltage (≤ 80 % of the part's max, split across parts), and include leakage and tolerance in the threshold error.",
+      "why": "One resistor across a high voltage exceeds its voltage rating and arcs or drifts.",
+      "src": [
+        "nasa-eee-inst-002",
+        "practice"
+      ],
+      "at": "EEE-INST-002 R2 Table 4 note 2"
+    },
+    {
+      "id": "PCC-45",
+      "section": "analog-front-end",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Put an RC anti-alias filter at each ADC input: corner below half the sample rate, capacitor large enough to feed the sample-and-hold (start at 20 × CSH), settling ≤ ½ LSB checked.",
+      "why": "Without a filter, aliasing and kickback from the sampling capacitor give wrong readings.",
+      "src": [
+        "ti-sbaa338",
+        "practice"
+      ],
+      "at": "SBAA338A C1 selection"
+    },
+    {
+      "id": "PCC-46",
+      "section": "analog-front-end",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep the source impedance at each ADC pin within the MCU datasheet limit for the chosen sampling time, or buffer the signal.",
+      "why": "A high-impedance source does not charge the sampling capacitor and reads low.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-47",
+      "section": "analog-front-end",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Decouple the ADC supply and reference per the datasheet (e.g., 100 nF + 1 µF on STM32F4 VDDA and on an external VREF+) and pick a reference whose accuracy and drift fit the error budget.",
+      "why": "A noisy or drifting reference sets the floor for every measurement.",
+      "src": [
+        "st-an4488"
+      ],
+      "at": "AN4488 §2"
+    },
+    {
+      "id": "PCC-48",
+      "section": "analog-front-end",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Protect ADC inputs that can exceed the rails with a series resistor limiting injection current to the datasheet value, plus a clamp or TVS where the signal comes from off-board.",
+      "why": "Injection current into one pin shifts other channels or latches the MCU.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-49",
+      "section": "analog-front-end",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Connect every current shunt by Kelvin (4-wire): sense traces start at the shunt pads, outside the high-current path, and run as a pair to the amplifier.",
+      "why": "Copper and solder resistance in the sense path add large errors at mΩ shunt values.",
+      "src": [
+        "ti-ina240-ds",
+        "ti-bq76952-ds"
+      ],
+      "at": "INA240 §11.1; BQ76952 §18.1"
+    },
+    {
+      "id": "PCC-50",
+      "section": "analog-front-end",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose the shunt so full-scale voltage fits the amplifier range, power stays within the derated rating at max current, and TCR is low (e.g., ≤ 50 ppm/°C for coulomb counting).",
+      "why": "A wrong shunt clips, overheats or drifts with temperature.",
+      "src": [
+        "ti-bq76952-ds",
+        "nasa-eee-inst-002"
+      ],
+      "at": "BQ76952 §18.1"
+    },
+    {
+      "id": "PCC-51",
+      "section": "analog-front-end",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep series filter resistors at a current-sense amplifier small and matched (INA240: ≤ 10 Ω) and place the differential filter capacitor at the IC pins, not at the shunt.",
+      "why": "Large or mismatched filter resistors convert bias current into offset error.",
+      "src": [
+        "ti-ina240-ds",
+        "ti-bq76952-ds"
+      ],
+      "at": "INA240 §9.1.1; BQ76952 §18.1"
+    },
+    {
+      "id": "PCC-52",
+      "section": "isolation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Declare for each barrier its working voltage (DC or peak), transient overvoltage, insulation level (functional, basic, reinforced) and governing standard; select isolators whose VIORM and VIOTM cover it.",
+      "why": "An isolator chosen without a declared working voltage cannot be justified in review or certification.",
+      "src": [
+        "iec-60664-1",
+        "ti-slla284"
+      ],
+      "at": "SLLA284 §3",
+      "check": "PCBA-09"
+    },
+    {
+      "id": "PCC-53",
+      "section": "isolation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Cross a barrier only with isolating parts: digital isolator or optocoupler for signals, isolated DC-DC or transformer for power; nothing else bridges it except a Y-capacitor rated for that insulation.",
+      "why": "One resistor, capacitor or ground link across the barrier voids the isolation.",
+      "src": [
+        "ti-slla284",
+        "ti-slla272",
+        "practice"
+      ],
+      "at": "SLLA272 §11"
+    },
+    {
+      "id": "PCC-54",
+      "section": "isolation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give each isolated domain its own ground net (e.g., GND_ISO1), its own decoupling, and group all its parts on its side of the barrier.",
+      "why": "A barrier drawn only in the schematic but not in placement is a common review failure.",
+      "src": [
+        "ti-slla284",
+        "practice"
+      ],
+      "check": "PCBA-08"
+    },
+    {
+      "id": "PCC-55",
+      "section": "isolation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep the space under each isolator and between domains free of traces, vias, pads and planes on every layer.",
+      "why": "Copper under the isolator body shortens creepage through the board and defeats the rating.",
+      "src": [
+        "ti-slla284"
+      ],
+      "at": "SLLA284 §4.3",
+      "check": "PCBA-07"
+    },
+    {
+      "id": "PCC-56",
+      "section": "isolation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Set creepage and clearance between domains from the declared working voltage (IPC-2221B Table 6-1 for spacing; IEC 60664-1 or the product standard for safety insulation).",
+      "why": "Spacing chosen by eye fails hipot or certification.",
+      "src": [
+        "ipc-2221b",
+        "iec-60664-1"
+      ],
+      "at": "IPC-2221B §6.3, Table 6-1",
+      "check": "PCBA-06"
+    },
+    {
+      "id": "PCC-57",
+      "section": "isolation",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "When package creepage is not enough, cut a slot under the barrier: with a groove > 1 mm wide, existing creepage + groove width + 2 × depth must reach the requirement.",
+      "why": "Dirt and moisture track across the surface; a slot lengthens the path.",
+      "src": [
+        "ti-slla284"
+      ],
+      "at": "SLLA284 §4.3"
+    },
+    {
+      "id": "PCC-58",
+      "section": "isolation",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Bypass each isolator side at its supply pin (0.1 µF or the datasheet value) and check the isolated DC-DC's rating, minimum load and regulation at the domain's real current.",
+      "why": "An unloaded isolated converter can over-voltage its output; a missing bypass causes bit errors.",
+      "src": [
+        "ti-slla284",
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-59",
+      "section": "isolation",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Check the isolator's CMTI against the dV/dt of the node it spans (gate drives, HV bus switching).",
+      "why": "Insufficient CMTI flips bits on fast common-mode edges.",
+      "src": [
+        "ti-slla284"
+      ],
+      "at": "SLLA284 §3"
+    },
+    {
+      "id": "PCC-60",
+      "section": "isolation",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Assign every net above 30 V, or hazardous, to a high-voltage net class on the schematic so layout applies the right spacing.",
+      "why": "Unmarked HV nets get default spacing and arc or fail hipot.",
+      "src": [
+        "ipc-2221b",
+        "practice"
+      ],
+      "check": "PCBA-14"
+    },
+    {
+      "id": "PCC-61",
+      "section": "safety-drives",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Fire a squib or pyro fuse only through two independent switches, one high-side and one low-side, each driven by its own signal path, so one shorted FET or stuck pin cannot fire it.",
+      "why": "A single-FET squib drive fires on one fault; reviewers flag it as unsafe.",
+      "src": [
+        "st-an5739"
+      ],
+      "at": "AN5739 §3, §3.1"
+    },
+    {
+      "id": "PCC-62",
+      "section": "safety-drives",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Add an arming stage independent of the fire command (safing FET, arming input or second controller with a dwell window), so firing needs both arm and fire.",
+      "why": "Without arming, one software or SPI fault can fire the initiator.",
+      "src": [
+        "st-an5739"
+      ],
+      "at": "AN5739 §3 (safing, arming, dwell)"
+    },
+    {
+      "id": "PCC-63",
+      "section": "safety-drives",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Provide squib loop diagnostics: resistance, short to battery, short to ground, leakage and HS/LS FET tests, at currents below the initiator's no-fire current.",
+      "why": "An open or shorted loop must be found before the event, not during it.",
+      "src": [
+        "st-an5739",
+        "practice"
+      ],
+      "at": "AN5739 §4"
+    },
+    {
+      "id": "PCC-64",
+      "section": "safety-drives",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Size the firing energy above the initiator's all-fire spec with margin for loop resistance and supply droop, from a dedicated energy reserve (e.g., 1.2 A for 2 ms or 1.75 A for 0.5–0.7 ms).",
+      "why": "A marginal firing pulse leaves the pyro fuse intact when it is needed.",
+      "src": [
+        "st-an5739",
+        "practice"
+      ],
+      "at": "AN5739 §1.1"
+    },
+    {
+      "id": "PCC-65",
+      "section": "safety-drives",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Put a freewheel path on every inductive load (relay, contactor, solenoid): a diode for slow release or diode + Zener/TVS for fast release; switch VDS ≥ supply + clamp voltage.",
+      "why": "Coil kickback reaches hundreds of volts and kills the switch; a plain diode slows release and can weld contacts.",
+      "src": [
+        "te-coil-suppression"
+      ]
+    },
+    {
+      "id": "PCC-66",
+      "section": "safety-drives",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Drive contactors with high-side and low-side switches, or one switch plus feedback (auxiliary contact or coil current), so weld and drive faults are detected.",
+      "why": "A welded contactor or shorted driver otherwise goes unnoticed until it is needed.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-67",
+      "section": "communication",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Terminate RS-485 with 120 Ω at the two physical bus ends only; make an on-board terminator selectable (jumper or 0 Ω) when the node position is not fixed.",
+      "why": "Missing or extra terminations cause reflections or overload the drivers.",
+      "src": [
+        "ti-slla272",
+        "practice"
+      ],
+      "at": "SLLA272 §6"
+    },
+    {
+      "id": "PCC-68",
+      "section": "communication",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Ensure RS-485 idle-bus fail-safe: a transceiver with built-in fail-safe or bias resistors giving ≥ 200 mV + noise (e.g., 2 × 523 Ω at 5 V with 120 Ω), counting the bias load.",
+      "why": "An idle bus floats between thresholds and the receiver outputs random characters.",
+      "src": [
+        "ti-slla272"
+      ],
+      "at": "SLLA272 §7–8"
+    },
+    {
+      "id": "PCC-69",
+      "section": "communication",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Isolate RS-485 or CAN links between separately grounded equipment (isolated transceiver or isolator + isolated DC-DC); else keep ground offset inside the common-mode range (−7 to +12 V for RS-485).",
+      "why": "Ground potential differences between distant nodes destroy transceivers or corrupt data.",
+      "src": [
+        "ti-slla272",
+        "practice"
+      ],
+      "at": "SLLA272 §2, §11"
+    },
+    {
+      "id": "PCC-70",
+      "section": "communication",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Terminate high-speed CAN with 120 Ω at each bus end, preferably split (2 × 60 Ω ±1 % with 4.7 nF to ground at the midpoint), and keep unterminated stubs ≤ 0.3 m at 1 Mbit/s.",
+      "why": "Wrong termination or long stubs cause reflections and error frames.",
+      "src": [
+        "ti-slla270"
+      ],
+      "at": "SLLA270 §4.1, §4.5.2, §4.8"
+    },
+    {
+      "id": "PCC-71",
+      "section": "communication",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Rate bus termination resistors for a bus-line short to the supply (a 1/4 W part can burn when a CAN line shorts to 24 V).",
+      "why": "A burned terminator leaves the bus unterminated after a wiring fault.",
+      "src": [
+        "ti-slla270"
+      ],
+      "at": "SLLA270 §4.5.1"
+    },
+    {
+      "id": "PCC-72",
+      "section": "communication",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Add a common-mode choke on CAN or RS-485 lines when emissions or immunity call for it, chosen for the bit rate and placed between transceiver and connector.",
+      "why": "Induced common-mode noise of several volts is common on industrial buses.",
+      "src": [
+        "ti-slla270"
+      ],
+      "at": "SLLA270 §4.7"
+    },
+    {
+      "id": "PCC-73",
+      "section": "communication",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Protect every bus line at the connector with a TVS whose working voltage covers the bus fault range (e.g., 24 V parts on 12 V automotive CAN) and whose capacitance fits the bit rate.",
+      "why": "A TVS with too low VRWM conducts on a miswire; too much capacitance distorts edges.",
+      "src": [
+        "ti-sszb130"
+      ],
+      "at": "SSZB130 CAN section"
+    },
+    {
+      "id": "PCC-74",
+      "section": "communication",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Pull I²C lines up with resistors sized for bus capacitance and rise time, and pull chip-selects, enables and resets of peripherals to their inactive state.",
+      "why": "Wrong pull-ups give slow edges or bus lock-up; floating selects cause bus fights at boot.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-75",
+      "section": "esd-emc",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Set an ESD target per external connector from IEC 61000-4-2 (level 4: ±8 kV contact, ±15 kV air; level 2: ±4 kV) and select protection rated for it.",
+      "why": "Without a stated level, protection is chosen by habit and the system test fails.",
+      "src": [
+        "iec-61000-4-2",
+        "ti-slla305"
+      ],
+      "at": "SLLA305A Table 4-4"
+    },
+    {
+      "id": "PCC-76",
+      "section": "esd-emc",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Place each TVS at the connector, ahead of all other parts: the line runs straight through the TVS pad (no stub, no via) with the shortest path to ground.",
+      "why": "At 8 kV, 30 A rise in 0.8 ns: 0.25 nH of stray inductance adds about 10 V at the protected IC.",
+      "src": [
+        "ti-slva680"
+      ],
+      "at": "SLVA680A §2.1"
+    },
+    {
+      "id": "PCC-77",
+      "section": "esd-emc",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Define how connector shields and chassis join board ground (direct near the connector, or RC/bleeder per the grounding concept) and show it on the schematic.",
+      "why": "An undefined shield path sends ESD and surge current through the logic ground.",
+      "src": [
+        "ti-slva680",
+        "practice"
+      ],
+      "at": "SLVA680A §1"
+    },
+    {
+      "id": "PCC-78",
+      "section": "esd-emc",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose ESD diodes with VRWM ≥ the maximum signal swing (bidirectional if the signal goes negative) and a clamp voltage at 16 A TLP below what the protected IC withstands.",
+      "why": "Too low a VRWM clamps the signal; too high a clamp lets the IC fail first.",
+      "src": [
+        "ti-sszb130"
+      ],
+      "at": "SSZB130 §2.1–2.6"
+    },
+    {
+      "id": "PCC-79",
+      "section": "battery",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Protect each cell sense line at the cell end with a fuse or fusible current-limiting resistor rated for the full stack voltage, so a harness short cannot draw cell fault current.",
+      "why": "Unfused cell taps are a fire risk; an expert review flags them at once.",
+      "src": [
+        "apc-battcon-2002",
+        "practice"
+      ],
+      "at": "Battcon 2002, rating of protective devices"
+    },
+    {
+      "id": "PCC-80",
+      "section": "battery",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Filter each cell input per the monitor datasheet (BQ769x2: 20–100 Ω and 0.22 µF, top cell 20 Ω), parts next to the IC, cell-1 capacitor to ground and never VC0–VC1.",
+      "why": "Wrong filters give noisy readings or let a short transient pull an input below VSS.",
+      "src": [
+        "ti-sluaaq5"
+      ],
+      "at": "SLUAAQ5 §6.6, §7.5"
+    },
+    {
+      "id": "PCC-81",
+      "section": "battery",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Compute balancing current and heat: I = Vcell / (2·Rin + Rbal); limit simultaneous balancing cells or use external FETs to keep the IC and resistors within temperature.",
+      "why": "Example: 65 mA into 25 Ω is about 0.1 W per cell inside the IC; several cells overheat it.",
+      "src": [
+        "ti-sluaa81"
+      ],
+      "at": "SLUAA81 §2.1"
+    },
+    {
+      "id": "PCC-82",
+      "section": "battery",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Enable open-wire detection on cell taps (monitor open-wire current or a firmware test) and define the fault reaction.",
+      "why": "A broken tap leaves the input capacitor holding a plausible voltage for some time.",
+      "src": [
+        "ti-bq76952-ds"
+      ],
+      "at": "BQ76952 §12.11"
+    },
+    {
+      "id": "PCC-83",
+      "section": "battery",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Follow the monitor's rules for unused inputs and cell connection order (e.g., BQ769x2: unused VC pins shorted, some input pairs never shorted).",
+      "why": "A wrong short or order damages the monitor at connection.",
+      "src": [
+        "ti-sluaaq5"
+      ],
+      "at": "SLUAAQ5 §1.6, §7.6"
+    },
+    {
+      "id": "PCC-84",
+      "section": "battery",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Join the monitor ground (VSS) to pack negative at one point near the IC through a net-tie or 0 Ω, keeping high-current paths out of the sense ground.",
+      "why": "Voltage drop in the power path shows up as cell and current error.",
+      "src": [
+        "ti-sluaaq5"
+      ],
+      "at": "SLUAAQ5 §7.3–7.4"
+    },
+    {
+      "id": "PCC-85",
+      "section": "battery",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Place thermistors on the cells (each group or hot spot) and on power FETs and shunt, each wired to a monitor TS input or ADC channel.",
+      "why": "Over-temperature protection only works where a sensor actually is and is read.",
+      "src": [
+        "practice",
+        "ti-sluaaq5"
+      ],
+      "at": "SLUAAQ5 §5.5–5.8"
+    },
+    {
+      "id": "PCC-86",
+      "section": "components",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Derate voltage (DC + peak ripple): ceramic and film capacitors ≤ 60 %, solid tantalum ≤ 50 % up to 70 °C, diode PIV ≤ 70 %, transistor voltage ≤ 75 %, MOSFET VGS ≤ 60 % of rating.",
+      "why": "Parts run at full rating fail early; a capacitor at rated voltage is a standard review comment.",
+      "src": [
+        "nasa-eee-inst-002"
+      ],
+      "at": "EEE-INST-002 C1 and S1 Table 4",
+      "check": "ERC-08"
+    },
+    {
+      "id": "PCC-87",
+      "section": "components",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Derate power and temperature: resistors ≤ 50 % of rated power (60 % for ER film styles), ≤ 80 % of max voltage; TJ ≤ 125 °C for discretes, ≤ 110 °C for ICs, or 40 °C below rated max if lower.",
+      "why": "Hot parts drift and fail; EEE-INST-002 sets these limits.",
+      "src": [
+        "nasa-eee-inst-002"
+      ],
+      "at": "EEE-INST-002 R2, S1 and M3 Table 4"
+    },
+    {
+      "id": "PCC-88",
+      "section": "components",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Derate ICs: supply ≤ 90 % (digital) or 80 % (linear) of max, regulator VIN − VOUT ≤ 90 %, output current ≤ 80 %; for < 5 V parts stay within recommended operating conditions.",
+      "why": "Running at absolute maximum leaves no margin for transients and tolerance.",
+      "src": [
+        "nasa-eee-inst-002"
+      ],
+      "at": "EEE-INST-002 M3 Table 4"
+    },
+    {
+      "id": "PCC-89",
+      "section": "components",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Derate connectors: working voltage ≤ 25 % of DWV or 75 % of rated working voltage (lower), contact current per its wire-gauge equivalent, temperature ≤ rated max − 25 °C.",
+      "why": "Overloaded contacts heat, oxidize and open in service.",
+      "src": [
+        "nasa-eee-inst-002"
+      ],
+      "at": "EEE-INST-002 C2 Table 5"
+    },
+    {
+      "id": "PCC-90",
+      "section": "components",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "For automotive products use AEC-qualified parts: AEC-Q100 ICs in a grade covering the ambient (Grade 1: −40 to +125 °C), AEC-Q101 discretes, AEC-Q200 passives.",
+      "why": "Non-qualified parts are rejected by automotive customers and audits.",
+      "src": [
+        "aec-documents",
+        "aec-q100"
+      ],
+      "at": "AEC-Q100 §1.3.4 Table 1"
+    },
+    {
+      "id": "PCC-91",
+      "section": "components",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every part a real, orderable manufacturer part number matching value, rating, tolerance, package and footprint; check the footprint against the datasheet land pattern.",
+      "why": "Without real part numbers the board can be neither quoted nor built; a footprint mismatch scraps the batch.",
+      "src": [
+        "jlcpcb-bom",
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-92",
+      "section": "components",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Check each part's lifecycle (active, not NRND or EOL), stock at the assembler for the build quantity, and a second source for non-commodity parts; record the alternate.",
+      "why": "An obsolete or out-of-stock part blocks the order or forces a redesign.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-93",
+      "section": "components",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "For JLCPCB-style sample assembly prefer basic parts and minimize unique extended parts, which carry a feeder-loading fee per unique part; record the assembler part code.",
+      "why": "Each extended part adds cost and lead time to a small sample order.",
+      "src": [
+        "jlcpcb-assembly-price"
+      ]
+    },
+    {
+      "id": "PCC-94",
+      "section": "components",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Reuse the same values and packages across the design (e.g., one 10 kΩ, one 100 nF) to reduce BOM lines.",
+      "why": "Fewer lines mean lower setup cost and fewer placement errors.",
+      "src": [
+        "practice"
+      ],
+      "check": "PCBA-35"
+    },
+    {
+      "id": "PCC-95",
+      "section": "hygiene",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Leave no input floating: tie every IC input, enable and unused op-amp or comparator to a defined level, or mark the pin no-connect where the datasheet allows.",
+      "why": "A floating input takes any state and draws current; a forgotten supply pin stops the IC.",
+      "src": [
+        "st-an4488",
+        "practice"
+      ],
+      "check": "ERC-03"
+    },
+    {
+      "id": "PCC-96",
+      "section": "hygiene",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Leave no single-pin net: every net must connect at least two pins.",
+      "why": "A net that goes nowhere is a forgotten connection.",
+      "src": [
+        "practice"
+      ],
+      "check": "ERC-04"
+    },
+    {
+      "id": "PCC-97",
+      "section": "hygiene",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Never tie two driving outputs to one net (two regulator outputs, two push-pull pins); use ORing diodes, an ideal-diode controller or a load switch.",
+      "why": "Two sources fight; current flows backward into one regulator.",
+      "src": [
+        "ti-slvae57",
+        "practice"
+      ],
+      "at": "SLVAE57 §3, §8",
+      "check": "ERC-05"
+    },
+    {
+      "id": "PCC-98",
+      "section": "hygiene",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every power net a source: a regulator output, a connector input or a battery symbol, with its voltage in the net name.",
+      "why": "Power pins joined to nothing are unpowered on the board.",
+      "src": [
+        "practice"
+      ],
+      "check": "ERC-06"
+    },
+    {
+      "id": "PCC-99",
+      "section": "hygiene",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Name nets by function and voltage with one documented convention (e.g., +3V3, +12V_IN, GND_ISO1, CAN1_H, NTC_CELL3).",
+      "why": "Readable names prevent wiring errors and speed review.",
+      "src": [
+        "practice"
+      ],
+      "check": "ERC-09"
+    },
+    {
+      "id": "PCC-100",
+      "section": "hygiene",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Show on each part its value, tolerance, key rating (capacitor voltage, resistor power, fuse or inductor current) and dielectric for capacitors.",
+      "why": "Without value and rating the part cannot be ordered, assembled or reviewed.",
+      "src": [
+        "jlcpcb-bom",
+        "practice"
+      ],
+      "check": "ERC-10"
+    },
+    {
+      "id": "PCC-101",
+      "section": "hygiene",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use unique reference designators with standard class letters (R, C, L, D, Q, U, J, F, K, Y, TP) and keep symbol pin numbers consistent with the footprint.",
+      "why": "Swapped pin maps (e.g., SOT-23 FETs) are a frequent first-board failure.",
+      "src": [
+        "asme-y14-44",
+        "practice"
+      ],
+      "check": "ERC-11"
+    },
+    {
+      "id": "PCC-102",
+      "section": "hygiene",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Put a test point on every power rail and ground and on key signals (reset, enables, power-good, analog sense, bus lines), named in the schematic.",
+      "why": "Without test access, bring-up and production test take probing on fine pitch parts.",
+      "src": [
+        "ipc-2221b",
+        "practice"
+      ],
+      "at": "IPC-2221B §10.2.3",
+      "check": "PCBA-40"
+    },
+    {
+      "id": "PCC-103",
+      "section": "hygiene",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Organize sheets by function (power entry, conversion, MCU, each interface, each isolated domain) with a title block, revision and the block diagram on the first sheet.",
+      "why": "Reviewers navigate by function; a flat sheet hides errors.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-104",
+      "section": "deliverables",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Deliver a power budget per rail: each load's typical and max current, regulator losses, total per source, with ≥ 20 % margin on regulator current.",
+      "why": "An unchecked budget overloads a regulator at max load or temperature.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-105",
+      "section": "deliverables",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Deliver a thermal table: dissipation and TJ or surface temperature of every part above about 0.1 W at max ambient.",
+      "why": "Hot spots found only on the prototype cost a respin.",
+      "src": [
+        "ti-slva118",
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-106",
+      "section": "deliverables",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Deliver a worst-case analysis of every divider and threshold (UV/OV trips, ADC scaling, comparator references) with resistor, reference, temperature and ADC errors.",
+      "why": "Thresholds that move with tolerance trip falsely or too late.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCC-107",
+      "section": "deliverables",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Hand layout the constraints the circuit relies on: at least 4 layers with a solid ground plane for mixed-signal or isolated boards, no signal across plane splits, Kelvin pairs, high-current widths, keep-outs.",
+      "why": "Missing planes and return paths are a basic review finding and cause noise and EMC failures.",
+      "src": [
+        "ti-slla284",
+        "ti-slyt499",
+        "st-an4488"
+      ],
+      "at": "SLLA284 §4.2; SLYT499",
+      "check": "PCBA-51"
+    },
+    {
+      "id": "PCC-108",
+      "section": "deliverables",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Release only a fully routed board: zero unrouted connections and a clean DRC, re-checked after each change.",
+      "why": "Unrouted links ship as open circuits.",
+      "src": [
+        "practice"
+      ],
+      "check": "PCBA-04"
+    },
+    {
+      "id": "PCC-109",
+      "section": "deliverables",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Run an independent design review against this skill before release and close or record every finding; do not rely on the tool's ERC and DRC alone.",
+      "why": "Tool checks miss intent errors such as single-switch squib drives or unconnected sensors.",
+      "src": [
+        "practice"
+      ]
+    }
+  ]
+}

@@ -104,6 +104,11 @@ const FEA_TERMS = [["Uniaxial", "uniaxiale", "une jauge à une grille : une seul
 /** The tables a term comes from : every entry carries `label` (English) and `fr`. For the tests, and for the next brick. */
 export const TERM_TABLES = { FAB_TOOLS, SW_KINDS, BATTERY_TERMS, MODEL_WORDS, PROCESSES, INTERFACE_TYPES, ADHESIVES, WELD_PROCESSES, PLATINGS, CONTACT_FORMS, CONTACT_BASES, STOCK_FORMS, SHOP_VERBS, AM_PROCESSES, LASER_FAMILIES, ENDS, INSULATIONS, LABEL_KINDS, FINISHES };
 
+/* the words of the skills (core/skills.js) : [English, French, what it is] */
+const SKILL_TERMS = [["Skill", "livre de règles d'un métier (pour un agent IA)", "les règles qu'une IA suit pour concevoir un genre d'artéfact, avec leurs sources ; s'exporte en SKILL.md"],
+  ["House rule", "règle maison", "une règle que l'équipe ajoute à un skill, d'après son expérience : elle l'emporte sur celles de l'industrie"],
+  ["Bonify (a rule)", "bonifier une règle", "écrire sa version d'une règle de l'industrie : la règle maison la remplace, l'originale reste, à Off"],
+  ["MUST · SHOULD · TIP", "obligatoire · bonne pratique · conseil", "le niveau d'une règle d'un skill"], ["SKILL.md", "fichier d'un skill d'agent", "l'en-tête qu'un agent charge (name, description), puis les règles"]];
 /** The glossary : [{ group, en, fr, note }], in the order of the groups, then of the alphabet. */
 export function glossary() {
   const rows = [], add = (group, en, fr, note = "") => { if (en && fr && !rows.some((r) => r.group === group && r.en.toLowerCase() === String(en).toLowerCase())) rows.push({ group, en: String(en), fr: String(fr), note }); };
@@ -133,6 +138,7 @@ export function glossary() {
   for (const [fr, en] of Object.entries(RULE_TITLES)) add("rules", en, fr, /^(Short|Net-to|Trace|Unrouted|Drill|Insufficient annular|Holes too|Via|Component|Under the|Unplaced|Solder|Through-hole|Fiducials|Polarized|Bill|Decoupling|Test access|Board thickness|Four|Heavy|Large|Mounting|High voltage|Conformal|Coating|Tests before|Power net|Block|Unconnected|IC |Two sources|Inconsistent|Function|Single-pin|Net name|Insufficient voltage|Missing)/.test(en) ? "règle de carte" : "règle DFx");
   for (const [en, fr, note] of LCA_TERMS) add("environment", en, fr, note); for (const s of LCA_STAGES) add("environment", `${s.code} ${s.label}`, s.fr, "étape d'une analyse du cycle de vie (EN 15804+A2)");
   for (const [en, fr, note] of MEM_TERMS) add("project", en, fr, note);      // the memory of a project (core/memory.js)
+  for (const [en, fr, note] of SKILL_TERMS) add("project", en, fr, note);      // the skills (core/skills.js)
   const order = TERM_GROUPS.map((g) => g.id);
   return rows.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.en.localeCompare(b.en, "en"));
 }

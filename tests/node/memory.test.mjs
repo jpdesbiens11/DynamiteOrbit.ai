@@ -156,7 +156,7 @@ test("Claude's tool : the mini-scrum of a file, entries added to their project w
 test("the screens of the memory : a studio, its route, its button, its window, its round trip", () => {
   const screen = read("web/js/modules/memory.js"), ui = read("web/js/core/memory_ui.js"), app = read("web/js/core/app.js");
   assert.match(screen, /registerModule\(\{ key: "memory"/); assert.match(screen, /class: "studio"/); assert.match(screen, /el\("aside", \{ class: "side right" \}\)/);
-  assert.match(app, /keys: \["dfx", "dfe", "review", "report", "history", "memory", "eco", "backup"\]/); assert.match(app, /memoryButton\(\), newsButton\(\)/); assert.match(app, /installMemory\(\);/);
+  assert.match(app, /keys: \["dfx", "dfe", "review", "report", "history", "memory", "eco", "skills", "backup"\]/); assert.match(app, /memoryButton\(\), newsButton\(\)/); assert.match(app, /installMemory\(\);/);
   assert.match(read("web/js/main.js"), /import "\.\/modules\/memory\.js";/); assert.match(read("web/js/main.js"), /\/\^memory:\/\.test\(key\) && app\.memoryAi/);
   assert.match(read("web/js/core/stairs.js"), /case "memory": return \{ key: "memory:all"/);
   assert.match(ui, /const PAUSE = 2 \* 3600 \* 1000/); assert.match(ui, /navigator\.webdriver/); assert.match(ui, /reprise\(\{ last \}\)/, "the last opening is read before anything writes over it");
