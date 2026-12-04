@@ -20,7 +20,7 @@ export function skillReviewDoc(shown, project, o = {}) {
     if (!s.rules.length) continue;
     sec(s.title);
     blocks.push({ type: "table", head: fr ? ["Règle", "En français — et pourquoi", "Original anglais"] : ["Rule", "Text — and why", "Sources"], widths: fr ? [13, 47, 40] : [13, 62, 25],
-      rows: s.rules.map((r) => [`${r.id} · ${lv(r)}${r.origin === "house" ? " · maison" : ""}${r.on ? "" : " · Off"}${r.check ? ` · ✓ ${r.check}` : ""}`,
+      rows: s.rules.map((r) => [`${r.id} · ${lv(r)}${r.origin === "house" ? " · maison" : ""}${r.on ? "" : " · Off"}${r.check ? ` · ${fr ? "vérifiée" : "tool check"} ${r.check}` : ""}`,
         `${r.text}${r.why ? (fr ? ` Pourquoi : ${r.why}` : ` Why: ${r.why}`) : ""}`, fr ? (r.en ? `${r.en.text}${r.en.why ? ` Why: ${r.en.why}` : ""}` : r.origin === "house" ? "(règle maison)" : "—") : (r.src || []).join(", ")]) });
   }
   sec("La revue d'un expert"); blocks.push({ type: "list", items: shown.review || [] });
