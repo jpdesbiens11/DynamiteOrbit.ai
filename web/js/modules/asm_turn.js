@@ -20,7 +20,7 @@ export function mountTurn(vp, o) {
   const v = vp.viewer, find = (x) => store.assembly(x);
   let live = null, refocus = false;
   const what = () => { const c = o.ctx(), sel = o.selected(), a = store.assembly(o.id); return c && sel && a ? turnOf(a, sel, { built: c.built, find, solved: { asm: c.asm, sol: c.sol } }) : null; };
-  const said = (t, d) => (t.kind === "mate" ? `${o.name(t.inst)} tournée de ${turnText(d)} sur l'accouplement ${t.mate}` : `${o.name(t.inst)} tournée de ${turnText(d)} autour de Z`);
+  const said = (t, d) => (t.kind === "mate" ? `${o.name(t.inst)} tournée de ${turnText(d)} sur l'accouplement ${t.mate}` : t.kind === "geo" ? `${o.name(t.inst)} tournée de ${turnText(d)} autour de l'axe que ${t.mates.join(", ")} laisse${t.mates.length > 1 ? "nt" : ""} libre` : `${o.name(t.inst)} tournée de ${turnText(d)} autour de Z`);
   const commit = (t, d) => { if (d) store.updateAssembly(o.id, (x) => { applyTurn(x, t, d); }, said(t, d)); };
   /* the ray under the pointer, in the model : a point and a direction */
   const rayOf = (e) => { const b = v.canvas.getBoundingClientRect(); v._cam(); v.raycaster.setFromCamera({ x: ((e.clientX - b.left) / b.width) * 2 - 1, y: -((e.clientY - b.top) / b.height) * 2 + 1 }, v.camera); return [v.raycaster.ray.origin.toArray(), v.raycaster.ray.direction.toArray()]; };
@@ -62,7 +62,7 @@ export function mountTurn(vp, o) {
     const seen = (p) => { const [x, y] = v.toScreen(p); return x > b.left + 30 && x < b.right - 30 && y > b.top + 70 && y < b.bottom - 30; };
     const fr = ringFrom(first, [0, 180, 90, 270, 45, 135, 225, 315].find((a) => seen(ringAt(t.centre, first, r, a))) || 0);
     v.addPath(ringPoints(t.centre, fr, r), COLOR, "turn", 0.55); v.addPath([v3.sub(t.centre, half), v3.add(t.centre, half)], COLOR, "turn", 0.45, true);
-    const grip = v.addLabel(ringAt(t.centre, fr, r, 0), "", "turn", "turn-grip", () => {}), about = t.kind === "mate" ? `sur son accouplement ${t.mate}` : "autour de Z";
+    const grip = v.addLabel(ringAt(t.centre, fr, r, 0), "", "turn", "turn-grip", () => {}), about = t.kind === "mate" ? `sur son accouplement ${t.mate}` : t.kind === "geo" ? `autour de l'axe que ${t.mates.join(", ")} laisse${t.mates.length > 1 ? "nt" : ""} libre` : "autour de Z";
     grip.setAttribute("role", "slider"); grip.setAttribute("aria-label", `Tourner ${o.name(t.inst)} ${about}`); grip.setAttribute("aria-valuemin", "-180"); grip.setAttribute("aria-valuemax", "180"); grip.setAttribute("aria-valuenow", String(t.angle)); grip.setAttribute("aria-valuetext", `${String(t.angle).replace(".", ",")}°`);
     grip.dataset.tip = `Glisser : tourner ${o.name(t.inst)} ${about} — 5° par cran, Maj : 15°, Alt : libre ; ← → au clavier ; Échap abandonne`; grip.dataset.turn = t.kind;
     grip.addEventListener("pointerdown", (e) => start(e, t, fr, r, grip)); grip.addEventListener("keydown", (e) => key(e, t));
@@ -71,9 +71,9 @@ export function mountTurn(vp, o) {
   /* the same angle as a number, in the card of the part : to type an exact value */
   function section() {
     const t = what(); if (!t) return null;
-    const label = t.kind === "mate" ? `Angle de l'accouplement ${t.mate} (°)` : "Rotation autour de Z (°)";
+    const label = t.kind === "mate" ? `Angle de l'accouplement ${t.mate} (°)` : t.kind === "geo" ? "Rotation autour de l'axe libre (°)" : "Rotation autour de Z (°)";
     const input = el("input", { type: "number", step: "5", value: t.angle, "aria-label": label, "data-field": "turn", onChange: (e) => { const val = Number(e.target.value); if (Number.isFinite(val)) commit(t, t.kind === "mate" ? t.sign * wrapTurn(val - t.angle) : wrapTurn(val - t.angle)); } });
-    return el("div", { class: "side-section", "data-fold-note": `${String(t.angle).replace(".", ",")}°` }, el("h3", null, "Orientation"), field(label, input, t.kind === "mate" ? "La pièce tourne autour de la normale de son accouplement ; ce qui tient à elle suit." : "La pièce est posée à la main : elle tourne autour de la verticale, par le milieu de sa boîte ; ce qui tient à elle suit."),
+    return el("div", { class: "side-section", "data-fold-note": `${String(t.angle).replace(".", ",")}°` }, el("h3", null, "Orientation"), field(label, input, t.kind === "mate" ? "La pièce tourne autour de la normale de son accouplement ; ce qui tient à elle suit." : t.kind === "geo" ? `Ses mates géométriques (${t.mates.join(", ")}) lui laissent ce tour : elle tourne autour de cet axe, ce qui tient à elle suit. L'angle est mesuré depuis les axes de l'assemblage.` : "La pièce est posée à la main : elle tourne autour de la verticale, par le milieu de sa boîte ; ce qui tient à elle suit."),
       el("p", { class: "atelier-hint", style: { margin: ".3rem 0 0" } }, icon("info"), " Ou glissez la poignée ronde orange, dans la vue : 5° par cran, Maj : 15°, Alt : libre."));
   }
   return { draw, section };

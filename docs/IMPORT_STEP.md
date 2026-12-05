@@ -91,6 +91,10 @@ maison est dit : la portée de 36 px, les pas du clavier.
   bloc et s'emboîte par l'interface d'une de ses pièces (le joint la nomme par son chemin, « S~j1 »).
 - Une interface lue dans un fichier n'est pas **liée** à sa voisine : changer le motif de la voisine ne réécrit pas ce
   que le fichier contient.
+- **Une face, pas seulement une interface** (v0.298.0) : la poignée d'une pièce libre propose aussi ses cylindres, ses cercles et ses trois
+  plus grandes faces devant ceux de même taille des pièces posées — une goupille dans un trou, un épaulement sur le bord d'un alésage, une
+  face sur une face ; relâcher écrit un **mate géométrique** ([JOINTS.md](JOINTS.md), « Les mates géométriques »). Une pièce tenue par des mates
+  géométriques ne se détache pas : elle glisse le long de ce qu'ils laissent libre.
 - **Échap** abandonne. **Clavier** : la poignée est un bouton ; ← ↑ → ↓ déplacent une pièce libre de 5 mm dans le plan de
   l'écran (Maj : 25, Alt : 1) ; **Entrée** l'emboîte sur l'interface compatible la plus proche à l'écran. La liste
   « Mates possibles » de la marge reste l'autre chemin.

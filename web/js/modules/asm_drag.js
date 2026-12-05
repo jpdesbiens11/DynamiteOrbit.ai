@@ -10,8 +10,9 @@
 
 import { icon } from "../core/dom.js";
 import { store } from "../core/store.js";
-import { matMul, matPoint, IDENTITY } from "../cad/vec.js";
-import { nextJoint } from "../core/assembly_logic.js";
+import { matMul, matPoint, matInvRigid, IDENTITY } from "../cad/vec.js";
+import { nextJoint, solveLevels } from "../core/assembly_logic.js";
+import { placementOf } from "../core/asm_form.js";
 import { dragPlan, snapPick, letsGo, screenMove, applySnap, applyDrop, REACH } from "../core/asm_snap.js";
 
 const LIT = "#e2740c", RING = "#0d9488";
@@ -30,6 +31,14 @@ export function mountDrag(vp, o) {
     const rec = live && v.labels.find((l) => l.el === live.grip); if (rec) rec.p.set(...matPoint(D, live.home));      // the grip stays under the hand, with the part
     v.dirty = true;
   }
+  /* a part held by geometric mates slides along what they leave free : the hand moves it, the solver brings it back onto its mates (core/geo_mates.js) */
+  function slide(P, D) {
+    const next = JSON.parse(JSON.stringify(store.assembly(o.id))), i = next.instances.find((x) => x.id === P.inst); i.placement = placementOf(matMul(D, P.top));
+    const sol = solveLevels(next, o.ctx().built, (x) => store.assembly(x)).sol, at = sol.placements;
+    for (const k of v.objects.keys()) { const M = at[k.slice(0, k.indexOf("/"))]; if (M) v.setMatrix(k, M); }
+    const rec = live && v.labels.find((l) => l.el === live.grip); if (rec) rec.p.set(...matPoint(matMul(at[P.inst], matInvRigid(P.top)), live.home)); v.dirty = true;
+    return at[P.inst];
+  }
   function rings(P, lit) {
     v.clearOverlays("drag-live");
     for (const t of P.targets) v.addMarker(t.at, lit && lit.target === t ? LIT : RING, "drag-live", lit && lit.target === t ? 1.6 : 1);
@@ -43,11 +52,12 @@ export function mountDrag(vp, o) {
   function start(e, P, grip) {
     if (e.button > 0) return; e.preventDefault(); e.stopPropagation(); grip.setPointerCapture(e.pointerId);
     v._cam(); const b = v.canvas.getBoundingClientRect();
-    live = { P, grip, home: (v.labels.find((l) => l.el === grip) || { p: { toArray: () => P.centre } }).p.toArray(), x0: e.clientX, y0: e.clientY, perPx: v.span / (b.height || 1), right: v._right.toArray(), up: v._up.toArray(), free: !P.hold, D: IDENTITY, lit: null };
+    live = { P, grip, home: (v.labels.find((l) => l.el === grip) || { p: { toArray: () => P.centre } }).p.toArray(), x0: e.clientX, y0: e.clientY, perPx: v.span / (b.height || 1), right: v._right.toArray(), up: v._up.toArray(), free: !P.hold || !!P.geo, D: IDENTITY, lit: null };
     grip.classList.add("on"); delete grip.dataset.tip; if (o.quiet) o.quiet(); rings(P, null);      // the grip itself is kept : it holds the pointer until the release ; the ring that turns the part and the tip step aside
     const move = (ev) => {
       if (!live) return; const dx = ev.clientX - live.x0, dy = ev.clientY - live.y0;
       if (!live.free) { if (!letsGo(dx, dy)) return; live.free = true; }      // a held part stays until the hand pulls it away
+      if (P.geo) { live.slid = slide(P, screenMove(dx, dy, live.right, live.up, live.perPx)); return; }
       const D = screenMove(dx, dy, live.right, live.up, live.perPx), hit = snapPick(P, D, toScreen);
       live.lit = hit ? { target: hit.target, D } : null; live.D = hit ? hit.target.delta : D;
       place(P, live.D); rings(P, live.lit);
@@ -57,6 +67,8 @@ export function mountDrag(vp, o) {
       const l = live; v.clearOverlays("drag-live"); if (!l) return; grip.classList.remove("on");
       if (keep && l.lit) { const m = snap(P, l.lit.target); live = null; if (!m) { place(P, IDENTITY); draw(); if (o.back) o.back(); } return; }
       live = null;
+      if (P.geo) { if (keep && l.slid) { store.updateAssembly(o.id, (x) => { x.instances.find((q) => q.id === P.inst).placement = placementOf(l.slid); }, `${o.name(P.inst)} : glissée le long de ses mates (${P.geo.mates.join(", ")})`); return; }
+        live = l; slide(P, IDENTITY); live = null; draw(); if (o.back) o.back(); return; }
       if (keep && l.free && l.D !== IDENTITY) { store.updateAssembly(o.id, (x) => { applyDrop(x, P, l.D); }, P.hold ? `${o.name(P.inst)} : détachement et déplacement` : `${o.name(P.inst)} : déplacement`); return; }
       live = l; place(P, IDENTITY); live = null; draw(); if (o.back) o.back();      // given up : everything back where it was
     };
@@ -65,22 +77,26 @@ export function mountDrag(vp, o) {
   }
   function key(e, P) {
     if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); const best = snapPick(P, IDENTITY, toScreen, Infinity); refocus = true; if (best) snap(P, best.target); return; }
-    const way = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!way || P.hold) return;
+    const way = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!way || (P.hold && !P.geo)) return;
     e.preventDefault(); e.stopPropagation(); refocus = true; v._cam();
     const step = e.altKey ? 1 : e.shiftKey ? 25 : 5;
-    store.updateAssembly(o.id, (x) => { applyDrop(x, P, screenMove(way[0] * step, way[1] * step, v._right.toArray(), v._up.toArray(), 1)); }, `${o.name(P.inst)} : déplacement de ${step} mm`);
+    const D = screenMove(way[0] * step, way[1] * step, v._right.toArray(), v._up.toArray(), 1);
+    if (P.geo) { const next = JSON.parse(JSON.stringify(store.assembly(o.id))); next.instances.find((x) => x.id === P.inst).placement = placementOf(matMul(D, P.top)); const at = solveLevels(next, o.ctx().built, (x) => store.assembly(x)).sol.placements[P.inst];
+      store.updateAssembly(o.id, (x) => { x.instances.find((q) => q.id === P.inst).placement = placementOf(at); }, `${o.name(P.inst)} : glissée le long de ses mates`); return; }
+    store.updateAssembly(o.id, (x) => { applyDrop(x, P, D); }, `${o.name(P.inst)} : déplacement de ${step} mm`);
   }
   function draw() {
     const held = refocus || !!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("move-grip")); refocus = false;
     v.clearOverlays("drag"); if (live) return;
     const P = plan(); if (!P || P.ground) return;      // the base does not move : everything else is placed from it
+    if (P.geo && !P.geo.dof.trans) return;      // held by geometric mates that leave it no slide : nothing to drag (its turn, if it has one, is the ring)
     /* the grip goes where the hand can take it : in the middle of the part, or nearer the middle of the view when that place is under an edge */
     v._cam(); const b = v.canvas.getBoundingClientRect(), seen = (q) => { const [x, y] = v.toScreen(q); return x > b.left + 40 && x < b.right - 40 && y > b.top + 70 && y < b.bottom - 40; }, mid = v.target.toArray();
     const at = [0, 0.25, 0.5, 0.75].map((k) => P.centre.map((c, i) => c + (mid[i] - c) * k)).find(seen) || P.centre;
     const grip = v.addLabel(at, "", "drag", "move-grip", () => {}), n = P.targets.length, name = o.name(P.inst);
     grip.append(icon("drag")); grip.dataset.move = P.hold ? "held" : "free"; grip.setAttribute("role", "button");
-    grip.setAttribute("aria-label", `Déplacer ${name}${n ? ` — ${n} interface${n > 1 ? "s" : ""} compatible${n > 1 ? "s" : ""}` : ""}`);
-    grip.dataset.tip = `${P.hold ? `Tenue par ${P.hold} : tirez-la de ${REACH} px pour la détacher. ` : ""}Glisser : déplacer ${name} dans le plan de l'écran — ${n ? `elle s'emboîte quand une de ses interfaces passe devant ${n > 1 ? `l'une des ${n} interfaces compatibles (anneaux verts)` : "l'interface compatible (anneau vert)"}` : "aucune interface libre compatible dans l'assemblage"} ; Échap abandonne.${P.hold ? "" : " Clavier : ← ↑ → ↓ 5 mm (Maj : 25, Alt : 1)."}${n ? " Entrée : l'emboîter sur la plus proche." : ""}`;
+    grip.setAttribute("aria-label", `Déplacer ${name}${n ? ` — ${n} cible${n > 1 ? "s" : ""} : interfaces et faces compatibles` : ""}`);
+    grip.dataset.tip = P.geo ? `Tenue par ${P.geo.mates.join(", ")} : glisser — elle se déplace le long de ce que ses mates laissent libre (${P.geo.dof.trans} translation${P.geo.dof.trans > 1 ? "s" : ""}) ; Échap abandonne. Clavier : ← ↑ → ↓ 5 mm (Maj : 25, Alt : 1).` : `${P.hold ? `Tenue par ${P.hold} : tirez-la de ${REACH} px pour la détacher. ` : ""}Glisser : déplacer ${name} dans le plan de l'écran — ${n ? `elle s'emboîte quand une de ses interfaces, un de ses cylindres, de ses cercles ou de ses grandes faces passe devant ${n > 1 ? `l'une des ${n} cibles compatibles (anneaux verts)` : "la cible compatible (anneau vert)"}` : "aucune interface ni face compatible dans l'assemblage"} ; Échap abandonne.${P.hold ? "" : " Clavier : ← ↑ → ↓ 5 mm (Maj : 25, Alt : 1)."}${n ? " Entrée : l'emboîter sur la plus proche." : ""}`;
     grip.addEventListener("pointerdown", (e) => start(e, P, grip)); grip.addEventListener("keydown", (e) => key(e, P));
     if (held) grip.focus({ preventScroll: true });
   }

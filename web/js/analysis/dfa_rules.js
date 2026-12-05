@@ -113,7 +113,7 @@ export function checkAssembly(asm, ctx = {}) {
   run("DFA-01", () => {
     if (!instances.length) return;
     const adj = new Map(instances.map((i) => [i.id, []]));
-    for (const m of mates) if (m.a && m.b && adj.has(m.a.inst) && adj.has(m.b.inst)) { adj.get(m.a.inst).push(m.b.inst); adj.get(m.b.inst).push(m.a.inst); }
+    for (const m of [...mates, ...(asm.geomates || []).filter((g) => !g.off)]) if (m.a && m.b && adj.has(m.a.inst) && adj.has(m.b.inst)) { adj.get(m.a.inst).push(m.b.inst); adj.get(m.b.inst).push(m.a.inst); }      // a geometric mate ties its parts too (core/geo_mates.js)
     const groups = asm.groups || {};      // a sub-assembly fixed in its parent is one rigid whole : every part of it is fixed (core/asm_levels.js flatAsm — v0.287.0, the audit of the Rover)
     let roots = instances.filter((i) => i.fixed || (i.group && groups[i.group] && groups[i.group].fixed)).map((i) => i.id);
     if (!roots.length) { roots = [instances[0].id]; add("DFA-01", { value: 0, limit: 1, unit: "instance fixe", message: `Aucune instance fixe dans l'assemblage (limite : au moins 1) : ${nameOf(instances[0].id)} est prise comme base. Correctif : marquer la pièce de base « fixed ».` }); }

@@ -3,7 +3,7 @@
    check, complementary-part generator, STEP of the assembly, and the assembly routing step by step (asm_gamme.js). */
 
 import { el, clear, icon, btn, badge, toast, modal, fmt, fmtMass, fmtDims, inUnits, unitInput, download, promptBox, confirmBox, table, onOff } from "../core/dom.js";
-import { registerModule, go, setStatus, app } from "../core/app.js";
+import { registerModule, go, setStatus, app, setGuide } from "../core/app.js";
 import { store } from "../core/store.js";
 import { artefactPick } from "./artefact_pick.js";
 import { asmGroups } from "../core/artefact_groups.js";
@@ -40,6 +40,7 @@ import { subTab, subChoices, levelRows, levelTable, levelCsv, formDialog } from 
 import { mateDefinition } from "../core/mate_view.js";
 import { showMate, clearMate, mateDetail } from "./asm_mate.js";
 import { nudge } from "../core/guide.js";
+import { mountGeoMate } from "./asm_geomate.js";
 
 function render(main, args) {
   const list = store.assemblies;
@@ -61,9 +62,10 @@ function render(main, args) {
     return { sub, spec, name: sub ? sub.name || sub.id : spec ? spec.name || spec.id : inst.asm || inst.part, icon: isSub(inst) ? "assembly" : fam || "part", href: sub ? `#/assembly/${encodeURIComponent(sub.id)}` : spec ? `#/${fam || "parts"}/${encodeURIComponent(spec.id)}` : null }; };
   const keysOf = (iid) => [...vp.viewer.objects.keys()].filter((k) => ownsKey(iid, k));      // a part, or every part of a sub-assembly
   const without = (x, iid) => { x.instances = x.instances.filter((q) => q.id !== iid); x.mates = (x.mates || []).filter((k) => topOf(k.a.inst) !== iid && topOf(k.b.inst) !== iid); };      // an instance leaves with the joints that go through it
-  const vp = createViewport(view, { name: () => id, explode: true, explodeScale: () => (st.ctx ? Math.max(20, (st.ctx.bbox[5] - st.ctx.bbox[2] + st.ctx.bbox[3] - st.ctx.bbox[0]) * 0.25) : 50),
-    menuFor: (hit) => [...instMenu(hit && hit.def.data.inst ? topOf(hit.def.data.inst) : null), ...(hit && hit.def.data.inst ? ["—", ...pins.menu(hit)] : [])], onKey: (e) => instKey(e), keys: [["H · I · Maj + H", "Masquer la pièce choisie · l'isoler · tout afficher"], ["Entrée · Suppr", "Ouvrir la pièce choisie · la retirer de l'assemblage"]],
-    onPick: (hit, e) => { const iid = hit && hit.def.data.inst ? topOf(hit.def.data.inst) : null; if (iid && isMulti(e)) choose(iid, e); else { st.multi = []; st.anchor = iid; st.sel = iid; } lightSel(); renderLeft(); if (st.sel) { st.tab = "inst"; } renderRight(); } });
+  let geo = null;      // the geometric mates by hand (modules/asm_geomate.js) : the bar under the view, their cards, their labels
+  const vp = createViewport(view, { name: () => id, explode: true, onSelect: (items) => geo && geo.onSelect(items), explodeScale: () => (st.ctx ? Math.max(20, (st.ctx.bbox[5] - st.ctx.bbox[2] + st.ctx.bbox[3] - st.ctx.bbox[0]) * 0.25) : 50),
+    menuFor: (hit) => [...(geo ? geo.viewMenu() : []), ...instMenu(hit && hit.def.data.inst ? topOf(hit.def.data.inst) : null), ...(hit && hit.def.data.inst ? ["—", ...pins.menu(hit)] : [])], onKey: (e) => instKey(e), keys: [["H · I · Maj + H", "Masquer la pièce choisie · l'isoler · tout afficher"], ["Entrée · Suppr", "Ouvrir la pièce choisie · la retirer de l'assemblage"]],
+    onPick: (hit, e) => { if (geo && geo.pick(hit, e)) return true; const iid = hit && hit.def.data.inst ? topOf(hit.def.data.inst) : null; if (iid && isMulti(e)) choose(iid, e); else { st.multi = []; st.anchor = iid; st.sel = iid; } if (iid) st.mate = null; lightSel(); renderLeft(); if (st.sel) { st.tab = "inst"; } renderRight(); overlays(); } });      // a part chosen : no mate on show any more — its handles come back
   /* several elements chosen together — Ctrl + click or Shift + click, on the list or on the parts in the view (core/multi_select.js) */
   const lightSel = () => vp.viewer.highlight((st.multi.length ? st.multi : st.sel ? [st.sel] : []).flatMap((i) => keysOf(i)));
   function choose(iid, e) { const order = asm().instances.map((i) => i.id), r = pickStep(st.multi.length ? st.multi : st.sel ? [st.sel] : [], order, iid, modsOf(e), st.anchor ?? st.sel); st.anchor = r.anchor; st.multi = r.ids.length > 1 ? r.ids : []; st.sel = r.ids.includes(iid) ? iid : r.ids[r.ids.length - 1] || null; }
@@ -86,6 +88,7 @@ function render(main, args) {
   /* the part chosen can be moved by hand : a grip in its middle — dragged in front of a compatible interface, it snaps on it (core/asm_snap.js) */
   const mover = mountDrag(vp, { id, ctx: () => st.ctx, selected: () => (st.tab === "inst" && !st.mate ? st.sel : null), name: (iid) => { const i = asm().instances.find((q) => q.id === iid); return i ? what(i).name : iid; },
     quiet: () => { vp.viewer.clearOverlays("turn"); vp.viewer.clearOverlays("turn-live"); }, back: () => turner.draw() });
+  geo = mountGeoMate(vp, { id, ctx: () => st.ctx, name: (iid) => instName(asm(), iid), selectMate: (mid) => selectMate(mid), mate: () => st.mate, inst: () => (st.tab === "inst" && !st.mate ? st.sel : null), frames: () => st.frames });
   /* a STEP dropped on this screen (or picked by its button) becomes a part of the project, its interfaces read and confirmed, placed beside the assembly */
   const takeStep = async (text, name) => { const r = await stepIntoAssembly(id, text, name, { veil: { set: vp.setBusy }, bbox: () => (st.ctx ? st.ctx.bbox : null) }); if (r && r.inst) { st.sel = r.inst; st.multi = []; st.tab = "inst"; st.autoFor = JSON.stringify(asm().instances.map((i) => i.id)); st.fitted = false; } return r; };      // brought in by hand : it waits beside the assembly for the hand to snap it, the automatic mating leaves it
   stepHook.take = takeStep;
@@ -97,7 +100,7 @@ function render(main, args) {
   const health = () => { const c = st.ctx; return c ? assemblyHealth(c.asm, c.built, Object.fromEntries(store.parts.map((x) => [x.id, x])), c.sol, (st.interference || []).map((r) => ({ a: r.ia, b: r.ib, volume: r.volume }))) : null; };
   const showHealth = () => { const h = health(); if (!h) return; healthChip.textContent = `accouplements : ${h.text}`; healthChip.className = `chip ${h.state === "ok" ? "done" : h.state === "broken" ? "bad" : "warn"}`; healthChip.dataset.tip = h.rows.filter((r) => r.notes.length).map((r) => `${r.id} — ${r.notes.join(" ")}`).join(" · ") || "Chaque joint dit la même chose des deux côtés, et les pièces ne se traversent pas"; };
   const bF = btn("", () => { st.frames = !st.frames; bF.classList.toggle("on", st.frames); overlays(); }, { small: true, icon: "interfaces", tip: "Afficher les interfaces et les mates" });
-  vp.group(bF, btn("Interférences", () => checkInterference(), { small: true, icon: "warning", tip: "Chercher les volumes communs entre pièces" }));
+  vp.group(bF, btn("Mate", () => geo.arm(), { small: true, icon: "mate", cls: "geo-arm", tip: "Mate géométrique : une face, une arête ou un point de chaque pièce — Coincident, Concentric, Parallel, Perpendicular, Distance, Angle. Ou choisissez-les dans la vue, Ctrl + clic pour le second." }), btn("Interférences", () => checkInterference(), { small: true, icon: "warning", tip: "Chercher les volumes communs entre pièces" }));
 
   const off = store.on("change", (c) => { if (!asm()) { go("#/assembly"); return; } announceLinks(c); renderLeft(); rebuild(); });
   renderLeft(); renderRight(); rebuild(true);
@@ -125,13 +128,13 @@ function render(main, args) {
       vp.setBusy("");
       const s = ctx.sol;
       const nSub = Object.keys(ctx.asm.groups || {}).length;
-      info.textContent = `${ctx.asm.instances.length} pièce(s)${nSub ? ` dont ${ctx.asm.instances.filter((i) => i.group).length} dans ${nSub} sous-assemblage${nSub > 1 ? "s" : ""}` : ""}${offOf(a).instances.length ? ` (+ ${offOf(a).instances.length} à Off)` : ""} · ${(ctx.asm.mates || []).length} mate(s) · ${fmtMass(ctx.mass.mass)} · ${fmtDims([ctx.bbox[3] - ctx.bbox[0], ctx.bbox[4] - ctx.bbox[1], ctx.bbox[5] - ctx.bbox[2]], 0)}`
+      info.textContent = `${ctx.asm.instances.length} pièce(s)${nSub ? ` dont ${ctx.asm.instances.filter((i) => i.group).length} dans ${nSub} sous-assemblage${nSub > 1 ? "s" : ""}` : ""}${offOf(a).instances.length ? ` (+ ${offOf(a).instances.length} à Off)` : ""} · ${(ctx.asm.mates || []).length + (ctx.asm.geomates || []).length} mate(s) · ${fmtMass(ctx.mass.mass)} · ${fmtDims([ctx.bbox[3] - ctx.bbox[0], ctx.bbox[4] - ctx.bbox[1], ctx.bbox[5] - ctx.bbox[2]], 0)}`
         + (s.floating.length ? ` · ${s.floating.length} pièce(s) non matée(s)` : "") + (ctx.errors.length ? ` · ${ctx.errors.length} erreur(s)` : "");
       info.className = "chip" + (ctx.errors.length || s.problems.length ? " bad" : "");
       setStatus(`${id} assemblé`, "done");
       st.dfa = await runDfa(ctx.asm, { parts: Object.fromEntries(Object.keys(ctx.built).map((k) => [k, { spec: store.part(k), built: ctx.built[k] }])), hardware: ctx.hardware, interference: st.interference, placements: s.placements });
       if (token !== st.token) return;
-      overlays(); renderLeft(); renderRight(); showHealth();
+      overlays(); renderLeft(); renderRight(); showHealth(); setGuide(geo.guide());      // a geometric mate that does not hold, a face found only near : said by the guide of the screen
       if (ctx.asm.instances.length > 1 && ctx.asm.instances.length <= 14) checkInterference(true); else { clash.textContent = ctx.asm.instances.length > 14 ? "interférences : à lancer" : ""; clash.className = "chip"; }      // every solve is checked, quietly
     } catch (e) { if (token === st.token) { vp.setBusy(""); info.textContent = e.message; info.className = "chip bad"; } }
   }
@@ -153,7 +156,7 @@ function render(main, args) {
     }
     for (const x of st.interference || []) if (x.volume > 0 && x.at) { v.addMarker(x.at, "#ff5a4f", "mate", 1.6); v.addLabel(x.at, `Interférence ${fmt(x.volume, 0)} mm³`, "mate", "err"); }
     const md = st.mate ? defOf(st.mate) : null; if (md) showMate(v, md); else clearMate(v);       // the chosen mate : its hardware in place, its two parts see-through
-    pins.draw();
+    pins.draw(); geo.draw();
   }
   /** What a mate is : its two sides, its plane, its hardware, its facts (core/mate_view.js). */
   function defOf(mid) { const c = st.ctx, m = c && (c.asm.mates || []).find((k) => k.id === mid); return m ? mateDefinition(c.asm, c.built, c.sol.placements, m, Object.fromEntries(c.asm.instances.map((i) => [i.id, instName(c.asm, i.id)]))) : null; }
@@ -199,7 +202,7 @@ function render(main, args) {
         onContextmenu: (e) => { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(), at = e.clientX || e.clientY ? { clientX: e.clientX, clientY: e.clientY } : { clientX: r.left + 24, clientY: r.bottom };      // the menu key has no pointer : under the line
           if (st.sel !== inst.id && !st.multi.includes(inst.id)) { st.multi = []; st.sel = inst.id; vp.viewer.highlight(keysOf(inst.id)); renderLeft(); if (st.tab === "inst") renderRight(); }      // a right click on a line of the choice keeps the choice : its menu is for all of them
           popupMenu(at, instMenu(inst.id)); },
-        onClick: (e) => { if (isMulti(e)) choose(inst.id, e); else { st.multi = []; st.anchor = inst.id; st.sel = inst.id; } st.tab = "inst"; lightSel(); renderLeft(); renderRight(); } },
+        onClick: (e) => { if (isMulti(e)) choose(inst.id, e); else { st.multi = []; st.anchor = inst.id; st.sel = inst.id; } st.mate = null; st.tab = "inst"; lightSel(); renderLeft(); renderRight(); overlays(); } },
         icon(mark), el("span", { class: "grow" }, spec || sub ? name : `${name} (absent${isSub(inst) ? "" : "e"})`), nIn ? el("small", { "data-tip": `Sous-assemblage de ${nIn} pièce${nIn > 1 ? "s" : ""}` }, `${nIn} p.`) : null, spec || sub ? instSwatch(id, inst, { group: () => G.of(inst.id) }) : null,      // what it shows HERE : the look the assembly gives it, or that of its part
         inst.off ? el("span", { class: "off-chip" }, "Off") : inst.fixed ? badge("fixe", "neutral") : placed ? badge("matée", "ok") : badge("libre", "warn"),
         /* On / Off : put aside, the part stays in the list with its joints and counts for nothing — view, bill of materials, mass, drawing, exports */
@@ -210,10 +213,10 @@ function render(main, args) {
     sec.append(...G.rows(a.instances, line));      // the elements, and the folders that range them
     if (!a.instances.length) sec.append(el("p", { class: "muted" }, "Ajoutez une première pièce : elle sera la pièce fixe."));
     scroll.append(sec, asmVariantsSection({ asm: a, id, names: Object.fromEntries(a.instances.map((i) => { const s = store.part(i.part); return [i.id, s ? s.name || s.id : i.part]; })) }));      // the parts on and off, kept under a name
-    if (st.ctx) scroll.append(el("div", { class: "side-section" }, el("h3", null, `Accouplements (${(liveAsm(a).mates || []).length}${offOf(a).mates.length ? ` + ${offOf(a).mates.length} en attente` : ""})`),
+    if (st.ctx) scroll.append(el("div", { class: "side-section" }, el("h3", null, `Accouplements (${(liveAsm(a).mates || []).length + (liveAsm(a).geomates || []).length}${offOf(a).mates.length ? ` + ${offOf(a).mates.length} en attente` : ""})`),
       mateSection({ tree: mateTree(liveAsm(a), (health() || { rows: [] }).rows, (i) => instName(a, i)), sel: st.mate, show: st.showMates, select: selectMate,
         hover: (it) => { if (!st.mate) vp.viewer.highlight(it ? [...keysOf(it.a.inst), ...keysOf(it.b.inst)] : []); },
-        relabel: (k, on) => { st.showMates[k] = on; renderLeft(); overlays(); } }),
+        relabel: (k, on) => { st.showMates[k] = on; renderLeft(); overlays(); }, menu: (it) => (it.geo ? geo.menu(it.id) : null) }),
       el("p", { class: "muted small" }, "Un clic sur un accouplement allume ses deux pièces et ouvre sa fiche à droite ; l'œil d'un état affiche ou masque ses étiquettes sur le modèle.")));
     scroll.append(el("div", { class: "side-section" }, el("h3", null, "Assemblage"),
       btn("STEP", () => exportStep(), { small: true, icon: "step", tip: "Télécharger le STEP AP214 de l'assemblage (pièces nommées, positions résolues)" }), " ",
@@ -227,8 +230,8 @@ function render(main, args) {
   function selectMate(mid) {
     st.mate = mid; const it = mid && st.ctx ? mateFind(mateTree(st.ctx.asm, (health() || { rows: [] }).rows), mid) : null;
     vp.viewer.highlight(it ? [...keysOf(it.a.inst), ...keysOf(it.b.inst)] : []);
-    if (it) { st.sel = null; st.tab = "mates"; } renderLeft(); renderRight(); overlays();
-    if (it) setTimeout(() => nudge(right.querySelector(`[data-mate="${mid}"]`)), 80);
+    if (it || (mid && (asm().geomates || []).some((m) => m.id === mid))) { st.sel = null; st.tab = "mates"; } renderLeft(); renderRight(); overlays();      // a geometric mate just made : its card, even before the view is solved again
+    if (mid) setTimeout(() => nudge(right.querySelector(`[data-mate="${mid}"], [data-geo-card="${mid}"]`)), 80);
   }
   function iconBtn(name, tip, fn) {
     const b = el("button", { class: "icon-btn", type: "button", "data-tip": tip, "aria-label": tip, onClick: (e) => { e.stopPropagation(); fn(); } }, icon(name));
@@ -300,6 +303,7 @@ function render(main, args) {
     const leaf = st.ctx && st.ctx.asm.instances.find((x) => x.id === iid), s = leaf && store.part(leaf.part); return `${s ? s.name || s.id : iid} (${what(mine).name})`; };
   function matesTab(body, a) {
     const { built, sol } = st.ctx, cand = candidates(st.ctx.asm, built, true);
+    geo.section(body);      // the geometric mates first : a face, an edge or a point of each part
     body.append(el("p", { class: "muted", style: { fontSize: ".84rem" } }, "Un mate relie deux interfaces identiques (côté A et côté B). S'il est lié 🔗, les deux pièces partagent les paramètres de l'interface : modifiez un côté, l'autre s'adapte."));
     if (cand.length) {
       body.append(el("div", { class: "side-section" }, el("h3", null, el("span", { class: "grow" }, `Mates possibles (${cand.length})`), btn("Tout mater", () => { store.commit(`${id} : mates automatiques`, (p) => autoMate(p.assemblies.find((x) => x.id === id), built, st.ctx.asm), { assembly: id, part: (st.ctx.asm.instances.find((i) => i.fixed) || st.ctx.asm.instances[0] || {}).part }); }, { small: true, icon: "sparkle" })),
@@ -362,6 +366,7 @@ function render(main, args) {
     return instanceMenu(asm(), iid, name).map((it) => (it && it.act ? { ...it, run: RUN[it.act] } : it));      // one menu, on the line of the list and on the part in the view
   }
   function instKey(e) {
+    if (geo.key(e)) return;      // Enter with two elements chosen : the mate deduced
     const k = e.key.toLowerCase();
     if (k === "escape" && st.multi.length) { st.multi = []; lightSel(); renderLeft(); }
     else if (k === "h" && e.shiftKey) { if (hiddenOnes().length) showAll(); }
@@ -389,7 +394,8 @@ function render(main, args) {
     body.append(el("div", { class: "side-section" }, el("h3", null, "Interfaces"), b.interfaces.map((it) => {
       const mate = (a.mates || []).find((k) => (k.a.inst === inst.id && k.a.iface === it.id) || (k.b.inst === inst.id && k.b.iface === it.id));
       return el("p", { style: { fontSize: ".86rem", margin: "0 0 .3rem" } }, badge(it.side, it.side === "B" ? "b" : "a"), " ", el("b", null, it.name), mate ? ` — matée (${mate.id})` : " — libre");
-    }), !b.interfaces.length && el("p", { class: "muted" }, "Cette pièce n'a pas d'interface : elle ne peut pas se mater. Ajoutez-en dans le Part Studio.")));
+    }), !b.interfaces.length && el("p", { class: "muted" }, "Cette pièce n'a pas d'interface : elle se mate par sa géométrie (« Mate » de la vue : une face, une arête ou un point de chaque pièce), ou recevez-en dans le Part Studio.")));
+    const held = geo.instNote(inst.id); if (held) body.append(held);      // held by geometric mates : which, and what they leave it
     body.append(instLookSection(id, inst));      // what it shows here, and what its part shows everywhere
     const turn = turner.section(); if (turn) body.append(turn);      // its orientation : the angle the handle of the view turns, as a number
     if (!st.ctx.sol.placedBy[inst.id] && !inst.fixed) {
@@ -424,7 +430,7 @@ function render(main, args) {
 
   app.commands = [{ label: "Assemblage : mater automatiquement", hint: "assemblage", icon: "sparkle", keys: "mate auto assembler", run: () => store.commit(`${id} : mates automatiques`, (p) => autoMate(p.assemblies.find((x) => x.id === id), st.ctx.built, st.ctx.asm), { assembly: id }) },
     { label: "Assemblage : exporter le STEP", hint: "assemblage", icon: "step", keys: "step export", run: exportStep }, { label: "Assemblage : exporter le STL", hint: "assemblage", icon: "stl", keys: "stl export impression 3d prototype maillage", run: exportStl }, { label: "Assemblage : former un sous-assemblage…", hint: "assemblage", icon: "assembly", keys: "sous-assemblage module bloc former grouper niveaux", run: () => formFrom(st.sel ? [st.sel] : []) }, { label: "Assemblage : chercher les interférences", hint: "assemblage", icon: "warning", keys: "interference collision", run: checkInterference }];
-  return () => { off(); pins.dispose(); st.token++; if (stepHook.take === takeStep) stepHook.take = null; vp.dispose(); };
+  return () => { off(); pins.dispose(); geo.dispose(); setGuide([]); st.token++; if (stepHook.take === takeStep) stepHook.take = null; vp.dispose(); };
 }
 
 registerModule({ key: "assembly", label: "Assemblage", icon: "assembly", tip: "Les pièces se matent par leurs interfaces ; mates liés, éclaté, BOM, interférences", render });
