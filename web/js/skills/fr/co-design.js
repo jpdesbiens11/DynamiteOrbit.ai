@@ -2,8 +2,8 @@
    et les termes "skill" en anglais pour faciliter la revue ») — translated on 2026-12-04 from skills/data/co-design.js, the technical terms
    kept in English as the trade says them, the same numbers. The AI and the agents receive the English : a rule changed there is changed here. */
 export default {
-  when: "Chaque fois qu'une IA reçoit un artéfact ou tout le produit de DynamiteOrbit.ai (le bouton « IA », le paquet de l'écosystème, un projet dans Drive) et doit rendre quelque chose que l'outil prévisualisera puis appliquera.",
-  sections: { "round-trip": "L'aller-retour", "evidence": "Valeurs et preuves", "units-words": "Unités et mots", "history": "Variantes, historique et mémoire", "privacy": "Confidentialité" },
+  when: "Chaque fois qu'une IA reçoit un artéfact ou tout le produit de DynamiteOrbit.ai (le bouton « IA », le paquet d'échange de tout le projet, un projet dans Drive) et doit rendre quelque chose que l'outil prévisualisera puis appliquera.",
+  sections: { "round-trip": "L'aller-retour", "evidence": "Valeurs et preuves", "units-words": "Unités et mots", "history": "Variantes, historique et mémoire", "package": "Le paquet d'échange", "privacy": "Confidentialité" },
   rules: {
     "CD-01": ["Ne rendre que les artéfacts créés ou changés, chacun au complet, en .dwiz (première ligne « dwiz … »), dans un seul bloc de code.", "L'outil prévisualise et applique des artéfacts entiers ; un fragment ou un diff ne s'applique pas.", "Un seul bloc de code par réponse ; la pièce, l'assemblage ou la carte au complet, pas les lignes changées."],
     "CD-02": ["Garder les ids, les reference designators, les noms et les clés d'interface de tout ce qui existe.", "L'outil fait la correspondance par id : un élément renommé se lit comme retiré puis recréé, ce qui brise les mates, les nets, l'historique et les revues."],
@@ -24,6 +24,11 @@ export default {
     "CD-17": ["Ne pas reproposer ce que la mémoire du projet liste comme écarté sans le dire et sans dire pourquoi ça revient.", "Sinon, les options écartées reviennent et l'historique des décisions se perd."],
     "CD-18": ["Quand c'est demandé, écrire dans les entrées de mémoire de la réponse ce qui a été décidé, écarté et laissé ouvert, chacune avec sa provenance.", "La séance suivante part de la mémoire, comme d'un briefing."],
     "CD-19": ["Offrir une alternative audacieuse comme variante séparée, avec ses trade-offs, plutôt que changer la variante en cours.", "La personne choisit en ayant les deux sous les yeux."],
+    "CD-21": ["Dans un paquet d'échange, changer chaque artéfact dans son propre fichier .dwiz, en place, et garder chaque uid (de l'artéfact et de ses éléments) ; un nouvel artéfact reçoit un nouvel id et aucun uid.", "Le réimport retrouve chaque chose par son uid, même renommée ; un uid perdu se lit comme retiré puis recréé."],
+    "CD-22": ["Retirer un artéfact en écrivant « remove »: true sur sa ligne de manifest.json, jamais en effaçant son fichier.", "Un fichier manquant est gardé tel quel : seul le manifeste dit un retrait, si bien qu'un retour partiel n'efface rien par accident."],
+    "CD-23": ["Laisser tels quels le dossier en lecture seule (révisions gelées, revues de conception, calculs gardés, carnets de labo) et les champs que le manifeste marque « keep ».", "Les relevés et les champs gardés ne sont jamais relus ; un changement là est refusé et ne coûte qu'un commentaire de revue."],
+    "CD-24": ["Dire qui a fait les changements dans « returned_by » du manifeste : ia, humain, ou externe:<outil>.", "Le travail d'une personne ou d'un outil arrive verrouillé : les régénérations de l'outil (Placer, Router, jumeau) ne le déplaceront pas."],
+    "CD-25": ["Ne pas ajouter ce que l'outil régénère (maillages, STEP et STL construits, Gerber, PDF, résultats de simulation) ; EXCLUDED.md dit comment chacun revient.", "Un fichier régénéré écrit à la main dérive de sa source et n'est pas relu."],
     "CD-20": ["Ne jamais mettre les données du projet d'un utilisateur (noms, cotes, seuils, exigences) dans le dépôt public de la plateforme ni sur une page publique ; les exemples sont fictifs.", "Les projets sont confidentiels et vivent dans le stockage de leur propriétaire."],
   },
   review: [
@@ -32,6 +37,7 @@ export default {
     "Quelque chose de gelé, de libéré ou d'importé d'un STEP a-t-il été modifié ?",
     "Chaque valeur proposée a-t-elle sa source, ou est-elle marquée comme exemple ?",
     "La réponse liste-t-elle ce qu'elle dérange et ce qu'une personne doit vérifier ?",
+    "Dans un paquet d'échange : les uid sont-ils gardés, les retraits écrits dans le manifeste, les fichiers en lecture seule intacts, « returned_by » dit ?",
     "Les règles MUST des skills sont-elles tenues, ou leurs exceptions dites ?",
   ],
   deliverables: [

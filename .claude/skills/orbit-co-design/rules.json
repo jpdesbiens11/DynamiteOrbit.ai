@@ -238,6 +238,66 @@
       ]
     },
     {
+      "id": "CD-21",
+      "section": "package",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "In an exchange package, change each artefact in its own .dwiz file, in place, and keep every uid (of the artefact and of its elements); a new artefact gets a new id and no uid.",
+      "why": "The re-import finds each thing by its uid, through renames; a lost uid reads as removed and created again.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-22",
+      "section": "package",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Remove an artefact by writing « remove »: true on its line of manifest.json, never by deleting its file.",
+      "why": "A missing file is kept as it is: only the manifest says a removal, so a partial return never deletes by accident.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-23",
+      "section": "package",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Leave the read-only folder (frozen revisions, design reviews, kept calculations, lab notebooks) and the fields the manifest marks « keep » unchanged.",
+      "why": "Records and kept fields are never read back; a change there is refused and only costs a review comment.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-24",
+      "section": "package",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Say who made the changes in « returned_by » of the manifest: ia, humain, or externe:<tool>.",
+      "why": "A person's or a tool's work arrives locked: the tool's regenerations (Placer, Router, twin) will not move it.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
+      "id": "CD-25",
+      "section": "package",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not add what the tool regenerates (meshes, built STEP and STL, Gerber, PDF, simulation results); EXCLUDED.md says how each comes back.",
+      "why": "A regenerated file written by hand drifts from its source and is not read back.",
+      "src": [
+        "orbit-conventions"
+      ]
+    },
+    {
       "id": "CD-20",
       "section": "privacy",
       "level": "must",

@@ -16,3 +16,20 @@
 .eco-add { display: flex; gap: .35rem; margin-top: .4rem; } .eco-add input { flex: 1; min-width: 0; }
 .eco-frame { margin: .3rem 0; border-left: 3px solid var(--line); padding-left: .5rem; } .eco-frame summary { cursor: pointer; font-size: .86rem; } .eco-frame ul { margin: .3rem 0 .2rem; padding-left: 1rem; font-size: .8rem; }
 .eco-frame ul li { margin-bottom: .15rem; }
+/* the exchange package (modules/eco_exchange.js) : a group per kind of artefact, its colour on the edge */
+.exchange-kind { border-left: 3px solid var(--k, var(--line)); padding: .15rem 0 .15rem .45rem; margin: .3rem 0; }
+.exchange-kind > summary { cursor: pointer; font-size: .84rem; display: flex; align-items: center; gap: .3rem; }
+.exchange-kind > summary .sk-icon { width: 14px; height: 14px; color: var(--k); }
+.exchange-kind .badge { margin-left: auto; }
+/* « Rapporter un paquet » (modules/eco_import.js) : the three ways, grouped ; a conflict side by side */
+.xin-drop { border: 2px dashed var(--line); border-radius: 10px; padding: 1rem; text-align: center; }
+.xin-drop > .sk-icon { width: 28px; height: 28px; }
+.xin-head p { margin: .2rem 0; } .xin-who { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .4rem 0; }
+.xin-rows { list-style: none; margin: .3rem 0; padding: 0; }
+.xin-row { border-left: 3px solid var(--k, var(--line)); padding: .3rem .5rem; margin: .25rem 0; background: var(--panel, transparent); }
+.xin-row.off { opacity: .55; }
+.xin-line { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; } .xin-line .sk-icon { width: 14px; height: 14px; color: var(--k); }
+.xin-row p { margin: .15rem 0; } .xin-choose { display: flex; gap: 1rem; font-size: .85rem; }
+.xside { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; } .xside-col pre { max-height: 70vh; overflow: auto; font-size: .74rem; }
+.xside-diff { background: rgba(220, 38, 38, .14); display: inline; }
+@media (max-width: 760px) { .xside { grid-template-columns: 1fr; } }

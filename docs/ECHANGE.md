@@ -76,3 +76,58 @@ garde son uid. Le réimport du paquet d'échange et celui d'une carte venue de K
 
 L'empreinte est le SHA-256 du **texte canonique** (`canonical` de `core/sha256.js` : JSON aux clés triées) — synchrone,
 comparé par un essai au SHA-256 de Node.
+
+## 4. Le paquet d'échange `dynamiteorbit/exchange@1`
+
+Produit ▸ Écosystème, « Paquet d'échange (.zip) » — ou « Dans Drive », un dossier daté dans Google Drive › Backup.
+`web/js/core/exchange.js` (pur) ; l'écran : `modules/eco_exchange.js`. Il **remplace** le seul `projet.dwiz` de l'ancien
+paquet de l'Écosystème : le même .zip, chaque artéfact dans son fichier. Avant qu'il parte, les uid qui manquent sont
+écrits dans le projet, en une étape (« Identifiants stables posés ») — un renommage après l'export garde le lien.
+
+| Fichier | Ce qu'il porte |
+|---|---|
+| `manifest.json` | le format, la version de l'outil, le projet (id, nom), le **point de départ** (`base` : point, nom, branche), `returned_by` (à remplir au retour), une ligne par artéfact — `key`, `kind`, `id`, `uid`, `name`, `file`, **`sha256` de son contenu canonique** (la base des trois voies), `class` (source ou lecture seule), `origin`, `locked`, `keep` (les champs gardés du projet), `depends` (ce dont il dépend, de `ecoMap`), `attached` (un STEP à part : chemin, SHA-256, taille) —, `removed`, `left_out` et `regenerated` |
+| `produit.dwiz` | nom, auteur, description du produit |
+| `exigences/exigences.dwiz` | les exigences, une ligne `req` par exigence, toutes les colonnes de DynamiteAgile |
+| `icd/icd.dwiz` | l'interface avec l'OEM |
+| `pieces/<id>.part.dwiz`, `pieces/<id>.step` | une pièce ; la géométrie d'une pièce importée en STEP, à part, citée par son SHA-256 |
+| `assemblages/`, `cartes/`, `logiciel/`, `cas-de-charge/`, `dfe/` | un fichier par assemblage, carte, logiciel (une ligne `object` par bloc, `wire` par liaison), cas de charge, étude DFE |
+| `dessins/`, `labo/`, `skills/`, `cadre/`, `memoire/`, `contexte/entrevue.dwiz` | les réglages des dessins, la table du labo et le HIL rig, les règles maison, les règles du projet, la mémoire, l'entrevue du premier design |
+| `lecture-seule/` | révisions gelées, registre de revue, itérations MVP, calculs gardés, carnet de l'essai sur la vraie carte |
+| `autres/<clé>.dwiz` | une clé qu'aucune ligne ne déclare (jamais perdue) |
+| `README.md` | comment changer, ajouter, retirer — **un retrait est une ligne du manifeste (`"remove": true`), jamais un fichier manquant** |
+| `consigne.md` | la demande (l'entrevue de l'écran), ce que l'artéfact visé dérange, la mémoire (`aiBlock`), les **règles MUST** des skills des disciplines allouées par les exigences (M · E · L ; sinon ce que le projet porte) avec `requirements` et `co-design` |
+| `EXCLUDED.md` | ce qui n'est pas là, et comment l'outil le refait |
+| `contexte/`, `skills-metier/` | ce qui dépend de quoi, les vérifications, le cadre, l'état, le langage d'une pièce (de `core/eco.js`) ; les skills entiers |
+
+Chaque fichier `.dwiz` se relit **exactement** : un essai tient, sur les cinq démonstrations, que chaque artéfact relu
+redonne sa valeur et l'empreinte du manifeste (`tests/node/exchange.test.mjs`). Le Rover pèse environ 280 ko sans les
+skills, 830 ko avec. Les genres du paquet ont leurs mots `.dwiz` (`core/dwiz_names.js` : `software`, `reqs`, `case`,
+`physics`, `memory`, `skills`) — une ligne par bloc, par exigence, par effort, par calcul.
+
+## 5. Le retour : « Rapporter un paquet »
+
+Produit ▸ Écosystème, « Rapporter un paquet ». `web/js/core/exchange_read.js` (pur) ; l'écran :
+`modules/eco_import.js`. On y dépose le .zip, un dossier, ou les seuls fichiers changés avec leur `manifest.json`.
+
+Chaque artéfact est vu trois fois — la **base** (le SHA-256 du manifeste), **leur** version (retrouvée par son chemin, son
+uid, puis sa clé), la **mienne** (retrouvée par son uid — un renommage depuis l'export est suivi —, puis sa clé) :
+
+| État | Groupe | Ce que fait l'outil |
+|---|---|---|
+| changé par eux seulement, créé par eux, retiré par eux (ligne du manifeste) | **À appliquer** | leur version entre ; chaque ligne a son On / Off |
+| changé des deux côtés ; retiré d'un côté, changé de l'autre ; sans manifeste, toute différence | **Conflits** | les deux `.dwiz` côte à côte, les lignes qui diffèrent marquées ; « Garder la mienne » d'office, « Prendre la leur » au choix |
+| un artéfact en lecture seule qu'ils ont changé, un genre inconnu, un artéfact sans id, donné deux fois | **Refusé** | jamais réécrit ; dit |
+| changé ici seulement, ajouté ici, fichier absent du retour | **Gardé tel quel** | rien ne bouge |
+| le même partout, ou le même changement des deux côtés | **Inchangé** | — |
+
+Sous chaque ligne, **ce que cela dérange** (`disturbs` de `core/ai_disturb.js`). Ce qui est pris d'eux porte leur
+origine — **qui a fait ces changements** : IA, une personne, un outil (`externe:KiCad`…), lu de `returned_by` et
+réglable ; le travail d'une personne ou d'un outil arrive **verrouillé**. Ce que le projet garde quoi qui revienne
+(`keep`) reste, la géométrie STEP revient de son fichier sans changer, la mémoire se **fusionne par numéro**
+(`mergeMemory`) au lieu d'être remplacée. Les uid perdus sont rendus par la clé de l'élément.
+
+« Appliquer » est **une seule étape annulable**, écrite au journal des réponses d'IA (`journalChange` — il garde
+maintenant aussi les exigences, l'ICD, la table du labo, le cadre, l'entrevue et le produit, si bien que « Revenir à
+avant » défait tout le paquet), la mémoire s'écrit seule (`autoNote`), et un point de restauration « Après l'IA » suit.
+Un paquet d'un autre projet est dit avant d'appliquer.

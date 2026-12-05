@@ -1,15 +1,15 @@
 ---
 name: orbit-co-design
-description: AI + human co-design with DynamiteOrbit.ai. Whenever an AI receives an artefact or the whole product from DynamiteOrbit.ai (the « IA » button, the ecosystem package, a project in Drive) and must hand something back that the tool will preview and apply. Industry best-practice rules (MUST / SHOULD / TIP), each with why and its sources, plus the house rules of the team — exported from DynamiteOrbit.ai. Use when designing, generating or reviewing this kind of artefact.
+description: AI + human co-design with DynamiteOrbit.ai. Whenever an AI receives an artefact or the whole product from DynamiteOrbit.ai (the « IA » button, the exchange package of the whole project, a project in Drive) and must hand something back that the tool will preview and apply. Industry best-practice rules (MUST / SHOULD / TIP), each with why and its sources, plus the house rules of the team — exported from DynamiteOrbit.ai. Use when designing, generating or reviewing this kind of artefact.
 ---
 
 # AI + human co-design with DynamiteOrbit.ai
 
-> DynamiteOrbit.ai skill `co-design` — 20 rules applied (12 MUST, 7 SHOULD, 1 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
+> DynamiteOrbit.ai skill `co-design` — 25 rules applied (15 MUST, 9 SHOULD, 1 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
 
 ## When to use
 
-Whenever an AI receives an artefact or the whole product from DynamiteOrbit.ai (the « IA » button, the ecosystem package, a project in Drive) and must hand something back that the tool will preview and apply.
+Whenever an AI receives an artefact or the whole product from DynamiteOrbit.ai (the « IA » button, the exchange package of the whole project, a project in Drive) and must hand something back that the tool will preview and apply.
 
 ## How to apply
 
@@ -51,6 +51,14 @@ Whenever an AI receives an artefact or the whole product from DynamiteOrbit.ai (
 - **CD-17** [MUST] Do not propose again what the project memory lists as rejected without saying so and why it is back. — Why: Rejected options come back otherwise, and the decision history is lost. · Sources: orbit-conventions
 - **CD-18** [SHOULD] Write what was decided, rejected and left open in the memory entries of the answer when asked, each with where it comes from. — Why: The next session starts from the memory, like a briefing. · Sources: orbit-conventions
 - **CD-19** [TIP] Offer a bold alternative as a separate variant with its trade-offs rather than changing the current one. — Why: The person chooses with both in view. · Sources: practice
+
+### The exchange package
+
+- **CD-21** [MUST] In an exchange package, change each artefact in its own .dwiz file, in place, and keep every uid (of the artefact and of its elements); a new artefact gets a new id and no uid. — Why: The re-import finds each thing by its uid, through renames; a lost uid reads as removed and created again. · Sources: orbit-conventions
+- **CD-22** [MUST] Remove an artefact by writing « remove »: true on its line of manifest.json, never by deleting its file. — Why: A missing file is kept as it is: only the manifest says a removal, so a partial return never deletes by accident. · Sources: orbit-conventions
+- **CD-23** [MUST] Leave the read-only folder (frozen revisions, design reviews, kept calculations, lab notebooks) and the fields the manifest marks « keep » unchanged. — Why: Records and kept fields are never read back; a change there is refused and only costs a review comment. · Sources: orbit-conventions
+- **CD-24** [SHOULD] Say who made the changes in « returned_by » of the manifest: ia, humain, or externe:<tool>. — Why: A person's or a tool's work arrives locked: the tool's regenerations (Placer, Router, twin) will not move it. · Sources: orbit-conventions
+- **CD-25** [SHOULD] Do not add what the tool regenerates (meshes, built STEP and STL, Gerber, PDF, simulation results); EXCLUDED.md says how each comes back. — Why: A regenerated file written by hand drifts from its source and is not read back. · Sources: orbit-conventions
 
 ### Confidentiality
 

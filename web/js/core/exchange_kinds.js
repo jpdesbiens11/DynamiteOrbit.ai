@@ -27,7 +27,7 @@ export const EXCHANGE_CLASSES = {
    `wrap` : a value that is not a map travels under this field of its file. `own` : the artefact carries its own « dw » (part/1…). */
 export const EXCHANGE_KINDS = {
   product: { fr: "Produit", dir: "", file: () => "produit", dw: "product/1", where: "Produit ▸ Accueil", color: "#0f766e", icon: "home" },
-  reqs: { fr: "Exigences", dir: "exigences", file: () => "exigences", dw: "reqs/1", where: "Produit ▸ Exigences", color: "#7c3aed", icon: "list" },
+  reqs: { fr: "Exigences", dir: "exigences", file: () => "exigences", dw: "reqs/1", where: "Produit ▸ Exigences", color: "#7c3aed", icon: "report" },
   icd: { fr: "ICD (interface avec l'OEM)", dir: "icd", file: () => "icd", dw: "icd/1", where: "Produit ▸ ICD", color: "#be123c", icon: "link" },
   part: { fr: "Pièce", dir: "pieces", list: "parts", own: "part/1", file: (x) => `${x.id}.part`, where: "Mécanique ▸ Atelier", color: "#2563eb", icon: "part" },
   assembly: { fr: "Assemblage", dir: "assemblages", list: "assemblies", own: "assembly/1", file: (x) => `${x.id}.assembly`, where: "Mécanique ▸ Assemblage", color: "#475569", icon: "assembly" },
@@ -36,18 +36,18 @@ export const EXCHANGE_KINDS = {
   case: { fr: "Cas de charge", dir: "cas-de-charge", list: "cases", dw: "case/1", file: (x) => `${x.id}.case`, where: "Mécanique ▸ Simulation", color: "#dc2626", icon: "physics" },
   lca: { fr: "Étude DFE", dir: "dfe", list: "lca", dw: "lca/1", file: (x) => `${x.id}.lca`, where: "Produit ▸ DFE", color: "#15803d", icon: "leaf" },
   drawing: { fr: "Réglages des dessins", dir: "dessins", file: () => "dessins", dw: "drawings/1", where: "Mécanique ▸ Dessins", color: "#334155", icon: "drawing" },
-  labTable: { fr: "Table du labo", dir: "labo", file: () => "table-du-labo", dw: "labtable/1", where: "Électronique ▸ Table du labo", color: "#16a34a", icon: "bench" },
-  hilRig: { fr: "HIL rig", dir: "labo", file: () => "hil-rig", dw: "hilrig/1", where: "Électronique ▸ HIL rig", color: "#0e7490", icon: "bench" },
+  labTable: { fr: "Table du labo", dir: "labo", file: () => "table-du-labo", dw: "labtable/1", where: "Électronique ▸ Table du labo", color: "#16a34a", icon: "sensor" },
+  hilRig: { fr: "HIL rig", dir: "labo", file: () => "hil-rig", dw: "hilrig/1", where: "Électronique ▸ HIL rig", color: "#0e7490", icon: "sensor" },
   library: { fr: "Bibliothèque PCBA du projet", dir: "bibliotheque", file: () => "bibliotheque-pcba", dw: "pcba-library/1", where: "Électronique ▸ PCBA ▸ Bibliothèque", color: "#16a34a", icon: "library" },
-  skills: { fr: "Règles maison (Skills)", dir: "skills", file: () => "skills", dw: "skills/1", where: "Produit ▸ Skills", color: "#9333ea", icon: "book" },
-  frame: { fr: "Règles du projet (cadre)", dir: "cadre", file: () => "cadre", dw: "frame/1", where: "Produit ▸ Écosystème", color: "#9333ea", icon: "book" },
-  memory: { fr: "Mémoire du projet", dir: "memoire", file: () => "memoire", dw: "memory/1", wrap: "entries", where: "Produit ▸ Mémoire", color: "#0f766e", icon: "memory" },
+  skills: { fr: "Règles maison (Skills)", dir: "skills", file: () => "skills", dw: "skills/1", wrap: "skills", where: "Produit ▸ Skills", color: "#9333ea", icon: "library" },
+  frame: { fr: "Règles du projet (cadre)", dir: "cadre", file: () => "cadre", dw: "frame/1", where: "Produit ▸ Écosystème", color: "#9333ea", icon: "library" },
+  memory: { fr: "Mémoire du projet", dir: "memoire", file: () => "memoire", dw: "memory/1", wrap: "entries", where: "Produit ▸ Mémoire", color: "#0f766e", icon: "notebook" },
   brief: { fr: "Entrevue du premier design", dir: "contexte", file: () => "entrevue", dw: "brief/1", where: "Mécanique ▸ Atelier", color: "#64748b", icon: "chat" },
   physics: { fr: "Calculs gardés", dir: "lecture-seule", file: () => "calculs", dw: "physics/1", wrap: "runs", where: "Mécanique ▸ Physique", color: "#a16207", icon: "physics" },
   review: { fr: "Registre de revue", dir: "lecture-seule", file: () => "revue", dw: "review/1", where: "Produit ▸ Revue", color: "#a16207", icon: "check" },
   mvp: { fr: "Itérations MVP", dir: "lecture-seule", file: () => "mvp", dw: "mvp/1", where: "Produit ▸ MVP", color: "#a16207", icon: "flag" },
   plm: { fr: "Révisions gelées", dir: "lecture-seule", file: () => "revisions", dw: "plm/1", where: "Produit ▸ Révisions", color: "#a16207", icon: "lock" },
-  swLab: { fr: "Carnet de l'essai sur la vraie carte", dir: "lecture-seule", file: () => "carnet-logiciel", dw: "swlab/1", where: "Logiciel ▸ Essayer sur la vraie carte", color: "#a16207", icon: "bench" },
+  swLab: { fr: "Carnet de l'essai sur la vraie carte", dir: "lecture-seule", file: () => "carnet-logiciel", dw: "swlab/1", where: "Logiciel ▸ Essayer sur la vraie carte", color: "#a16207", icon: "sensor" },
   other: { fr: "Autre donnée", dir: "autres", file: (x) => x.id, dw: "other/1", wrap: "value", where: "Produit", color: "#64748b", icon: "info" },
 };
 

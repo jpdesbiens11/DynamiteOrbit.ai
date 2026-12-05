@@ -7,6 +7,7 @@
 - [ ] Is anything frozen, released or imported from STEP modified?
 - [ ] Is every proposed value either sourced or flagged as an example?
 - [ ] Does the answer list what it disturbs and what a person must check?
+- [ ] In an exchange package: are the uids kept, removals written in the manifest, the read-only files untouched, « returned_by » said?
 - [ ] Are the MUST rules of the skills met, or their exceptions stated?
 
 ## Deliverables

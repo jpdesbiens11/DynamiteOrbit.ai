@@ -112,8 +112,30 @@ const board = {
   },
 };
 
+/* The artefacts of the exchange package (core/exchange.js) : one file each. Their words make one line per object of a list — a block of the
+   software, a requirement, a load, a kept calculation, an entry of the memory — instead of one long list ; what they do not name is written
+   word for word, as always. */
+const MEMORY = { word: "entry", head: ["id", "kind"], first: ["title", "at", "by", "how", "branch", "point", "order", "on", "due", "reopen"] };
+const CASE_KIDS = { loads: { word: "load", head: ["region", "mode"] }, power: { word: "source", head: ["region"] }, fixedT: { word: "held_t", head: ["region"] }, sensors: { word: "sensor", head: ["id", "kind"] }, cuts: { word: "cut" }, zones: { word: "zone" } };
+const software = { fr: "Logiciel", en: "Software", module: "Logiciel", brick: "B11",
+  sections: [["Ce qu'il fait tourner — le CPU, la période, la carte", ["cpu", "period", "board"]], ["Ses blocs — un objet par ligne : genre, valeurs, broche de la carte", ["objects"]], ["Ses liaisons — d'une sortie à une entrée", ["wires"]],
+    ["Ce qu'on lui demande — exigences, essais, missions", ["reqs", "tests", "missionPlan", "profiles", "profile"]], ["Le banc — le produit simulé et le scénario", ["plant", "scenario"]]],
+  kids: { objects: { word: "object", head: ["id", "kind"], first: ["name", "x", "y"] }, wires: { word: "wire", head: ["from", "to"] }, reqs: { word: "requirement", head: ["id"] }, tests: { word: "test", head: ["id"] } } };
+const reqs = { fr: "Exigences", en: "Requirements", module: "Exigences", brick: "B12",
+  sections: [["D'où elles viennent — le fichier de DynamiteAgile, ses colonnes", ["from", "file", "head", "example"]], ["Les exigences — une ligne par besoin ou exigence, toutes les colonnes de DynamiteAgile", ["rows"]],
+    ["À quelle discipline — mécanique, électronique, logiciel ; sure : confirmé par une personne", ["alloc"]], ["Lues par la machine, décidées au projet", ["oracles", "decided"]], ["Ses lectures", ["loads"]]],
+  kids: { rows: { word: "req", head: ["key"], first: ["external_id", "kind", "title", "statement", "status"] }, alloc: { word: "alloc", keyed: true }, loads: { word: "load" } } };
+const loadcase = { fr: "Cas de charge", en: "Load case", module: "Simulation", brick: "B7",
+  sections: [["Le cas — physique, maillage, coefficient visé", ["name", "kind", "cells", "h", "fsTarget"]], ["Les appuis et les efforts", ["fixed", "loads", "power", "fixedT", "conv", "thermo"]], ["Ce qu'on regarde", ["cuts", "zones", "places", "placeSeq", "sensors"]], ["Les autres cas gardés", ["others", "at"]]],
+  kids: { ...CASE_KIDS, others: { word: "other_case", head: ["name", "kind"], kids: CASE_KIDS } } };
+const physics = { fr: "Calculs gardés", en: "Kept calculations", module: "Physique", brick: "B5", sections: [["Les calculs gardés pour la revue — un par ligne : modèle, pièce, entrées, résultats, verdict", ["runs"]]],
+  kids: { runs: { word: "run", head: ["id", "model"], first: ["name", "part", "verdict", "when"], kids: { inputs: {}, values: {} } } } };
+const memory = { fr: "Mémoire du projet", en: "Project memory", module: "Mémoire", brick: "B9", sections: [["Les entrées — décidé, écarté, mis de côté, à faire, en attente, questions, séances", ["entries"]]], kids: { entries: MEMORY } };
+const skills = { fr: "Règles maison", en: "House rules", module: "Skills", brick: "B13", sections: [["Les règles maison, skill par skill", ["skills"]]],
+  kids: { skills: { word: "skill", keyed: true, kids: { own: { word: "rule", head: ["id", "level"], first: ["section", "on", "replaces", "text", "why", "by", "when"] } } } } };
+
 /** Kinds of document the platform reads and writes today. */
-export const KINDS = { part, assembly, project, board };
+export const KINDS = { part, assembly, project, board, software, reqs, case: loadcase, physics, memory, skills };
 
 /** Names reserved for the modules to come, so every part of a mechatronic product ends up in the same format. */
 export const RESERVED_KINDS = [

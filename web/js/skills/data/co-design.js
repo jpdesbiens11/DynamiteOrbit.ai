@@ -3,7 +3,7 @@
 const S = (id, title, by, url, date, how, note) => ({ id, title, by, url, date, how, note });
 const R = (id, level, text, why, src, x = {}) => ({ id, level, text, why, src, ...x });
 export default {
-  when: "Whenever an AI receives an artefact or the whole product from DynamiteOrbit.ai (the « IA » button, the ecosystem package, a project in Drive) and must hand something back that the tool will preview and apply.",
+  when: "Whenever an AI receives an artefact or the whole product from DynamiteOrbit.ai (the « IA » button, the exchange package of the whole project, a project in Drive) and must hand something back that the tool will preview and apply.",
   sources: [
     S("orbit-conventions", "DynamiteOrbit.ai — the AI round trip, the .dwiz format, the ecosystem package", "DynamiteOrbit.ai", "https://github.com/jpdesbiens11/DynamiteOrbit.ai/blob/main/docs/ECOSYSTEME.md", "2026", "own", "The platform's own rules: docs/ECOSYSTEME.md, docs/FORMAT.md, docs/HISTORIQUE.md, docs/MEMOIRE.md."),
     S("practice", "Common industry practice (rule of thumb)", "—", "", "", "usual", "Written from general practice; the fab, vendor or datasheet prevails."),
@@ -36,6 +36,13 @@ export default {
       R("CD-18", "should", "Write what was decided, rejected and left open in the memory entries of the answer when asked, each with where it comes from.", "The next session starts from the memory, like a briefing.", ["orbit-conventions"]),
       R("CD-19", "tip", "Offer a bold alternative as a separate variant with its trade-offs rather than changing the current one.", "The person chooses with both in view.", ["practice"]),
     ] },
+    { id: "package", title: "The exchange package", rules: [
+      R("CD-21", "must", "In an exchange package, change each artefact in its own .dwiz file, in place, and keep every uid (of the artefact and of its elements); a new artefact gets a new id and no uid.", "The re-import finds each thing by its uid, through renames; a lost uid reads as removed and created again.", ["orbit-conventions"]),
+      R("CD-22", "must", "Remove an artefact by writing « remove »: true on its line of manifest.json, never by deleting its file.", "A missing file is kept as it is: only the manifest says a removal, so a partial return never deletes by accident.", ["orbit-conventions"]),
+      R("CD-23", "must", "Leave the read-only folder (frozen revisions, design reviews, kept calculations, lab notebooks) and the fields the manifest marks « keep » unchanged.", "Records and kept fields are never read back; a change there is refused and only costs a review comment.", ["orbit-conventions"]),
+      R("CD-24", "should", "Say who made the changes in « returned_by » of the manifest: ia, humain, or externe:<tool>.", "A person's or a tool's work arrives locked: the tool's regenerations (Placer, Router, twin) will not move it.", ["orbit-conventions"]),
+      R("CD-25", "should", "Do not add what the tool regenerates (meshes, built STEP and STL, Gerber, PDF, simulation results); EXCLUDED.md says how each comes back.", "A regenerated file written by hand drifts from its source and is not read back.", ["orbit-conventions"]),
+    ] },
     { id: "privacy", title: "Confidentiality", rules: [
       R("CD-20", "must", "Never put a user's project data (names, dimensions, thresholds, requirements) into the public platform repository or a public page; examples are fictitious.", "Projects are confidential and live in their owner's storage.", ["orbit-conventions"]),
     ] },
@@ -46,6 +53,7 @@ export default {
     "Is anything frozen, released or imported from STEP modified?",
     "Is every proposed value either sourced or flagged as an example?",
     "Does the answer list what it disturbs and what a person must check?",
+    "In an exchange package: are the uids kept, removals written in the manifest, the read-only files untouched, « returned_by » said?",
     "Are the MUST rules of the skills met, or their exceptions stated?",
   ],
   deliverables: ["The changed artefacts, complete, in .dwiz", "The short list of what changed", "What this disturbs", "What a person must check or confirm"],

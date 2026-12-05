@@ -132,3 +132,10 @@ ne le relie à rien.
   que porte la pièce d'en face (aujourd'hui : « à regarder »).
 - Les cartes et le logiciel dans une réponse de la porte « Avec l'IA ».
 - Relier le logiciel à la carte dont il prend les broches.
+
+## Le paquet d'échange (v0.293.0)
+
+Le bouton du paquet produit désormais le **paquet d'échange** `dynamiteorbit/exchange@1` : tout le produit à la source, un `.dwiz`
+lisible par artéfact, le manifeste aux empreintes SHA-256, la consigne, ce qui est laissé dehors — les fichiers de
+contexte de ce document (`dependances.md`, `verifications.md`, `cadre.md`, `etat.md`, `langage.md`) dans `contexte/`. Il revient par
+« Rapporter un paquet », comparé en trois voies et appliqué en une étape annulable. Voir [ECHANGE.md](ECHANGE.md).

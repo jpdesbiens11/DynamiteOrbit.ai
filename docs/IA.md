@@ -176,6 +176,14 @@ faire des allers-retours avec l'IA… de pouvoir revenir en arrière si l'IA n'a
 - Essayé dans Chromium (19 vérifications : le bouton sur douze écrans avec la bonne cible, l'ouverture de la boucle,
   une réponse appliquée, le journal, le retour à avant après un autre changement).
 
+## Tout le projet, à la source, et son retour en trois voies
+
+Pour une demande qui touche plusieurs artéfacts — ou pour confier le produit à un expert dans un autre outil —, Produit ▸
+Écosystème donne le **paquet d'échange** (`dynamiteorbit/exchange@1`) : un `.dwiz` par artéfact source, le manifeste aux
+empreintes, la consigne avec la mémoire et les règles MUST des métiers du projet. Il revient par « Rapporter un paquet » :
+chaque artéfact comparé à la base du manifeste et au projet d'aujourd'hui, les conflits choisis un à un, ce que cela
+dérange dit, une seule étape au même journal que les réponses du bouton « IA ». Voir [ECHANGE.md](ECHANGE.md).
+
 ## La revue de conception
 
 Tout ce qu'une IA a écrit arrive dans l'écran **Revue** en « Brouillon IA ». Chaque artéfact — pièce, assemblage, carte,
