@@ -37,6 +37,7 @@ How each source was read (the register of DynamiteOrbit.ai): `read` the document
 - **ipc-7351** — IPC-7351B Generic Requirements for Surface Mount Design and Land Pattern Standard, IPC, rev. B 2010. *excerpt* — Land pattern equation and density levels seen via suntron-tomb; listed for land patterns in ipc-pcba-guidance.
 - **ipc-d-356** — IPC-D-356A Bare Substrate Electrical Test Data Format, IPC, rev. A. *excerpt* — Role of the netlist in the fabrication data set seen via ucamco-fabdata.
 - **ipc-4761** — IPC-4761 Design Guide for Protection of Printed Board Via Structures, IPC, 2006. *unread* — Cited by designation for via protection types (tented, plugged, filled, filled and capped).
+- **kicad-format** — File Formats (S-Expression, Board, Footprint Library, Schematic), KiCad, read 2026-12. *read* — Syntax of footprints, pads, tracks, arcs, vias, zones, Edge.Cuts, symbols and pins (KiCad 6 and later). The axis direction, the sense of angles and the absolute pad angle of a board file are not stated: usage, to check on a file KiCad wrote. <https://dev-docs.kicad.org/en/file-formats/>
 
 ---
 

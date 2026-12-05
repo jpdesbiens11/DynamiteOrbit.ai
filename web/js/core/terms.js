@@ -29,6 +29,7 @@ import { FAB_TOOLS } from "./fab_path.js";
 import { STEP_WORDS } from "./step_interfaces.js";
 import { LCA_TERMS, STAGES as LCA_STAGES } from "./lca.js";
 import { FIELD } from "../pcba/lab_field.js";
+import { ECAD_TERMS } from "../pcba/ecad.js";
 import { MEM_TERMS } from "./memory.js";
 
 export const TERM_GROUPS = [
@@ -127,6 +128,7 @@ export function glossary() {
   all("electrical", NATURES, "nature d'un essai de laboratoire"); all("electrical", INSTRUMENTS, "instrument du laboratoire");
   for (const [en, fr, note] of LAB_TERMS) add("electrical", en, fr, note);
   for (const f of FIELD) add("electrical", f.en, f.fr, "appareil du système, sur la table du labo");      // pcba/lab_field.js
+  for (const [en, fr, note] of ECAD_TERMS) add("electrical", en, fr, note);      // a board made elsewhere (pcba/ecad.js)
   all("electrical", SW_KINDS, "objet du logiciel embarqué");
   all("electrical", BATTERY_TERMS, "système de batterie — terme publié"); for (const w of HOUSE_WORDS) add("electrical", w.word, w.use ? `mot de maison : écrire « ${BATTERY_TERMS[w.use].label} »` : "mot de maison : rien d'établi", w.said);
   all("finish", FINISHES, "finition du rendu"); all("finish", LABEL_KINDS, "étiquette"); all("finish", PATTERNS, "camouflage, motif d'une pièce à l'écran"); all("finish", SHEENS, "finition à l'écran"); all("finish", LIGHT_KINDS, "lumière du studio photo"); all("finish", LIGHT_SETUPS, "éclairage du studio photo");

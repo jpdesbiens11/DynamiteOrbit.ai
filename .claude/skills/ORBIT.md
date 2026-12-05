@@ -19,7 +19,7 @@ These are the **industry rules** only, as the platform ships them. A team adds i
 | `orbit-drawings` | Dessins et GD&T | Technical drawings, GD&T and part documentation | 34 · 25 · 5 | 0 | 30 |
 | `orbit-simulation` | Calcul et simulation | Engineering analysis: hand calculations and FEA | 39 · 29 · 2 | 0 | 26 |
 | `orbit-pcba-circuit` | Schéma et circuit | Schematic and circuit design of a PCBA | 74 · 34 · 1 | 0 | 40 |
-| `orbit-pcba-layout` | Layout, fabrication et commande | PCB layout, DFM, DFA, DFT and fabrication package | 58 · 50 · 1 | 0 | 35 |
+| `orbit-pcba-layout` | Layout, fabrication et commande | PCB layout, DFM, DFA, DFT and fabrication package | 61 · 53 · 2 | 0 | 36 |
 | `orbit-isolation` | Isolation | Electrical isolation: creepage and clearance | 30 · 20 · 0 | 0 | 19 |
 | `orbit-lab-bringup` | Labo et mise en route | Board bring-up and functional lab tests | 26 · 21 · 6 | 0 | 20 |
 | `orbit-hil` | HIL rig et banc système | Hardware-in-the-loop rig and system test bench | 22 · 27 · 1 | 0 | 25 |

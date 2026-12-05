@@ -93,8 +93,9 @@ const board = {
     ["Comment — un bloc de circuit par fonction", ["blocks"]],
     ["Avec quoi — les composants, et les nets qui les relient", ["parts", "nets", "library"]],
     ["Sur quoi — la carte nue : couches, finition, vernis, trous, règles", ["board", "rules", "part"]],
-    ["Le cuivre — plans, pistes et vias", ["planes", "tracks", "vias"]],
+    ["Le cuivre — plans, pistes et vias", ["planes", "tracks", "vias", "pours"]],
     ["Comment elle s'assemble — la gamme annotée et la revue", ["plan", "review"]],
+    ["D'où elle vient — la carte lue d'un autre outil, et ce qui n'en est pas lu", ["imported"]],
   ],
   kids: {
     functions: { word: "function", head: ["id"], first: ["parent", "kind", "name", "block"], kids: { criteria: { word: "criterion" } } },
@@ -108,6 +109,8 @@ const board = {
     planes: { word: "plane", head: ["net", "layer"] },
     tracks: { word: "track", head: ["net", "layer"], first: ["w", "pts"] },
     vias: { word: "via", head: ["net"], first: ["at", "d", "drill"] },
+    pours: { word: "pour", head: ["net", "layer"], first: ["pts"] },
+    imported: { kids: {} },
     plan: PLAN,
   },
 };

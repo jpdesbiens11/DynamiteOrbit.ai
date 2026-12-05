@@ -510,6 +510,13 @@ vit dans **`project.library`** (`pcba/project_library.js`) :
 - **Le savoir-faire d'un projet reste au projet** : il n'entre dans la bibliothèque de la plateforme que par une session de plateforme,
   rendu générique.
 
+## Importer une carte faite ailleurs (v0.294.0)
+
+PCBA › « Importer une carte… » : un projet KiCad (`.kicad_pcb`, `.kicad_sch`, `.kicad_pro`, ou le dossier en `.zip`) est lu, montré
+avant d'entrer (aperçu, comptes, ce qui n'est pas lu, ce qui est approché, ERC et DRC), puis ajouté en une étape annulable ; ses
+empreintes vont dans la bibliothèque du projet, et tout ce qui est lu porte l'origine `externe:KiCad`, verrouillé d'office. ODB++,
+Gerber + Excellon + IPC-D-356 et IPC-2581 (Altium) suivent, puis l'aller-retour avec KiCad. Tout est dit dans `docs/IMPORT_PCB.md`.
+
 ## 9. Ce qui est vérifié, ce qui ne l'est pas
 
 - **Vérifié par les tests** : bibliothèque et blocs (chaque composant, chaque broche citée), dimensionnements contre

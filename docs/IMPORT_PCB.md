@@ -1,0 +1,105 @@
+# Une carte faite ailleurs : importer, puis aller-retour avec les outils du métier
+
+Demande de JP (5 décembre 2026) : « PCBA, ajouter à la plateforme import Gerber, ODB++, projet Altium ou KiCad ». DynamiteOrbit ne
+remplace ni KiCad ni Altium : il dessine vite un premier jet sérieux, puis fait des allers-retours avec eux — **une retouche faite à la
+main ailleurs ne doit jamais être écrasée par une régénération**. Manque relevé sur un projet réel (privé, non nommé ici) : aucun import,
+une reprise faite à partir de captures d'écran.
+
+Programme (session 🛠 PF « PCBA import », coordonnée par la session 🔀 MIX du 5 décembre), une étape publiée à la fois :
+
+| Étape | Ce qui se lit | État |
+|---|---|---|
+| 1 | **Projet KiCad** : `.kicad_pcb`, `.kicad_sch`, `.kicad_pro`, ou le dossier en `.zip` | **fait (v0.294.0)** |
+| 2 | ODB++ (`.tgz`, `.zip`) | à venir |
+| 3 | Gerber RS-274X (X2) + Excellon + IPC-D-356 ; avec un CPL et une BOM, les composants | à venir |
+| 4 | Altium : IPC-2581 et ODB++ exportés d'Altium ; `.PrjPcb` lu pour la liste des documents | à venir |
+| 5 | Aller-retour KiCad : export du projet, réimport en trois voies (`externe:kicad`, verrou) | à venir |
+
+Le `.PcbDoc` binaire d'Altium n'est pas publié : il vient après les formats neutres (décision de la session MIX), et l'écran le dit.
+
+## 1. Où
+
+**PCBA › « Importer une carte… »** — le bouton de la page vide du PCBA, et le pictogramme `upload` de la tête de l'écran. Les fichiers
+se déposent ou se choisissent ; la carte est lue, **montrée avant que rien ne change** (aperçu dessiné, comptes, ce qui n'est pas lu, ce
+qui est approché, les fichiers laissés de côté, l'ERC et le DRC de la plateforme sur la carte lue), puis « Importer la carte » l'ajoute au
+projet en **une étape annulable** (Ctrl + Z). Convention suivie : les dialogues d'import des outils ECAD (« Importer un projet non-KiCad »
+de KiCad, l'Import Wizard d'Altium) ; ce qui est maison est la liste de ce qui n'est pas lu et de ce qui est approché, montrée avant.
+
+Écran : `web/js/modules/pcba_import.js`. Lecture, pure : `web/js/pcba/board_import.js` (formats, `.zip`, détection), `web/js/pcba/sexpr.js`
+(les s-expressions de KiCad, lues et écrites — partagé avec la bibliothèque, pour les `.kicad_mod`), `web/js/pcba/kicad_pcb.js`,
+`web/js/pcba/kicad_sch.js`, `web/js/pcba/ecad.js` (la carte neutre → une carte de la plateforme, une seule fois pour tous les formats).
+
+## 2. Ce qui est lu d'un projet KiCad
+
+D'après les formats que KiCad publie (dev-docs.kicad.org, lus le 5 décembre 2026 : registre des sources, `kicad-format`) — aucun code de
+KiCad. KiCad 6 à 9 ; un fichier de KiCad 5 (`module`, `net_class`) est lu là où ses mots sont ceux d'aujourd'hui, et c'est dit.
+
+| Du fichier | Dans la carte de la plateforme |
+|---|---|
+| `Edge.Cuts` (lignes, arcs, cercles, rectangles, polygones — de la carte et des empreintes) | le contour : le plus grand profil fermé ; un rectangle reste `size` ; sinon un polygone (`outline`, arcs en cordes à 0,02 mm) ; un rond de 6,5 mm au plus à l'intérieur devient un trou non métallisé (`holes`), un autre profil une découpe (`cutouts`) |
+| couches de cuivre, `general (thickness)`, `stackup` (cuivre, `copper_finish`, couleur du vernis) | `layers`, `t`, `copper`, `finish`, `mask` |
+| `footprint` : référence, valeur, champs (`MPN`, `Manufacturer`, `LCSC`…), `layer` (dessus / dessous), `at`, `locked`, `attr` | un composant (`parts`) : `ref`, `value`, `mpn`, `maker`, `lcsc`, `side`, `rot`, `fixed`, `dnp` |
+| ses pastilles (`pad`) : numéro, type, forme, taille, perçage, net, `pinfunction`, `pintype` ; son `F.CrtYd` et son `F.Fab` | une empreinte de la carte (`library`) : `pads`, `pins` (nom et type de la broche), `courtyard`, `body` ; une seule par empreinte et par orientation |
+| `segment`, `arc`, `via` | `tracks` (un arc en cordes à 5 µm, son point du milieu gardé), `vias` |
+| `zone` | une zone qui couvre la carte devient le **plan** de sa couche (`planes`) ; une zone partielle ou interdite est **gardée telle quelle** (`pours`) pour l'aller-retour |
+| `.kicad_pro` : `net_settings.classes`, `netclass_patterns`, `netclass_assignments` | les classes de nets de la plateforme (`rules.classes`, avec `from`) |
+| `.kicad_sch` : valeur, champs, noms et types des broches des symboles | ce que la carte n'a pas (la valeur, le MPN, le nom d'une broche) |
+
+Chaque composant, piste, via et zone garde l'identifiant que KiCad lui a donné (`ext: { kicad: "<uuid>" }`) : un second import le
+retrouvera (étape 5). Un net de la feuille racine (`/SDA`) s'appelle `SDA` ici, son nom de KiCad gardé (`ext`). La carte porte
+`imported` : l'outil, le fichier, sa version, la date, ce qui n'est pas lu et ce qui est approché — le guide les rappelle.
+
+**La classe d'un net** suit son nom et sa classe dans KiCad (`GND` → masse ; `+3V3`, `VCC`, `VBAT` → puissance) ; **sa tension** est
+lue de son nom (`+3V3` → 3,3 V) et c'est dit, à vérifier dans Classes de nets. **Une broche sans net** dans le fichier est marquée non
+connectée (`nc`) : c'est le choix du concepteur, l'ERC ne la signale pas. **La classe de l'atelier** (standard, JLCPCB, fine) est celle
+qui tient la plus fine piste et le plus petit trou du fichier.
+
+## 3. Ce qui est approché, ce qui n'est pas lu
+
+Approché (dit à l'aperçu, gardé dans `imported.approx`) :
+
+- **un composant tourné d'un angle qui n'est pas un quart de tour** : la plateforme tourne ses composants par quarts ; il est posé à 0°,
+  ses pastilles à leur place exacte, son angle gardé (`src.angle` de l'empreinte) pour l'export ;
+- **une pastille tournée en biais** : décrite par le rectangle qui l'englobe (le contrôle d'espacement est plus sévère que le vrai) ;
+- **les pastilles à coins arrondis, chanfreinées, trapézoïdales ou libres** : décrites par leur rectangle (le cuivre réel est un peu plus petit) ;
+- **un perçage oblong** : un trou rond de la petite dimension ; **un perçage décalé** : centré ;
+- **une via borgne ou enterrée** : traversante ;
+- **la hauteur d'un corps** : le fichier n'en a pas (KiCad la garde dans le modèle 3D) — un exemple par nature (`zGuess`), en pointillé et
+  clignotant dans la Nomenclature (colonne « Hauteur ») jusqu'à ce qu'elle soit entrée ; le guide la demande ;
+- **la tension d'un net**, lue de son nom.
+
+Pas lu (dit, gardé dans `imported.unread`) : la **sérigraphie** et les dessins libres (la plateforme redessine contour et repère de chaque
+composant), les **modèles 3D**, les empreintes sans pastille (logos), les groupes, les gouttes (teardrops), les **règles personnalisées**
+(`.kicad_dru`), la **connectivité du schéma** (fils et étiquettes : les nets de la carte font foi), un symbole sans empreinte sur la carte.
+Les **zones partielles** sont gardées mais **ni dessinées ni vérifiées** : les polygones de cuivre sont une étape à venir de la plateforme ;
+les pastilles qu'elles seules relient restent « à router ».
+
+## 4. Ce que la documentation de KiCad ne dit pas
+
+Lu d'après l'usage, à vérifier sur un fichier que KiCad a écrit (registre des sources, `kicad-usage`) : l'axe Y est tourné vers le bas
+(retourné vers le haut à la lecture, l'origine posée au coin inférieur gauche du contour) ; un angle positif tourne dans le sens
+antihoraire vu à l'écran ; **l'angle d'une pastille dans un fichier de carte est son orientation absolue** (celle de l'empreinte
+comprise) ; la position d'une pastille est relative à son empreinte, tournée de l'angle de l'empreinte, et une empreinte retournée dessous
+garde ses pastilles telles qu'elles sont écrites (leur place se calcule, elle n'est jamais retournée une seconde fois) ; le `.kicad_pro`
+(JSON) n'a pas de page publiée.
+
+## 5. Formats refusés, et quoi faire
+
+| Fichier | Pourquoi | Quoi faire |
+|---|---|---|
+| `.PcbDoc`, `.SchDoc` (Altium) | format binaire non publié | exporter en IPC-2581 ou en ODB++ (File » Fabrication Outputs) — étapes 2 et 4 |
+| `.brd` (Eagle, Fusion) | — | l'ouvrir dans KiCad (Fichier » Importer » Projet non-KiCad), enregistrer, déposer le `.kicad_pcb` |
+| `.pro` (KiCad 4 et avant) | ancien format | l'ouvrir dans KiCad 8 ou 9 et l'enregistrer |
+| un `.kicad_sch` seul | un schéma ne porte pas de carte | ajouter le `.kicad_pcb`, ou tout le dossier en `.zip` |
+
+## 6. Les fichiers d'essai
+
+Petits, **fictifs**, écrits par `node tools/ecad_samples.mjs` d'après la syntaxe publiée, dans `tests/fixtures/ecad/` ; un essai tient
+que les fichiers sur le disque sont ceux que l'outil écrit. « capteur » : 40 × 30 mm, quatre couches, coins arrondis, une découpe et un
+trou dans le contour, un connecteur tourné de 180°, deux résistances (0°, 90°), un condensateur **dessous** à 180°, un capteur à huit
+broches nommées, une DEL à 45°, un trou de fixation (pastille non métallisée sans numéro), une mire, un logo sans pastille, des pistes
+dessus et dessous dont un **arc**, trois vias, deux zones pleines (GND, +3V3) et une zone partielle. Les positions attendues des pastilles
+sont calculées **à la main** dans l'essai (`tests/node/pcba_import_kicad.test.mjs`). **Rien n'a encore été ouvert dans KiCad** : la
+première vérification sur un fichier écrit par KiCad reste à faire (registre, `kicad-usage`).
+
+Le skill `pcba-layout` porte les règles de l'échange avec les outils ECAD (section « Exchange with other ECAD tools », PCL-110 à PCL-116).

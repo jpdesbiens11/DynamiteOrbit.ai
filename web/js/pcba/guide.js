@@ -14,7 +14,18 @@ const many = (n, one, more) => `${n} ${n > 1 ? more : one}`, some = (list, n = 3
 export function boardGuide(board) {
   const out = [], b = board || {}, id = b.id || "Carte", say = (level, text, step, field = null) => out.push({ level, text: `${id} — ${text}`, step, field });
   const fs = b.functions || [], blocks = b.blocks || [], parts = b.parts || [], nets = b.nets || [], bare = b.board || {};
-  if (!fs.length && !blocks.length) { say("todo", "décrivez ce que la carte doit faire : ajoutez une première fonction, ou choisissez un bloc de circuit.", "fonctions", "functions"); return out; }
+  const imp = b.imported || null;
+  if (!fs.length && !blocks.length && !imp) { say("todo", "décrivez ce que la carte doit faire : ajoutez une première fonction, ou choisissez un bloc de circuit.", "fonctions", "functions"); return out; }
+  /* a board read from another tool (pcba/ecad.js) : what was approached and what was not read are to check ; the heights of its bodies are examples */
+  if (imp) {
+    const ap = (imp.approx || []).length, un = (imp.unread || []).length;
+    if (ap || un) say("warn", `carte lue de ${imp.tool} (${imp.file}, ${imp.on}) : ${many(ap, "point approché", "points approchés")}, ${many(un, "élément non lu", "éléments non lus")} — à comparer à la carte d'origine (Nomenclature, Carte et couches).`, "layout", "imported");
+    const guessed = Object.values(b.library || {}).filter((c) => c.zGuess).length;
+    if (guessed) say("todo", `${many(guessed, "empreinte importée a", "empreintes importées ont")} une hauteur d'exemple (le fichier n'en donne pas) : entrez la hauteur des corps avant l'assemblage et l'isolation.`, "bom", "height");
+    if ((b.pours || []).length) say("warn", `${many(b.pours.length, "zone de cuivre importée n'est ni dessinée ni vérifiée", "zones de cuivre importées ne sont ni dessinées ni vérifiées")} : les pastilles que seule une zone relie restent « à router ».`, "layout", "pours");
+    if (!fs.length && !blocks.length) say("tip", "carte importée : ses fonctions ne sont pas dans le fichier — décrivez-les pour que la revue et le labo sachent ce qu'elle doit faire.", "fonctions", "functions");
+    if (!fs.length && !blocks.length) return out;
+  }
   const orphan = fs.filter((f) => !f.block && f.kind !== "contrainte" && !fs.some((c) => c.parent === f.id));
   if (orphan.length) say("todo", `${many(orphan.length, "fonction sans solution", "fonctions sans solution")} (${some(orphan.map((f) => f.id))}) : donnez-${orphan.length > 1 ? "leur" : "lui"} un bloc de circuit.`, "fonctions", "functions");
   const drafts = draftsOf(b), cited = drafts.filter((d) => d.norms.length).length;

@@ -41,6 +41,7 @@ export default {
     S("ipc-7351", "IPC-7351B Generic Requirements for Surface Mount Design and Land Pattern Standard", "IPC", "", "rev. B 2010", "excerpt", "Land pattern equation and density levels seen via suntron-tomb; listed for land patterns in ipc-pcba-guidance."),
     S("ipc-d-356", "IPC-D-356A Bare Substrate Electrical Test Data Format", "IPC", "", "rev. A", "excerpt", "Role of the netlist in the fabrication data set seen via ucamco-fabdata."),
     S("ipc-4761", "IPC-4761 Design Guide for Protection of Printed Board Via Structures", "IPC", "", "2006", "unread", "Cited by designation for via protection types (tented, plugged, filled, filled and capped)."),
+    S("kicad-format", "File Formats (S-Expression, Board, Footprint Library, Schematic)", "KiCad", "https://dev-docs.kicad.org/en/file-formats/", "read 2026-12", "read", "Syntax of footprints, pads, tracks, arcs, vias, zones, Edge.Cuts, symbols and pins (KiCad 6 and later). The axis direction, the sense of angles and the absolute pad angle of a board file are not stated: usage, to check on a file KiCad wrote."),
   ],
   sections: [
     { id: "intent", title: "Intent, inputs and rule set", rules: [
@@ -183,6 +184,15 @@ export default {
       R("PCL-107", "must", "Run DRC with the fab rule set and ERC on the final netlist; zero violations, or each waiver written with its reason.", "Known errors shipped to the fab.", ["practice"]),
       R("PCL-108", "must", "Run a 3D check against the enclosure model: heights, connectors through openings, screws and standoffs clear.", "Board does not fit; connectors miss their openings.", ["practice"]),
       R("PCL-109", "must", "Before ordering, run an independent review against this skill and record what is still open.", "Tool DRC passes while design-level errors remain.", ["practice"]),
+    ] },
+    { id: "ecad-exchange", title: "Exchange with other ECAD tools (import, round trip)", rules: [
+      R("PCL-110", "must", "After importing a board from another ECAD tool, read the import report: compare every item not read or approximated with the original before changing anything.", "Silent losses (zones, silkscreen, custom rules, rotated or rounded pads) reach the fab unseen.", ["practice", "kicad-format"]),
+      R("PCL-111", "must", "Check the axes and angles on known parts after an import — pin 1, a part turned 90°, a part on the bottom — before trusting the rest of the placement.", "One wrong convention misplaces every part of the board at once.", ["kicad-format", "practice"]),
+      R("PCL-112", "must", "Keep one master per board and per iteration: say which tool owns it, and bring edits made elsewhere back by re-importing them, never by redrawing them by hand.", "Two masters diverge; hand copies lose the edits nobody listed.", ["practice"]),
+      R("PCL-113", "should", "Exchange a board in a format that carries components and nets (the ECAD project, ODB++ or IPC-2581); Gerbers alone carry neither intent nor parts.", "From Gerbers, nets are guessed from copper and parts are lost.", ["practice"]),
+      R("PCL-114", "should", "Keep the identifiers the other tool gave (UUIDs) and its reference designators on what is imported; never re-annotate on import.", "A second import cannot match its items; the BOM, CPL and schematic no longer agree.", ["practice", "kicad-format"]),
+      R("PCL-115", "should", "Re-enter or confirm what an import cannot carry: body heights (kept in 3D models), net voltages, custom design rules, silkscreen art and copper pours the receiving tool does not draw.", "The 3D check, the isolation and the DRC run on example values.", ["practice", "kicad-format"]),
+      R("PCL-116", "tip", "Rotated, rounded or custom pads and arc tracks are approached on import; a DRC finding on them is conservative — confirm it in the original tool before changing the layout.", "A false finding on an approximation is fixed for nothing; a real one must not be waived for it.", ["practice"]),
     ] },
   ],
   review: [

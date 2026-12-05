@@ -1458,6 +1458,94 @@
       "src": [
         "practice"
       ]
+    },
+    {
+      "id": "PCL-110",
+      "section": "ecad-exchange",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "After importing a board from another ECAD tool, read the import report: compare every item not read or approximated with the original before changing anything.",
+      "why": "Silent losses (zones, silkscreen, custom rules, rotated or rounded pads) reach the fab unseen.",
+      "src": [
+        "practice",
+        "kicad-format"
+      ]
+    },
+    {
+      "id": "PCL-111",
+      "section": "ecad-exchange",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Check the axes and angles on known parts after an import — pin 1, a part turned 90°, a part on the bottom — before trusting the rest of the placement.",
+      "why": "One wrong convention misplaces every part of the board at once.",
+      "src": [
+        "kicad-format",
+        "practice"
+      ]
+    },
+    {
+      "id": "PCL-112",
+      "section": "ecad-exchange",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep one master per board and per iteration: say which tool owns it, and bring edits made elsewhere back by re-importing them, never by redrawing them by hand.",
+      "why": "Two masters diverge; hand copies lose the edits nobody listed.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCL-113",
+      "section": "ecad-exchange",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Exchange a board in a format that carries components and nets (the ECAD project, ODB++ or IPC-2581); Gerbers alone carry neither intent nor parts.",
+      "why": "From Gerbers, nets are guessed from copper and parts are lost.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCL-114",
+      "section": "ecad-exchange",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep the identifiers the other tool gave (UUIDs) and its reference designators on what is imported; never re-annotate on import.",
+      "why": "A second import cannot match its items; the BOM, CPL and schematic no longer agree.",
+      "src": [
+        "practice",
+        "kicad-format"
+      ]
+    },
+    {
+      "id": "PCL-115",
+      "section": "ecad-exchange",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Re-enter or confirm what an import cannot carry: body heights (kept in 3D models), net voltages, custom design rules, silkscreen art and copper pours the receiving tool does not draw.",
+      "why": "The 3D check, the isolation and the DRC run on example values.",
+      "src": [
+        "practice",
+        "kicad-format"
+      ]
+    },
+    {
+      "id": "PCL-116",
+      "section": "ecad-exchange",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Rotated, rounded or custom pads and arc tracks are approached on import; a DRC finding on them is conservative — confirm it in the original tool before changing the layout.",
+      "why": "A false finding on an approximation is fixed for nothing; a real one must not be waived for it.",
+      "src": [
+        "practice"
+      ]
     }
   ]
 }
