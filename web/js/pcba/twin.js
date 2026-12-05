@@ -9,6 +9,7 @@ import { patternPoints } from "../cad/interfaces.js";
 import { clearanceHole, thread } from "../cad/standards.js";
 import { libraryOf } from "./model.js";
 import { outlineFromProfile, isShaped } from "./outline.js";
+import { isLocked, lockState } from "../core/uid.js";
 
 const KIND = new Set(["ic", "mcu", "connector", "capacitor", "inductor", "relay", "transformer", "mosfet", "sensor", "heatsink", "terminal", "fuse", "resistor", "optocoupler"]);
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -84,7 +85,7 @@ export function twinPart(board, lib = {}, existing = null) {
 /** The twin, kept as the board is designed (demande de JP : « le jumeau numérique fait / mis à jour dès les dimensions et les gros composants connus ») :
     a board whose first component is placed and that has no part yet receives one ; a board that has its part gives it its components and its
     nets whenever they change. Called inside the step that changes the board (a hook of the store) : the twin follows in the same undo step.
-    only : the id of the board that changed (every board when absent). → [{ board, part, made }] : what was created or updated */
+    only : the id of the board that changed (every board when absent). → [{ board, part, made, held? (a locked twin, left as it is), why? }] : what was created or updated */
 export function syncTwins(project, lib = {}, only = null) {
   const out = [], parts = project.parts || (project.parts = []);
   for (const b of project.boards || []) {
@@ -97,6 +98,7 @@ export function syncTwins(project, lib = {}, only = null) {
       const tw = twinPart({ ...b, part: null }, lib); let id = tw.id, n = 2; while (parts.some((p) => p.id === id)) id = `${tw.id}-${n++}`;
       parts.push({ ...tw, id }); b.part = id; out.push({ board: b.id, part: id, made: true }); continue;
     }
+    if (isLocked(part)) { out.push({ board: b.id, part: part.id, made: false, held: true, why: `le jumeau ${part.id} est verrouillé (${lockState(part).why}) : la carte ne le change pas` }); continue; }      // made by a person or in another tool (core/uid.js)
     const { components, nets } = twinBlocks(b, lib), next = { ...(part.pcb.nets || {}), ...nets }, mount = !(part.interfaces || []).length ? mountInterface(b) : null;
     if (mount) { part.interfaces = [mount]; out.push({ board: b.id, part: part.id, made: false }); }      // a twin born before v0.287.0 : the interface of its holes, once — never over one it owns
     if (JSON.stringify(part.pcb.components || []) !== JSON.stringify(components) || JSON.stringify(part.pcb.nets || {}) !== JSON.stringify(next)) { part.pcb = { ...part.pcb, components, nets: next }; out.push({ board: b.id, part: part.id, made: false }); }

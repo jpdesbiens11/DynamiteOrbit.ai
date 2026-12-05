@@ -10,6 +10,7 @@ import { connectivity, ratsnest } from "./connect.js";
 import { partDomains, barrierOf, bandRect } from "./domains.js";
 import { boxGap } from "./geom2d.js";
 import { isShaped, areaIn, clipToRect, bboxOf as polyBox } from "./outline.js";
+import { isLocked, lockState } from "../core/uid.js";
 
 const snap = (v, g = 0.25) => Math.round(v / g) * g;
 const overlap = (a, b, gap = 0) => a[0] < b[2] + gap && b[0] < a[2] + gap && a[1] < b[3] + gap && b[1] < a[3] + gap;
@@ -122,7 +123,7 @@ export function placeParts(board, lib = {}, opts = {}) {
   const todo = [];
   for (const p of board.parts || []) {
     if (!info.has(p.ref)) continue;
-    const stay = p.fixed || (only && !only.has(p.ref)) || (opts.keep && p.at && legal(boxAt(info.get(p.ref).def, p.at, p.rot || 0), p.side || "top", p.edge));
+    const stay = p.fixed || isLocked(p) || (only && !only.has(p.ref)) || (opts.keep && p.at && legal(boxAt(info.get(p.ref).def, p.at, p.rot || 0), p.side || "top", p.edge));
     if (stay && p.at) commit(p); else todo.push(p);
   }
   const size = (p) => { const c = courtOf(info.get(p.ref).def); return c[0] * c[1]; };
@@ -183,6 +184,8 @@ export function placeParts(board, lib = {}, opts = {}) {
     p.at = hit.at; p.rot = hit.rot; p.side = p.side || "top"; commit(p); placed++;
   }
   if (failed.length) notes.push(`${failed.length} composant(s) sans place : ${failed.join(", ")}. Agrandissez la carte ou la zone du bloc.`);
+  const held = (board.parts || []).filter((p) => isLocked(p) && p.at && !p.fixed);      // made by a person or in another tool : the Placer moves none of them (core/uid.js)
+  if (held.length) notes.push(`${held.length} composant${held.length > 1 ? "s verrouillés gardés" : " verrouillé gardé"} à sa place : ${held.slice(0, 8).map((p) => `${p.ref} (${lockState(p).why})`).join(", ")}${held.length > 8 ? "…" : ""}.`);
   const R2 = resolveBoard(board, lib);
   return { placed, failed, wirelength: ratsnest(R2, connectivity(R2)).reduce((s, l) => s + l.length, 0), notes };
 }

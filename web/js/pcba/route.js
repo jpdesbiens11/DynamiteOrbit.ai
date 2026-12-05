@@ -6,6 +6,7 @@
    what is right, moves a part and routes again. */
 
 import { resolveBoard } from "./model.js";
+import { isLocked } from "../core/uid.js";
 import { connectivity } from "./connect.js";
 import { dist, gap, trackShapes, discShape, shapeBox, boardEdgeGap } from "./geom2d.js";
 import { makeGrid, netMaps, padNodes, addTrack, addVia, Heap } from "./route_grid.js";
@@ -14,7 +15,7 @@ const SQ2 = Math.SQRT2, MOVES = [[1, 0, 1, 0], [-1, 0, 1, 0], [0, 1, 1, 1], [0, 
 
 /** Removes the copper laid by the router (or every track and via with all: true) ; locked copper stays. */
 export function clearRoutes(board, { all = false, nets = null } = {}) {
-  const drop = (x) => (all ? !x.locked : x.auto && !x.locked) && (!nets || nets.includes(x.net));
+  const drop = (x) => (all ? !isLocked(x) : x.auto && !isLocked(x)) && (!nets || nets.includes(x.net));      // locked : by hand, or made by a person or in another tool (core/uid.js)
   board.tracks = (board.tracks || []).filter((t) => !drop(t)); board.vias = (board.vias || []).filter((v) => !drop(v));
 }
 

@@ -7,6 +7,7 @@
 
 import { resolveBoard } from "./model.js";
 import { padShape, discShape, trackShapes, gap, shapeBox, boardEdgeGap, ptSeg, inPoly } from "./geom2d.js";
+import { isLocked } from "../core/uid.js";
 
 const TOUCH = 1e-3, r3 = (v) => Math.round(v * 1000) / 1000, q4 = (v) => Math.round(v * 4) / 4;
 
@@ -25,8 +26,8 @@ function netItems(R, board, name, gone, planes) {
   const net = R.nets.find((n) => n.name === name), items = [];
   if (!net) return null;
   for (const i of net.pads) if (!gone.has(i)) items.push({ shapes: [padShape(R.pads[i])], layers: R.pads[i].layers, fixed: true, at: [[R.pads[i].x, R.pads[i].y]] });
-  (board.tracks || []).forEach((t, k) => { if (t.net === name) items.push({ shapes: trackShapes(t), layers: [t.layer], track: k, t, fixed: !!t.locked, at: [t.pts[0], t.pts[t.pts.length - 1]] }); });
-  (board.vias || []).forEach((v, k) => { if (v.net === name) items.push({ shapes: [discShape(v.at[0], v.at[1], v.d)], layers: null, via: k, fixed: !!v.locked, at: [v.at] }); });
+  (board.tracks || []).forEach((t, k) => { if (t.net === name) items.push({ shapes: trackShapes(t), layers: [t.layer], track: k, t, fixed: isLocked(t), at: [t.pts[0], t.pts[t.pts.length - 1]] }); });
+  (board.vias || []).forEach((v, k) => { if (v.net === name) items.push({ shapes: [discShape(v.at[0], v.at[1], v.d)], layers: null, via: k, fixed: isLocked(v), at: [v.at] }); });
   if (planes) for (const pl of R.planes) if (pl.net === name) items.push({ plane: pl.layer, fixed: true });
   const touch = (a, b) => {
     if (a.plane !== undefined || b.plane !== undefined) { const o = a.plane !== undefined ? b : a, pl = a.plane !== undefined ? a.plane : b.plane; return o.plane === undefined && (!o.layers || o.layers.includes(pl)); }
@@ -93,8 +94,8 @@ export function moveGroup(board, lib, refs, o = {}) {
   const withBrick = new Set(), drop = new Set(), touched = new Set(crossing);
   for (const name of crossing) {
     const out = useful(R, board, name, gone), own = useful(R, board, name, stay);
-    (board.tracks || []).forEach((t, k) => { if (t.net !== name || t.locked) return; const key = `t${k}`; if (out.has(key)) return; (own.has(key) ? withBrick : drop).add(key); });
-    (board.vias || []).forEach((v, k) => { if (v.net !== name || v.locked) return; const key = `v${k}`; if (out.has(key)) return; (own.has(key) ? withBrick : drop).add(key); });
+    (board.tracks || []).forEach((t, k) => { if (t.net !== name || isLocked(t)) return; const key = `t${k}`; if (out.has(key)) return; (own.has(key) ? withBrick : drop).add(key); });
+    (board.vias || []).forEach((v, k) => { if (v.net !== name || isLocked(v)) return; const key = `v${k}`; if (out.has(key)) return; (own.has(key) ? withBrick : drop).add(key); });
   }
   const inSet = new Set(inside), movedT = [], movedV = [];
   board.tracks = (board.tracks || []).filter((t, k) => { if (drop.has(`t${k}`)) return false; if (inSet.has(t.net) || withBrick.has(`t${k}`)) { t.pts = t.pts.map(T); movedT.push(t); } return true; });
@@ -115,8 +116,8 @@ export function moveGroup(board, lib, refs, o = {}) {
   const A = [], B = [];                                           // A = what moved ; B = what stayed
   R1.pads.forEach((p) => (free.has(p.ref) ? A : B).push({ s: padShape(p), net: p.net, layers: p.layers, pad: true }));
   for (const h of R1.holes) B.push({ s: discShape(h.x, h.y, Math.max(h.land, h.d)), net: "#trou", layers: null, clr: 0.5, pad: true });
-  board.tracks.forEach((t) => { for (const s of trackShapes(t)) (movedSet.has(t) ? A : B).push({ s, net: t.net, layers: [t.layer], t, locked: !!t.locked }); });
-  board.vias.forEach((v) => (movedSet.has(v) ? A : B).push({ s: discShape(v.at[0], v.at[1], v.d), net: v.net, layers: null, v, locked: !!v.locked }));
+  board.tracks.forEach((t) => { for (const s of trackShapes(t)) (movedSet.has(t) ? A : B).push({ s, net: t.net, layers: [t.layer], t, locked: isLocked(t) }); });
+  board.vias.forEach((v) => (movedSet.has(v) ? A : B).push({ s: discShape(v.at[0], v.at[1], v.d), net: v.net, layers: null, v, locked: isLocked(v) }));
   for (const x of [...A, ...B]) x.box = shapeBox(x.s);
   let clashes = 0;
   const kill = (x) => { if (x.t) killT.add(x.t); else killV.add(x.v); touched.add(x.net); };
@@ -152,7 +153,7 @@ export function followMoves(before, after, lib) {
     p.at = [...q.at]; if (q.rot === undefined) delete p.rot; else p.rot = q.rot;      // back where the copper knows it, then moved as a drag would
     const key = turn ? `${p.ref}` : `${d[0]},${d[1]}`; if (!bricks.has(key)) bricks.set(key, { refs: [], delta: d, turn, about: [...q.at] }); bricks.get(key).refs.push(p.ref);
   }
-  if (nets.size) { const drop = (x) => x.auto && !x.locked && nets.has(x.net); after.tracks = after.tracks.filter((t) => !drop(t)); after.vias = (after.vias || []).filter((v) => !drop(v)); }
+  if (nets.size) { const drop = (x) => x.auto && !isLocked(x) && nets.has(x.net); after.tracks = after.tracks.filter((t) => !drop(t)); after.vias = (after.vias || []).filter((v) => !drop(v)); }
   for (const b of bricks.values()) { const m = moveGroup(after, lib, b.refs, b.turn ? { delta: b.delta, turn: b.turn, about: b.about } : { delta: b.delta }); if (m.refused) throw new Error(`${b.refs.join(", ")} : ${m.refused}`); for (const n of m.nets) nets.add(n); }
   return { moved, nets: [...nets] };
 }
