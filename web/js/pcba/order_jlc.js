@@ -15,6 +15,7 @@ import { gap, padShape, discShape, trackShapes, shapeBox } from "./geom2d.js";
 import { zip } from "../core/zip.js";
 import { stampText } from "../core/brand.js";
 import { isShaped, panelNote } from "./outline.js";
+import { buyCheck } from "./library_buy.js";
 
 export const JLC_SOURCES = {
   cap: { url: "https://jlcpcb.com/capabilities/pcb-capabilities", read: "2026-11-29", how: "page lue" },
@@ -100,7 +101,9 @@ export function orderReady(board, lib = {}) {
   const parts = assembled(board, L), missing = parts.filter((p) => !lcscOf(p, L[p.comp])), open = connectivity(R).open, drc = checkBoard(board, lib), e = erc(board, lib);
   if (missing.length) say("error", `${missing.length} composant(s) sur ${parts.length} sans référence LCSC : ${missing.slice(0, 12).map((p) => p.ref).join(", ")}${missing.length > 12 ? "…" : ""}. L'assembleur ne peut pas les acheter.`);
   else say("ok", `${parts.length} composants, tous avec leur référence LCSC.`);
-  const noMpn = parts.filter((p) => !(p.mpn || L[p.comp].mpn)); if (noMpn.length) say("warn", `${noMpn.length} composant(s) sans référence du fabricant (MPN) : la référence LCSC suffit à la commande, le MPN sert à la revue et à un second fournisseur.`);
+  /* a bill of materials is buyable when every line has its maker part number AND its LCSC number (JP, 5 décembre 2026) ; the class basic / extended said */
+  const noMpn = parts.filter((p) => !(p.mpn || L[p.comp].mpn)); if (noMpn.length) say("error", `${noMpn.length} composant(s) sans référence du fabricant (MPN) : ${noMpn.slice(0, 12).map((p) => p.ref).join(", ")}${noMpn.length > 12 ? "…" : ""} — la nomenclature n'est pas achetable telle quelle (Nomenclature › « Rendre achetable »).`);
+  const bc = buyCheck(board, lib); if (bc.counts.extended) say("warn", `${bc.counts.extended} ligne(s) JLCPCB « extended » : frais de chargement par ligne.`); if (bc.counts.unknown) say("warn", `${bc.counts.unknown} ligne(s) dont la classe JLCPCB (basic ou extended) n'est pas dite : à lire sur la page de la pièce.`);
   if (open) say("error", `${open} liaison(s) à router.`); else say("ok", "Toutes les liaisons sont routées.");
   const errs = drc.findings.filter((f) => f.severity === "error" && f.rule !== "PCBA-04");
   if (errs.length) say("error", `${errs.length} erreur(s) du contrôle de la carte : ${[...new Set(errs.map((f) => `${f.rule} ${f.title}`))].slice(0, 6).join(" ; ")}.`); else say("ok", "Contrôle de la carte : aucune erreur.");

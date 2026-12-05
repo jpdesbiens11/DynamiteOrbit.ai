@@ -79,7 +79,7 @@ function apply(board, block, built, keep = new Map()) {
     const old = keep.get(p.id), def = lib[p.comp], ref = old ? old.ref : nextRef(board, (def && def.prefix) || "X");
     const part = { ref, comp: p.comp, value: p.value || "", block: block.id, local: p.id, role: p.role || "" };
     for (const k of ["edge", "nc", "pin", "corner", "dnp"]) if (p[k] !== undefined) part[k] = p[k];
-    if (old) for (const k of ["at", "rot", "side", "fixed", "mpn", "maker", "lcsc", "dnp"]) if (old[k] !== undefined) part[k] = old[k];
+    if (old) for (const k of ["at", "rot", "side", "fixed", "mpn", "maker", "lcsc", "jlc", "dnp"]) if (old[k] !== undefined) part[k] = old[k];
     board.parts.push(part); refs.set(p.id, ref);
   }
   for (const p of built.parts) if (p.near && refs.has(p.near)) board.parts.find((x) => x.ref === refs.get(p.id)).near = refs.get(p.near);

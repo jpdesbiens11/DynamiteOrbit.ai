@@ -31,6 +31,10 @@ export const PARTS = [
   CE(6.3, 63, 0.35), CE(8, 63, 0.5), CE(10, 100, 0.9),
   L("4040", 2, 0.45, "4 × 4 mm"), L("6060", 5, 0.7, "6 × 6 mm"), L("1040", 12, 1.6, "10 × 10 mm"),
   { id: "FB-0603", kind: "inductor", name: "Perle de ferrite 0603", package: "0603", desc: "600 Ω à 100 MHz, 1 A", ratings: { I: 1 }, price: 0.03, polar: false },
+  /* classes behind parts of the catalogue (pcba/library_buy_data.js, v0.296.0) : a ferrite bead and a resettable fuse a size up, a 3 A Schottky in SMA */
+  { id: "FB-0805", kind: "inductor", name: "Perle de ferrite 0805", package: "0805", desc: "Perle de ferrite, jusqu'à 0,8 A", ratings: { I: 0.8 }, price: 0.03, polar: false },
+  { id: "F-PTC-1206", kind: "fuse", name: "Fusible réarmable 1206", package: "1206", desc: "Polymère réarmable : le courant de maintien dans la valeur", ratings: { V: 24 }, price: 0.1, polar: false },
+  { id: "D-SCH-SMA-40", kind: "diode", name: "Diode Schottky 40 V 3 A SMA", package: "SMA", pins: ["K:passive", "A:passive"], desc: "Faible chute, roue libre ou anti-retour", ratings: { V: 40, I: 3 }, price: 0.08 },
   { id: "L-CMC-4532", kind: "inductor", name: "Inductance de mode commun 4532", package: "CMC-4532", desc: "Bus CAN : 51 µH, enroulements 1–4 et 2–3", ratings: { I: 0.3, V: 50 }, price: 0.8, polar: true },
   { id: "NTC-0603", kind: "sensor", name: "CTN 10 kΩ 0603", package: "0603", desc: "Thermistance 10 kΩ à 25 °C, B = 3950 K", ratings: { P: 0.1 }, price: 0.08, polar: false },
   D("D-SIG-SOD123", "Diode de signal SOD-123", "SOD-123", "Commutation rapide 100 V, 0,2 A", { V: 100, I: 0.2 }, 0.04),

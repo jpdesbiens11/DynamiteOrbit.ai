@@ -39,6 +39,7 @@ import { zip as zipFiles } from "../core/zip.js";
 import { findingTree, treeFind } from "../core/trees.js";
 import { stateTree } from "./state_tree.js";
 import { libraryView } from "./pcba_library.js";
+import { buySection, jlcBadge, jlcOf } from "./pcba_buy_ui.js";
 import { missingIn, completeBoardLibrary, projectLibrary, putFootprint, putComponent, footprintFor } from "../pcba/project_library.js";
 import { generate, parseName } from "../pcba/footprint_gen.js";
 import { readFootprintFile } from "../pcba/footprint_import.js";
@@ -268,14 +269,14 @@ function classes(ctx, { left, view, right }) {
 function nomenclature(ctx, { left, view, right }) {
   const { board } = ctx, bom = boardBom(board, ctx.lib), cost = bom.reduce((s, l) => s + l.total, 0), pk = () => fabPackage(board, ctx.lib, { date: new Date() }).files.find((f) => f.key === "bom");
   scroll(left, el("div", { class: "side-head" }, el("h2", null, "Nomenclature")), el("div", { class: "kpis" }, el("div", { class: "kpi" }, el("b", null, String(bom.length)), el("span", null, "lignes")), el("div", { class: "kpi" }, el("b", null, String(bom.reduce((s, l) => s + l.qty, 0))), el("span", null, "composants")), el("div", { class: "kpi" }, el("b", null, `${fmt(cost)} $`), el("span", null, "par carte"))),
-    el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, btn("Télécharger (.csv)", () => { const f = pk(); download(f.name, f.text, f.mime); }, { primary: true, icon: "download" })), el("p", { class: "muted small" }, "Prix unitaires typiques de prototype ; la référence exacte se saisit ici ou dans le layout."));
+    el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, btn("Télécharger (.csv)", () => { const f = pk(); download(f.name, f.text, f.mime); }, { primary: true, icon: "download" })), el("p", { class: "muted small" }, "Prix unitaires typiques de prototype ; la référence exacte se saisit ici ou dans le layout."), buySection(ctx));
   const setAll = (refs, fn) => ctx.update((b) => { for (const p of b.parts) if (refs.includes(p.ref)) fn(p); }, "Nomenclature modifiée");
   /* a board read from another tool (pcba/ecad.js) : the height of each imported footprint is an example until it is entered — dashed, blinking */
   const own = board.library || {}, tall = Object.values(own).some((c) => c.src), height = (l) => { const c = own[l.comp]; if (!c || !c.body) return "—";
     const f = el("input", { type: "number", step: "any", min: "0", value: boardField(c.body[2]), class: `imp-z${c.zGuess ? " guess" : ""}`, "data-imp-height": l.comp, title: c.zGuess ? "Hauteur d'exemple : le fichier importé n'en donne pas — entrez celle de la fiche du composant" : "Hauteur du corps",
       onChange: (e) => { const v = boardBack(parseFloat(e.target.value)); if (v > 0) ctx.update((b) => { const d = b.library[l.comp]; d.body = [d.body[0], d.body[1], v]; delete d.zGuess; }, `${l.comp} : hauteur du corps`); } });
     return f; };
-  pane(view, "Nomenclature", `${fmt(cost)} $ de composants par carte`, table(["N°", "Qté", "Repères", "Valeur", "Désignation", "Boîtier", "Référence du fabricant", ...(tall ? [boardLabel("Hauteur (mm)")] : []), "Prix"], bom.map((l, i) => [String(i + 1), String(l.qty), l.refs.join(" "), l.value || "—", l.name, l.package, txt(l.mpn, (v) => setAll(l.refs, (p) => { if (v) p.mpn = v; else delete p.mpn; }), "9rem"), ...(tall ? [height(l)] : []), l.dnp ? badge("non monté", "warn") : `${fmt(l.total)} $`])));
+  pane(view, "Nomenclature", `${fmt(cost)} $ de composants par carte`, table(["N°", "Qté", "Repères", "Valeur", "Désignation", "Boîtier", "Référence du fabricant", "LCSC", "JLCPCB", ...(tall ? [boardLabel("Hauteur (mm)")] : []), "Prix"], bom.map((l, i) => [String(i + 1), String(l.qty), l.refs.join(" "), l.value || "—", l.name, l.package, txt(l.mpn, (v) => setAll(l.refs, (p) => { if (v) p.mpn = v; else delete p.mpn; }), "9rem"), txt(l.lcsc, (v) => setAll(l.refs, (p) => { if (v) p.lcsc = v.toUpperCase(); else delete p.lcsc; }), "6rem"), l.dnp ? "—" : jlcBadge(jlcOf(board, l)), ...(tall ? [height(l)] : []), l.dnp ? badge("non monté", "warn") : `${fmt(l.total)} $`])));
   scroll(right, el("div", { class: "side-head" }, el("h2", null, "Assemblage")), el("p", { class: "small" }, `${bom.filter((l) => l.tht).reduce((s, l) => s + l.qty, 0)} composant(s) traversant(s), ${bom.filter((l) => !l.mpn && !l.dnp).length} ligne(s) sans référence choisie.`));
 }
 

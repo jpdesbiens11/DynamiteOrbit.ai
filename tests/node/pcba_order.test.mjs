@@ -10,7 +10,7 @@ import { LIBRARY } from "../../web/js/pcba/library.js";
 import { LIB, smallBoard } from "./pcba_fixture.mjs";
 
 const routed = () => { const b = smallBoard(); autoroute(b, LIB); return b; };
-const withLcsc = (b) => { b.parts.forEach((p, i) => { p.lcsc = `C${1000 + i}`; }); return b; };
+const withLcsc = (b) => { b.parts.forEach((p, i) => { p.lcsc = `C${1000 + i}`; p.mpn = p.mpn || `FICT-${1000 + i}`; }); return b; };      // buyable : an LCSC number AND a maker part number (v0.297.0 : a line without an MPN stops the order)
 
 test("the BOM and the CPL in the shop's columns : one line per part number, designators upper case, coordinates in mm from the Gerber origin", () => {
   const b = withLcsc(routed()); b.parts.find((p) => p.ref === "R1").dnp = true;

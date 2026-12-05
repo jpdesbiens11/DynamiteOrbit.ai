@@ -541,6 +541,29 @@ J4 sur la carte, en une étape annulable ; « Placer » lui trouve sa place.
   reste de la carte s'applique. Un composant de la carte qui ne nommait que son boîtier reçoit ses pastilles dès que le projet connaît
   l'empreinte (`syncBoardLibraries`) ; d'ici là, son contrôle électrique le signale (ERC-11).
 
+## Une nomenclature qui s'achète (v0.297.0)
+
+Ce qu'un projet réel a montré (5 décembre 2026) : des dizaines de composants sans numéro LCSC, aucune référence de fabricant. La
+bibliothèque du métier reste générique (« Résistance 0603 », la valeur sur la pièce) ; un **catalogue de pièces réelles**
+(`pcba/library_buy_data.js`) se pose dessus :
+
+- **45 pièces lues** sur leurs pages publiques JLCPCB (`jlcpcb.com/partdetail/<LCSC>`, le 5 décembre 2026, par un agent de lecture) :
+  résistances 0402, 0603, 0805 (de 1 Ω à 200 kΩ), condensateurs céramiques 0402 à 1206 (de 10 pF à 10 µF, C0G, X7R, X5R, leur
+  tension), perles de ferrite, DEL rouge, verte et jaune, Schottky SS34, MOSFET N, TVS, fusible réarmable, quartz 12 et 16 MHz — chacune
+  avec son fabricant, son MPN, son numéro LCSC et sa classe JLCPCB **basic** ou **extended**. Dix-sept numéros essayés de mémoire étaient
+  autre chose sur leur page : la page l'a emporté. Prix et stock bougent : ils ne sont pas gardés.
+- **Une ligne va à une pièce** (`buyMatches`) par sa classe générique, sa valeur (« 4,7 kΩ », « 100 nF 50 V », « 4k7 »), **la tension
+  du net le plus haut** où elle se trouve (un condensateur de 10 V ne va jamais sur un net de 12 V), **ce que sa classe promet** (une
+  diode de 75 V ne remplace pas la classe « 100 V » ; une ferrite de 200 mA ne remplace pas la classe « 1 A ») et sa couleur pour une DEL ;
+  basic d'abord. Trois classes nouvelles portent des pièces du catalogue : `FB-0805`, `F-PTC-1206`, `D-SCH-SMA-40`.
+- **« Rendre achetable »** (Nomenclature, section « Achat ») : aperçu de ce qui sera écrit et de ce qui reste à choisir (avec pourquoi),
+  puis une étape annulable ; un choix déjà fait n'est jamais remplacé. La classe JLCPCB (`jlc`) suit la pièce quand son bloc se
+  reconstruit.
+- **La commande** (`orderReady`) refuse une ligne sans MPN comme une ligne sans numéro LCSC, et compte les lignes « extended » (frais de
+  chargement par ligne) et celles dont la classe n'est pas dite. La nomenclature montre le numéro LCSC (modifiable) et la classe JLCPCB.
+- Une note de pièce dit ce qui compte : la DEL verte du catalogue est une InGaN (Vf 3,3 V à 20 mA — sous 3,3 V elle ne s'allume pas) ;
+  un quartz dit sa capacité de charge.
+
 ## Importer une carte faite ailleurs (v0.294.0)
 
 PCBA › « Importer une carte… » : un projet KiCad (`.kicad_pcb`, `.kicad_sch`, `.kicad_pro`, ou le dossier en `.zip`) est lu, montré
