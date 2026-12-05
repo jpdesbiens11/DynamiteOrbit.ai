@@ -4,6 +4,7 @@ import { app, start, go } from "./core/app.js";
 import { store } from "./core/store.js";
 import { linkHook } from "./core/links.js";
 import { syncTwins } from "./pcba/twin.js";
+import { syncBoardLibraries } from "./pcba/project_library.js";
 import { followVariant } from "./core/variants.js";
 import { followAsmVariant } from "./core/asm_live.js";
 import { LIBRARY } from "./pcba/library.js";
@@ -64,6 +65,7 @@ store.hooks.push(linkHook);
 installHistoryAuto();      // a restore point is posed by itself after every answer of an AI that is applied (core/history_auto.js)
 const followAll = (p) => { for (const x of p.parts || []) followVariant(x); for (const a of p.assemblies || []) followAsmVariant(a); };
 store.hooks.push(followAll); store.loaders.push(followAll);      // the variant in use of a part or of an assembly is alive : it follows its tree, in the step that changes it (core/variants.js)
+store.hooks.push(syncBoardLibraries); store.loaders.push(syncBoardLibraries);      // a board keeps a copy of the project components it uses, equal to the project library, in the step that changes either (pcba/project_library.js)
 store.hooks.push((p, extra) => { if (extra && extra.board) syncTwins(p, LIBRARY, extra.board); });      // the mechanical twin of a board follows it, in the step that changes it (pcba/twin.js)
 app.openPalette = openPalette;
 app.onImported = (r) => {

@@ -3,6 +3,7 @@
    review decisions. Printable (PDF through the browser) or saved as one self-contained HTML file. */
 
 import { skillRows } from "../core/skills.js";
+import { libraryRows } from "../pcba/project_library.js";
 import { productBoards, roleOf, BOARD_ROLES } from "../pcba/board_role.js";
 import { assemblyHealth, HEALTH } from "../core/joint_health.js";
 import { el, clear, icon, btn, badge, table, fmt, fmtMass, download, toast } from "../core/dom.js";
@@ -249,6 +250,10 @@ function render(main) {
     if (skr.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Skills — règles maison"),
       el("p", { class: "muted" }, "Ce que l'équipe a ajouté aux règles de l'industrie que l'IA suit, ou mis de côté, skill par skill ; une règle maison l'emporte et part la première vers une IA. Tenu dans Produit › Skills ; voyage dans le .dwiz et s'exporte en SKILL.md."),
       table(["Skill", "Règle", "Niveau", "Texte", "État"], skr)));
+    const lbr = libraryRows(store.project);      // the PCBA library of the project (pcba/project_library.js) : what the project learnt, shared by its boards
+    if (lbr.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Bibliothèque PCBA du projet"),
+      el("p", { class: "muted" }, "Les composants, empreintes et blocs que le projet a ajoutés à la bibliothèque du métier ; chaque carte en garde une copie, qui suit. Tenu dans PCBA › Bibliothèque ; voyage dans le .dwiz."),
+      table(["Entrée", "Genre", "Boîtier", "Achat", "D'où elle vient"], lbr)));
     const iters = mvpRows(store.project);
     if (iters.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Itérations MVP ", badge(trlReached(store.project) ? `TRL ${trlReached(store.project)} atteint` : "aucun niveau atteint", trlReached(store.project) ? "ok" : "neutral")),
       el("p", { class: "muted" }, `Cible du projet : TRL ${(store.project.mvp || {}).target || 6}. Chaque itération est gelée, passée en revue puis close par une décision ; la convergence est la part de ce qui a bougé depuis l'itération gelée précédente. Tenu dans l'écran Itérations MVP.`),

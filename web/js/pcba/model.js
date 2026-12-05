@@ -26,7 +26,7 @@
    component (library entry)
    { id, kind, prefix, name, package, desc,
      pins: [{ n, name, type: "power_in" | "power_out" | "gnd" | "in" | "out" | "bidir" | "passive" | "nc" }],
-     pads: [{ n, x, y, w, h, shape: "rect" | "round" | "oval", drill, plated }],            // n = pin number ; drill 0 or absent = SMD
+     pads: [{ n, x, y, w, h, shape: "rect" | "round" | "oval", drill, plated, layer }],     // n = pin number ; drill 0 or absent = SMD ; layer "bottom" : the other face
      body: [w, h, z], courtyard: [w, h], coat, polar, ratings: { V, I, P }, price, mpn, maker, lcsc, barrier }
      coat false = keep the conformal coating off (connectors, switches, test points) ; polar true = pin 1 is marked. */
 
@@ -147,7 +147,7 @@ export function resolveBoard(board, lib = {}) {
       const [x, y] = place([pad.x, pad.y], part), [w, h] = turned(pad.w, pad.h, part.rot), pin = (def.pins || []).find((q) => String(q.n) === String(pad.n)) || {}, tht = pad.drill > 0;
       out.pads.push(pads.length);
       pads.push({ ref: p.ref, pin: `${p.ref}.${pad.n}`, n: String(pad.n), name: pin.name || String(pad.n), type: pin.type || "passive", net: null, x, y, w, h, shape: pad.shape || "rect",
-        drill: pad.drill || 0, plated: tht ? pad.plated !== false : false, layers: tht ? layers : [part.side === "bottom" ? "bottom" : "top"], side: part.side });
+        drill: pad.drill || 0, plated: tht ? pad.plated !== false : false, layers: tht ? layers : [(part.side === "bottom") !== (pad.layer === "bottom") ? "bottom" : "top"], side: part.side });      // pad.layer "bottom" : a land on the other face (a footprint of the project library)
     }
   }
   const nets = [], netOf = new Map();

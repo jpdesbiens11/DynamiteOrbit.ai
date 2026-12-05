@@ -20,15 +20,17 @@ function pinList(names) {
   });
 }
 
-/** A complete component from a package name : { id, kind, name, package, pins: [names] | [{ n, name, type }], … }. */
-export function makeComponent(spec) {
-  const fp = footprint(spec.package);
+/** A complete component from a package name : { id, kind, name, package, pins: [names] | [{ n, name, type }], … }.
+    fps : the land patterns of the project library (pcba/project_library.js), looked at before the built-in ones ; a spec that carries its own
+    pads (a component taken from a board, or imported) keeps them. */
+export function makeComponent(spec, fps = null) {
+  const own = fps && spec.package && fps[spec.package], fp = own ? { pads: own.pads, body: own.body, courtyard: own.courtyard } : Array.isArray(spec.pads) && spec.pads.length ? { pads: spec.pads, body: spec.body, courtyard: spec.courtyard } : footprint(spec.package);
   if (!fp) throw new Error(`Boîtier inconnu « ${spec.package} ».`);
   const pins = (spec.pins || []).length ? (typeof spec.pins[0] === "string" ? pinList(spec.pins) : spec.pins.map((p) => ({ n: String(p.n), name: p.name || String(p.n), type: p.type || typeOf(p.name || "") })))
     : [...new Set(fp.pads.map((p) => p.n))].map((n) => ({ n, name: n, type: "passive" }));
   const kind = spec.kind || "other", bare = ["connector", "terminal", "switch", "testpoint", "fiducial"].includes(kind);
   return { id: spec.id, kind, prefix: spec.prefix || PREFIX[kind] || "X", name: spec.name || spec.id, package: spec.package, desc: spec.desc || "", pins, pads: fp.pads, body: spec.body || fp.body, courtyard: fp.courtyard,
-    coat: spec.coat ?? !bare, polar: spec.polar ?? (pins.length > 2 || ["diode", "led"].includes(kind)), ratings: spec.ratings || {}, price: spec.price || 0, mpn: spec.mpn || "", maker: spec.maker || "", lcsc: spec.lcsc || "", buy: spec.buy !== false };     // buy false : lands only (a soldered flex), nothing for the assembler to buy or place      // lcsc : the part number of the LCSC catalogue, for an assembly order (order_jlc.js)
+    coat: spec.coat ?? !bare, polar: spec.polar ?? (pins.length > 2 || ["diode", "led"].includes(kind)), ratings: spec.ratings || {}, price: spec.price || 0, mpn: spec.mpn || "", maker: spec.maker || "", lcsc: spec.lcsc || "", buy: spec.buy !== false, ...(spec.jlc ? { jlc: spec.jlc } : {}) };     // buy false : lands only (a soldered flex), nothing for the assembler to buy or place      // lcsc : the part number of the LCSC catalogue, for an assembly order (order_jlc.js)
 }
 export const PREFIX = { resistor: "R", capacitor: "C", inductor: "L", diode: "D", led: "D", transistor: "Q", mosfet: "Q", ic: "U", mcu: "U", sensor: "U", connector: "J", terminal: "J", fuse: "F", crystal: "Y",
   relay: "K", transformer: "T", optocoupler: "U", switch: "SW", testpoint: "TP", fiducial: "FID", heatsink: "HS", mechanical: "H", other: "X" };

@@ -38,6 +38,7 @@ import { rs485Links, hwswDoc, driverFiles, linkTimes } from "../sw/hwsw.js";
 import { zip as zipFiles } from "../core/zip.js";
 import { findingTree, treeFind } from "../core/trees.js";
 import { stateTree } from "./state_tree.js";
+import { libraryView } from "./pcba_library.js";
 
 const { txt, sel, section, scroll, hint } = ui$;
 const pane = (view, title, sub, ...kids) => { const p = el("div", { class: "pcba-pane" }, el("div", { class: "pcba-pane-head" }, el("h2", null, title), sub ? el("span", { class: "muted small" }, sub) : null), el("div", { class: "pcba-scroll" }, ...kids)); view.append(p); return p; };
@@ -254,4 +255,5 @@ export const CLASSIC = {
   empilage: { label: "Empilage", tip: "Les couches de la carte nue, de dessus en dessous", render: empilage }, regles: { label: "Règles", tip: "Règles de conception et capacités de fabrication", render: regles },
   classes: { label: "Classes de nets", tip: "Largeur, isolement et via par classe ; tension et courant par net", render: classes }, bom: { label: "Nomenclature", tip: "La liste des composants à acheter et à monter", render: nomenclature },
   sorties: { label: "Sorties de fabrication", tip: "Gerber, perçage, placement, nomenclature, netlist", step: "fabrication" },
+  biblio: { label: "Bibliothèque", tip: "La bibliothèque du projet : ses composants, ses empreintes et ses blocs, partagés par toutes ses cartes — et ce que cette carte porte en propre", render: (ctx, panes) => libraryView(ctx, panes) },
 };

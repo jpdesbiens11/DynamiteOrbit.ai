@@ -26,6 +26,7 @@ import { asExample, dropExample, exampleName } from "../core/examples.js";
 import { DESIGN_STEPS } from "./pcba_steps.js";
 import { boardProse } from "../pcba/board_units.js";
 import { boardChecksGuide } from "../pcba/guide.js";
+import { libraryGuide } from "../pcba/project_library.js";
 import { OUTPUT_STEPS, CLASSIC } from "./pcba_out.js";
 
 const STEPS = { ...DESIGN_STEPS, ...OUTPUT_STEPS };
@@ -106,7 +107,7 @@ function render(main, args) {
     if (!ui.layers) ui.layers = new Set(["bottom", ...Array.from({ length: 10 }, (_, i) => `in${i + 1}`), "top", "silk_top", "outline"]);
     const nav = (step) => { ui.step = step; ui.classic = null; ui.focus = null; history.replaceState(null, "", `#/pcba/${encodeURIComponent(id)}/${step}`); draw(); };
     ctx.nav = nav; ctx.redraw = draw;
-    setGuide(boardChecksGuide(board, ctx).map((x) => ({ ...x, text: boardProse(x.text), screen: "pcba", ref: id, hash: `#/pcba/${encodeURIComponent(id)}/${x.step}` })));      // what the checks found, for the Guide of the top bar — a board reads in mil
+    setGuide([...boardChecksGuide(board, ctx), ...libraryGuide(store.project)].map((x) => ({ ...x, text: boardProse(x.text), screen: "pcba", ref: id, hash: `#/pcba/${encodeURIComponent(id)}/${x.step}` })));      // what the checks found, for the Guide of the top bar — a board reads in mil
     clear(head);
     head.append(el("div", { class: "pcba-title" }, icon("chip"),
       badge(`rév. ${board.revision || "A"}`), roleSwitch(board, (k) => store.updateBoard(id, (b) => { setRole(b, k); }, `Carte ${id} : ${BOARD_ROLES[k].fr.toLowerCase()}`)), el("span", { class: "grow" }),

@@ -479,6 +479,37 @@ d'avant, `size: [D, D]`, `r: D / 2`, marche toujours). Essais : `tests/node/pcb_
 dans la vue (il se tape) ; un contour « Comme la pièce » se relit en le choisissant de nouveau, il ne suit pas tout seul un changement de la
 pièce ; la panelisation elle-même (rails, languettes) n'est pas dessinée.
 
+## La bibliothèque du projet (v0.292.0)
+
+Demande de JP (5 décembre 2026) : « permettre la bonification de la dB de compos et fonctions PCBA avec ce qui arrive d'un projet, car pour
+l'instant on est gelés avec les trucs builtin simples ». La bibliothèque du métier (`pcba/library.js`) reste générique ; ce que le projet apprend
+vit dans **`project.library`** (`pcba/project_library.js`) :
+
+| Section | Une entrée | Clé |
+|---|---|---|
+| `components` | `{ id, kind, name, package, pins, desc, ratings, price, mpn, maker, lcsc, jlc, source }` — la forme de `library_parts.js` | l'id |
+| `footprints` | `{ name, mount, desc, pads: [{ n, x, y, w, h, shape, drill, plated, layer, paste, mask }], body, courtyard, pin1, model, gen, source }` | le nom |
+| `blocks` | un bloc écrit en données (étape 7 du programme) | l'id |
+
+- **D'où vient une entrée** : `source = { how, by, at, file, url, note }` — `drawn` (dessinée à l'écran), `generated`, `kicad`, `json`, `board`
+  (reprise d'une carte), `ai`, `import:<outil>`.
+- **Une carte reste autonome** : un composant du projet qu'elle porte est **copié** dans `board.library`, marqué `from: "project"`, et suit la
+  bibliothèque dans l'étape même qui change l'une ou l'autre (`syncBoardLibraries`, crochet de `main.js`). Une révision gelée, un dossier de
+  fabrication, une carte envoyée à une IA gardent donc ce qu'il leur faut. Un composant que la carte définit elle-même (sans `from`) l'emporte.
+- **Mettre dans la bibliothèque du projet** : un composant qu'une seule carte porte y passe d'un clic, son empreinte avec lui quand ni le projet
+  ni la table intégrée ne la connaissent (`promoteComponent`).
+- **Hors des points de restauration**, comme les Skills (`SKIP` de `core/history.js`) : revenir à un point n'en retire rien.
+- **Fusionnée** entrée par entrée (`mergeLibrary`) dans le miroir d'équipe, « Lire le travail d'un coéquipier » et « Depuis Drive… » : une
+  entrée nouvelle arrive, la plus récente (`source.at`) l'emporte, rien n'est effacé. Exporter et importer la bibliothèque en JSON :
+  aperçu, puis une étape annulable.
+- **Une pastille de la face opposée** (`layer: "bottom"`) : un interrupteur latéral, un contact dessous.
+- **Ce qu'une carte nomme et que personne ne connaît** (`missingIn`, `completeBoardLibrary`) est listé au lieu de refuser la carte entière.
+- **Écran** : PCBA › Vues classiques › **Bibliothèque** (`modules/pcba_library.js`) — à gauche, les entrées par nature ; au centre,
+  l'empreinte à l'échelle (pastilles, perçages, zone d'occupation en pointillé, corps, broche 1) ; à droite, la fiche (achat, où elle sert,
+  d'où elle vient) et « Poser sur la carte ». Le guide dit ce qui manque : une empreinte incohérente, un composant sans MPN ni LCSC.
+- **Le savoir-faire d'un projet reste au projet** : il n'entre dans la bibliothèque de la plateforme que par une session de plateforme,
+  rendu générique.
+
 ## 9. Ce qui est vérifié, ce qui ne l'est pas
 
 - **Vérifié par les tests** : bibliothèque et blocs (chaque composant, chaque broche citée), dimensionnements contre

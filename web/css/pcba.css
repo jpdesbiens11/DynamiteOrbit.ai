@@ -215,3 +215,6 @@ table.data .kv td:first-child { font-weight: 650; }
 .sys-band-bg { fill: #1e293b; stroke: #334155; } .sys-band-t { font: 700 11px system-ui, sans-serif; fill: #fff; pointer-events: none; } .sys-band-k { fill: #22c55e; }
 .sys-ev path { fill: #64748b; } .sys-ev.past path { fill: #facc15; } .sys-cursor { stroke: #38bdf8; stroke-width: 2; } .sys-goal { fill: #22c55e; stroke: #14532d; stroke-width: 1; }
 .sys-verdict { padding: .35rem .5rem; border-radius: 6px; font-weight: 600; } .sys-verdict.ok { background: color-mix(in srgb, #16a34a 14%, transparent); color: #15803d; } .sys-verdict.bad { background: color-mix(in srgb, #dc2626 14%, transparent); color: #b91c1c; }
+/* the library of the project (modules/pcba_library.js) : a line per entry, the colour of its group on its left edge */
+.lib-row { cursor: pointer; border-radius: 6px; padding: .25rem .4rem; } .lib-row:hover { background: rgba(100, 116, 139, .08); } .lib-row.on { background: rgba(37, 99, 235, .10); outline: 1px solid rgba(37, 99, 235, .35); }
+.lib-view .empty { text-align: center; }
