@@ -138,6 +138,7 @@ export function resolveBoard(board, lib = {}) {
   for (const p of board.parts || []) {
     const def = L[p.comp];
     if (!def) { problems.push(`${p.ref} : composant « ${p.comp} » absent de la bibliothèque.`); continue; }
+    if (!Array.isArray(def.pads) || !def.pads.length || !Array.isArray(def.body)) { problems.push(`${p.ref} : composant « ${p.comp} » sans empreinte (boîtier « ${def.package || "?"} » inconnu) — PCBA › Bibliothèque.`); continue; }      // a component an answer named by its package only, before its land pattern exists (pcba/project_library.js)
     if (byRef.has(p.ref)) { problems.push(`Repère « ${p.ref} » utilisé deux fois.`); continue; }
     const part = { ...p, at: p.at || [0, 0], side: p.side || "top", rot: quarter(p.rot) * 90 }, [bw, bh] = turned(def.body[0], def.body[1], part.rot), cy = def.courtyard || [def.body[0] + 0.5, def.body[1] + 0.5], [cw, ch] = turned(cy[0], cy[1], part.rot);
     const out = { ref: p.ref, comp: p.comp, def, kind: def.kind, value: p.value || "", block: p.block || null, x: part.at[0], y: part.at[1], rot: part.rot, side: part.side, w: bw, h: bh, z: def.body[2],

@@ -43,8 +43,7 @@ export function footprintSvg(fp, o = {}) {
   }
   const one = fp.pin1 || ((pads.find((p) => String(p.n) === "1" || /^A1$/i.test(String(p.n))) || {}).x !== undefined ? (() => { const p = pads.find((q) => String(q.n) === "1" || /^A1$/i.test(String(q.n))); return [p.x - p.w / 2 - 0.5, p.y + p.h / 2 + 0.3]; })() : null);
   if (one) g.append(svg("circle", { cx: X(one[0]), cy: Y(one[1]), r: 4, fill: "#16a34a", "data-pin1": "" }, svg("title", null, "Broche 1")));
-  g.append(svg("text", { x: 8, y: H - 8, "font-size": 11, fill: "#64748b" }, `1 carreau = 1 mm · pastilles ${pads.length}${c[0] ? ` · zone d'occupation ${fmt(c[0])} × ${fmt(c[1])} mm` : ""}`));
-  return { g, w: W, h: H };
+  return { g, w: W, h: H, caption: `1 carreau = 1 mm · ${pads.length} pastilles${c[0] ? ` · zone d'occupation ${fmt(c[0])} × ${fmt(c[1])} mm (pointillé)` : ""} · corps en gris · point vert : broche 1` };
 }
 
 /** The entries of the left panel, grouped by nature. */
@@ -90,6 +89,7 @@ function card(ctx, right, redraw) {
         ...(probs.length ? probs.map((p) => hint(p.text, p.level === "error" ? "warn" : "")) : [el("p", { class: "small" }, "✓ Pastilles, perçages et zone d'occupation cohérents.")])),
       section("Où elle sert", el("p", { class: "small" }, users.length ? users.join(", ") : "Aucun composant ne s'en sert encore.")),
       el("div", { class: "form-actions", style: { justifyContent: "flex-start", flexWrap: "wrap" } },
+        btn("Modifier", () => { libUi.mode = "edit"; libUi.editing = s.key; libUi.draft = JSON.parse(JSON.stringify(fp)); redraw(); }, { small: true, icon: "edit", tip: "Ses pastilles, son corps, sa zone d'occupation ; les composants et les cartes qui s'en servent suivent" }),
         btn("Exporter (.json)", () => download(`${s.key}.footprint.json`, JSON.stringify(fp, null, 2), "application/json"), { small: true, icon: "download", tip: "L'empreinte en JSON, au format de l'import" }),
         btn("Retirer", async () => { if (!(await confirmBox("Retirer l'empreinte", `Retirer ${s.key} de la bibliothèque du projet ? (Ctrl + Z pour revenir.)`, "Retirer", true))) return; try { store.commit(`Bibliothèque du projet : ${s.key} retirée`, (p) => { dropEntry(p, "footprints", s.key); }, { library: true }); libUi.pick = null; } catch (e) { toast(e.message, "warn", 7000); } }, { small: true, icon: "trash", danger: true, disabled: users.length > 0, tip: users.length ? "Un composant s'en sert : retirez-le d'abord" : "Retirer de la bibliothèque du projet" })));
     return;
@@ -140,10 +140,18 @@ export function libraryView(ctx, { left, view, right }, extra = {}) {
   const s = libUi.pick, L = libraryOf(store.project);
   const fp = !s ? null : s.section === "footprints" ? L.footprints[s.key] : s.section === "components" ? (() => { const c = projectComponents(store.project).lib[s.key]; return c ? { name: c.package, pads: c.pads, body: c.body, courtyard: c.courtyard } : null; })() : s.section === "board" ? (board_fp(ctx.board, s.key)) : null;
   let V = null;
-  if (extra.editor && extra.editor(ctx, { host, right, redraw })) return () => {};
-  if (fp && (fp.pads || []).length) { V = svgView(host, { label: `Empreinte ${fp.name || ""}`, cls: "lib-fp", data: "data-lib-footprint", maxFit: 4 }); const d = footprintSvg(fp); V.svg.append(d.g); V.setBox(d.w, d.h); V.fit(); }
+  const panes = { host, right, redraw };
+  if (extra.editor && extra.editor(ctx, panes)) return () => { if (panes.cleanup) panes.cleanup(); };
+  if (fp && (fp.pads || []).length) V = showFootprint(host, fp);
   else host.append(el("div", { class: "empty", style: { margin: "2rem auto" } }, icon("pcb"), el("p", null, "L'empreinte de l'entrée choisie se dessine ici, à l'échelle.")));
   card(ctx, right, redraw);
   return () => { if (V) V.destroy(); };
+}
+/** The land pattern in a view that pans and zooms (svg_view.js), its legend under it. → the view */
+export function showFootprint(host, fp) {
+  const V = svgView(host, { label: `Empreinte ${fp.name || ""}`, cls: "lib-fp", data: "data-lib-footprint", maxFit: 4 }), d = footprintSvg(fp);
+  V.svg.append(d.g); V.setBox(d.w, d.h); V.fit();
+  host.append(el("p", { class: "muted small lib-fp-legend", style: { position: "absolute", left: ".8rem", bottom: ".4rem", margin: 0, pointerEvents: "none" } }, d.caption));
+  return V;
 }
 const board_fp = (board, id) => { const c = (board.library || {})[id]; return c ? { name: c.package, pads: c.pads, body: c.body, courtyard: c.courtyard } : null; };

@@ -56,10 +56,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** Copies into each board the project components its parts use, and keeps the copies equal to the project library. A board's OWN component
     (no `from`) of the same id is left alone : the board chose it. Returns the ids of the boards changed. Pure on the project it is given. */
 export function syncBoardLibraries(project) {
-  const P = projectComponents(project).lib, changed = [];
-  if (!Object.keys(P).length) return changed;
+  const P = projectComponents(project).lib, fps = projectFootprints(project), changed = [];
+  if (!Object.keys(P).length && !Object.keys(fps).length) return changed;
   for (const b of project.boards || []) {
     let touched = false;
+    /* a board's own component that only named its package (an answer of an AI) gets its pads once the project knows that land pattern */
+    for (const [id, c] of Object.entries(b.library || {})) if (!(Array.isArray(c.pads) && c.pads.length) && c.package && fps[c.package]) { try { b.library = { ...b.library, [id]: makeComponent({ ...c, id }, fps) }; touched = true; } catch (e) { /* stays as it is : its ERC says so */ } }
     for (const id of new Set((b.parts || []).map((p) => p.comp))) {
       const mine = P[id], cur = (b.library || {})[id];
       if (!mine || (cur && cur.from !== "project") || (cur && same(cur, mine))) continue;
@@ -206,7 +208,7 @@ export function completeBoardLibrary(project, doc) {
   }
   return { doc: next, unknown };
 }
-const HOW = { drawn: "dessinée à l'écran", generated: "générée (IPC-7351, usage)", kicad: "importée d'un .kicad_mod", json: "importée d'un fichier JSON", board: "reprise d'une carte", ai: "rendue par une IA, à vérifier" };
+const HOW = { drawn: "dessinée à l'écran", generated: "générée (calcul nominal, cibles de soudure de PCB Libraries)", kicad: "importée d'un .kicad_mod", json: "importée d'un fichier JSON", board: "reprise d'une carte", ai: "rendue par une IA, à vérifier" };
 /** How an entry was made, in words. */
 export const sourceWords = (src) => { const s = src || {}, h = String(s.how || ""); return `${HOW[h] || (h.startsWith("import:") ? `importée de ${h.slice(7)}` : h || "—")}${s.by ? `, ${s.by}` : ""}${s.at ? `, ${String(s.at).slice(0, 10)}` : ""}`; };
 /** The rows of the report : [entry, kind, package or pads, purchase, origin]. */

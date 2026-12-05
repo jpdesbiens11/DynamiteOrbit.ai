@@ -2,7 +2,7 @@
    of a classic ECAD tool looks for : schematic, stack-up, rules, net classes, bill of materials. The same data as the
    natural flow, seen the classic way. */
 
-import { el, icon, btn, badge, field, table, toast, download, fmt, modal, svg, confirmBox } from "../core/dom.js";
+import { el, icon, btn, badge, field, table, toast, download, fmt, modal, svg, confirmBox, promptBox } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { session } from "../core/access.js";
 import { CLASSES, FAB, boardBom, resolveBoard } from "../pcba/model.js";
@@ -39,6 +39,10 @@ import { zip as zipFiles } from "../core/zip.js";
 import { findingTree, treeFind } from "../core/trees.js";
 import { stateTree } from "./state_tree.js";
 import { libraryView } from "./pcba_library.js";
+import { missingIn, completeBoardLibrary, projectLibrary, putFootprint, putComponent, footprintFor } from "../pcba/project_library.js";
+import { generate, parseName } from "../pcba/footprint_gen.js";
+import { readFootprintFile } from "../pcba/footprint_import.js";
+import { FOOTPRINT_UI } from "./pcba_footprint_ui.js";
 
 const { txt, sel, section, scroll, hint } = ui$;
 const pane = (view, title, sub, ...kids) => { const p = el("div", { class: "pcba-pane" }, el("div", { class: "pcba-pane-head" }, el("h2", null, title), sub ? el("span", { class: "muted small" }, sub) : null), el("div", { class: "pcba-scroll" }, ...kids)); view.append(p); return p; };
@@ -65,8 +69,14 @@ export function boardAiCheck(board, doc) {
   try {
     const before = new Map(board.blocks.map((b) => [b.id, JSON.stringify(b.params)]));
     for (const b of doc.blocks || []) if (BLOCKS[b.template] && before.has(b.id) && before.get(b.id) !== JSON.stringify(b.params)) rebuildBlock(doc, b.id, b.params);
-    const R = resolveBoard(doc, LIBRARY);
-    if (R.problems.length) return R.problems.map((t) => ({ severity: "block", text: t }));
+    /* what the answer names and nobody knows — a land pattern, a component — does not refuse the board whole (JP, 5 décembre 2026) : each one is
+       said, with a way to make it (generate it from its name, import it) ; the rest of the board applies, and its ERC says what is still missing */
+    const P = store.project || {}, done = completeBoardLibrary(P, doc); doc.library = done.doc.library;
+    const miss = missingIn(P, doc), lost = new Set([...miss.parts.map((x) => x.ref), ...(doc.parts || []).filter((q) => miss.packages.some((m) => m.comp === q.comp)).map((q) => q.ref)]);
+    const probe = { ...doc, parts: (doc.parts || []).filter((q) => !lost.has(q.ref)) }, R = resolveBoard(probe, projectLibrary(P)), hard = R.problems.filter((t) => ![...lost].some((ref) => t.startsWith(`${ref} :`) || t.includes(`« ${ref} »`) || t.includes(` ${ref} n'a pas`)));
+    if (hard.length) return hard.map((t) => ({ severity: "block", text: t }));
+    const soft = [...miss.packages.map((m) => missingPackage(m)), ...miss.parts.map((m) => missingPart(m))];
+    if (soft.length) return [...soft, { severity: "info", text: "La carte peut s'appliquer : ce qui manque restera signalé par son contrôle électrique (ERC-11) jusqu'à ce que l'empreinte ou le composant existe." }];
     const f = followMoves(board, doc, LIBRARY), notes = [];      // parts moved in the answer : their copper follows, their links are laid again
     if (f.moved.length) { const r = f.nets.length ? autoroute(doc, LIBRARY, { nets: f.nets, keep: true, maxMs: 8000, passes: 1 }) : { routed: 0, open: 0 }; pruneCopper(doc, LIBRARY, f.nets);
       notes.push({ severity: r.open ? "warn" : "info", text: `${f.moved.length} composant(s) déplacé(s) (${f.moved.slice(0, 6).join(", ")}${f.moved.length > 6 ? "…" : ""}) : leurs pistes ont suivi, ${r.routed} liaison(s) refaite(s)${r.open ? ` ; ${r.open} restent à router` : ""}.` }); }
@@ -74,6 +84,22 @@ export function boardAiCheck(board, doc) {
   } catch (e) { return [{ severity: "block", text: `Réponse incohérente : ${e.message}` }]; }
 }
 export const boardAiLoop = (ctx) => openAiLoopFor(`board:${ctx.board.id}`);
+/* a land pattern the answer names and nobody knows : generated from its name when the name says its dimensions, otherwise imported */
+function makeFootprint(pkg) {
+  const g = parseName(pkg);
+  if (g) return { label: `Générer ${pkg}`, run: () => { const fp = generate(g.family, g.params), { notes, ...keep } = fp; store.commit(`Bibliothèque du projet : empreinte ${pkg} générée`, (p) => { putFootprint(p, { ...keep, name: pkg }, { how: "generated" }); }, { library: true }); toast(`${pkg} générée (calcul nominal) : à relire dans PCBA › Bibliothèque.`, "success"); } };
+  return { label: `Importer ${pkg}…`, run: () => new Promise((ok) => { const input = el("input", { type: "file", accept: ".kicad_mod,.json" }); input.addEventListener("change", async () => { const f = input.files && input.files[0]; if (!f) { ok(); return; } try { const r = readFootprintFile(f.name, await f.text()); store.commit(`Bibliothèque du projet : empreinte ${pkg} importée de ${f.name}`, (p) => { putFootprint(p, { ...r.fp, name: pkg }, { how: /\.kicad_mod$/i.test(f.name) ? "kicad" : "json", file: f.name }); }, { library: true }); toast(`${pkg} importée de ${f.name}.`, "success"); } catch (e) { toast(e.message, "error", 7000); } ok(); }); input.click(); }) };
+}
+const missingPackage = (m) => ({ severity: "warn", text: `Le composant ${m.comp} nomme l'empreinte « ${m.package} », que ni le projet ni la bibliothèque du métier ne connaissent.${parseName(m.package) ? " Son nom dit ses cotes : elle se génère." : ""}`, act: makeFootprint(m.package) });
+function missingPart(m) {
+  return { severity: "warn", text: `${m.ref} : le composant « ${m.comp} » n'existe ni dans la carte, ni dans le projet, ni dans la bibliothèque du métier.`, act: { label: `Créer ${m.comp}…`, run: async () => {
+    const pkg = await promptBox(`Créer ${m.comp}`, "Son empreinte (un nom connu, ou un nom à générer : HDR-2x04-P2.00-R5.00-SMD, CHIP-0603, SOIC-8…)", "");
+    if (!pkg) return;
+    const g = !footprintFor(store.project, pkg) && parseName(pkg);
+    if (!footprintFor(store.project, pkg) && !g) { toast(`« ${pkg} » : empreinte inconnue — importez-la d'abord (PCBA › Bibliothèque › Importer).`, "warn", 7000); return; }
+    store.commit(`Bibliothèque du projet : composant ${m.comp}`, (p) => { if (g) { const { notes, ...keep } = generate(g.family, g.params); putFootprint(p, { ...keep, name: pkg }, { how: "generated" }); } putComponent(p, { id: m.comp, kind: /^J/.test(m.ref) ? "connector" : /^R/.test(m.ref) ? "resistor" : /^C/.test(m.ref) ? "capacitor" : "other", name: m.comp, package: pkg }, { how: "ai", note: "Nommé par une réponse d'IA, créé depuis l'aperçu" }); }, { library: true });
+    toast(`${m.comp} est dans la bibliothèque du projet : sa référence de fabricant et son numéro LCSC restent à entrer.`, "success", 6000); } } };
+}
 
 /* ---------- 5. checks ---------- */
 function verifs(ctx, { left, view, right }) {
@@ -260,5 +286,5 @@ export const CLASSIC = {
   empilage: { label: "Empilage", tip: "Les couches de la carte nue, de dessus en dessous", render: empilage }, regles: { label: "Règles", tip: "Règles de conception et capacités de fabrication", render: regles },
   classes: { label: "Classes de nets", tip: "Largeur, isolement et via par classe ; tension et courant par net", render: classes }, bom: { label: "Nomenclature", tip: "La liste des composants à acheter et à monter", render: nomenclature },
   sorties: { label: "Sorties de fabrication", tip: "Gerber, perçage, placement, nomenclature, netlist", step: "fabrication" },
-  biblio: { label: "Bibliothèque", tip: "La bibliothèque du projet : ses composants, ses empreintes et ses blocs, partagés par toutes ses cartes — et ce que cette carte porte en propre", render: (ctx, panes) => libraryView(ctx, panes) },
+  biblio: { label: "Bibliothèque", tip: "La bibliothèque du projet : ses composants, ses empreintes et ses blocs, partagés par toutes ses cartes — et ce que cette carte porte en propre", render: (ctx, panes) => libraryView(ctx, panes, FOOTPRINT_UI) },
 };

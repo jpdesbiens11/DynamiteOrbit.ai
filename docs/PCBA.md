@@ -510,6 +510,37 @@ vit dans **`project.library`** (`pcba/project_library.js`) :
 - **Le savoir-faire d'un projet reste au projet** : il n'entre dans la bibliothèque de la plateforme que par une session de plateforme,
   rendu générique.
 
+### Les empreintes : générer, dessiner, importer (v0.295.0)
+
+Le cas tenu (JP, 5 décembre 2026) : une barrette CMS 2 × 4 au pas de 2,0 mm, rangées à 5 mm, faite en moins de deux minutes et posée
+sur une carte sans quitter l'interface — Bibliothèque › « Générer une empreinte » (la barrette est la famille d'office) › rangées 2,
+broches 4, pas 2, entraxe 5, pose CMS › « Ajouter et poser sur la carte » : l'empreinte `HDR-2x04-P2.00-R5.00-SMD`, son composant et
+J4 sur la carte, en une étape annulable ; « Placer » lui trouve sa place.
+
+- **Générer** (`pcba/footprint_gen.js`) : barrette (1 ou 2 rangées, tout pas, tout entraxe, CMS ou traversante, droite ou coudée), chip
+  (0201 à 2512), SOIC · SSOP · TSSOP · MSOP, QFP, QFN · DFN avec pastille exposée, SOT-23 (3, 5, 6) et SOT-223, corps moulé SMA · SMB ·
+  SMC, électrolytique CMS, quartz à quatre plots. Le **calcul nominal** des calculateurs du métier : Z = E + 2 × orteil,
+  G = E − 2 L − 2 × talon, X = b + 2 × côté ; les **cibles de soudure** sont celles du niveau « Nominal » publiées par PCB Libraries
+  (tableaux 7.01, 7.02, 7.06, 7.09, 7.10, 7.11 de leur guide, lus en image ; le fournisseur dit les tirer d'IPC J-STD-001G et d'IPC-7352).
+  **IPC-7351 n'a pas été lu.** Les cotes des chips 0402 à 2512 sont **lues** sur la fiche Vishay D/CRCW e3 (document 20035, p. 11), qui
+  donne aussi ses pastilles recommandées pour la refusion (choix « recommandées par Vishay ») ; le calcul reste à moins de 0,45 mm de
+  l'envergure Z de Vishay (un essai le tient). Les cotes des autres boîtiers types sont **d'usage**, écrites de mémoire : la fiche du
+  composant fait foi, et l'écran le dit. Un nom généré se relit (`parseName`) : une carte qui nomme `HDR-2x04-P2.00-R5.00-SMD` peut faire
+  son empreinte depuis l'aperçu.
+- **Dessiner** : pastille par pastille (numéro, x, y, largeur, hauteur, perçage, forme, face), le corps et la zone d'occupation ; ce qui
+  cloche est dit en direct (`footprintProblems` : recouvrement, perçage plus grand que la pastille, couronne, zone d'occupation trop
+  petite, pas de broche 1). Une empreinte du projet se modifie de même, et les composants et les cartes qui s'en servent suivent.
+- **Importer** (`pcba/footprint_import.js`) : un `.kicad_mod` (KiCad 5 « module » à 9 « footprint ») — pastilles smd, thru_hole,
+  np_thru_hole (trous de fixation nommés MH1, MH2…), formes, rotation (un quart de tour échange la taille ; un autre angle donne le
+  rectangle qui la contient, dit), perçage, face (`B.Cu` seule : `layer: "bottom"`), pâte, zone d'occupation (F.CrtYd), corps (F.Fab),
+  modèle 3D nommé (non chargé) ; l'axe Y de KiCad, vers le bas, est retourné. Ou une empreinte JSON :
+  `{ name, kind, mount, pitch, rows, cols, pins: [{ number, x, y, pad: { shape, w, h, drill }, layer }], body: { w, h, height }, courtyard }`,
+  ou le format de la bibliothèque. Ce qui a été lu, supposé et pas lu est dit avant d'ajouter.
+- **Une réponse d'IA qui nomme ce que personne ne connaît** n'est plus refusée en entier (`boardAiCheck` de `modules/pcba_out.js`) :
+  chaque empreinte ou composant inconnu est dit avec son bouton — générer (le nom dit ses cotes), importer, créer le composant ; le
+  reste de la carte s'applique. Un composant de la carte qui ne nommait que son boîtier reçoit ses pastilles dès que le projet connaît
+  l'empreinte (`syncBoardLibraries`) ; d'ici là, son contrôle électrique le signale (ERC-11).
+
 ## Importer une carte faite ailleurs (v0.294.0)
 
 PCBA › « Importer une carte… » : un projet KiCad (`.kicad_pcb`, `.kicad_sch`, `.kicad_pro`, ou le dossier en `.zip`) est lu, montré
