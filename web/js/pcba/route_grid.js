@@ -4,6 +4,7 @@
    these maps. */
 
 import { padShape, discShape, trackShapes, inPoly, polyEdge } from "./geom2d.js";
+const edgeAt = (p, R) => { if (!inPoly(p, R.outline) || (R.cutouts || []).some((c) => inPoly(p, c))) return -1; return Math.min(polyEdge(p, R.outline), ...(R.cutouts || []).map((c) => polyEdge(p, c))); };
 import { outsideYards } from "./hv.js";
 
 /** Binary heap of (priority, node index) pairs in typed arrays. */
@@ -28,7 +29,7 @@ export class Heap {
     shape with its net and its layers (null = every layer). */
 export function makeGrid(R, g = 0.25) {
   const x0 = R.bbox[0], y0 = R.bbox[1], nx = Math.floor((R.bbox[2] - x0) / g + 1e-6) + 1, ny = Math.floor((R.bbox[3] - y0) / g + 1e-6) + 1, edge = new Float32Array(nx * ny);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const p = [x0 + i * g, y0 + j * g]; edge[j * nx + i] = inPoly(p, R.outline) ? polyEdge(p, R.outline) : -1; }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const p = [x0 + i * g, y0 + j * g]; edge[j * nx + i] = edgeAt(p, R); }      // the cut-outs of a shaped board are edges too (outline.js)
   const shapes = [];
   R.pads.forEach((p, i) => shapes.push({ s: padShape(p), net: p.net, layers: p.layers, pad: i, smd: !p.drill }));
   for (const h of R.holes) shapes.push({ s: discShape(h.x, h.y, Math.max(h.land, h.d)), net: "#trou", layers: null, clr: 0.5, hole: h.d });

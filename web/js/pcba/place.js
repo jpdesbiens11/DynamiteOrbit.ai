@@ -5,15 +5,20 @@
    part as close as possible to the pads it connects to — a decoupling capacitor against the supply pin it serves.
    Both are proposals : the designer moves zones and parts afterwards, and locks what must stay (fixed: true). */
 
-import { resolveBoard, libraryOf, outlineOf, place, turned } from "./model.js";
+import { resolveBoard, libraryOf, outlineOf, place, turned, FAB } from "./model.js";
 import { connectivity, ratsnest } from "./connect.js";
 import { partDomains, barrierOf, bandRect } from "./domains.js";
+import { boxGap } from "./geom2d.js";
+import { isShaped, areaIn, clipToRect, bboxOf as polyBox } from "./outline.js";
 
 const snap = (v, g = 0.25) => Math.round(v / g) * g;
 const overlap = (a, b, gap = 0) => a[0] < b[2] + gap && b[0] < a[2] + gap && a[1] < b[3] + gap && b[1] < a[3] + gap;
 const courtOf = (def) => def.courtyard || [def.body[0] + 0.5, def.body[1] + 0.5];
 function boxAt(def, at, rot) { const [w, h] = turned(...courtOf(def), rot); return [at[0] - w / 2, at[1] - h / 2, at[0] + w / 2, at[1] + h / 2]; }
 const bboxOf = (board) => { const o = outlineOf(board.board || {}), xs = o.map((p) => p[0]), ys = o.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+/* a board with an outline of its own (outline.js : round, polygon, the part's profile) : what is placed lies in the POLYGON, not in its box */
+const shapeOf = (board) => { const b = board.board || {}; return isShaped(b) ? { outline: outlineOf(b), cutouts: (b.cutouts || []).map((c) => c.pts || c).filter((c) => c.length >= 3) } : null; };
+const fabEdge = (board) => (FAB[(board.rules && board.rules.fab) || "standard"] || FAB.standard).edge;
 const blockOfRef = (board) => new Map((board.parts || []).map((p) => [p.ref, p.block || null]));
 
 /** How strongly two blocks are tied : the number of signal and supply nets they share (grounds do not count). */
@@ -46,12 +51,16 @@ export function floorplan(board, lib = {}, opts = {}) {
     for (const o of blocks) { const w = o === k ? 0 : tie(k.id, o.id); sx += w * o.pos[0]; sy += w * o.pos[1]; sw += w; }
     if (sw > 0) k.pos = [0.5 * k.pos[0] + 0.5 * sx / sw, 0.5 * k.pos[1] + 0.5 * sy / sw];
   }
-  const total = blocks.reduce((s, k) => s + k.need, 0), fill = (W * H) / total;
+  const S = shapeOf(board), usable = (r) => (S ? areaIn(S.outline, S.cutouts, r) : (r[2] - r[0]) * (r[3] - r[1]));
+  const total = blocks.reduce((s, k) => s + k.need, 0), fill = usable(area) / total;
   if (fill < 1.6) notes.push(`La carte est petite pour ces blocs : ${String(Math.round(100 / fill)).replace(".", ",")} % de la surface serait couverte de composants. Agrandissez la carte ou passez des composants au-dessous.`);
   // recursive bisection : the rectangle is cut across its longer side, blocks sorted along it, areas in proportion
   const zones = [];
   const cut = (list, r) => {
-    if (list.length === 1) { zones.push({ block: list[0].id, zone: [snap(r[0] + 0.25, 0.5), snap(r[1] + 0.25, 0.5), snap(r[2] - r[0] - 0.5, 0.5), snap(r[3] - r[1] - 0.5, 0.5)] }); return; }
+    if (list.length === 1) {
+      /* on a shaped board the zone shrinks to the box of what of the board it holds (a corner of the box off a disc is no room) */
+      const c = S ? clipToRect(S.outline, r) : null, q = c && c.length >= 3 ? (() => { const k = polyBox(c); return [Math.max(r[0], k[0]), Math.max(r[1], k[1]), Math.min(r[2], k[2]), Math.min(r[3], k[3])]; })() : r;
+      zones.push({ block: list[0].id, zone: [snap(q[0] + 0.25, 0.5), snap(q[1] + 0.25, 0.5), snap(q[2] - q[0] - 0.5, 0.5), snap(q[3] - q[1] - 0.5, 0.5)] }); return; }
     // cut across the direction along which the blocks are spread out ; when they are not, across the longer side
     const sp = [0, 1].map((i) => (Math.max(...list.map((k) => k.pos[i])) - Math.min(...list.map((k) => k.pos[i]))) / Math.max(1e-6, r[2 + i] - r[i]));
     const dims = [r[2] - r[0], r[3] - r[1]], pref = sp[0] > sp[1] ? 0 : 1;                        // … but never into thin strips
@@ -60,7 +69,10 @@ export function floorplan(board, lib = {}, opts = {}) {
     for (let i = 1; i < sorted.length; i++) { acc += sorted[i - 1].need; if (Math.abs(acc - sum / 2) < best) { best = Math.abs(acc - sum / 2); at = i; } }
     const a = sorted.slice(0, at), c = sorted.slice(at), share = a.reduce((s, k) => s + k.need, 0) / sum, lo = Math.max(...a.map((k) => k.big)), hi = Math.max(...c.map((k) => k.big));
     const span = wide ? r[2] - r[0] : r[3] - r[1];
-    let len = Math.min(Math.max(span * share, Math.min(lo + 1, span / 2)), span - Math.min(hi + 1, span / 2));
+    /* the cut falls where the usable area (the polygon, on a shaped board) is shared as the blocks need it */
+    let at0 = span * share;
+    if (S) { const whole = usable(r); let a0 = 0, a1 = span; for (let k = 0; k < 30; k++) { const m = (a0 + a1) / 2; if (usable(wide ? [r[0], r[1], r[0] + m, r[3]] : [r[0], r[1], r[2], r[1] + m]) < share * whole) a0 = m; else a1 = m; } at0 = (a0 + a1) / 2; }
+    let len = Math.min(Math.max(at0, Math.min(lo + 1, span / 2)), span - Math.min(hi + 1, span / 2));
     // imposed parts stay on their side of the cut
     // (a block that merely prefers the rim has no say here : its place on the rim is a wish, not a constraint)
     const keepLo = Math.max(-Infinity, ...a.filter((k) => k.imposed).map((k) => k.anchor[ax] - r[ax] + k.big / 2 + 0.5)), keepHi = Math.min(Infinity, ...c.filter((k) => k.imposed).map((k) => k.anchor[ax] - r[ax] - k.big / 2 - 0.5));
@@ -75,12 +87,12 @@ export function floorplan(board, lib = {}, opts = {}) {
 
 /** What is wrong with the zones, in plain French. */
 export function zoneProblems(board, lib = {}) {
-  const L = libraryOf(board, lib), bb = bboxOf(board), out = [], bs = (board.blocks || []).filter((b) => Array.isArray(b.zone)), rect = (z) => [z[0], z[1], z[0] + z[2], z[1] + z[3]];
+  const L = libraryOf(board, lib), bb = bboxOf(board), out = [], bs = (board.blocks || []).filter((b) => Array.isArray(b.zone)), rect = (z) => [z[0], z[1], z[0] + z[2], z[1] + z[3]], S = shapeOf(board);
   for (const b of board.blocks || []) if (!Array.isArray(b.zone)) out.push(`Le bloc ${b.id} « ${b.name} » n'a pas encore de zone.`);
   for (let i = 0; i < bs.length; i++) {
     const r = rect(bs[i].zone), parts = (board.parts || []).filter((p) => p.block === bs[i].id && L[p.comp]), need = parts.reduce((s, p) => s + courtOf(L[p.comp])[0] * courtOf(L[p.comp])[1], 0);
     if (r[0] < bb[0] - 1e-6 || r[1] < bb[1] - 1e-6 || r[2] > bb[2] + 1e-6 || r[3] > bb[3] + 1e-6) out.push(`La zone du bloc ${bs[i].id} « ${bs[i].name} » dépasse de la carte.`);
-    if (need > bs[i].zone[2] * bs[i].zone[3] * 0.8) out.push(`La zone du bloc ${bs[i].id} « ${bs[i].name} » est trop petite pour ses ${parts.length} composants.`);
+    if (need > (S ? areaIn(S.outline, S.cutouts, r) : bs[i].zone[2] * bs[i].zone[3]) * 0.8) out.push(`La zone du bloc ${bs[i].id} « ${bs[i].name} » est trop petite pour ses ${parts.length} composants.`);
     for (let j = i + 1; j < bs.length; j++) if (overlap(r, rect(bs[j].zone), -0.01)) out.push(`Les zones des blocs ${bs[i].id} et ${bs[j].id} se recouvrent.`);
   }
   return out;
@@ -102,7 +114,10 @@ export function placeParts(board, lib = {}, opts = {}) {
     const r = bandRect(sides, [p.at[0] - w0 / 2, p.at[1] - h0 / 2, p.at[0] + w0 / 2, p.at[1] + h0 / 2]); if (r) bands.push({ ref: p.ref, rect: r.rect }); };
   const commit = (p) => { bandOf(p); taken.push({ ref: p.ref, box: boxAt(info.get(p.ref).def, p.at, p.rot || 0), side: p.side || "top", dom: dom.get(p.ref) || null }); padsAt(p, p.at, p.rot || 0).forEach((pt, i) => { const n = info.get(p.ref).nets[i]; if (n) { if (!netPads.has(n)) netPads.set(n, []); netPads.get(n).push({ pt, ref: p.ref, n: info.get(p.ref).def.pads[i].n }); } }); };
   // a part keeps 1 mm from the board edge ; an edge part (a connector) may sit flush : its courtyard may overhang by 0.6 mm, its body may not
-  const legal = (box, side, edge, d = null) => { const m = edge ? -0.6 : 1; return box[0] >= bb[0] + m - 1e-6 && box[1] >= bb[1] + m - 1e-6 && box[2] <= bb[2] - m + 1e-6 && box[3] <= bb[3] - m + 1e-6
+  /* on a shaped board : the courtyard lies in the polygon, at least 1 mm (and the shop's edge) from it and from every cut-out ; an edge part
+     may overhang by 0.6 mm, as on a rectangle */
+  const S = shapeOf(board), keepIn = Math.max(1, fabEdge(board)), inShape = (box, edge) => !S || boxGap(box, S.outline, S.cutouts) >= (edge ? -0.6 : keepIn) - 1e-6;
+  const legal = (box, side, edge, d = null) => { const m = edge ? -0.6 : 1; return box[0] >= bb[0] + m - 1e-6 && inShape(box, edge) && box[1] >= bb[1] + m - 1e-6 && box[2] <= bb[2] - m + 1e-6 && box[3] <= bb[3] - m + 1e-6
     && !holes.some((h) => overlap(box, h)) && !bands.some((k) => overlap(box, k.rect, 0.1)) && !taken.some((t) => (t.side === side && overlap(box, t.box, gap)) || (!edge && apart(d, t.dom) > 0 && overlap(box, t.box, apart(d, t.dom)))); };
   const todo = [];
   for (const p of board.parts || []) {
@@ -174,12 +189,12 @@ export function placeParts(board, lib = {}, opts = {}) {
 
 /** Placement faults : courtyards that overlap, parts off the board, parts outside the zone of their block. → [{ refs, message, at }] */
 export function placementProblems(board, lib = {}) {
-  const R = resolveBoard(board, lib), bb = R.bbox, out = [], spec = new Map((board.parts || []).map((p) => [p.ref, p]));
+  const R = resolveBoard(board, lib), bb = R.bbox, out = [], spec = new Map((board.parts || []).map((p) => [p.ref, p])), S = shapeOf(board);
   for (let i = 0; i < R.parts.length; i++) {
     const a = R.parts[i], s = spec.get(a.ref) || {};
     if (!s.at) { out.push({ refs: [a.ref], message: `${a.ref} n'est pas encore placé.`, at: [a.x, a.y] }); continue; }
     const body = s.edge ? [a.x - a.w / 2, a.y - a.h / 2, a.x + a.w / 2, a.y + a.h / 2] : a.box;      // a connector on the edge is judged on its body
-    if (body[0] < bb[0] - 1e-6 || body[1] < bb[1] - 1e-6 || body[2] > bb[2] + 1e-6 || body[3] > bb[3] + 1e-6) out.push({ refs: [a.ref], message: `${a.ref} dépasse du contour de la carte.`, at: [a.x, a.y] });
+    if (body[0] < bb[0] - 1e-6 || body[1] < bb[1] - 1e-6 || body[2] > bb[2] + 1e-6 || body[3] > bb[3] + 1e-6 || (S && boxGap(body, S.outline, S.cutouts) < (s.edge ? -0.6 : 0) - 1e-6)) out.push({ refs: [a.ref], message: `${a.ref} dépasse du contour de la carte.`, at: [a.x, a.y] });
     const b = (board.blocks || []).find((x) => x.id === a.block);
     if (b && Array.isArray(b.zone) && !s.edge && !s.corner && (a.x < b.zone[0] || a.x > b.zone[0] + b.zone[2] || a.y < b.zone[1] || a.y > b.zone[1] + b.zone[3])) out.push({ refs: [a.ref], message: `${a.ref} est hors de la zone du bloc ${b.id}.`, at: [a.x, a.y] });
     for (let j = i + 1; j < R.parts.length; j++) { const c = R.parts[j]; if (spec.get(c.ref) && spec.get(c.ref).at && a.side === c.side && overlap(a.box, c.box, -0.01)) out.push({ refs: [a.ref, c.ref], message: `${a.ref} et ${c.ref} se recouvrent.`, at: [(a.x + c.x) / 2, (a.y + c.y) / 2] }); }

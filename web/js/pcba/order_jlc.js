@@ -14,6 +14,7 @@ import { barrierGaps } from "./iso_gaps.js";
 import { gap, padShape, discShape, trackShapes, shapeBox } from "./geom2d.js";
 import { zip } from "../core/zip.js";
 import { stampText } from "../core/brand.js";
+import { isShaped, panelNote } from "./outline.js";
 
 export const JLC_SOURCES = {
   cap: { url: "https://jlcpcb.com/capabilities/pcb-capabilities", read: "2026-11-29", how: "page lue" },
@@ -115,6 +116,7 @@ export function orderReady(board, lib = {}) {
   const vias = R.vias; if (vias.some((v) => v.drill < JLC.viaDrillCheap - 1e-6 || v.d < JLC.viaPadCheap - 1e-6)) say("warn", `Des vias sous ${fr(JLC.viaDrillCheap)} mm de perçage ou ${fr(JLC.viaPadCheap)} mm de diamètre : supplément de prix chez l'atelier.`);
   const polar = parts.filter((p) => L[p.comp].polar && !rotOffset(L[p.comp].package) && (L[p.comp].pads || []).length > 2); if (polar.length) say("warn", `Rotation à vérifier dans l'aperçu de placement : ${[...new Set(polar.map((p) => L[p.comp].package))].join(", ")} (aucune correction connue de l'outil pour ces boîtiers).`);
   if (parts.some((p) => p.side === "bottom")) say("warn", "Des composants dessous : leur rotation est donnée telle que vue de dessus ; à vérifier dans l'aperçu de placement.");
+  const panel = panelNote(board.board || {}); if (panel) say("warn", `${panel} Commande à l'unité : rien à faire ; en panneau, le demander à l'atelier ou le dessiner.`);
   say("warn", "Dans l'aperçu de placement de la commande, vérifier la broche 1 de chaque composant polarisé : l'atelier ne publie aucune table de rotation, les corrections de l'outil sont des propositions.");
   return { ok: !items.some((x) => x.level === "error"), items, parts: parts.length, missing: missing.map((p) => p.ref) };
 }
@@ -126,13 +128,14 @@ export function orderNotes(board, lib = {}, opts = {}) {
      both sides costs much more : an independent review of the notes, 29 novembre 2026) ; the colours in English, the shop's words */
   const sides = [...new Set(jlcCpl(board, lib).map((c) => c.layer))], COLOUR = { vert: "green", noir: "black", blanc: "white", rouge: "red", bleu: "blue", jaune: "yellow", violet: "purple" }, en = (c, d) => COLOUR[String(c || d).toLowerCase()] || ascii(c || d);
   return [`ORDER NOTES — ${board.id || "board"} "${board.name || ""}", revision ${board.revision || "A"} — ${date}`, "",
-    "PCB", `  Layers: ${n}. Size: ${R.w.toFixed(2)} x ${R.h.toFixed(2)} mm. Thickness: ${R.t} mm. Material: FR-4 TG150 or better.`,
+    "PCB", `  Layers: ${n}. Size: ${R.w.toFixed(2)} x ${R.h.toFixed(2)} mm${isShaped(b) ? " (bounding box ; the outline is not a rectangle : routed to the outline file, GKO" + (R.cutouts.length ? `, with ${R.cutouts.length} inner cut-out(s)` : "") + ")" : ""}. Thickness: ${R.t} mm. Material: FR-4 TG150 or better.`,
+    ...(panelNote(b) ? ["  Panel : the outline is not a rectangle ; if the boards are delivered in a panel, add rails and break-off tabs (mouse bites) around it."] : []),
     `  Outer copper: ${b.copper > 35 ? "2 oz" : "1 oz"}.${n > 2 ? " Inner copper: 1 oz (the shop's default inner copper is 0.5 oz : choose 1 oz)." : ""} Stack-up: the shop's standard ${n}-layer, ${R.t} mm, impedance control not required.`,
     `  Surface finish: ${/enig/i.test(b.finish || "ENIG") ? "ENIG" : "HASL lead-free"}. Solder mask: ${en(b.mask, "green")}. Silkscreen: ${en(b.silk, "white")}. Vias tented.`,
     "  Mark on the board : the shop's order number may be placed by the shop ; the boards carry no space for it — choose \"specify a location\" or the option without it.",
     "  Electrical test : 100 % (flying probe). Quality : IPC-A-600 class 2. No conformal coating on this order : the boards are judged bare.", "",
     "ASSEMBLY", `  Side(s) : ${sides.length === 2 ? "top + bottom (both sides)" : sides[0] === "Bottom" ? "bottom side only" : "Top side only"}. Quantity : ${q} boards.`,
-    "  Files : BOM (Comment, Designator, Footprint, LCSC Part #) and CPL (Designator, Mid X, Mid Y, Layer, Rotation ; mm, degrees counter-clockwise, origin = the origin of the Gerbers, the lower-left corner of the board ; Mid X / Mid Y = centre of the pads).",
+    `  Files : BOM (Comment, Designator, Footprint, LCSC Part #) and CPL (Designator, Mid X, Mid Y, Layer, Rotation ; mm, degrees counter-clockwise, origin = the origin of the Gerbers, the lower-left corner of the board${isShaped(b) ? "'s bounding box" : ""} ; Mid X / Mid Y = centre of the pads).`,
     "  Parts whose body is not centred on their pads (DPAK, D2PAK, connectors) : check their position in the placement preview.",
     "  Check every polarised part (pin 1) in the placement preview before payment ; parts marked DNP are not fitted. Through-hole parts : hand soldering if the shop offers it, else fitted by us.", "",
     "— En français —", "  Téléverser d'abord le fichier « -gerbers.zip » (carte nue), cocher l'assemblage, puis donner la BOM et la CPL de ce dossier.",

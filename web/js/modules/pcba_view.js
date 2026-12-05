@@ -81,7 +81,7 @@ export function boardView(host) {
     const first = !scene || scene.R.id !== s.R.id || scene.R.w !== s.R.w || scene.R.h !== s.R.h; scene = s;
     while (world.firstChild) world.removeChild(world.firstChild);
     const { R, art } = s, on = s.layers || new Set(DRAW_ORDER);
-    world.append(svg("polygon", { class: "pv-board", points: pts(R.outline) }));
+    world.append((R.cutouts || []).length ? svg("path", { class: "pv-board", "fill-rule": "evenodd", d: [R.outline, ...R.cutouts].map((c) => `M${pts(c)}Z`).join("") }) : svg("polygon", { class: "pv-board", points: pts(R.outline) }));      // the inner cut-outs of a shaped board (outline.js) stay open
     for (const h of R.holes) world.append(svg("circle", { class: "pv-hole-land", cx: h.x, cy: h.y, r: h.land / 2 }));
     for (const key of DRAW_ORDER) if (on.has(key) && art.layers[key] && art.layers[key].length) world.append(layerGroup(key, art.layers[key], R.bbox, s.net));
     for (const d of art.drills) world.append(svg("circle", { class: "pv-drill", cx: d.x, cy: d.y, r: d.d / 2 }));

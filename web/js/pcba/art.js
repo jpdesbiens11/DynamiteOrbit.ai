@@ -60,6 +60,7 @@ export function layerArt(R, board) {
        a plane of an isolated domain covers its island only ; neither crosses the band under a barrier */
     const reg = pl.region || { rect: null, cuts: [] }, island = reg.rect, box = (r) => ({ t: "pad", x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, w: r[2] - r[0], h: r[3] - r[1], shape: "rect", clear: true });
     L.push({ t: "region", pts: island ? [[island[0], island[1]], [island[2], island[1]], [island[2], island[3]], [island[0], island[3]]] : R.outline, net: pl.net }, { t: "track", w: 2 * Math.max(pl.inset, fab.edge), pts: closed(R.outline), clear: true });
+    for (const c of R.cutouts || []) L.push({ t: "region", pts: c, clear: true }, { t: "track", w: 2 * Math.max(pl.inset, fab.edge), pts: closed(c), clear: true });      // a cut-out of a shaped board (outline.js) : no plane in it nor at its edge
     for (const r of reg.cuts) L.push(box(r));
     if (island) notes.push(`Plan ${pl.net} (${pl.layer}) : limité à l'îlot de son domaine isolé.`);
     const gapTo = (net) => Math.max(R.rules.clearanceOn(pl.net, net, pl.layer), R.hv ? R.hv.gap(pl.net, net, String(pl.layer).startsWith("in")) : 0);      // a plane keeps the spacing of a high-voltage net everywhere (hv.js)
@@ -128,12 +129,13 @@ export function layerArt(R, board) {
           [c[0] + 1 + tw / 2, (c[1] + c[3]) / 2], [c[2] - 1 - tw / 2, (c[1] + c[3]) / 2], [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2]].find(([x, y]) => freeBox([x - tw / 2 - 0.2, y - 0.2, x + tw / 2 + 0.2, y + th + 0.2], -1));
         if (at) break; }
       if (at) { write(silk, tag, at[0], at[1], th); tagged = side; } else if (side === "bottom") notes.push("Numéro et révision de la carte non sérigraphiés : pas de place libre, ni dessus ni dessous."); }
-    asm.push({ t: "track", w: 0.1, pts: closed(R.outline) });
+    asm.push({ t: "track", w: 0.1, pts: closed(R.outline) }); for (const c of R.cutouts || []) asm.push({ t: "track", w: 0.1, pts: closed(c) });
   }
 
   /* ---------- conformal coating : everything, except what must stay bare ---------- */
-  for (const side of coat) { const L = layers[`coat_${side}`]; L.push({ t: "region", pts: R.outline }); for (const k of coatingKeepouts(R, board)) if (k.side === side) L.push(rect(k.box, { clear: true })); }
+  for (const side of coat) { const L = layers[`coat_${side}`]; L.push({ t: "region", pts: R.outline }); for (const c of R.cutouts || []) L.push({ t: "region", pts: c, clear: true }); for (const k of coatingKeepouts(R, board)) if (k.side === side) L.push(rect(k.box, { clear: true })); }
   layers.outline.push({ t: "track", w: 0.1, pts: closed(R.outline) });
+  for (const c of R.cutouts || []) layers.outline.push({ t: "track", w: 0.1, pts: closed(c) });      // Edge.Cuts : the outline and every inner cut-out (outline.js)
 
   const drills = [];
   for (const p of R.pads) if (p.drill) drills.push({ x: p.x, y: p.y, d: p.drill, plated: p.plated, kind: "pad", ref: p.ref, net: p.net });

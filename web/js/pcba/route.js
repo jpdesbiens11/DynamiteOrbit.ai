@@ -7,7 +7,7 @@
 
 import { resolveBoard } from "./model.js";
 import { connectivity } from "./connect.js";
-import { dist, gap, trackShapes, discShape, shapeBox, edgeGap } from "./geom2d.js";
+import { dist, gap, trackShapes, discShape, shapeBox, boardEdgeGap } from "./geom2d.js";
 import { makeGrid, netMaps, padNodes, addTrack, addVia, Heap } from "./route_grid.js";
 
 const SQ2 = Math.SQRT2, MOVES = [[1, 0, 1, 0], [-1, 0, 1, 0], [0, 1, 1, 1], [0, -1, 1, 1], [1, 1, SQ2, 2], [1, -1, SQ2, 2], [-1, 1, SQ2, 2], [-1, -1, SQ2, 2]];
@@ -86,7 +86,7 @@ function routeAll(board, lib, order, opts, t0) {
   const conflicts = (res, name) => {
     const mine = [...res.tracks.flatMap((t) => trackShapes(t).map((sh) => ({ s: sh, layers: [t.layer] }))), ...res.vias.map((v) => ({ s: discShape(v.at[0], v.at[1], v.d), layers: null }))], nets = new Set();
     let hard = false, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const m of mine) { m.box = shapeBox(m.s); x0 = Math.min(x0, m.box[0]); y0 = Math.min(y0, m.box[1]); x1 = Math.max(x1, m.box[2]); y1 = Math.max(y1, m.box[3]); if (edgeGap(m.s, R.outline) < R.fab.edge - 1e-6) hard = true; }
+    for (const m of mine) { m.box = shapeBox(m.s); x0 = Math.min(x0, m.box[0]); y0 = Math.min(y0, m.box[1]); x1 = Math.max(x1, m.box[2]); y1 = Math.max(y1, m.box[3]); if (boardEdgeGap(m.s, R) < R.fab.edge - 1e-6) hard = true; }
     res.vias.forEach((v, i) => res.vias.slice(i + 1).forEach((w) => { if (dist(v.at, w.at) - (v.drill + w.drill) / 2 < R.fab.holeGap - 1e-6) hard = true; }));
     for (const v of res.vias) for (const sh of G.shapes) if (sh.via && sh.net === name && dist(v.at, sh.s.a) - (v.drill + sh.via) / 2 < R.fab.holeGap - 1e-6) hard = true;     // two drills of the same net keep their wall too
     for (const sh of G.shapes) {

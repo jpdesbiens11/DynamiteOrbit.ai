@@ -4,7 +4,7 @@
 
 import { resolveBoard, netRules, boardBom, trackForCurrent } from "./model.js";
 import { connectivity, ratsnest } from "./connect.js";
-import { padShape, discShape, trackShapes, gap, edgeGap, shapeBox, dist } from "./geom2d.js";
+import { padShape, discShape, trackShapes, gap, boardEdgeGap, boxGap, shapeBox, dist } from "./geom2d.js";
 import { PCB_THICKNESS } from "../cad/standards.js";
 import { PCBA_RULES } from "./drc_rules.js";
 import { isoGap } from "./domains.js";
@@ -94,7 +94,7 @@ export function checkBoard(board, lib = {}, opts = {}) {
     else { const need = R.rules.of(t.net).need; if (need > t.w + 1e-6) { const lim = Math.min(Infinity, ...touches(t).map((it) => Math.min(it.pad.w, it.pad.h) - 0.1)); if (t.w < Math.min(need, lim) - 1e-6 && !narrow.has(t.net)) { const lb = lightBranch(R, t); if (lb && t.w >= trackForCurrent(Math.max(lb.amps, 1e-3), b.copper || 35) - 1e-6) return; narrow.set(t.net, { t, need }); } } }      // a branch that feeds only test points and resistors carries what they let through (pcba/branch.js)
   });
   for (const [net, x] of narrow) add("PCBA-03", `Piste ${net} de ${fr(x.t.w)} mm alors que le courant du net (${fr(netOf.get(net).current)} A) demande ${fr(x.need)} mm : élargissez le tronc, ou vérifiez que cette branche porte moins.`, { severity: "warn", at: x.t.pts[0], layer: x.t.layer, nets: [net], measured: x.t.w, limit: x.need });
-  for (const it of items) { const d = edgeGap(it.s, R.outline); if (d < fab.edge - 1e-6) add("PCBA-05", `${it.what} à ${fr(Math.max(d, 0), 3)} mm du bord ; minimum ${fr(fab.edge)} mm.`, { at: centre(it.s), layer: it.layers[0], refs: it.ref ? [it.ref] : [], nets: it.net ? [it.net] : [], measured: d, limit: fab.edge }); }
+  for (const it of items) { const d = boardEdgeGap(it.s, R); if (d < fab.edge - 1e-6) add("PCBA-05", `${it.what} à ${fr(Math.max(d, 0), 3)} mm du bord ; minimum ${fr(fab.edge)} mm.`, { at: centre(it.s), layer: it.layers[0], refs: it.ref ? [it.ref] : [], nets: it.net ? [it.net] : [], measured: d, limit: fab.edge }); }
   for (const pl of R.planes) if (pl.inset < fab.edge - 1e-6) add("PCBA-05", `Plan ${pl.net} à ${fr(pl.inset)} mm du bord ; minimum ${fr(fab.edge)} mm.`, { layer: pl.layer, nets: [pl.net], measured: pl.inset, limit: fab.edge });
   const drills = [...R.pads.filter((p) => p.drill).map((p) => ({ x: p.x, y: p.y, d: p.drill, land: Math.min(p.w, p.h), what: p.pin, ref: p.ref })), ...R.vias.map((v) => ({ x: v.x, y: v.y, d: v.drill, land: v.d, what: `via ${v.net}` })), ...R.holes.map((h, i) => ({ x: h.x, y: h.y, d: h.d, land: null, what: `trou ${i + 1}` }))];
   let minDrill = Infinity, minRing = Infinity;
@@ -113,7 +113,7 @@ export function checkBoard(board, lib = {}, opts = {}) {
   for (const p of R.parts) if (!placed.includes(p)) add("PCBA-24", `${p.ref} (${p.def.name}) n'est pas placé.`, { refs: [p.ref] });
   placed.forEach((p, i) => {
     const s = spec.get(p.ref), body = [p.x - p.w / 2, p.y - p.h / 2, p.x + p.w / 2, p.y + p.h / 2], edgy = s.edge || ["connector", "terminal"].includes(p.kind), box = edgy ? body : p.box;
-    const out = Math.max(bb[0] - box[0], bb[1] - box[1], box[2] - bb[2], box[3] - bb[3]);
+    const out = R.shaped ? -boxGap(box, R.outline, R.cutouts) : Math.max(bb[0] - box[0], bb[1] - box[1], box[2] - bb[2], box[3] - bb[3]);      // a shaped board (outline.js) : the polygon and its cut-outs, not the box
     if (out > 1e-6) add("PCBA-21", `${p.ref} dépasse de la carte de ${fr(out)} mm.`, { severity: edgy ? "warn" : "error", at: [p.x, p.y], refs: [p.ref], measured: out, limit: 0 });
     else if (!edgy && !s.corner && -out < 1 - 1e-6) add("PCBA-22", `${p.ref} est à ${fr(-out)} mm du bord ; minimum 1 mm.`, { at: [p.x, p.y], refs: [p.ref], measured: -out, limit: 1 });
     for (let j = i + 1; j < placed.length; j++) { const c = placed[j]; if (c.side === p.side && overlap(p.box, c.box, -0.01)) add("PCBA-20", `${p.ref} et ${c.ref} se recouvrent.`, { at: [(p.x + c.x) / 2, (p.y + c.y) / 2], refs: [p.ref, c.ref] }); }

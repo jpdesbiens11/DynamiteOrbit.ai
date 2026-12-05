@@ -6,7 +6,7 @@
    around everything that stayed. No clean-up by hand. */
 
 import { resolveBoard } from "./model.js";
-import { padShape, discShape, trackShapes, gap, shapeBox, edgeGap, ptSeg, inPoly } from "./geom2d.js";
+import { padShape, discShape, trackShapes, gap, shapeBox, boardEdgeGap, ptSeg, inPoly } from "./geom2d.js";
 
 const TOUCH = 1e-3, r3 = (v) => Math.round(v * 1000) / 1000, q4 = (v) => Math.round(v * 4) / 4;
 
@@ -86,7 +86,7 @@ export function moveGroup(board, lib, refs, o = {}) {
   if (!mine.length) return { refused: "Aucun composant libre à déplacer (les positions imposées restent en place)." };
   const xs = mine.map((p) => p.x), ys = mine.map((p) => p.y), c = o.about || [q4((Math.min(...xs) + Math.max(...xs)) / 2), q4((Math.min(...ys) + Math.max(...ys)) / 2)];
   const T = (pt) => { let x = pt[0] - c[0], y = pt[1] - c[1]; for (let k = 0; k < turn; k++) [x, y] = [-y, x]; return [r3(x + c[0] + d[0]), r3(y + c[1] + d[1])]; };
-  if (mine.some((p) => !inPoly(T([p.x, p.y]), R.outline))) return { refused: "Le déplacement sortirait un composant de la carte." };
+  if (mine.some((p) => !inPoly(T([p.x, p.y]), R.outline) || (R.cutouts || []).some((c) => inPoly(T([p.x, p.y]), c)))) return { refused: "Le déplacement sortirait un composant de la carte." };
   const { inside, crossing } = groupNets(R, [...free]), gone = new Set(), stay = new Set(), none = new Set();
   R.pads.forEach((p, i) => { (free.has(p.ref) ? gone : stay).add(i); });
   /* the copper of a crossing net : what serves the others stays ; what joins only pads of the brick (and its plane) goes with it ; the rest is taken away */
@@ -121,7 +121,7 @@ export function moveGroup(board, lib, refs, o = {}) {
   let clashes = 0;
   const kill = (x) => { if (x.t) killT.add(x.t); else killV.add(x.v); touched.add(x.net); };
   for (const a of A) {
-    if (!a.pad && edgeGap(a.s, R1.outline) < R1.fab.edge - 1e-6) { kill(a); continue; }
+    if (!a.pad && boardEdgeGap(a.s, R1) < R1.fab.edge - 1e-6) { kill(a); continue; }
     for (const b of B) {
       if (a.net !== null && a.net === b.net) continue;
       const clr = b.clr ?? R1.rules.clearance(a.net, b.net);

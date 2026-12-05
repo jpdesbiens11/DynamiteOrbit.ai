@@ -12,7 +12,8 @@
      blocks:    [{ id, template, name, function, params: {…}, zone: [x, y, w, h] }],        // one solution per function; zone = floor plan
      parts:     [{ ref, comp, value, block, at: [x, y], rot, side: "top" | "bottom", mpn, maker, lcsc, dnp, fixed }],      // lcsc : LCSC part number (order_jlc.js)
      nets:      [{ name, class, voltage, current, pins: ["U1.3", "C2.VIN"] }],              // a pin is a pad number or a pin name
-     board:     { size: [w, h], r, outline: [[x, y], …], t, layers: 2 | 4 | 6 | 8 | 10 | 12, copper: 35, finish, mask, silk,
+     board:     { size: [w, h], r, outline: [[x, y], …], shape, cutouts: [{ kind: "cutout", pts }], origin: [x, y],      // outline.js (v0.289.0)
+                  t, layers: 2 | 4 | 6 | 8 | 10 | 12, copper: 35, finish, mask, silk,
                   coating: { type: "none" | "AR" | "UR" | "SR" | "XY", thickness, sides: "both" | "top" },
                   holes: [{ at: [x, y], d, plated, land, kind: "mount" | "tooling" }] },
      rules:     { fab: "standard" | "fin", classes: { <class>: { track, clearance, via: [d, drill] } } },
@@ -32,6 +33,7 @@
 import { ipcSpacing } from "../analysis/dfx_rules_pcb.js";
 import { hvOf, hvVolts } from "./hv.js";
 import { domainsOf, planeRegion } from "./domains.js";
+import { isShaped } from "./outline.js";
 
 export const BOARD_VERSION = 1;
 /** Copper layers of a board, from the top down. */
@@ -166,7 +168,8 @@ export function resolveBoard(board, lib = {}) {
   }
   const byNet = new Map(nets.map((n) => [n.name, n])), fab = FAB[(board.rules && board.rules.fab) || "standard"] || FAB.standard;
   const of = (name) => (byNet.get(name) || { rules: netRules(board, null) }).rules, D = domainsOf(board, parts, pads, nets);
-  return { id: board.id, w: bbox[2] - bbox[0], h: bbox[3] - bbox[1], t: b.t || 1.6, outline, bbox, layers, parts, pads,
+  return { id: board.id, w: bbox[2] - bbox[0], h: bbox[3] - bbox[1], t: b.t || 1.6, outline, bbox, layers, parts, pads, shaped: isShaped(b),
+    cutouts: (b.cutouts || []).map((c) => (Array.isArray(c) ? c : c.pts) || []).filter((c) => c.length >= 3).map((c) => c.map((p) => [+p[0], +p[1]])),
     holes: (b.holes || []).map((x) => ({ x: x.at[0], y: x.at[1], d: x.d, plated: !!x.plated, land: x.land || 2 * x.d, kind: x.kind || "mount" })),
     tracks: (board.tracks || []).map((t) => ({ net: t.net, layer: t.layer, w: t.w, pts: t.pts })), vias: (board.vias || []).map((v) => ({ net: v.net, x: v.at[0], y: v.at[1], d: v.d, drill: v.drill })),
     planes: (board.planes || []).map((p) => ({ net: p.net, layer: p.layer, inset: p.inset ?? 0.5, region: planeRegion(D, p.net, String(p.layer).startsWith("in")) })), nets, netOf, fab, problems,

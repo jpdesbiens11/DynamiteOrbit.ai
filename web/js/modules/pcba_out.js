@@ -134,7 +134,7 @@ function figureOf(ctx, layers, caption, zones) {
   const { R, art, board } = ctx, w = Math.min(150, R.w * 1.6), h = w * R.h / R.w;
   const draw = (sheet, x, y, fw, fh) => {
     const k = Math.min(fw / R.w, fh / R.h), X = (px) => x + (px - R.bbox[0]) * k, Y = (py) => y + (R.bbox[3] - py) * k, P = (pts) => pts.map((p) => [X(p[0]), Y(p[1])]);
-    sheet.polyline(P(R.outline), { close: true, fill: "#f4f1e8", color: "#20242a", w: 0.3 });
+    sheet.polyline(P(R.outline), { close: true, fill: "#f4f1e8", color: "#20242a", w: 0.3 }); for (const c of R.cutouts || []) sheet.polyline(P(c), { close: true, fill: "#ffffff", color: "#20242a", w: 0.3 });
     for (const key of DRAW_ORDER) { if (!layers.includes(key)) continue; const col = (LAYER_STYLE[key] || ["#666"])[0];
       for (const p of art.layers[key] || []) { if (p.clear) continue;
         if (p.t === "pad") sheet.rect(X(p.x - p.w / 2), Y(p.y + p.h / 2), p.w * k, p.h * k, { fill: col, color: null }); else if (p.t === "circle") sheet.circle(X(p.x), Y(p.y), p.d * k / 2, { fill: col, color: null });

@@ -101,7 +101,7 @@ const outer = (l) => l === "top" || l === "bottom";
 export function boardIsoScene(board, lib = {}, o = {}) {
   const R = resolveBoard(board, lib), t = R.t, cu = Math.max(0.018, ((board.board || {}).copper || 35) / 1000), levels = boardLevels(R, o.kinds || {}), levelOf = new Map(levels.flatMap((l) => l.nets.map((n) => [n, l.name])));
   const cti = o.cti ?? 175, group = cti >= 600 ? "I" : cti >= 400 ? "II" : cti >= 175 ? "IIIa" : "IIIb", bodies = [], shapes = [], notes = [];
-  const lam = blank(), T = triangulate(R.outline, R.holes.map((h) => circle(h.x, h.y, h.d))); prism(lam, T.loops, T.pts, T.tris, 0, t);
+  const lam = blank(), T = triangulate(R.outline, [...R.holes.map((h) => circle(h.x, h.y, h.d)), ...(R.cutouts || [])]); prism(lam, T.loops, T.pts, T.tris, 0, t);      // the cut-outs of a shaped board are open (outline.js)
   bodies.push({ id: "board", name: "Carte nue (stratifié)", kind: "insulator", net: null, boardNet: null, group, printed: true, material: o.material || "FR4", color: "#2f7d4f", ...meshOf(lam) });
   const byNet = new Map(), put = (net, s, layers, what, id) => { for (const l of layers) { if (!outer(l)) continue; const z = l === "top" ? [t, t + cu] : [-cu, 0];
     if (!net) { const acc = blank(); solid(acc, shapePoly(s), z[0], z[1]); bodies.push({ id: `Pad:${id}@${l}`, name: `${what} — sans net`, kind: "floating", net: null, boardNet: null, group: null, printed: false, material: "Cuivre", color: "#c9a94f", layer: l, ...meshOf(acc) }); shapes.push({ net: null, level: null, layer: l, s, what }); continue; }

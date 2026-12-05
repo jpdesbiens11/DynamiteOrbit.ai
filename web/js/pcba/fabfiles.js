@@ -10,6 +10,7 @@ import { zip } from "../core/zip.js";
 import { boardAssemblyPlan } from "./assembly_plan.js";
 import { planText } from "../core/plan_doc.js";
 import { stampText } from "../core/brand.js";
+import { isShaped, shapeOf, panelNote } from "./outline.js";
 
 export const FAB_FILES = [
   { key: "top", ext: ".GTL", fn: (n) => "Copper,L1,Top" }, ...Array.from({ length: MAX_INNER }, (_, i) => ({ key: `in${i + 1}`, ext: `.G${i + 1}`, fn: () => `Copper,L${i + 2},Inr` })), { key: "bottom", ext: ".GBL", fn: (n) => `Copper,L${n},Bot` },
@@ -48,7 +49,7 @@ function ipc356(R, id) {
 
 /** The fabrication package. → { files: [{ key, name, label, mime, text }], stats, notes } */
 export function fabPackage(board, lib = {}, opts = {}) {
-  const R = resolveBoard(board, lib), art = layerArt(R, board), date = opts.date || new Date(0), n = R.layers.length, base = `${board.id || "carte"}-rev${board.revision || "A"}`, b = board.board || {}, files = [], notes = [...art.notes];
+  const R = resolveBoard(board, lib), art = layerArt(R, board), date = opts.date || new Date(0), n = R.layers.length, base = `${board.id || "carte"}-rev${board.revision || "A"}`, b = board.board || {}, files = [], notes = [...art.notes, ...[panelNote(b)].filter(Boolean)];
   for (const f of FAB_FILES) {
     const prims = art.layers[f.key];
     if (!prims || (!prims.length && !copperLayers(n).includes(f.key) && !f.key.startsWith("mask"))) continue;
@@ -68,7 +69,7 @@ export function fabPackage(board, lib = {}, opts = {}) {
   const stats = { layers: n, size: [R.w, R.h], thickness: R.t, minTrack, minDrill, drills: table, pads: R.pads.length, smd, tht, vias: R.vias.length, parts: fitted.length, sides: ["top", "bottom"].filter((s) => R.parts.some((p) => p.side === s)), fab: need, lines: bom.length, cost: bom.reduce((s, l) => s + l.total, 0) };
   files.push({ key: "gamme", name: `${base}-gamme-assemblage.txt`, label: "Gamme d'assemblage de la carte", mime: "text/plain", text: planText(boardAssemblyPlan(board, lib)) });
   const txt = [`DOSSIER DE FABRICATION — ${board.id || "carte"} « ${board.name || ""} », révision ${board.revision || "A"}`, `Date : ${date.toISOString().slice(0, 10)}${opts.quantity ? ` — Quantité : ${opts.quantity}` : ""}`, "",
-    "CARTE NUE", `  Dimensions : ${fr(R.w)} × ${fr(R.h)} mm, épaisseur ${fr(R.t)} mm, ${n} couches de cuivre.`, `  Matériau : FR-4 TG150. Cuivre ${b.copper || 35} µm. Finition : ${b.finish || "ENIG"}.`,
+    "CARTE NUE", `  Dimensions : ${fr(R.w)} × ${fr(R.h)} mm${isShaped(b) ? ` (rectangle englobant ; contour ${shapeOf(b) === "round" ? `rond Ø ${fr(R.w)} mm` : `polygonal de ${R.outline.length} sommets`}${R.cutouts.length ? `, ${R.cutouts.length} découpe(s) intérieure(s)` : ""}, détouré d'après le fichier du contour)` : ""}, épaisseur ${fr(R.t)} mm, ${n} couches de cuivre.`, `  Matériau : FR-4 TG150. Cuivre ${b.copper || 35} µm. Finition : ${b.finish || "ENIG"}.`,
     `  Vernis épargne ${b.mask || "vert"} sur les deux faces, vias recouverts. Sérigraphie ${b.silk || "blanc"}.`, `  Plus petite piste : ${minTrack === null ? "—" : `${fr(minTrack)} mm`}. Plus petit perçage : ${minDrill === null ? "—" : `${fr(minDrill)} mm`}. Classe requise : ${FAB[need].label}.`,
     "  Exécution : IPC-A-600 classe 2. Essai électrique de la carte nue à 100 % d'après la netlist IPC-D-356A.", "", "EMPILAGE (de dessus en dessous)", ...stackup(board).map((r) => `  ${pad(r.layer, 26)} ${pad(r.material, 18)} ${fr(r.thickness, 3)} mm`), "",
     "PERÇAGES", ...table.map((t) => `  ${t.plated ? "Métallisé    " : "Non métallisé"} Ø ${fr(t.d, 3)} mm × ${t.count}`), "",

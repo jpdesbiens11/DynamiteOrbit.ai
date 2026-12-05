@@ -68,7 +68,7 @@ export function labBoard(host) {
     show(R, o = {}) {
       world.replaceChildren(); tags.replaceChildren(); tracks = new Map(); parts = new Map(); const focus = o.focus || null; bb = R.bbox; pads = R.pads || []; name = o.name || name; marked = []; layout = null;
       vb = fitted(); vb0 = [...vb]; setVb();
-      world.append(svg("polygon", { points: pts(R.outline), class: "lab-fr4" }));
+      world.append((R.cutouts || []).length ? svg("path", { class: "lab-fr4", "fill-rule": "evenodd", d: [R.outline, ...R.cutouts].map((c) => `M${pts(c)}Z`).join("") }) : svg("polygon", { points: pts(R.outline), class: "lab-fr4" }));
       const copper = svg("g", { class: "lab-copper" }), bodies = svg("g", { class: "lab-parts" }); world.append(copper, bodies);
       const lay = (net, node) => { if (!tracks.has(net)) tracks.set(net, []); tracks.get(net).push(node); copper.append(node); };
       const routed = new Set(); for (const t of R.tracks || []) { if (!t.pts || t.pts.length < 2) continue; routed.add(t.net); lay(t.net, svg("polyline", { points: pts(t.pts), class: "lab-track", "stroke-width": Math.max(0.25, t.w || 0.3), "data-net": t.net })); }

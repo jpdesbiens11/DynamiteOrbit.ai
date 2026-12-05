@@ -442,6 +442,43 @@ net (V / R, sommés) — `lightBranch` de `web/js/pcba/branch.js`, appelé par l
 connecteur sur la branche la rend pleine ; un net qui a un plan n'a pas de branche. Un choix de l'outil, au registre des sources
 (« branch-current »).
 
+## Une carte de tout contour : ronde, polygone, profil de la pièce (v0.290.0)
+
+Une carte n'est plus forcément un rectangle. Dans **Implantation › Contour et fixation**, le menu **Forme** :
+
+| Forme | Ce que l'on entre | Ce que la carte garde |
+|---|---|---|
+| Rectangle | largeur, hauteur, rayon des coins | `size`, `r` — comme avant, rien ne change |
+| Rond | le diamètre | `outline` : le disque en cordes à 0,05 mm au plus de l'arc, un sommet à 0°, 90°, 180° et 270° (le rectangle englobant vaut le diamètre) |
+| Polygone | les sommets, un à un (ajouter, retirer) | `outline`, tourné dans le sens trigonométrique |
+| Comme la pièce mécanique | rien : la pièce liée le donne | le profil de la pièce (`pcb.outline` : circle, poly, path, outer / holes), lu sans la construire |
+
+Largeur et hauteur restent affichées, en lecture seule dès que le contour n'est pas un rectangle : c'est le **rectangle englobant**, celui que
+l'atelier facture (`board.size`). Le contour d'une pièce est ramené pour que son rectangle englobant parte de (0, 0) ; ses trous suivent du même
+vecteur, et `board.origin` garde où le (0, 0) de la carte tombe dans la pièce — le jumeau y remet ses composants et son interface de fixation.
+**Les trous intérieurs du profil** : un trou rond de 6,5 mm au plus devient un perçage non métallisé ; un autre devient une **découpe**
+(`board.cutouts : [{ kind: "cutout", pts }]`), détourée avec le contour. `web/js/pcba/outline.js` (pur), `boardFromPart` / `inheritFromPart` /
+`twinOutline` de `web/js/pcba/twin.js`.
+
+**Le jumeau** d'une carte qui dessine son contour (rond, polygone) reçoit `pcb.outline` (un `poly`, ses découpes en `holes`), jamais un
+rectangle, et le suit ; revenue au rectangle, la carte lui reprend le polygone qu'elle lui avait donné (marqué `twin: true`) — **jamais le profil
+propre d'une pièce** : une carte « Comme la pièce » laisse la pièce telle quelle.
+
+**Tout ce qui lit la carte suit le polygone** : le placement accepte un courtyard seulement s'il est dans le contour, à 1 mm au moins du bord
+(et du bord de l'atelier) et de toute découpe — un sommet rentrant d'un L qui entre dans le courtyard le refuse (`boxGap` de
+`web/js/pcba/geom2d.js`) ; un connecteur de bord peut affleurer de 0,6 mm, comme sur un rectangle ; les zones des blocs se partagent la
+**surface de la carte** (le polygone coupé par chaque rectangle), pas celle de son rectangle, et chaque zone se resserre sur ce qu'elle tient
+de la carte. Le routage, le tracé à la main et le déplacement d'un bloc prennent les découpes pour des bords (`boardEdgeGap`) ; le contrôle
+juge le cuivre au bord (PCBA-05) et les composants hors de la carte (PCBA-21, PCBA-22) sur le polygone ; un plan s'arrête au bord de chaque
+découpe. **Fabrication** : le fichier du contour (`.GKO`, Edge.Cuts) porte le polygone et chaque découpe ; les notes donnent le rectangle
+englobant comme dimension facturée ; la commande avertit qu'en panneau un contour non rectangulaire demande des bords techniques (rails) et des
+languettes sécables (mouse bites) — `panelNote`. Une carte sans `outline` reste le rectangle `size` + `r`, comme avant (le contournement
+d'avant, `size: [D, D]`, `r: D / 2`, marche toujours). Essais : `tests/node/pcb_outline.test.mjs`.
+
+**Pas encore** : un sommet ne se glisse pas
+dans la vue (il se tape) ; un contour « Comme la pièce » se relit en le choisissant de nouveau, il ne suit pas tout seul un changement de la
+pièce ; la panelisation elle-même (rails, languettes) n'est pas dessinée.
+
 ## 9. Ce qui est vérifié, ce qui ne l'est pas
 
 - **Vérifié par les tests** : bibliothèque et blocs (chaque composant, chaque broche citée), dimensionnements contre

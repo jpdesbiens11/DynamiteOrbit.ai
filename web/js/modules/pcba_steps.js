@@ -11,7 +11,8 @@ import { CLASSES, COATINGS, FAB, copperLayers, boardBom, LAYER_COUNTS, layerCoun
 import { connectivity, ratsnest } from "../pcba/connect.js";
 import { routeStats, clearRoutes } from "../pcba/route.js";
 import { stackup } from "../pcba/fabfiles.js";
-import { inheritFromPart } from "../pcba/twin.js";
+import { inheritFromPart, boardFromPart } from "../pcba/twin.js";
+import { SHAPES, shapeOf, setShape, OUTLINE_TOL } from "../pcba/outline.js";
 import { blockRefs } from "../pcba/move.js";
 import { confirmDraft, draftsOf } from "../core/ai_draft.js";
 import { boardView, layerList } from "./pcba_view.js";
@@ -131,10 +132,34 @@ function architecture(ctx, { left, view, right }) {
 }
 
 /* ---------- 3. conceptual layout ---------- */
+/** The outline of the bare board (v0.289.0) : Shape = Rectangle | Round | Polygon | « Comme la pièce mécanique » (pcba/outline.js).
+    Width and height stay shown — read-only once the outline is not a rectangle : they are its bounding box. */
+function shapeRows(ctx, b, set) {
+  const { board } = ctx, shape = shapeOf(b), linked = board.part ? store.part(board.part) : null, ro = (v) => el("input", { type: "number", value: v, readOnly: true, disabled: true, style: { width: "5.8rem" } });
+  const pick = field("Forme", sel(shape, Object.entries(SHAPES).filter(([k]) => k !== "part" || (linked && linked.pcb)).map(([k, t]) => [k, t]), (v) => {
+    if (v === "part") { ctx.update((x) => { inheritFromPart(x, store.part(x.part)); x.board.shape = "part"; }, "Contour repris de la pièce mécanique"); for (const n of (boardFromPart(store.part(board.part)) || {}).notes || []) toast(n, "warn", 7000); }
+    else set((q) => { setShape(q, v); }, `Forme de la carte : ${SHAPES[v]}`);
+  }), linked && linked.pcb ? null : "« Comme la pièce mécanique » : liez d'abord la pièce (ci-dessous).");
+  pick.setAttribute("data-board-shape", shape);
+  const box = [field(boardLabel("Largeur (mm)", "in"), ro(boardField(b.size[0], "in"))), field(boardLabel("Hauteur (mm)", "in"), ro(boardField(b.size[1], "in")))];
+  if (shape === "rect") return [pick, el("div", { class: "form-row" }, field(boardLabel("Largeur (mm)", "in"), num(boardField(b.size[0], "in"), (v) => set((q) => { q.size[0] = boardBack(v, "in"); }), "any", "5.8rem")), field(boardLabel("Hauteur (mm)", "in"), num(boardField(b.size[1], "in"), (v) => set((q) => { q.size[1] = boardBack(v, "in"); }), "any", "5.8rem")), field(boardLabel("Rayon"), num(boardField(b.r || 0), (v) => set((q) => { q.r = boardBack(v); }), "any", "4.6rem")))];
+  if (shape === "round") return [pick, el("div", { class: "form-row" }, field(boardLabel("Diamètre (mm)", "in"), num(boardField(b.size[0], "in"), (v) => { if (v > 0) set((q) => { setShape(q, "round", boardBack(v, "in")); }, "Diamètre de la carte"); }, "any", "5.8rem")), ...box),
+    el("p", { class: "muted small" }, `Un disque, en cordes à ${boardLen(OUTLINE_TOL)} au plus de l'arc (${b.outline.length} sommets) ; largeur et hauteur : le rectangle englobant.`)];
+  if (shape === "poly") {
+    const o = b.outline || [], edit = (fn, label) => set((q) => { const pts = q.outline.map((p) => [...p]); fn(pts); setShape(q, "poly", pts); }, label || "Sommets de la carte");
+    return [pick, el("div", { class: "form-row" }, ...box), el("div", { class: "pcba-vertices", "data-board-vertices": "" }, ...o.map((p, i) => el("div", { class: "bc-row" }, el("small", { style: { minWidth: "1.6rem" } }, String(i + 1)),
+      num(boardField(p[0], "in"), (v) => edit((pts) => { pts[i][0] = boardBack(v, "in"); })), num(boardField(p[1], "in"), (v) => edit((pts) => { pts[i][1] = boardBack(v, "in"); })),
+      o.length > 3 ? el("button", { class: "icon-btn", type: "button", "aria-label": `Retirer le sommet ${i + 1}`, onClick: () => edit((pts) => { pts.splice(i, 1); }, "Sommet retiré") }, "×") : null))),
+      el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, btn("Sommet", () => edit((pts) => { const a = pts[pts.length - 1], c = pts[0]; pts.push([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]); }, "Sommet ajouté"), { small: true, icon: "plus", tip: "Ajoute un sommet au milieu du dernier côté" })),
+      el("p", { class: "muted small" }, "x, y de chaque sommet, dans l'ordre du contour ; l'outil le tourne dans le sens trigonométrique.")];
+  }
+  return [pick, el("div", { class: "form-row" }, ...box), el("p", { class: "muted small" }, `Contour de la pièce ${linked ? `${linked.id} — ${linked.name || ""}` : "liée"}, en lecture seule : ${b.outline ? `${b.outline.length} sommets` : "un rectangle"}${(b.cutouts || []).length ? `, ${b.cutouts.length} découpe(s)` : ""}. Il se change dans la pièce, puis « Comme la pièce mécanique » le relit.`)];
+}
+
 function implantation(ctx, { left, view, right }) {
   const { board, R, ui } = ctx, b = board.board, set = (fn, label) => ctx.update((x) => fn(x.board, x), label || "Carte nue modifiée"), pcbs = store.parts.filter((p) => p.family === "pcb");
   const l = scroll(left, el("div", { class: "side-head" }, el("h2", null, "Carte nue")));
-  l.append(section("Contour et fixation", el("div", { class: "form-row" }, field(boardLabel("Largeur (mm)", "in"), num(boardField(b.size[0], "in"), (v) => set((q) => { q.size[0] = boardBack(v, "in"); }), "any", "5.8rem")), field(boardLabel("Hauteur (mm)", "in"), num(boardField(b.size[1], "in"), (v) => set((q) => { q.size[1] = boardBack(v, "in"); }), "any", "5.8rem")), field(boardLabel("Rayon"), num(boardField(b.r || 0), (v) => set((q) => { q.r = boardBack(v); }), "any", "4.6rem"))),
+  l.append(section("Contour et fixation", ...shapeRows(ctx, b, set),
     pcbs.length ? field("Pièce mécanique liée", sel(board.part || "", [["", "aucune"], ...pcbs.map((p) => [p.id, `${p.id} — ${p.name || ""}`])], (v) => ctx.update((x) => { if (!v) { delete x.part; return; } inheritFromPart(x, store.part(v)); }, "Contour repris de la pièce")), "Le contour, l'épaisseur et les trous de fixation viennent de la pièce.") : null,
     el("p", { class: "muted small" }, `${b.holes.length} trou(s) de fixation${b.holes.length ? ` Ø ${boardLen(b.holes[0].d)}` : ""}.`),
     el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, btn("Trou", () => set((q) => { q.holes.push({ at: [4, 4], d: 3.2, land: 6, kind: "mount" }); }, "Trou ajouté"), { small: true, icon: "plus" }), b.holes.length && !board.part ? btn("Retirer le dernier", () => set((q) => { q.holes.pop(); }), { small: true }) : null)));

@@ -89,3 +89,27 @@ export function polyArea(poly) {
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) s += poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
   return s / 2;
 }
+/** Distance from a copper shape to an inner cut-out of the board : negative when it enters it. */
+export function cutGap(s, cut) {
+  const pts = s.rect ? [[s.rect[0], s.rect[1]], [s.rect[2], s.rect[1]], [s.rect[2], s.rect[3]], [s.rect[0], s.rect[3]]] : [s.a, s.b], r = s.rect ? 0 : s.r;
+  if (pts.some((p) => inPoly(p, cut))) return -Math.max(...pts.filter((p) => inPoly(p, cut)).map((p) => polyEdge(p, cut))) - r;
+  let best = Infinity;
+  for (let i = 0, j = cut.length - 1; i < cut.length; j = i++) best = Math.min(best, s.rect ? segRect(cut[j], cut[i], s.rect) : segSeg(cut[j], cut[i], s.a, s.b) - r);
+  return best;
+}
+/** Distance from a copper shape to the edge of a resolved board : its outline and its cut-outs (model.js : R.outline, R.cutouts). */
+export const boardEdgeGap = (s, R) => Math.min(edgeGap(s, R.outline), ...(R.cutouts || []).map((c) => cutGap(s, c)));
+/** Signed clearance of an axis-aligned box [x0, y0, x1, y1] to an outline and its cut-outs : ≥ 0 when it lies inside (the distance to the
+    nearest edge), < 0 when it sticks out (by how much) — a vertex of a concave outline that pokes into the box counts as sticking out. */
+export function boxGap(box, outline, cutouts = []) {
+  const cs = [[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]], inside = (v) => v[0] > box[0] + 1e-9 && v[0] < box[2] - 1e-9 && v[1] > box[1] + 1e-9 && v[1] < box[3] - 1e-9;
+  const depth = (v) => Math.min(v[0] - box[0], box[2] - v[0], v[1] - box[1], box[3] - v[1]);
+  let out = 0;
+  for (const p of cs) if (!inPoly(p, outline)) out = Math.max(out, polyEdge(p, outline), 1e-6);
+  for (const v of outline) if (inside(v)) out = Math.max(out, depth(v));
+  for (const c of cutouts) { for (const v of c) if (inside(v)) out = Math.max(out, depth(v)); for (const p of cs) if (inPoly(p, c)) out = Math.max(out, polyEdge(p, c), 1e-6); }
+  if (out > 0) return -out;
+  let best = Infinity;
+  for (const poly of [outline, ...cutouts]) for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) best = Math.min(best, segRect(poly[j], poly[i], box));
+  return best;
+}

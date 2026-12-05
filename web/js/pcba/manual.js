@@ -4,7 +4,7 @@
    checked against the rules of its net first, and the reason is given when it is refused. */
 
 import { resolveBoard } from "./model.js";
-import { padShape, discShape, trackShapes, gap, shapeBox, edgeGap, ptSeg, dist, inPoly } from "./geom2d.js";
+import { padShape, discShape, trackShapes, gap, shapeBox, boardEdgeGap, ptSeg, dist, inPoly } from "./geom2d.js";
 
 const r3 = (v) => Math.round(v * 1000) / 1000, fr = (v) => String(Math.round(v * 100) / 100).replace(".", ",");
 
@@ -18,7 +18,7 @@ export function copperFaults(board, lib, net, piece, skip = {}, R = resolveBoard
     const bx = shapeBox(s);
     for (const m of mine) { const mb = shapeBox(m); if (bx[0] > mb[2] + clr || bx[2] < mb[0] - clr || bx[1] > mb[3] + clr || bx[3] < mb[1] - clr) continue; const g = gap(m, s); if (g < clr - 1e-6 && !seen.has(what)) { seen.add(what); out.push({ text: `${fr(Math.max(0, g))} mm de ${what} : il en faut ${fr(clr)}`, gap: g, need: clr }); } }
   };
-  for (const m of mine) { if (!inPoly(via ? piece.at : m.a, R.outline) || edgeGap(m, R.outline) < R.fab.edge - 1e-6) { out.push({ text: `à moins de ${fr(R.fab.edge)} mm du bord de la carte`, gap: 0, need: R.fab.edge }); break; } }
+  for (const m of mine) { if (!inPoly(via ? piece.at : m.a, R.outline) || boardEdgeGap(m, R) < R.fab.edge - 1e-6) { out.push({ text: `à moins de ${fr(R.fab.edge)} mm du bord de la carte`, gap: 0, need: R.fab.edge }); break; } }
   for (const p of R.pads) hit(padShape(p), p.net, p.layers, `la pastille ${p.pin}`);
   for (const h of R.holes) hit(discShape(h.x, h.y, Math.max(h.land, h.d)), "#trou", null, "un trou de fixation", 0.5);
   (board.tracks || []).forEach((t, k) => { if (k !== skip.track) for (const s of trackShapes(t)) hit(s, t.net, [t.layer], `une piste de ${t.net}`); });
