@@ -137,8 +137,13 @@ const memory = { fr: "Mémoire du projet", en: "Project memory", module: "Mémoi
 const skills = { fr: "Règles maison", en: "House rules", module: "Skills", brick: "B13", sections: [["Les règles maison, skill par skill", ["skills"]]],
   kids: { skills: { word: "skill", keyed: true, kids: { own: { word: "rule", head: ["id", "level"], first: ["section", "on", "replaces", "text", "why", "by", "when"] } } } } };
 
+const ICD_ROW = { word: "line", head: ["id", "kind"], first: ["title", "value", "unit", "source", "sure", "reqs", "off"], kids: { link: { kids: { pins: { word: "pin", head: ["n", "signal", "net"] } } } } };
+const icd = { fr: "ICD", en: "Interface control document", module: "ICD", brick: "B14",
+  sections: [["L'accord — avec qui, sa révision en travail", ["title", "oem", "rev", "state", "frozen", "example"]], ["Les lignes — une valeur convenue par ligne, sa source, ce qu'elle relie (pièce, interface, connecteur et brochage, exigences)", ["rows"]], ["Les révisions gelées — elles ne changent plus", ["revisions"]]],
+  kids: { rows: ICD_ROW, revisions: { word: "revision", head: ["rev"], first: ["at", "by", "note"], kids: { rows: ICD_ROW } } } };
+
 /** Kinds of document the platform reads and writes today. */
-export const KINDS = { part, assembly, project, board, software, reqs, case: loadcase, physics, memory, skills };
+export const KINDS = { part, assembly, project, board, software, reqs, case: loadcase, physics, memory, skills, icd };
 
 /** Names reserved for the modules to come, so every part of a mechatronic product ends up in the same format. */
 export const RESERVED_KINDS = [

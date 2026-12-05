@@ -14,6 +14,7 @@ import { flatAsm } from "./asm_levels.js";
 import { partTexts, drawingTexts } from "./drawing_words.js";
 import { uosCheck } from "../draw/uos.js";
 import { detailCheck } from "../draw/detail_view.js";
+import { icdDoc, icdCheck, icdApply, ICD_HELP } from "./icd.js";
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const LIST = { part: "parts", assembly: "assemblies", board: "boards" };
@@ -26,6 +27,7 @@ export const CASE_KINDS = ["structure", "thermal", "thermo"], ROLES = ["conducto
 
 /** What a key names. → { kind: "drawing" | "case" | "iso", of: "part" | "assembly" | "board", id } or null */
 export function moreKey(key, project) {
+  if (/^icd(:|$)/.test(String(key || ""))) return project ? { kind: "icd", of: "project", id: "icd" } : null;      // the ICD of the project (core/icd.js) : one document
   const m = /^(drawing|iso):(part|assembly|board):(.+)$/.exec(String(key || "")), c = /^case:(.+)$/.exec(String(key || ""));
   if (m && !(m[1] === "drawing" && m[2] === "board") && !(m[1] === "iso" && m[2] === "part")) return find(project, m[2], m[3]) ? { kind: m[1], of: m[2], id: m[3] } : null;
   if (c) { const of = find(project, "part", c[1]) ? "part" : find(project, "assembly", c[1]) ? "assembly" : null; return of ? { kind: "case", of, id: c[1] } : null; }
@@ -33,6 +35,7 @@ export function moreKey(key, project) {
 }
 /** How a screen names it. */
 export function moreLabel(project, k) {
+  if (k && k.kind === "icd") return "l'ICD (interface avec l'OEM)";
   const host = k && find(project, k.of, k.id); if (!host) return "";
   return { drawing: `la feuille de dessin de ${named(host)}`, case: `le cas de charge de ${named(host)}`, iso: `l'isolation de ${named(host)}` }[k.kind];
 }
@@ -159,9 +162,10 @@ function isoApply(p, k, d) {
   delete next.results; host.isolation = next;
 }
 
-const KINDS = { drawing: { doc: drawingDoc, check: drawingCheck, apply: drawingApply }, case: { doc: caseDoc, check: caseCheck, apply: caseApply }, iso: { doc: isoDoc, check: isoCheck, apply: isoApply } };
+const KINDS = { drawing: { doc: drawingDoc, check: drawingCheck, apply: drawingApply }, case: { doc: caseDoc, check: caseCheck, apply: caseApply }, iso: { doc: isoDoc, check: isoCheck, apply: isoApply },
+  icd: { doc: (p) => icdDoc(p), check: (p, k, d) => icdCheck(p, d), apply: (p, k, d) => icdApply(p, d) } };
 /** The document of a key, fit for the round trip ; null when it names nothing. */
-export function moreDoc(project, key) { const k = moreKey(key, project), host = k && find(project, k.of, k.id); return host ? KINDS[k.kind].doc(project, k, host) : null; }
+export function moreDoc(project, key) { const k = moreKey(key, project), host = k && (k.kind === "icd" ? project : find(project, k.of, k.id)); return host ? KINDS[k.kind].doc(project, k, host) : null; }
 /** What is wrong with an answer. → [{ severity: "block" | "warn" | "info", text }] */
 export function moreCheck(project, key, doc) {
   const k = moreKey(key, project); if (!k) return [{ severity: "block", text: "Cet artéfact n'existe plus dans le projet." }];
@@ -177,5 +181,6 @@ export const MORE_HELP = {
     "« sheet.uos » est le bloc « UNLESS OTHERWISE SPECIFIED » : basis (asme | iso2768), mm [X, X.X, X.XX], inch [X.XX, X.XXX], angle (°), iso (classe, ex. mK) ; vos valeurs restent des exemples jusqu'à ce que le projet les confirme. « details » : les vues de détail { letter, view (front | top | right), at [u, v] dans le plan de la vue, r (mm), scale, on }. « sheet.notesOff » : les notes générales mises à Off."],
   case: ["Le cas en cours est au premier niveau ; « others » liste les autres cas, chacun avec son « name ». « kind » : structure, thermal ou thermo.",
     "Gardez les « places » (les faces nommées) que le cas utilise : une condition s'y accroche. Une valeur que vous proposez sans source est un exemple : dites-le dans « name »."],
+  icd: ICD_HELP,
   iso: ["« params » : degré de pollution (1 à 4), altitude (m), catégorie de surtension (I à IV), champ (A ou B), isolation par défaut (functional, basic, reinforced). « levels » : le niveau d'une paire « A|B » de potentiels.",
     "Les distances ne se tapent pas : l'outil les mesure sur la géométrie. Ne recopiez aucun texte de norme ; une valeur tirée d'une norme dit son article."] };

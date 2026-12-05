@@ -31,6 +31,7 @@ import { LCA_TERMS, STAGES as LCA_STAGES } from "./lca.js";
 import { FIELD } from "../pcba/lab_field.js";
 import { ECAD_TERMS } from "../pcba/ecad.js";
 import { MEM_TERMS } from "./memory.js";
+import { ICD_KINDS } from "./icd.js";
 
 export const TERM_GROUPS = [
   { id: "process", label: "Procédés", hint: "comment la pièce se fabrique", icon: "cast", color: "#ee8a32" },
@@ -140,6 +141,10 @@ export function glossary() {
   for (const [fr, en] of Object.entries(RULE_TITLES)) add("rules", en, fr, /^(Short|Net-to|Trace|Unrouted|Drill|Insufficient annular|Holes too|Via|Component|Under the|Unplaced|Solder|Through-hole|Fiducials|Polarized|Bill|Decoupling|Test access|Board thickness|Four|Heavy|Large|Mounting|High voltage|Conformal|Coating|Tests before|Power net|Block|Unconnected|IC |Two sources|Inconsistent|Function|Single-pin|Net name|Insufficient voltage|Missing)/.test(en) ? "règle de carte" : "règle DFx");
   for (const [en, fr, note] of LCA_TERMS) add("environment", en, fr, note); for (const s of LCA_STAGES) add("environment", `${s.code} ${s.label}`, s.fr, "étape d'une analyse du cycle de vie (EN 15804+A2)");
   for (const [en, fr, note] of MEM_TERMS) add("project", en, fr, note);      // the memory of a project (core/memory.js)
+  add("project", "Interface control document (ICD)", "document de contrôle d'interface", "l'accord entre le produit et l'OEM qui l'intègre : une ligne par valeur convenue, sa source, gelé en révision");      // core/icd.js
+  for (const K of Object.values(ICD_KINDS)) add("project", `ICD — ${K.label}`, K.fr.toLowerCase(), K.hint);
+  add("project", "Three-way merge", "fusion à trois voies", "la base commune, leur version, la mienne : ce qui n'a changé que d'un côté est pris de ce côté, le reste se choisit");      // core/uid.js, core/exchange_read.js
+  add("project", "Stable identifier (UUID)", "identifiant stable", "un identifiant qui reste à l'élément à travers les exports, les réimports et les renommages");
   for (const [en, fr, note] of SKILL_TERMS) add("project", en, fr, note);      // the skills (core/skills.js)
   const order = TERM_GROUPS.map((g) => g.id);
   return rows.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.en.localeCompare(b.en, "en"));

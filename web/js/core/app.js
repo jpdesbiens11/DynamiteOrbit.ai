@@ -29,7 +29,7 @@ import { installWhatsNew, newsButton } from "./whats_new_ui.js";
 import { installMemory, memoryButton } from "./memory_ui.js";
 import { navKeys } from "../sw/sw_lean.js";
 
-export const APP_VERSION = "0.295.0";
+export const APP_VERSION = "0.296.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();
@@ -41,7 +41,7 @@ export const NAV = [
   /* the Logiciel group (JP, 27 novembre 2026, par menu : « Alléger le parcours d'abord ») : the lean path for everyone — Exigences · Interfaces · Missions ·
      Banc HIL · Constats · Export ; the screens of the V and of the detailed design added at the Expert level (sw/sw_lean.js navKeys) */
   { id: "soft", label: "Logiciel", icon: "code", color: "#0891b2", hint: "Exigences, interfaces, missions, banc HIL, constats, export — le cycle en V au niveau Expert", keys: ["lreq", "swio", "swmis", "swsim", "swfind", "swrel", "swreq", "swarch", "sw", "swcode", "swtest", "swref"], shown: () => navKeys(swLevel()) },
-  { id: "product", label: "Produit", icon: "report", color: "#7c3aed", hint: "Règles, environnement, revue, dossier", keys: ["dfx", "dfe", "review", "report", "history", "memory", "eco", "skills", "backup"], tiles: { skills: { label: "Skills", sub: "Les règles du métier que l'IA suit, module par module : les lire avec leurs sources, les bonifier de votre expertise, exporter, importer" }, backup: { label: "Sauvegarde", sub: "Le fichier du projet, daté, dans Google Drive › Backup ou sur ce PC ; le dossier complet à la demande ; mettre de côté, rouvrir" }, memory: { label: "Mémoire", sub: "Décidé, écarté, mis de côté, la file de travail, les questions — et le mini-scrum pour reprendre" } } },
+  { id: "product", label: "Produit", icon: "report", color: "#7c3aed", hint: "Règles, environnement, revue, dossier", keys: ["dfx", "dfe", "review", "report", "icd", "history", "memory", "eco", "skills", "backup"], tiles: { skills: { label: "Skills", sub: "Les règles du métier que l'IA suit, module par module : les lire avec leurs sources, les bonifier de votre expertise, exporter, importer" }, backup: { label: "Sauvegarde", sub: "Le fichier du projet, daté, dans Google Drive › Backup ou sur ce PC ; le dossier complet à la demande ; mettre de côté, rouvrir" }, memory: { label: "Mémoire", sub: "Décidé, écarté, mis de côté, la file de travail, les questions — et le mini-scrum pour reprendre" }, icd: { label: "ICD", sub: "L'interface avec l'OEM : enveloppe, fixations, connecteurs et brochage, alimentation, bus, environnement, CEM, sécurité — gelée en révision" } } },
 ];
 /* the level a person reads the software at (modules/sw_level_ui.js keeps it in the browser) : the top bar shows the screens of that level */
 const swLevel = () => { try { return localStorage.getItem("dw.sw.level") || "novice"; } catch (e) { return "novice"; } };

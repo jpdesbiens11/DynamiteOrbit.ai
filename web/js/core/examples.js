@@ -18,6 +18,7 @@ export const EXAMPLES = {
   rs485b: { name: "le deuxième nœud RS-485", what: "le même nœud, une deuxième fois, pour la table du labo" },
   drive: { name: "la carte du variateur", what: "la carte de contrôle d'un variateur compact" },
   software: { name: "le logiciel d'exemple", what: "un logiciel dessiné par objets, ses exigences et ses essais" },
+  roverIcd: { name: "l'ICD du Rover", what: "l'interface fictive entre la carte d'interface du Rover et le véhicule qui l'intègre : enveloppe, fixations, connecteurs, alimentation, liaison série, environnement, CEM, arrêt d'urgence" },
 };
 /** What the screens say of an example key (an unknown key is said as it is). */
 export const exampleName = (key) => (EXAMPLES[key] ? EXAMPLES[key].name : String(key || "un exemple"));
@@ -29,6 +30,7 @@ export const asExample = (doc, key) => ({ ...doc, example: key });
 export function examplesIn(project) {
   const p = project || {}, out = [];
   if (p.reqs && p.reqs.example) out.push({ kind: "reqs", id: "reqs", name: "Les exigences du produit", example: p.reqs.example });
+  if (p.icd && p.icd.example) out.push({ kind: "icd", id: "icd", name: "L'ICD", example: p.icd.example });
   for (const b of p.boards || []) if (b.example) out.push({ kind: "board", id: b.id, name: b.name || b.id, example: b.example });
   for (const d of p.software || []) if (d.example) out.push({ kind: "software", id: d.id, name: d.name || d.id, example: d.example });
   return out;
@@ -59,6 +61,7 @@ export function dropBoard(p, id) {
 /** Takes one example out (or any artefact of these kinds, marked or not). Mutates. → what went, said in words */
 export function dropExample(p, kind, id) {
   if (kind === "reqs") { if (!p.reqs) return []; delete p.reqs; return ["la liste des exigences, ses allocations, ses oracles et ses décisions"]; }
+  if (kind === "icd") { if (!p.icd) return []; delete p.icd; return ["l'ICD, ses lignes et ses révisions gelées"]; }
   if (kind === "board") return dropBoard(p, id);
   if (kind === "software") { const before = (p.software || []).length; p.software = (p.software || []).filter((d) => d.id !== id); return p.software.length !== before ? [`le logiciel ${id}, ses exigences, ses essais et ses missions`] : []; }
   return [];
