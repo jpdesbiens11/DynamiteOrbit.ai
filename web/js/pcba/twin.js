@@ -5,7 +5,7 @@
 
 import { roleOf } from "./board_role.js";
 import { resolveParams, evalDeep } from "../cad/expr.js";
-import { patternPoints } from "../cad/interfaces.js";
+import { patternPoints, compileInterface } from "../cad/interfaces.js";
 import { clearanceHole, thread } from "../cad/standards.js";
 import { libraryOf } from "./model.js";
 import { outlineFromProfile, isShaped } from "./outline.js";
@@ -28,7 +28,9 @@ export function boardFromPart(part) {
   for (const i of part.interfaces || []) {
     if (i.type !== "bolt_pattern") continue;
     const p = evalDeep(i.params || {}, scope), at = evalDeep(i.at || [0, 0], scope), th = thread(p.screw || "M3"), d = clearanceHole(p.screw || "M3", (i.opts && i.opts.fit) || "medium");
-    for (const pt of patternPoints(p.pattern)) { const q = at2([at[0] + pt[0], at[1] + pt[1]]); if (holes.some((h) => Math.hypot(h.at[0] - q[0], h.at[1] - q[1]) < 0.05)) continue;      // the interface made from the holes themselves (mountInterface) : one hole, not two
+    /* where the interface really drills (its frame : on −Z, v is −Y) ; in the order of its pattern when that is the same set */
+    const naive = patternPoints(p.pattern).map((pt) => [at[0] + pt[0], at[1] + pt[1]]), real = holesOf({ ...i, params: p, at }), same = naive.length === real.length && naive.every((q) => real.some((r) => Math.hypot(r[0] - q[0], r[1] - q[1]) < 0.05));
+    for (const pt of same ? naive : real) { const q = at2(pt); if (holes.some((h) => Math.hypot(h.at[0] - q[0], h.at[1] - q[1]) < 0.05)) continue;      // the interface made from the holes themselves (mountInterface) : one hole, not two
       holes.push({ at: q, d, plated: false, land: r2(th.head ? th.head[0] + 0.5 : 2 * d), kind: "mount" }); }
   }
   if (shaped) for (const h of shaped.drills) if (!holes.some((x) => Math.hypot(x.at[0] - h.at[0], x.at[1] - h.at[1]) < 0.05)) holes.push({ at: [r2(h.at[0]), r2(h.at[1])], d: h.d, plated: false, land: r2(h.d + 1), kind: "mount" });      // a small round hole of the profile : drilled (NPTH)
@@ -72,7 +74,26 @@ export function mountInterface(board) {
   if (holes.length < 2) return null; const c = [r2(holes.reduce((s, h) => s + h.at[0], 0) / holes.length), r2(holes.reduce((s, h) => s + h.at[1], 0) / holes.length)], o = board.board.origin || [0, 0];
   const d = Math.min(...holes.map((h) => h.d || 3.2)), screw = d <= 2.9 ? "M2.5" : d <= 3.7 ? "M3" : d <= 4.7 ? "M4" : "M5";
   return { id: "IF1", type: "bolt_pattern", name: `Fixation de ${board.name || board.id}`, key: `pcb_${String(board.id).toLowerCase()}`, partner: "Colonnettes de la carte", side: "A", face: "-Z", at: [r2(c[0] + o[0]), r2(c[1] + o[1])], level: 0,
-    params: { screw, pattern: { type: "points", pts: holes.map((h) => [r2(h.at[0] - c[0]), r2(h.at[1] - c[1])]) } }, opts: { head: "none", depth: "through" }, fromHoles: true };
+    params: { screw, pattern: { type: "points", pts: holes.map((h) => [r2(h.at[0] - c[0]), r2(c[1] - h.at[1])]) } }, opts: { head: "none", depth: "through" }, fromHoles: true };      // in the FRAME of the interface : on the face −Z, v is −Y (cad/vec.js FACES)
+}
+/** Where an interface drills its holes, in the plane of its face (x, y of the part for ±Z) : the points of its pattern through its frame —
+    side B mirrored in v, `rot` and the face taken into account (cad/interfaces.js compileInterface). */
+export function holesOf(iface) {
+  try { return compileInterface(iface, 0).features.flatMap((f) => f.at || []); } catch (e) { return patternPoints((iface.params || {}).pattern).map((pt) => [(iface.at || [0, 0])[0] + pt[0], (iface.at || [0, 0])[1] + pt[1]]); }
+}
+/** A twin's interface of its holes written before v0.330.0 : its pattern in the frame of the BOARD, so that on the face −Z it drilled the mirror
+    of the board's holes (a pattern symmetric about its centre in y did not show it). Put back in the frame of the interface — the tool's own
+    writing (fromHoles), corrected only when its mirror falls exactly on the holes of the part. Mutates `part` ; → true when it changed. */
+export function fixMountFrame(part) {
+  const pcb = (part && part.pcb) || {}, holes = (pcb.holes || []).flatMap((h) => (Array.isArray(h.at[0]) ? h.at : [h.at])); let changed = false;
+  const on = (pts) => pts.length && pts.every((q) => holes.some((h) => Math.hypot(h[0] - q[0], h[1] - q[1]) < 0.05));
+  for (const i of part.interfaces || []) {
+    const pat = i.fromHoles && i.type === "bolt_pattern" && i.params && i.params.pattern;
+    if (!pat || pat.type !== "points" || on(holesOf(i))) continue;
+    const back = { ...pat, pts: pat.pts.map(([u, v]) => [u, r2(-v)]) };
+    if (on(holesOf({ ...i, params: { ...i.params, pattern: back } }))) { i.params = { ...i.params, pattern: back }; changed = true; }
+  }
+  return changed;
 }
 /** The part that stands for the board in the assembly : updates `existing` (keeps its parameters, interfaces and zones — a twin that owns no
     interface receives the one of its holes) or makes a new one. */
@@ -98,6 +119,7 @@ export function syncTwins(project, lib = {}, only = null) {
       const tw = twinPart({ ...b, part: null }, lib); let id = tw.id, n = 2; while (parts.some((p) => p.id === id)) id = `${tw.id}-${n++}`;
       parts.push({ ...tw, id }); b.part = id; out.push({ board: b.id, part: id, made: true }); continue;
     }
+    if (fixMountFrame(part)) out.push({ board: b.id, part: part.id, made: false, fixed: "le motif des trous du jumeau est réécrit dans le repère de son interface (il perçait le miroir des trous de la carte)" });      // what the tool wrote wrong, not a regeneration : a locked twin too
     if (isLocked(part)) { out.push({ board: b.id, part: part.id, made: false, held: true, why: `le jumeau ${part.id} est verrouillé (${lockState(part).why}) : la carte ne le change pas` }); continue; }      // made by a person or in another tool (core/uid.js)
     const { components, nets } = twinBlocks(b, lib), next = { ...(part.pcb.nets || {}), ...nets }, mount = !(part.interfaces || []).length ? mountInterface(b) : null;
     if (mount) { part.interfaces = [mount]; out.push({ board: b.id, part: part.id, made: false }); }      // a twin born before v0.287.0 : the interface of its holes, once — never over one it owns

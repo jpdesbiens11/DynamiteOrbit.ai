@@ -9,6 +9,7 @@ import { compatible, interfaceType, interfaceSignature, patternPoints } from "..
 import { flatAsm } from "./asm_levels.js";
 import { liveAsm } from "./asm_live.js";
 import { geoStage } from "./geo_mates.js";
+import { clockedMate } from "./pattern_clock.js";
 
 const FLIP = [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1];      // half turn about u: faces meet, normals opposed
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -55,8 +56,11 @@ export function solve(asm, built) {
       if (!iFrom || !iTo) continue;
       const fa = ifaceOf(built, iFrom.part, from.iface), fb = ifaceOf(built, iTo.part, to.iface);
       if (!fa || !fb) { if (!problems.some((p) => p.mate === m.id)) problems.push({ mate: m.id, kind: "missing", msg: `Mate ${m.id} : interface introuvable (${!fa ? from.iface : to.iface}).` }); continue; }
+      /* a bolt pattern fits at the turns that bring its holes on each other (core/pattern_clock.js) : the joint is used at the one nearest to what it says */
+      const { mate: mm, clock } = clockedMate(m, fwd ? fa : fb, fwd ? fb : fa);
+      if (clock && !clock.fits && !problems.some((p) => p.mate === m.id)) problems.push(clock.none ? { mate: m.id, kind: "clock", none: true, msg: `Mate ${m.id} : aucune rotation ne fait coïncider les trous des deux motifs.` } : { mate: m.id, kind: "clock", from: clock.angle, to: clock.best, angles: clock.angles, msg: `Mate ${m.id} : le motif n'entre pas à ${clock.angle}° ; la pièce est posée à ${clock.best}°.` });
       // the mate is defined from A to B; walking it backwards uses the inverse relation
-      const T = fwd ? mateMatrix(placements[cur], fa.frame, fb.frame, m) : inverseMate(placements[cur], fa.frame, fb.frame, m);
+      const T = fwd ? mateMatrix(placements[cur], fa.frame, fb.frame, mm) : inverseMate(placements[cur], fa.frame, fb.frame, mm);
       if (placements[to.inst]) {
         if (placedBy[to.inst] !== m.id && placedBy[cur] !== m.id) {
           const dev = deviation(placements[to.inst], T);

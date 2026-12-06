@@ -85,8 +85,23 @@ d'interférences :
 | Verdict | Quand |
 |---|---|
 | **Sain** | les deux côtés disent la même chose, la géométrie est d'accord |
-| **À vérifier** | les paramètres partagés ont divergé (joint non lié, pièce réimportée) ; deux côtés A ou deux côtés B ; clés différentes ; prise de filet plus courte que la matière ne le demande (acier 1 × d, aluminium et cuivre 1,5 × d, plastique 2 × d) ; filet taillé dans le plastique sans insert ; jeu d'une glissière hors de 0,1 à 0,5 mm par face, rainure de moins de 1 mm, languette posée devant la rainure ; film de colle hors de la plage de sa colle, ou sans plots de calage |
-| **Rompu** | une interface a disparu ; les deux interfaces ne sont pas du même genre ; le joint contredit les autres (sur-contraint) ; les deux pièces se traversent |
+| **À vérifier** | les paramètres partagés ont divergé (joint non lié, pièce réimportée) ; deux côtés A ou deux côtés B ; clés différentes ; prise de filet plus courte que la matière ne le demande (acier 1 × d, aluminium et cuivre 1,5 × d, plastique 2 × d) ; filet taillé dans le plastique sans insert ; jeu d'une glissière hors de 0,1 à 0,5 mm par face, rainure de moins de 1 mm, languette posée devant la rainure ; film de colle hors de la plage de sa colle, ou sans plots de calage ; un motif de vis qui n'entre pas à l'angle que le joint dit (la pièce est posée à l'angle permis le plus proche) |
+| **Rompu** | une interface a disparu ; aucune rotation du joint ne fait coïncider les trous de deux motifs de vis ; les deux interfaces ne sont pas du même genre ; le joint contredit les autres (sur-contraint) ; les deux pièces se traversent |
+
+**Un motif de vis se compare là où les trous tombent** (v0.330.0, `web/js/core/pattern_clock.js`). Un joint aligne les deux
+repères de ses interfaces — origine, normale et axe u — puis tourne de son `angle`. Le côté B est généré miroité en v : deux
+côtés qui écrivent les mêmes paramètres tombent l'un sur l'autre. Un motif écrit tourné sur un côté est le même motif : le
+joint le dit sain à l'angle qui le fait coïncider. `clockOf` donne les rotations du joint qui font tomber les trous les uns
+sur les autres (un motif détrompé, ASM-12 : une seule ; un rectangle 2 × 2 : deux ; un cercle de n trous : n) ; **le
+solveur pose la pièce à la rotation permise la plus proche de ce que le joint dit** (`clockedMate`, dans `solve`) — le joint
+est alors « à vérifier » et dit l'angle à écrire ; **aucune rotation : le joint est rompu**, et la remarque dit si l'un des
+motifs est le miroir de l'autre (un côté écrit dans le repère de sa pièce, pas dans celui de son interface). La poignée qui
+tourne une pièce autour de son joint ne la fait donc pas tourner hors des rotations permises.
+
+Le jumeau d'une carte (`mountInterface` de `web/js/pcba/twin.js`) écrit le motif de ses trous dans le repère de son
+interface : sur la face −Z, v est −Y (`FACES` de `cad/vec.js`). Avant v0.330.0, il l'écrivait dans le repère de la carte et
+perçait, pour un motif non symétrique, le miroir des trous de la carte ; un jumeau écrit ainsi est remis à l'ouverture du
+projet et à chaque changement de sa carte (`fixMountFrame`), seulement quand le miroir tombe exactement sur ses trous.
 
 L'assemblage a aussi son verdict d'ensemble : nombre de joints sains, à vérifier, rompus, interfaces **internes** encore
 sans jumelle, pièces qu'aucun joint ne tient. Il s'affiche sous la vue (cliquez-le pour ouvrir le registre), en tête de

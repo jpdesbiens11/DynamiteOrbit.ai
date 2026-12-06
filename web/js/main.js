@@ -3,7 +3,7 @@
 import { app, start, go } from "./core/app.js";
 import { store } from "./core/store.js";
 import { linkHook } from "./core/links.js";
-import { syncTwins } from "./pcba/twin.js";
+import { syncTwins, fixMountFrame } from "./pcba/twin.js";
 import { syncBoardLibraries } from "./pcba/project_library.js";
 import { syncBoardBlocks, registerDataBlocks, dataBlocksOf } from "./pcba/data_blocks.js";
 import { followVariant } from "./core/variants.js";
@@ -76,7 +76,8 @@ store.hooks.push(syncBoardLibraries); store.loaders.push(syncBoardLibraries);
 store.hooks.push(syncHarnesses); store.loaders.push(syncHarnesses);      // a harness part follows its definition, in the step that changes it (core/harness.js)
 store.hooks.push(syncBoardBlocks); store.loaders.push(syncBoardBlocks);      // a board carries the blocks written as data that it uses (pcba/data_blocks.js)
 const regBlocks = () => registerDataBlocks(dataBlocksOf(store.project)); store.on("project", regBlocks); store.on("change", regBlocks);      // and every screen sees them in the catalogue      // a board keeps a copy of the project components it uses, equal to the project library, in the step that changes either (pcba/project_library.js)
-store.hooks.push((p, extra) => { if (extra && extra.board) syncTwins(p, LIBRARY, extra.board); });      // the mechanical twin of a board follows it, in the step that changes it (pcba/twin.js)
+store.hooks.push((p, extra) => { if (extra && extra.board) syncTwins(p, LIBRARY, extra.board); });
+store.loaders.push((p) => { for (const part of p.parts || []) if (part.family === "pcb") fixMountFrame(part); });      // a twin written before v0.330.0 drilled the mirror of its board's holes : put back in the frame of its interface when opened      // the mechanical twin of a board follows it, in the step that changes it (pcba/twin.js)
 app.openPalette = openPalette;
 app.onImported = (r) => {
   if (!r || r.placed) return;      // placed : the screen that took it (the Assembly) keeps it where it is
