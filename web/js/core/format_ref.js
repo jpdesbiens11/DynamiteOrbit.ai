@@ -22,6 +22,7 @@ export const FORMAT_GROUPS = [
     { dw: "software/1", file: "<id>.software.dwiz", what: "un logiciel embarqué : CPU, période, objets (un bloc par ligne) et leurs liaisons, exigences, essais, missions, le banc", where: "Logiciel, le paquet d'échange" },
     { dw: "reqs/1", file: "exigences.dwiz", what: "les exigences du produit, toutes les colonnes de DynamiteAgile (une ligne `req` par exigence), leurs disciplines, oracles et décisions", where: "Exigences, le paquet d'échange ; vers DynamiteAgile en .csv" },
     { dw: "icd/1", file: "icd.dwiz", what: "l'ICD, l'interface avec l'OEM : une ligne `line` par valeur convenue, ses broches `pin`, ses révisions gelées", where: "Produit › ICD, le bouton « IA », le paquet d'échange" },
+    { dw: "program/1", file: "programme/cadre.dwiz", what: "le cadre de programme : une ligne `line` par valeur — coût cible, volumes, procédés, normes, délai, budgets (`limit`, un nombre dans son unité) —, ses révisions gelées", where: "Produit › Programme, le bouton « IA », le paquet d'échange" },
     { dw: "case/1", file: "<id>.case.dwiz", what: "les cas de charge de la Simulation d'une pièce ou d'un assemblage : appuis, efforts, sources, instruments, les autres cas gardés", where: "le paquet d'échange" },
   ] },
   { id: "round", label: "Les documents d'un aller-retour avec une IA", color: "#7c3aed", icon: "sparkle", kinds: [
@@ -32,7 +33,7 @@ export const FORMAT_GROUPS = [
   ] },
 ];
 /** The single files of the package (core/exchange_kinds.js) that are not documents of their own elsewhere. */
-export const PACKAGE_KINDS = Object.entries(EXCHANGE_KINDS).filter(([k]) => !["part", "assembly", "board", "software", "reqs", "icd", "case"].includes(k)).map(([k, K]) => ({ kind: k, dw: K.own || K.dw, fr: K.fr, file: `${K.dir ? `${K.dir}/` : ""}${K.file({ id: "<id>" })}.dwiz` }));
+export const PACKAGE_KINDS = Object.entries(EXCHANGE_KINDS).filter(([k]) => !["part", "assembly", "board", "software", "reqs", "icd", "program", "case"].includes(k)).map(([k, K]) => ({ kind: k, dw: K.own || K.dw, fr: K.fr, file: `${K.dir ? `${K.dir}/` : ""}${K.file({ id: "<id>" })}.dwiz` }));
 
 /** The conventions every file follows. */
 export const CONVENTIONS = [

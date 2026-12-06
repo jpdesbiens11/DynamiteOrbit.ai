@@ -45,3 +45,15 @@
 .icd-links .chip { font-size: .72rem; margin-right: .25rem; } .icd-links .chip.bad, .icd-checks .bad { color: #dc2626; } .icd-checks .ok .sk-icon { color: #16a34a; }
 .icd-checks { list-style: none; padding: 0; } .icd-sure { display: flex; align-items: center; gap: .4rem; margin: .4rem 0; }
 .icd-pins { width: 100%; font-size: .8rem; border-collapse: collapse; } .icd-pins td, .icd-pins th { padding: .1rem .25rem; border-bottom: 1px solid var(--line); text-align: left; } .icd-pins input { width: 100%; }
+/* Produit › Programme (modules/program.js, program_tabs.js) : the tabs Cadre · Sources · Lots, the gauges of the budgets */
+.program-tabs { display: flex; gap: .3rem; margin: 0 0 .6rem; border-bottom: 1px solid var(--line); }
+.program-tabs a { display: inline-flex; align-items: center; gap: .25rem; padding: .3rem .7rem; border-radius: 8px 8px 0 0; color: var(--muted); text-decoration: none; border: 1px solid transparent; border-bottom: 0; }
+.program-tabs a.on { color: inherit; border-color: var(--line); background: var(--panel, transparent); font-weight: 600; } .program-tabs .sk-icon { width: 15px; height: 15px; }
+.program-budgets > h3 { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.program-gauges { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem; }
+.program-gauge { border: 1px solid var(--line); border-top: 4px solid var(--k); border-radius: 8px; padding: .45rem .6rem; cursor: pointer; }
+.program-gauge p { margin: .25rem 0 0; } .program-gauge-head { display: flex; align-items: center; gap: .3rem; } .program-gauge-head .sk-icon { width: 16px; height: 16px; color: var(--k); }
+.program-bar { position: relative; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--k) 12%, transparent); margin-top: .35rem; overflow: hidden; }
+.program-bar .alloc { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--k) 55%, transparent); }
+.program-bar .meas { position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--fg, #111); }
+.program-gauge.over { border-color: #dc2626; } .program-gauge.tight .program-bar { outline: 1px dashed #d97706; }

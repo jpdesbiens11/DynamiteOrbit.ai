@@ -35,6 +35,7 @@ import { FIELD } from "../pcba/lab_field.js";
 import { ECAD_TERMS } from "../pcba/ecad.js";
 import { MEM_TERMS } from "./memory.js";
 import { ICD_KINDS } from "./icd.js";
+import { PROGRAM_KINDS } from "./program.js";
 
 export const TERM_GROUPS = [
   { id: "process", label: "Procédés", hint: "comment la pièce se fabrique", icon: "cast", color: "#ee8a32" },
@@ -147,6 +148,9 @@ export function glossary() {
   for (const [en, fr, note] of MEM_TERMS) add("project", en, fr, note);      // the memory of a project (core/memory.js)
   add("project", "Interface control document (ICD)", "document de contrôle d'interface", "l'accord entre le produit et l'OEM qui l'intègre : une ligne par valeur convenue, sa source, gelé en révision");      // core/icd.js
   for (const K of Object.values(ICD_KINDS)) add("project", `ICD — ${K.label}`, K.fr.toLowerCase(), K.hint);
+  add("project", "Program charter", "cadre de programme", "ce dont le produit part : coût cible, volumes, procédés et fournisseurs, normes, délai, budgets — gelé en révision");      // core/program.js
+  add("project", "Technical budget", "budget technique", "une limite tenue au niveau du produit (masse, coût, puissance, chaleur), partagée entre les lots, sa marge suivie");
+  for (const K of Object.values(PROGRAM_KINDS)) add("project", `Program — ${K.label}`, K.fr.toLowerCase(), K.hint);
   add("project", "Three-way merge", "fusion à trois voies", "la base commune, leur version, la mienne : ce qui n'a changé que d'un côté est pris de ce côté, le reste se choisit");      // core/uid.js, core/exchange_read.js
   add("project", "Stable identifier (UUID)", "identifiant stable", "un identifiant qui reste à l'élément à travers les exports, les réimports et les renommages");
   for (const [en, fr, note] of SKILL_TERMS) add("project", en, fr, note);      // the skills (core/skills.js)

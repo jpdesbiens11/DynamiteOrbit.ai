@@ -144,8 +144,13 @@ const icd = { fr: "ICD", en: "Interface control document", module: "ICD", brick:
   sections: [["L'accord — avec qui, sa révision en travail", ["title", "oem", "rev", "state", "frozen", "example"]], ["Les lignes — une valeur convenue par ligne, sa source, ce qu'elle relie (pièce, interface, connecteur et brochage, exigences)", ["rows"]], ["Les révisions gelées — elles ne changent plus", ["revisions"]]],
   kids: { rows: ICD_ROW, revisions: { word: "revision", head: ["rev"], first: ["at", "by", "note"], kids: { rows: ICD_ROW } } } };
 
+const PROGRAM_ROW = { word: "line", head: ["id", "kind"], first: ["title", "value", "limit", "unit", "source", "sure", "reqs", "off"] };
+const program = { fr: "Cadre de programme", en: "Program charter", module: "Programme", brick: "B15",
+  sections: [["Le cadre — son titre, sa révision en travail", ["title", "rev", "state", "frozen", "example"]], ["Les lignes — coût cible, volumes, procédés, normes, délai, budgets (limit : un nombre dans son unité)", ["rows"]], ["Les révisions gelées — elles ne changent plus", ["revisions"]]],
+  kids: { rows: PROGRAM_ROW, revisions: { word: "revision", head: ["rev"], first: ["at", "by", "note"], kids: { rows: PROGRAM_ROW } } } };
+
 /** Kinds of document the platform reads and writes today. */
-export const KINDS = { part, assembly, project, board, software, reqs, case: loadcase, physics, memory, skills, icd };
+export const KINDS = { part, assembly, project, board, software, reqs, case: loadcase, physics, memory, skills, icd, program };
 
 /** Names reserved for the modules to come, so every part of a mechatronic product ends up in the same format. */
 export const RESERVED_KINDS = [

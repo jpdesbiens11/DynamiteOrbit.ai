@@ -102,7 +102,7 @@ test("the store : an undo step does not carry the history, and an undo leaves th
 });
 
 test("wiring : a screen, a place in the menu Produit, a step up, the automatic point, the history kept out of AI requests and mirrors", () => {
-  assert.match(read("web/js/core/app.js"), /keys: \["dfx", "dfe", "review", "report", "icd", "history"/);
+  assert.match(read("web/js/core/app.js"), /keys: \["dfx", "dfe", "review", "report", "icd", "program", "history"/);
   assert.match(read("web/js/core/app.js"), /go\("#\/history"\)/);
   assert.match(read("web/js/core/stairs.js"), /case "history": (case "eco": )?(case "backup": )?return \{ hash: "#\/review"/);
   assert.match(read("web/js/main.js"), /import "\.\/modules\/history\.js";/); assert.match(read("web/js/main.js"), /installHistoryAuto\(\);/);

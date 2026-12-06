@@ -42,7 +42,7 @@ const TOPICS = [
   K("embedded-sw", "soft", "SW", "code", "Embedded software architecture, design and C coding", "Logiciel embarqué", ["swio", "swarch", "sw", "swcode", "swref", "swrel"]),
   K("sw-verification", "soft", "SWV", "check", "Software verification: requirements-based tests, missions, MIL / SIL / HIL", "Vérification du logiciel", ["swmis", "swsim", "swfind", "swtest", "swrel"]),
   K("requirements", "product", "REQ", "report", "Writing and managing product requirements", "Exigences", ["mreq", "ereq", "lreq", "swreq", "icd"]),
-  K("design-review", "product", "REV", "flag", "Design reviews, configuration management and revisions", "Revues et révisions", ["review", "report", "plm", "mvp"]),
+  K("design-review", "product", "REV", "flag", "Design reviews, configuration management and revisions", "Revues et révisions", ["review", "report", "plm", "mvp", "program"]),
   K("dfe-lca", "product", "LCA", "leaf", "Design for environment: life-cycle assessment", "DFE · cycle de vie", ["dfe"]),
   K("co-design", "product", "CD", "sparkle", "AI + human co-design with DynamiteOrbit.ai", "Co-conception IA + humain", ["history", "memory", "eco", "backup", "team"]),
 ];

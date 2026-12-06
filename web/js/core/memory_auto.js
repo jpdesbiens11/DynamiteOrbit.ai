@@ -21,6 +21,7 @@ export const AUTO_EVENTS = {
   align: { kind: "decided", label: "exigence alignée" },
   "align-drop": { kind: "rejected", label: "proposition d'Orbit écartée" },
   "icd-freeze": { kind: "decided", label: "ICD gelée" },
+  "program-freeze": { kind: "decided", label: "cadre de programme gelé" },
   kicad: { kind: "decided", label: "retour de KiCad repris" },
 };
 export const autoOn = (p) => !!p && p.memoryAuto !== false;
@@ -70,6 +71,8 @@ export function entryOf(ev) {
     why: `${cut(ev.why, 600)}${ev.from ? ` Avant : « ${cut(ev.from, 300)} ».` : ""}${ev.to ? ` Après : « ${cut(ev.to, 300)} ».` : ""}` };
   if (ev.type === "icd-freeze") return { kind: E.kind, title: `ICD rév. ${ev.rev} gelée${ev.oem ? ` avec ${cut(ev.oem, 60)}` : ""}`, how: how("icd-freeze"), links: ["icd"],
     why: `Gelée${ev.by ? ` par ${ev.by}` : ""} : ${pl(ev.rows || 0, "ligne")} de l'interface avec l'OEM ne changent plus ; le prochain changement ouvre la révision suivante.${ev.note ? ` ${cut(ev.note, 300)}` : ""}` };
+  if (ev.type === "program-freeze") return { kind: E.kind, title: `Cadre de programme rév. ${ev.rev} gelé`, how: how("program-freeze"), links: ["program"],
+    why: `Gelé${ev.by ? ` par ${ev.by}` : ""} : ${pl(ev.rows || 0, "ligne")} — coût cible, volumes, procédés, normes, délai, budgets — ne changent plus ; le prochain changement ouvre la révision suivante.${ev.note ? ` ${cut(ev.note, 300)}` : ""}` };
   if (ev.type === "kicad") return { kind: E.kind, title: `Retour de KiCad repris : ${cut(ev.board, 40)}`, how: how("kicad", ev.file || ""), links: ev.board ? [`board:${ev.board}`] : [],
     why: `${cut(ev.note, 1400)} Ce qui vient de KiCad est verrouillé : Placer, Router et la régénération des blocs n'y touchent plus ; Ctrl + Z défait le retour.` };
   if (ev.type === "align-drop") return { kind: E.kind, title: `Proposition d'Orbit écartée sur ${ev.key} — ${cut(ev.title, 80)}`, how: how("align-drop"), links: [`req:${ev.key}`],

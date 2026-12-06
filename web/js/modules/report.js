@@ -34,6 +34,7 @@ import { memoryOf, scrumOf, isOpen, MEM_KINDS } from "../core/memory.js";
 import { cardImg } from "../core/memory_bits.js";
 import { ecoRows, ecoMap } from "../core/eco.js";
 import { icdRows, icdOf, icdState, ICD_STATES } from "../core/icd.js";
+import { programRows, programOf, programState, programMargins, productMass, productCost, PROGRAM_STATES, MARGIN_STATES, fmt as fmtP } from "../core/program.js";
 import { lcaInventory, massOfBuilt, studyOf } from "../core/lca.js";
 import { lcaReport, synthHead, synthRows, num, shortOf } from "../core/lca_doc.js";
 import { swReport } from "../sw/sw_release.js";
@@ -247,6 +248,13 @@ function render(main) {
     if (icr.length) { const I = icdOf(store.project), S = icdState(store.project); doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "ICD — interface avec l'OEM ", badge(`Rév. ${S.rev} — ${ICD_STATES[S.state].fr}`, ICD_STATES[S.state].tone)),
       el("p", { class: "muted" }, `${I.title || "Interface avec l'OEM"}${I.oem ? ` · ${I.oem}` : ""} — chaque ligne avec sa source ; une valeur que personne n'a confirmée avec l'OEM est un exemple ; ✗ : un lien qui ne tient plus dans le produit. Tenu dans Produit › ICD ; voyage dans le .dwiz et dans le paquet d'échange.`),
       table(["Ligne", "Nature", "Titre", "Valeur", "Source", "État", "Liens"], icr))); }
+    const prr = programRows(store.project);      // the program charter (core/program.js) : its lines, and each budget read against the product — the mass from the parts the report just built
+    if (prr.length) { const I = programOf(store.project), S = programState(store.project), M = productMass(store.project, lcaMasses), C = productCost(store.project);
+      const mg = programMargins(store.project, { measured: { ...(M.kg > 0 ? { mass: { value: M.kg, how: "lue du noyau" } } : {}), ...(C.cost > 0 ? { cost: { value: C.cost, how: "composants des cartes" } } : {}) } }).filter((m) => m.limit !== null);
+      doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Cadre de programme ", badge(`Rév. ${S.rev} — ${PROGRAM_STATES[S.state].fr}`, PROGRAM_STATES[S.state].tone)),
+        el("p", { class: "muted" }, `${I.title || "Cadre de programme"} — coût cible, volumes, procédés, normes, délai et budgets, chaque ligne avec sa source ; une valeur que personne n'a confirmée est un exemple. Tenu dans Produit › Programme ; voyage dans le .dwiz et dans le paquet d'échange.`),
+        table(["Ligne", "Nature", "Titre", "Valeur", "Source", "État", "Exigences"], prr),
+        mg.length ? table(["Budget", "Limite", "Mesuré", "Marge", "État", "Comment"], mg.map((m) => [m.label, `${fmtP(m.limit)} ${m.unit}`, m.measured === null ? "—" : `${fmtP(m.measured)} ${m.unit}`, m.margin === null ? "—" : `${fmtP(m.margin)} ${m.unit}`, MARGIN_STATES[m.state].fr, m.how])) : null)); }
     const own = ecoRows(store.project), eco = ecoMap(store.project);
     if (own.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Cadre de conception — règles du projet"),
       el("p", { class: "muted" }, `Ce que le projet impose et que l'outil ne vérifie pas ; une règle à Off est gardée mais ne part pas vers une IA. Le produit compte ${eco.nodes.length} artéfacts reliés par ${eco.edges.length} liens de dépendance. Tenu dans l'écran Écosystème.`),

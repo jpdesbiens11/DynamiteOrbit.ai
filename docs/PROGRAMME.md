@@ -1,0 +1,46 @@
+# Le programme : le cadre, les sources, les lots
+
+Demande de JP (5 décembre 2026) : « orchestrer des projets plus complexes dans Orbit en s'appuyant sur les skills et d'autres sources
+d'informations afin de donner à Claude les bons intrants pour vraiment créer des produits complets avec moins de flou… des
+sous-composantes relativement complexes gérables par une startup de 5 personnes associée à un OEM en mode ultra-rapide ». Le 6 décembre,
+par menu : « Orchestrer un produit complet ». Ce document décrit les trois écrans de la tuile **Produit › Programme**, qui se passent
+la main par leurs onglets : **Cadre** (`#/program`), **Sources** (`#/sources`), **Lots** (`#/lots`).
+
+## 1. Le cadre de programme (`#/program`)
+
+**L'usage suivi** : le *program charter* de la gestion de projet (ce dont un programme part : coût cible, volumes, délai, contraintes)
+et les *technical budgets* de l'ingénierie système (une masse, une puissance, un coût tenus au niveau du produit, partagés entre les
+lots de travail, leur marge suivie). Repris de mémoire : aucun gabarit publié n'a été relu (registre des sources, « program-charter »).
+
+Le cadre est à côté de l'ICD : l'ICD dit l'interface avec l'OEM, le cadre dit ce dont le produit part. Il porte une ligne par valeur,
+de huit natures, chacune avec son pictogramme et sa couleur :
+
+| Nature | Ce qu'elle dit |
+|---|---|
+| Target cost | le coût unitaire visé — un budget (`limit`, en $) |
+| Volumes | les quantités, la montée en cadence, les échantillons |
+| Processes & suppliers | les procédés visés, les fournisseurs pressentis |
+| Applicable standards | les normes que le produit doit tenir |
+| Schedule | les dates : échantillons, essais, revue de l'OEM |
+| Mass budget | la masse du produit — un budget (kg) |
+| Power budget | la puissance consommée — un budget (W) |
+| Thermal budget | la chaleur à évacuer — un budget (W) |
+
+- **Chaque ligne a sa source** ; elle reste un **exemple** tant qu'une personne ne l'a pas confirmée ; **une réponse d'IA ne confirme
+  jamais** (une valeur qu'elle change redevient un exemple).
+- **Gelé en révision, comme l'ICD** : « Geler la révision A » demande qui gèle, refuse tant qu'une ligne est un exemple ; le prochain
+  changement ouvre la lettre suivante ; une révision gelée ne change plus. La mémoire du projet l'écrit seule (« Cadre de programme
+  rév. A gelé », `program-freeze` de `core/memory_auto.js`).
+- **Relié aux exigences** : chaque ligne nomme les clés qui la portent ; une clé absente est dite au guide.
+- **La marge se lit contre le produit** : la masse lue du noyau (« Lire la masse du produit » : les pièces de l'assemblage que la DFE
+  analyse, une pièce achetée par la masse de sa bibliothèque ; le rapport la lit des pièces qu'il construit déjà) ; le coût des
+  composants des cartes du produit, par les prix indicatifs de leur bibliothèque (la mécanique n'est pas comptée, et c'est dit).
+  La puissance et la chaleur **ne se lisent pas du produit** : l'écran le dit. Une marge sous 10 % du budget est « faible » (un choix
+  maison) ; un dépassement est « à corriger » au guide ; des lots qui se partagent plus que le budget aussi.
+- Au **guide**, au **rapport** (les lignes et la table des budgets), au bouton **« IA »** (`program:all`, `core/ai_more.js`), dans le
+  **paquet d'échange** (`programme/cadre.dwiz`, genre `program/1`, une ligne `line` par ligne, relu exactement) et dans les mots
+  `.dwiz` (`core/dwiz_names.js`).
+- **Exemple : le Rover** (fictif) se charge et se retire (`core/examples.js`, `roverProgram`).
+
+Pur : `web/js/core/program.js` ; écran : `web/js/modules/program.js` ; exemple : `web/js/demo/demo_rover_program.js` ; essai :
+`tests/node/program.test.mjs`.
