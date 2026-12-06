@@ -11,6 +11,7 @@
 
 import { SKILLS, skillMeta, processSkillsOf } from "../skills/catalog.js";
 import { activeRules, agentName, skillSingle, LEVELS } from "./skills.js";
+import { experienceBlock } from "./experience.js";
 
 /** The topic skills of each discipline (M · E · L) : the whole group for a package of the whole project ; the DESIGN core for an instruction that
     designs (the other topics of the group — drawings, simulation, isolation, lab, HIL — go to the index). */
@@ -83,6 +84,7 @@ export function skillsBlock(skills, project, o = {}) {
     `Ce travail suit ${books.length} skill${books.length > 1 ? "s" : ""} : ${books.map((k) => `\`${agentName(k)}\``).join(", ")}. Leurs règles maison d'abord (elles l'emportent), puis leurs règles MUST : une règle MUST se tient, ou tu dis pourquoi elle ne peut pas l'être — jamais en silence. Cite l'id d'une règle quand un choix en découle.`,
     files !== null ? `Les skills entiers (SHOULD, TIP, la revue d'un expert, les livrables, les sources) sont dans ${books.map((k) => `\`${files}skill-${k.id}.md\``).join(", ")}.` : "Les règles SHOULD et TIP, la revue d'un expert et les livrables de chaque skill sont dans le skill entier : DynamiteOrbit.ai › Produit › Skills les exporte (et Claude Code les lit dans `.claude/skills/`).", "",
     ...books.flatMap((k) => mustLines(k, project)),
+    ...(o.experience === false ? [] : [experienceBlock(project, books.map((k) => k.id))].filter(Boolean)),      // the lessons of the base, of the team and of the project for these skills (core/experience.js)
     ...(o.index === false ? [] : ["#### Les autres skills (non joints)", "", "S'il te faut l'un d'eux, demande-le : la personne l'exporte de Produit › Skills.", "", ...skillIndex(books), ""])].join("\n");
 }
 /** The whole skills, as files of a .zip. dir : their folder ("" at the root). → [{ name, text }] */

@@ -41,6 +41,7 @@ export function lessonSection(p, e) {
   const card = () => { const C = checkCard(e); copyText(`${C.title}\n\n${C.prompt}`); toast(C.warn.length ? `Carte 🛠 PF copiée — ${C.warn.join(" ")}` : "Carte 🛠 PF copiée : collez-la dans une nouvelle tâche.", C.warn.length ? "warn" : "success"); };
   return el("div", { class: "side-section lesson-card", "data-lesson": L.state, style: { "--g": T.color }, "data-fold-note": `${LESSON_STATES[L.state].label} · ${T.short}` }, el("h3", null, "Leçon — au-delà de ce projet"),
     el("p", { class: `small lesson-state ${L.state}`, "data-tip": LESSON_STATES[L.state].tip }, icon(ok ? "check" : "sparkle"), ` ${LESSON_STATES[L.state].label}${ok ? ` par ${L.by}, ${String(L.at || "").slice(0, 10)}` : L.from ? " par Orbit — à relire et confirmer" : ""}`),
+    L.replaces ? el("p", { class: "small" }, icon("sparkle"), ` Remplace ${L.replaces} dans ce projet (l'originale reste, à Off).`) : null,
     homeChips(L.to, (k) => set({ to: k }, `rangée : ${LESSON_TO[k].short}`)),
     field("Domaine (le skill)", domainSelect(L.domain, (v) => set({ domain: v }, "domaine"))),
     text("context", "Contexte", "Dans quelle situation — sans nommer une pièce du projet si elle va ailleurs"), text("happened", "Ce qui est arrivé", "Ce qui a coincé, ce qu'on a mesuré"), text("now", "Ce qu'on fait maintenant", "La phrase que le prochain projet lira"),

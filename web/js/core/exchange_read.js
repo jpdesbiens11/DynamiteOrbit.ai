@@ -160,7 +160,7 @@ function put(project, r, pkg, origin, choice) {
   if (K.list) {
     const list = Object.entries(EXCHANGE_KEYS).find(([, x]) => x.kind === r.kind)[0], L = (project[list] = project[list] || []), at = r.mineKey ? L.findIndex((x) => `${r.kind}:${x.id}` === r.mineKey) : -1;
     if (at >= 0) L[at] = v; else L.push(v);
-  } else if (r.kind === "product") { for (const k of ["name", "author", "description", "memoryAuto"]) { if (isMap(v) && v[k] !== undefined) project[k] = v[k]; else if (k !== "name") delete project[k]; } }
+  } else if (r.kind === "product") { for (const k of ["name", "author", "description", "memoryAuto", "experience"]) { if (isMap(v) && v[k] !== undefined) project[k] = v[k]; else if (k !== "name") delete project[k]; } }
   else if (r.kind === "memory") project.memory = mergeMemory(project.memory || [], Array.isArray(v) ? v : []).list;      // the memory is merged by number, never replaced
   else if (r.kind === "other") project[r.id] = v;
   else { const k = Object.entries(EXCHANGE_KEYS).find(([, x]) => x.kind === r.kind)[0]; project[k] = v; }

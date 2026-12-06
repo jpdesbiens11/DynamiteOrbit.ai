@@ -65,11 +65,33 @@ Les clés des exigences du projet, les numéros de la mémoire (`M-024`), des lo
 - **Bibliothèque** : la donnée corrigée (un composant, une empreinte, une série) se met dans la bibliothèque du projet.
 - **Ce projet seulement** : elle reste dans sa mémoire.
 
+## 1 bis. La mémoire de base (v0.342.0)
+
+*JP, par menu : « Français seulement ».* La plateforme arrive avec une **mémoire de base** : `web/js/experience/base.js`
+(`BASE_LESSONS`), des leçons **génériques et publiques**, **en français** (comme la mémoire d'un projet : l'IA les lit telles
+quelles). Chacune : un identifiant `XP-…` jamais réutilisé, son domaine (un skill), son rangement, ses trois phrases,
+**l'exemple fictif qui l'a montrée** (le Rover d'abord), **sa source et comment elle a été lue** (les mots du registre :
+lu, usage, choix maison…). Une leçon déjà devenue une vérification de l'outil le dit, avec sa version (`check`) : elle est
+rangée « Vérification de l'outil ».
+
+**En lecture seule**, comme les règles de l'industrie : un projet la met à **Off** (`project.experience.off`, une ligne de
+`EXCHANGE_KEYS`) ou la **bonifie** — une leçon du projet qui la remplace (`lesson.replaces`), proposée jusqu'à ce qu'une
+personne la confirme ; l'originale reste, à Off (`bonifyLesson` de `web/js/core/experience.js`). Aucun projet d'utilisateur
+n'y entre : `tests/node/no_project_anywhere.test.mjs` le tient.
+
+**Dans chaque consigne d'IA** : `skillsBlock` de `core/skills_prompt.js` — la seule façon dont une consigne porte des skills —
+porte aussi **les leçons de ces skills** (`experienceBlock` : la base, l'équipe, ce projet confirmé), une ligne chacune, puis
+l'index des autres par domaine. La porte « Avec l'IA », le premier design, les Exigences, le paquet d'échange, la DFE, le HIL
+rig, la boucle du Logiciel et la consigne d'un lot en héritent.
+
+**Une nouvelle leçon de base** : son identifiant, son domaine, son rangement, ses trois phrases en français, son exemple fictif,
+sa source et sa lecture ; une vérification de l'outil dit sa version. L'essai `tests/node/experience.test.mjs` la tient.
+
 ## 2. Où on la voit
 
 - **Produit › Mémoire**, une entrée choisie : la section « Leçon — au-delà de ce projet » (`modules/lesson_card.js`) — les
   quatre rangements en pastilles de couleur, le domaine, les trois phrases, « Confirmer », On / Off, une copie (née à Off).
-- **Produit › Expérience** : les leçons groupées par domaine (les groupes des skills, leur couleur et leur pictogramme),
+- **Produit › Expérience** : les leçons — ce projet, l'équipe, la base (filtres à gauche) — groupées par domaine (les groupes des skills, leur couleur et leur pictogramme),
   chacune son rangement et son état ; les entrées qui pourraient en devenir une ; le guide.
 - **Le rapport** : la section « Leçons du projet ».
 - **Le guide** : une leçon proposée à relire, une leçon confirmée sans « ce qu'on fait maintenant », une règle maison sans

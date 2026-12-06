@@ -33,6 +33,7 @@ import { historyRows } from "../core/history.js";
 import { memoryOf, scrumOf, isOpen, MEM_KINDS } from "../core/memory.js";
 import { cardImg } from "../core/memory_bits.js";
 import { lessonRows } from "../core/lessons.js";
+import { experienceRows } from "../core/experience.js";
 import { ecoRows, ecoMap } from "../core/eco.js";
 import { icdRows, icdOf, icdState, ICD_STATES } from "../core/icd.js";
 import { sourceRows } from "../core/project_sources.js";
@@ -243,6 +244,10 @@ function render(main) {
     if (les.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Leçons du projet"),
       el("p", { class: "muted" }, "Ce que le projet a appris et qui vaut au-delà de lui, rangé là où le prochain projet le trouvera — une vérification de l'outil, une règle maison, une entrée de bibliothèque, ou ce projet seulement. Orbit propose, une personne confirme. Tenu dans Produit › Expérience."),
       table(["Entrée", "Rangée", "Domaine", "État", "Ce qu'on fait maintenant"], les)));
+    const xpOff = experienceRows(store.project).filter((r) => r[5] === "Off");      // the base memory and the team experience : what this project put Off (core/experience.js)
+    if (xpOff.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Expérience mise de côté"),
+      el("p", { class: "muted" }, "Les leçons de la mémoire de base et de l'équipe que ce projet a mises à Off : l'IA ne les reçoit plus. Tenu dans Produit › Expérience."),
+      table(["Leçon", "Origine", "Domaine", "Rangée", "Ce qu'on fait maintenant", "État"], xpOff)));
     for (const w of swReport(store.project)) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, `Logiciel — ${w.name} `, badge(w.ready ? "prêt à livrer" : `${w.left.length} point${w.left.length > 1 ? "s" : ""} avant la livraison`, w.ready ? "ok" : "warn")),
       el("p", { class: "muted" }, `Référence : ${w.std}. Chaque exigence, comment elle se prouve, les essais qui la prouvent — rejoués sur le modèle à la construction de ce rapport. La couverture structurelle du C compilé n'est pas mesurée ici, et rien ici ne rend un logiciel conforme. Tenu dans le groupe Logiciel (cycle en V).`),
       w.left.length ? el("ul", null, w.left.map((t) => el("li", null, t))) : null, table(["Exigence", "Genre", "Texte", "Preuve", "Essais", "État"], w.rows)));
