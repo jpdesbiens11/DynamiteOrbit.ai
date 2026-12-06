@@ -26,7 +26,9 @@ projet en **une étape annulable** (Ctrl + Z). Convention suivie : les dialogues
 de KiCad, l'Import Wizard d'Altium) ; ce qui est maison est la liste de ce qui n'est pas lu et de ce qui est approché, montrée avant.
 
 Écran : `web/js/modules/pcba_import.js`. Lecture, pure : `web/js/pcba/board_import.js` (formats, `.zip`, détection), `web/js/pcba/sexpr.js`
-(les s-expressions de KiCad, lues et écrites — partagé avec la bibliothèque, pour les `.kicad_mod`), `web/js/pcba/kicad_pcb.js`,
+(les s-expressions de KiCad, lues et écrites, et les morceaux de leurs dessins — partagé avec la bibliothèque, pour les `.kicad_mod`),
+`web/js/pcba/footprint_import.js` (**le seul lecteur d'une empreinte KiCad**, `kicadFootprintNode` — sa géométrie dans son repère, l'angle
+exact de chaque pastille ; `kicad_pcb.js` n'y ajoute que le placement : où, quelle face, quel net), `web/js/pcba/kicad_pcb.js`,
 `web/js/pcba/kicad_sch.js`, `web/js/pcba/ecad.js` (la carte neutre → une carte de la plateforme, une seule fois pour tous les formats).
 
 ## 2. Ce qui est lu d'un projet KiCad

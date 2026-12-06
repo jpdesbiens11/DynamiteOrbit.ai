@@ -21,6 +21,7 @@ const HOUSE = "b83c8562b648d8eb", GLOSSARY = new Set(["web/js/core/battery_terms
 /* case-sensitive : a house word written in capitals */
 const CAPS = new Set(["b441c7001d2935bf", "bf2659c9f295541b"]);
 const BINARY = /\.(png|jpe?g|gif|webp|ico|mp4|webm|mp3|wav|wasm|zip|gz|tgz|Z|pdf|woff2?|ttf|otf|stl|step|stp|glb|bin|dwg|xlsx|docx|pptx)$/i;      // .Z, .gz, .tgz : compressed samples of the board import (tests/fixtures/ecad) — random bytes, no words
+/* A compressed file of the repository is ALWAYS made by a generator of tools/ from sources in clear text, which this guard scans — never laid down as it came. */
 
 function files() {
   const out = execFileSync("git", ["ls-files", "-co", "--exclude-standard"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);

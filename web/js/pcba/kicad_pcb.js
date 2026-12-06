@@ -8,7 +8,8 @@
    the footprint's angle ; a footprint flipped to the back keeps its pads as they are written, so their place is computed, never mirrored again.
    Pure : no DOM. Coordinates out : millimetres, Y up, the origin of the file (ecad.js moves the board to (0, 0)). */
 
-import { parseSexpr, kids, kid, atom, num, xy, flag, atoms, points, isList } from "./sexpr.js";
+import { parseSexpr, kids, kid, atom, num, xy, flag, atoms, points, isList, arcChords, pieces, piecePoints, layerOf } from "./sexpr.js";
+import { kicadFootprintNode } from "./footprint_import.js";
 
 export const KICAD_COPPER = (name) => { const s = String(name); if (s === "F.Cu") return "top"; if (s === "B.Cu") return "bottom"; const m = /^In(\d+)\.Cu$/.exec(s); return m ? `in${m[1]}` : null; };
 const PINTYPE = { input: "in", output: "out", bidirectional: "bidir", tri_state: "bidir", passive: "passive", free: "passive", unspecified: "passive", power_in: "power_in", power_out: "power_out", open_collector: "out", open_emitter: "out", no_connect: "nc" };
@@ -20,58 +21,8 @@ const rad = (d) => (d * Math.PI) / 180;
 const fpPoint = (fp, p) => { const t = rad(fp.at[2] || 0), c = Math.cos(t), s = Math.sin(t); return [fp.at[0] + p[0] * c + p[1] * s, -(fp.at[1] - p[0] * s + p[1] * c)]; };
 const up = (p) => [p[0], -p[1]];
 
-/** Centre and radius of the circle through three points, or null when they are aligned. */
-export function circleThrough(a, b, c) {
-  const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
-  if (Math.abs(d) < 1e-12) return null;
-  const A = a[0] ** 2 + a[1] ** 2, B = b[0] ** 2 + b[1] ** 2, C = c[0] ** 2 + c[1] ** 2;
-  const cx = (A * (b[1] - c[1]) + B * (c[1] - a[1]) + C * (a[1] - b[1])) / d, cy = (A * (c[0] - b[0]) + B * (a[0] - c[0]) + C * (b[0] - a[0])) / d;
-  return { c: [cx, cy], r: Math.hypot(a[0] - cx, a[1] - cy) };
-}
-/** The chords of the arc start → mid → end (no farther than tol from it), start and end included. */
-export function arcChords(s, m, e, tol = 0.01) {
-  const C = circleThrough(s, m, e); if (!C) return [s, e];
-  const ang = (p) => Math.atan2(p[1] - C.c[1], p[0] - C.c[0]), a0 = ang(s);
-  let am = ang(m) - a0, a1 = ang(e) - a0;
-  const norm = (x) => { while (x <= -Math.PI) x += 2 * Math.PI; while (x > Math.PI) x -= 2 * Math.PI; return x; };
-  am = norm(am); a1 = norm(a1);
-  /* the sweep goes through the mid point : same side as it, else the long way round */
-  let sweep = a1; if (Math.sign(am) !== Math.sign(a1) || Math.abs(am) > Math.abs(a1)) sweep = a1 > 0 ? a1 - 2 * Math.PI : a1 + 2 * Math.PI;
-  if (Math.abs(a1) < 1e-9) sweep = am > 0 ? 2 * Math.PI : -2 * Math.PI;      // a full circle drawn as an arc
-  const n = Math.max(2, Math.ceil(Math.abs(sweep) / (2 * Math.acos(Math.max(0, 1 - tol / Math.max(C.r, tol * 1.01))))));
-  return Array.from({ length: n + 1 }, (_, k) => (k === n ? e : [C.c[0] + C.r * Math.cos(a0 + (sweep * k) / n), C.c[1] + C.r * Math.sin(a0 + (sweep * k) / n)]));
-}
-/** The chords of a whole circle of centre c and radius r. */
-export const circleChords = (c, r, tol = 0.01) => { const n = Math.max(8, Math.ceil(2 * Math.PI / (2 * Math.acos(Math.max(0, 1 - tol / Math.max(r, tol * 1.01)))))); return Array.from({ length: n }, (_, k) => [c[0] + r * Math.cos((2 * Math.PI * k) / n), c[1] + r * Math.sin((2 * Math.PI * k) / n)]); };
-
-/** A graphic item (gr_* or fp_*) → its pieces for an outline : { t: "L", a, b } | { t: "A", a, m, b } | { t: "C", c, r } | { t: "P", pts } ;
-    `map` turns a point of the file into the board. */
-function pieces(g, map) {
-  const h = String(g[0]).replace(/^(gr|fp)_/, "");
-  const st = xy(g, "start"), en = xy(g, "end"), mid = xy(g, "mid"), cen = xy(g, "center");
-  if (h === "line" && st && en) return [{ t: "L", a: map(st), b: map(en) }];
-  if (h === "arc" && st && en && mid) return [{ t: "A", a: map(st), m: map(mid), b: map(en) }];
-  if (h === "arc" && st && en && !mid) {                    // KiCad 5 : start = centre, end = start of the arc, angle = its sweep (sense to check)
-    const sw = num(g, "angle", 1, 0), a = rad(sw), r = [en[0] - st[0], en[1] - st[1]], rot = (t) => [st[0] + r[0] * Math.cos(t) - r[1] * Math.sin(t), st[1] + r[0] * Math.sin(t) + r[1] * Math.cos(t)];
-    return [{ t: "A", a: map(en), m: map(rot(a / 2)), b: map(rot(a)), legacy: true }];
-  }
-  if (h === "circle" && (cen || st) && en) { const c = map(cen || st), e = map(en); return [{ t: "C", c, r: Math.hypot(e[0] - c[0], e[1] - c[1]) }]; }
-  if (h === "rect" && st && en) { const p = [map(st), map([en[0], st[1]]), map(en), map([st[0], en[1]])]; return [{ t: "P", pts: p }]; }
-  if (h === "poly") {
-    const pts = []; for (const q of points(g)) { if (Array.isArray(q)) pts.push(map(q)); else if (q.arc && q.arc.every(Boolean)) pts.push(...arcChords(map(q.arc[0]), map(q.arc[1]), map(q.arc[2]), 0.02).slice(pts.length ? 1 : 0)); }
-    return pts.length >= 2 ? [{ t: "P", pts }] : [];
-  }
-  return [];
-}
-const layerOf = (g) => atom(g, "layer") || (kid(g, "layers") ? atoms(kid(g, "layers"))[0] : null);
-/** Points of a set of pieces (for a bounding box). */
-const piecePoints = (ps) => ps.flatMap((p) => (p.t === "L" ? [p.a, p.b] : p.t === "A" ? arcChords(p.a, p.m, p.b, 0.05) : p.t === "C" ? [[p.c[0] - p.r, p.c[1] - p.r], [p.c[0] + p.r, p.c[1] + p.r]] : p.pts));
-/** The value of a property of a footprint : (property "KEY" "VALUE") of KiCad 8+, else (fp_text reference|value "…") of KiCad 6–7. */
-function prop(fp, key) {
-  const p = kids(fp, "property").find((q) => String(q[1]).toLowerCase() === key.toLowerCase()); if (p) return String(p[2] ?? "");
-  const t = kids(fp, "fp_text").find((q) => q[1] === key.toLowerCase()); return t ? String(t[2] ?? "") : null;
-}
-const NOT_FIELDS = new Set(["reference", "value", "footprint", "datasheet", "description", "sheetname", "sheetfile", "ki_description", "ki_keywords", "ki_fp_filters"]);
+/* the shapes of KiCad's graphic items and their arcs : read once, in pcba/sexpr.js (the footprint reader of pcba/footprint_import.js uses them too) */
+export { circleThrough, arcChords, circleChords } from "./sexpr.js";
 
 /** The text of a .kicad_pcb → the neutral board of the import (ecad.js) : { from: "kicad", file, version, generator, layers, thickness, copper,
     finish, mask, edges, comps, nets, classes, netClass, tracks, vias, zones, notes: { unread: [], approx: [] } }. */
@@ -100,32 +51,25 @@ export function readKicadPcb(text, file = "carte.kicad_pcb") {
   /* the footprints */
   let silkItems = 0, noPad = 0, arcsTr = 0, blind = 0, slots = 0;
   for (const F of kids(B, ["footprint", "module"])) {
-    const at = xy(F, "at") || [0, 0], lay = atom(F, "layer") || "F.Cu", fp = { at: [at[0], at[1], at[2] || 0] };
-    const map = (p) => fpPoint(fp, p), name = !isList(F[1]) && F[1] !== "locked" && F[1] !== "placed" ? String(F[1]) : "", attr = kid(F, "attr"), fields = {};
-    for (const p of kids(F, "property")) { const k = String(p[1]); if (!NOT_FIELDS.has(k.toLowerCase())) fields[k] = String(p[2] ?? ""); }
-    const pads = [];
-    for (const P of kids(F, "pad")) {
-      const pAt = xy(P, "at") || [0, 0], size = xy(P, "size") || [0, 0], dr = kid(P, "drill"), type = String(P[2]), shape = String(P[3]), lays = kid(P, "layers") ? atoms(kid(P, "layers")) : [];
-      const cu = lays.some((l) => /\*\.Cu|F&B\.Cu/.test(l)) ? ["*"] : lays.map(KICAD_COPPER).filter(Boolean);
-      let drill = 0, slot = null;
-      if (dr) { const a = atoms(dr), oval = a[0] === "oval", v = a.filter((x) => x !== "oval").map(Number).filter(Number.isFinite); drill = v[0] || 0; if (oval && v[1] && Math.abs(v[1] - v[0]) > 1e-6) { slot = [v[0], v[1]]; drill = Math.min(v[0], v[1]); slots++; } if (kid(dr, "offset")) approx.push(`${prop(F, "Reference") || name} pastille ${P[1]} : perçage décalé du centre de la pastille, lu centré.`); }
-      const custom = shape === "custom" ? kid(P, "primitives") : null;
-      let w = size[0], h = size[1];
-      if (custom) { const pts = piecePoints(kids(custom, ["gr_line", "gr_arc", "gr_circle", "gr_rect", "gr_poly"]).flatMap((g) => pieces(g, (q) => q))); if (pts.length) { const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]); w = Math.max(w, 2 * Math.max(...xs.map(Math.abs))); h = Math.max(h, 2 * Math.max(...ys.map(Math.abs))); } }
-      const prp = atom(P, "property") || "";
-      pads.push({ n: String(P[1] ?? ""), at: map([pAt[0], pAt[1]]), angle: pAt[2] || 0, w, h, shape, kind: type, drill, slot, plated: type === "thru_hole", cu, net: netOf(P), pin: atom(P, "pinfunction"), type: atom(P, "pintype"),
-        rr: num(P, "roundrect_rratio", 1, null), fid: /fiducial/.test(prp), tp: /testpoint/.test(prp) });
-    }
-    const gr = kids(F, ["fp_line", "fp_arc", "fp_circle", "fp_rect", "fp_poly"]), on = (re) => gr.filter((g) => re.test(String(layerOf(g)))).flatMap((g) => pieces(g, map));
-    for (const g of gr) if (layerOf(g) === "Edge.Cuts") E.edges.push(...pieces(g, map));
-    silkItems += gr.filter((g) => /SilkS|Silkscreen/.test(String(layerOf(g)))).length;
-    if (kid(F, "model")) E.models++;
-    const ref = prop(F, "Reference") || "";
+    const at = xy(F, "at") || [0, 0], lay = atom(F, "layer") || "F.Cu", fp = { at: [at[0], at[1], at[2] || 0] }, map = (p) => fpPoint(fp, p);
+    /* the footprint in its own frame : the ONE reader of pcba/footprint_import.js (a .kicad_mod is read by it too) ; here, only its placement */
+    const geo = kicadFootprintNode(F, { fpAngle: fp.at[2] }), name = geo.name, ref = geo.ref || "";
+    const pads = geo.pads.map((p) => {
+      if (p.offset) approx.push(`${ref || name} pastille ${p.n} : perçage décalé du centre de la pastille, lu centré.`);
+      if (p.slot) slots++;
+      const cu = p.layers.some((l) => /\*\.Cu|F&B\.Cu/.test(l)) ? ["*"] : p.layers.map(KICAD_COPPER).filter(Boolean);
+      return { n: p.n, at: map(p.at), angle: p.angle + fp.at[2], w: p.w, h: p.h, shape: p.shape, kind: p.kind, drill: p.drill, slot: p.slot, plated: p.kind === "thru_hole", cu, net: netOf(p.node), pin: p.pin, type: p.type,
+        rr: p.rr, fid: /fiducial/.test(p.prop), tp: /testpoint/.test(p.prop) };
+    });
+    for (const g of geo.graphics.edges) E.edges.push(...pieces(g, map));
+    silkItems += geo.silk;
+    if (geo.model !== null) E.models++;
     if (!pads.length) { noPad++; continue; }
-    E.comps.push({ ref, value: prop(F, "Value") || "", footprint: name.includes(":") ? name.split(":").slice(1).join(":") : name, lib: name.includes(":") ? name.split(":")[0] : "", side: lay === "B.Cu" ? "bottom" : "top",
-      at: up(fp.at), angle: fp.at[2], pads, courtyard: piecePoints(on(/CrtYd|Courtyard/)), body: piecePoints(on(/Fab/)), fields, uid: atom(F, "uuid") || atom(F, "tstamp") || null,
-      locked: flag(F, "locked"), dnp: !!attr && atoms(attr).includes("dnp") || flag(F, "dnp"), noBom: !!attr && atoms(attr).includes("exclude_from_bom"), noPos: !!attr && atoms(attr).includes("exclude_from_pos_files"),
-      boardOnly: !!attr && atoms(attr).includes("board_only"), smd: !!attr && atoms(attr).includes("smd") });
+    const attr = geo.attrs, onMap = (gs) => piecePoints(gs.flatMap((g) => pieces(g, map)));
+    E.comps.push({ ref, value: geo.value || "", footprint: name.includes(":") ? name.split(":").slice(1).join(":") : name, lib: name.includes(":") ? name.split(":")[0] : "", side: lay === "B.Cu" ? "bottom" : "top",
+      at: up(fp.at), angle: fp.at[2], pads, courtyard: onMap(geo.graphics.courtyard), body: onMap(geo.graphics.fab), fields: geo.fields, uid: atom(F, "uuid") || atom(F, "tstamp") || null,
+      locked: flag(F, "locked"), dnp: attr.includes("dnp") || flag(F, "dnp"), noBom: attr.includes("exclude_from_bom"), noPos: attr.includes("exclude_from_pos_files"),
+      boardOnly: attr.includes("board_only"), smd: attr.includes("smd") });
   }
   if (silkItems) unread.push(`Dessins de sérigraphie des empreintes (${silkItems}) : non repris — la plateforme dessine le contour et le repère de chaque composant.`);
   if (noPad) unread.push(`${noPad} empreinte(s) sans pastille (logo, dessin, repère) : non reprises comme composants.`);

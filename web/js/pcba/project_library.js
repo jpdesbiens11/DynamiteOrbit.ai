@@ -138,7 +138,8 @@ export function footprintProblems(fp) {
   for (const p of pads) {
     if (!(p.w > 0 && p.h > 0)) say("error", `Pastille ${p.n} : largeur et hauteur doivent être positives.`);
     if (!Number.isFinite(+p.x) || !Number.isFinite(+p.y)) say("error", `Pastille ${p.n} : position manquante.`);
-    if (p.drill > 0 && p.drill >= Math.min(p.w, p.h)) say("error", `Pastille ${p.n} : le perçage (${p.drill} mm) est plus grand que la pastille.`);
+    if (p.plated === false) { if (p.drill > 0 && p.drill > Math.max(p.w, p.h) + 1e-9) say("warn", `Pastille ${p.n} : trou non métallisé plus grand que sa pastille.`); }      // a bare hole has no ring : its pad may be the hole itself
+    else if (p.drill > 0 && p.drill >= Math.min(p.w, p.h)) say("error", `Pastille ${p.n} : le perçage (${p.drill} mm) est plus grand que la pastille.`);
     else if (p.drill > 0 && (Math.min(p.w, p.h) - p.drill) / 2 < 0.15) say("warn", `Pastille ${p.n} : couronne de moins de 0,15 mm autour du perçage.`);
     if (!["rect", "round", "oval", undefined].includes(p.shape)) say("warn", `Pastille ${p.n} : forme « ${p.shape} » lue comme un rectangle.`);
   }

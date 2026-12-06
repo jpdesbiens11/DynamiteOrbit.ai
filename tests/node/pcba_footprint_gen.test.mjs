@@ -81,10 +81,10 @@ test("a KiCad .kicad_mod : pads, rotation, faces, holes, courtyard, body and mod
   assert.deepEqual([p1.x, p1.y, p1.w, p1.h], [-3.5, 1, 1.2, 0.8], "Y down in KiCad, up here");
   assert.deepEqual([p2.w, p2.h], [0.8, 1.2], "a quarter turn swaps the size");
   assert.equal(p3.layer, "bottom"); assert.equal(p3.paste, false);
-  assert.deepEqual([mh.n, mh.plated, mh.drill], ["MH1", false, 1]);
+  assert.deepEqual([mh.n, mh.plated, mh.drill], ["MP1", false, 1], "a pad without a number : MP1, as the board import names it");
   assert.deepEqual(fp.courtyard, [8.5, 5]); assert.deepEqual(fp.body, [6, 4, 1]);
   assert.ok(/FICT_SW_2P\.wrl/.test(fp.model.step));
-  assert.ok(notes.some((t) => /MH1/.test(t)) && notes.some((t) => /Hauteur du corps inconnue/.test(t)));
+  assert.ok(notes.some((t) => /MP1/.test(t)) && notes.some((t) => /Hauteur du corps inconnue/.test(t)));
   assert.deepEqual(warnings, []);
   assert.throws(() => fromKicadMod("(kicad_pcb (version 1))"), /pas une empreinte KiCad/);
   assert.equal(readFootprintFile("x.kicad_mod", KICAD).fp.name, "FICT_SW_2P");

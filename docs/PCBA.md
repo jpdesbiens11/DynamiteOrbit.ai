@@ -531,9 +531,15 @@ J4 sur la carte, en une étape annulable ; « Placer » lui trouve sa place.
   cloche est dit en direct (`footprintProblems` : recouvrement, perçage plus grand que la pastille, couronne, zone d'occupation trop
   petite, pas de broche 1). Une empreinte du projet se modifie de même, et les composants et les cartes qui s'en servent suivent.
 - **Importer** (`pcba/footprint_import.js`) : un `.kicad_mod` (KiCad 5 « module » à 9 « footprint ») — pastilles smd, thru_hole,
-  np_thru_hole (trous de fixation nommés MH1, MH2…), formes, rotation (un quart de tour échange la taille ; un autre angle donne le
-  rectangle qui la contient, dit), perçage, face (`B.Cu` seule : `layer: "bottom"`), pâte, zone d'occupation (F.CrtYd), corps (F.Fab),
-  modèle 3D nommé (non chargé) ; l'axe Y de KiCad, vers le bas, est retourné. Ou une empreinte JSON :
+  np_thru_hole (une pastille sans numéro est nommée MP1, MP2…, comme à l'import d'une carte), formes, rotation (un quart de tour échange
+  la taille ; un autre angle donne le rectangle qui la contient, son angle exact gardé dans `angle`, dit), perçage, face (`B.Cu` seule :
+  `layer: "bottom"`), pâte, zone d'occupation (F.CrtYd), corps (F.Fab), modèle 3D nommé (non chargé) ; l'axe Y de KiCad, vers le bas, est
+  retourné, et **l'origine est ramenée au centre de la zone d'occupation**, comme l'import d'une carte centre ses composants. **Un seul
+  lecteur d'empreinte KiCad** (`kicadFootprintNode` : la géométrie dans le repère de l'empreinte, l'angle exact de chaque pastille — dans
+  un `.kicad_pcb`, l'angle d'une pastille comprend la rotation de l'empreinte, qu'il retire) **et une seule conversion vers la
+  bibliothèque** (`libraryFootprint`) : la même empreinte lue d'un `.kicad_mod` ou apportée par une carte (posée à 0°, 90° ou 37°) donne la
+  même entrée (`tests/node/pcba_kicad_footprint.test.mjs`) ; un trou nu (non métallisé, la pastille de la taille du trou) est accepté.
+  Ou une empreinte JSON :
   `{ name, kind, mount, pitch, rows, cols, pins: [{ number, x, y, pad: { shape, w, h, drill }, layer }], body: { w, h, height }, courtyard }`,
   ou le format de la bibliothèque. Ce qui a été lu, supposé et pas lu est dit avant d'ajouter.
 - **Une réponse d'IA qui nomme ce que personne ne connaît** n'est plus refusée en entier (`boardAiCheck` de `modules/pcba_out.js`) :

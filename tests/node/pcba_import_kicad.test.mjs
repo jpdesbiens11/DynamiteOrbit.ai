@@ -155,9 +155,10 @@ test("what is read is « externe:KiCad », locked by default ; its land patterns
   const P = { boards: [] }, r = importIntoProject(P, board, { id: "CAPTEUR-2", date: new Date("2026-12-05") });
   assert.equal(P.boards.length, 1); assert.equal(P.boards[0].id, "CAPTEUR-2"); assert.equal(board.id, "CAPTEUR", "the board read is not changed");
   const L = libraryOf(P).footprints;
-  for (const n of ["R_0603_1608Metric", "C_0603_1608Metric", "SOIC-8_3.9x4.9mm_P1.27mm", "PinHeader_1x04_P2.54mm_Vertical", "Fiducial_1mm_Mask2mm"]) assert.ok(r.added.includes(n) && L[n], n);
+  for (const n of ["R_0603_1608Metric", "C_0603_1608Metric", "SOIC-8_3.9x4.9mm_P1.27mm", "PinHeader_1x04_P2.54mm_Vertical", "Fiducial_1mm_Mask2mm", "MountingHole_3.2mm_M3"]) assert.ok(r.added.includes(n) && L[n], n);
   assert.ok(!L.LED_0603_1608Metric, "a land pattern turned 45° stays with its board");
-  assert.deepEqual(r.refused.map((x) => x.name), ["MountingHole_3.2mm_M3"], "a hole without copper is not a land pattern the library takes");
+  assert.deepEqual(r.refused, [], "a bare mounting hole (its pad the size of its hole) is taken too");
+  assert.deepEqual(L["MountingHole_3.2mm_M3"].pads.map((p) => [p.n, p.drill, p.plated]), [["MP1", 3.2, false]]);
   assert.equal(L.R_0603_1608Metric.source.how, "kicad"); assert.equal(L.R_0603_1608Metric.origin, "externe:KiCad"); assert.ok(L.R_0603_1608Metric.zGuess);
   const again = importIntoProject(P, board, { id: "CAPTEUR-3" });
   assert.deepEqual(again.added, []); assert.ok(again.kept.every((k) => k.same), "the second import finds the same land patterns and keeps the project's");

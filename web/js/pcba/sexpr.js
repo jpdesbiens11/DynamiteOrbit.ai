@@ -86,3 +86,52 @@ export function writeSexpr(node, depth = 0) {
   for (const v of rest) { if (isList(v)) seen = true; (seen ? body : lead).push(v); }
   return `(${[head, ...lead.map(atomText)].join(" ")}\n${body.map((v) => pad + writeSexpr(v, depth + 1)).join("\n")}\n${"\t".repeat(depth)})`;
 }
+
+/* ---------- KiCad's graphic items (gr_* of a board, fp_* of a footprint) : their pieces, and the chords of their arcs ---------- */
+const rad = (d) => (d * Math.PI) / 180;
+/** Centre and radius of the circle through three points, or null when they are aligned. */
+export function circleThrough(a, b, c) {
+  const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+  if (Math.abs(d) < 1e-12) return null;
+  const A = a[0] ** 2 + a[1] ** 2, B = b[0] ** 2 + b[1] ** 2, C = c[0] ** 2 + c[1] ** 2;
+  const cx = (A * (b[1] - c[1]) + B * (c[1] - a[1]) + C * (a[1] - b[1])) / d, cy = (A * (c[0] - b[0]) + B * (a[0] - c[0]) + C * (b[0] - a[0])) / d;
+  return { c: [cx, cy], r: Math.hypot(a[0] - cx, a[1] - cy) };
+}
+/** The chords of the arc start → mid → end (no farther than tol from it), start and end included. */
+export function arcChords(s, m, e, tol = 0.01) {
+  const C = circleThrough(s, m, e); if (!C) return [s, e];
+  const ang = (p) => Math.atan2(p[1] - C.c[1], p[0] - C.c[0]), a0 = ang(s);
+  let am = ang(m) - a0, a1 = ang(e) - a0;
+  const norm = (x) => { while (x <= -Math.PI) x += 2 * Math.PI; while (x > Math.PI) x -= 2 * Math.PI; return x; };
+  am = norm(am); a1 = norm(a1);
+  /* the sweep goes through the mid point : same side as it, else the long way round */
+  let sweep = a1; if (Math.sign(am) !== Math.sign(a1) || Math.abs(am) > Math.abs(a1)) sweep = a1 > 0 ? a1 - 2 * Math.PI : a1 + 2 * Math.PI;
+  if (Math.abs(a1) < 1e-9) sweep = am > 0 ? 2 * Math.PI : -2 * Math.PI;      // a full circle drawn as an arc
+  const n = Math.max(2, Math.ceil(Math.abs(sweep) / (2 * Math.acos(Math.max(0, 1 - tol / Math.max(C.r, tol * 1.01))))));
+  return Array.from({ length: n + 1 }, (_, k) => (k === n ? e : [C.c[0] + C.r * Math.cos(a0 + (sweep * k) / n), C.c[1] + C.r * Math.sin(a0 + (sweep * k) / n)]));
+}
+/** The chords of a whole circle of centre c and radius r. */
+export const circleChords = (c, r, tol = 0.01) => { const n = Math.max(8, Math.ceil(2 * Math.PI / (2 * Math.acos(Math.max(0, 1 - tol / Math.max(r, tol * 1.01)))))); return Array.from({ length: n }, (_, k) => [c[0] + r * Math.cos((2 * Math.PI * k) / n), c[1] + r * Math.sin((2 * Math.PI * k) / n)]); };
+
+/** A graphic item (gr_* or fp_*) → its pieces for an outline : { t: "L", a, b } | { t: "A", a, m, b } | { t: "C", c, r } | { t: "P", pts } ;
+    `map` turns a point of the file into the board. */
+export function pieces(g, map) {
+  const h = String(g[0]).replace(/^(gr|fp)_/, "");
+  const st = xy(g, "start"), en = xy(g, "end"), mid = xy(g, "mid"), cen = xy(g, "center");
+  if (h === "line" && st && en) return [{ t: "L", a: map(st), b: map(en) }];
+  if (h === "arc" && st && en && mid) return [{ t: "A", a: map(st), m: map(mid), b: map(en) }];
+  if (h === "arc" && st && en && !mid) {                    // KiCad 5 : start = centre, end = start of the arc, angle = its sweep (sense to check)
+    const sw = num(g, "angle", 1, 0), a = rad(sw), r = [en[0] - st[0], en[1] - st[1]], rot = (t) => [st[0] + r[0] * Math.cos(t) - r[1] * Math.sin(t), st[1] + r[0] * Math.sin(t) + r[1] * Math.cos(t)];
+    return [{ t: "A", a: map(en), m: map(rot(a / 2)), b: map(rot(a)), legacy: true }];
+  }
+  if (h === "circle" && (cen || st) && en) { const c = map(cen || st), e = map(en); return [{ t: "C", c, r: Math.hypot(e[0] - c[0], e[1] - c[1]) }]; }
+  if (h === "rect" && st && en) { const p = [map(st), map([en[0], st[1]]), map(en), map([st[0], en[1]])]; return [{ t: "P", pts: p }]; }
+  if (h === "poly") {
+    const pts = []; for (const q of points(g)) { if (Array.isArray(q)) pts.push(map(q)); else if (q.arc && q.arc.every(Boolean)) pts.push(...arcChords(map(q.arc[0]), map(q.arc[1]), map(q.arc[2]), 0.02).slice(pts.length ? 1 : 0)); }
+    return pts.length >= 2 ? [{ t: "P", pts }] : [];
+  }
+  return [];
+}
+export const layerOf = (g) => atom(g, "layer") || (kid(g, "layers") ? atoms(kid(g, "layers"))[0] : null);
+/** Points of a set of pieces (for a bounding box). */
+export const piecePoints = (ps) => ps.flatMap((p) => (p.t === "L" ? [p.a, p.b] : p.t === "A" ? arcChords(p.a, p.m, p.b, 0.05) : p.t === "C" ? [[p.c[0] - p.r, p.c[1] - p.r], [p.c[0] + p.r, p.c[1] + p.r]] : p.pts));
