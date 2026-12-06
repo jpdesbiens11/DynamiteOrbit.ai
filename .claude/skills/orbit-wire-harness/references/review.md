@@ -7,6 +7,7 @@
 - [ ] Bend radius at least 3 × the bundle diameter, 10 × where there is room?
 - [ ] A support at least every 150 mm, straight exits from the connectors?
 - [ ] Clear of every part and edge, protected where it passes one?
+- [ ] Every end in the housing of its header's series, mated in the assembly, room to unplug it?
 - [ ] Formboard, wire list and BOM from the same definition, lengths with service loops?
 
 ## Deliverables
@@ -22,6 +23,7 @@
 - The bundle diameter uses a fill of 0.75 and a PVC wall of usage; the data sheet of the wire chosen gives its own diameter.
 - No derating of the ampacity in a bundle or at higher ambient temperature is computed.
 - The 150 mm span between supports is of usage; a product in vibration may ask for less.
+- The room to unplug a housing (its stroke plus 5 mm, 8 mm around for the fingers) is of usage and checked on boxes, not on the true shapes.
 
 ---
 

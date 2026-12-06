@@ -635,7 +635,7 @@ Ce qu'un projet réel a montré (5 décembre 2026), refait ici sur des cartes fi
   (`blockProblems`) et le guide d'une carte qui en porterait. Un port que de nouveaux paramètres retirent perd sa liaison à la reconstruction.
 - **Aucun paramètre réinterprété en silence** (`paramProblems`) : un paramètre inconnu, une valeur hors de la plage (`pins=64` sur un gabarit
   de 32 ou 48 broches) ou hors des choix est dit — ce qui a été demandé reste sur le bloc (`asked`), le guide et le bloc le montrent.
-  **Un paramètre laissé vide** (`""`) qui retombe sur sa valeur d'office est dit de même (v0.335.0 : « fiducials est vide : le gabarit
+  **Un paramètre laissé vide** (`""`) qui retombe sur sa valeur d'office est dit de même (v0.336.0 : « fiducials est vide : le gabarit
   retient sa valeur d'office, 3 ») ; un paramètre de texte marqué `empty` (« Nets à sonder » du bloc `test`, v0.331.0) tient la chaîne vide
   pour « aucun », et la fiche du gabarit le dit (`empty: true` dans `blockSheet`, ce que lit une IA).
 - **`part=` et `footprint=` sur tout bloc** (le premier composant ; `block.pick`) **et tout composant de bloc** (`block.use = { <local>: { part,
@@ -677,6 +677,16 @@ empreintes vont dans la bibliothèque du projet, et tout ce qui est lu porte l'o
 ODB++ (v0.302.0), un dossier de fabrication Gerber + perçage + IPC-D-356 (v0.307.0) et un fichier IPC-2581, celui d'Altium compris
 (v0.314.0), se lisent aussi ; « KiCad », en tête d'une carte, écrit son projet KiCad, et son retour se lit en trois voies — les retouches de KiCad reprises et
 verrouillées, ce qu'Orbit a changé depuis gardé (v0.317.0). Tout est dit dans `docs/IMPORT_PCB.md`.
+
+## Les connecteurs du jumeau, par leur série (v0.335.0)
+
+Le jumeau mécanique d'une carte dessine chaque connecteur dont le motif appartient à une série de la bibliothèque par le **modèle de sa
+série** (`pcba/board_connectors.js`), et non plus par une boîte : le modèle est **déplacé** sur les pastilles — sa broche 1 sur la pastille 1 —,
+jamais étiré ; s'il manque une pastille de plus de 0,05 mm, le motif n'est pas celui de la série et le connecteur reste une boîte, et c'est dit.
+La rotation et la face suivent la convention de la carte (une pièce au verso est retournée autour de son Y). Ses contacts sont des corps aux
+nets de leurs broches ; chaque connecteur reçoit une interface « Raccordement » (`CN_<repère>`, clé `pcb_<carte>_<repère>`) où s'accouple le
+boîtier d'en face fait pour lui (`core/board_mating.js`, voir `docs/HARNAIS.md` § 4 bis). Les picots traversants dépassent sous la carte de leur
+queue publiée moins l'épaisseur de la carte (JST PH : 3,4 − 1,6 = 1,8 mm) : ils comptent dans l'encombrement.
 
 ## 9. Ce qui est vérifié, ce qui ne l'est pas
 

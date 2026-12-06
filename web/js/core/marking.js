@@ -125,7 +125,7 @@ export function overlayPart(m, id) {
 }
 /** The face that RECEIVES an overlay : on the part that carries the marking, the bonded interface of the overlay's back, side B — its key and its
     parameters —, laid at the place of the marking and turned as its frame. Mated (the same key : the automatic mating takes it), the overlay
-    lands on its marking, its place and its turn kept (v0.335.0 — the overlay made a part came back at the origin : 14 mm off on the Rover). A
+    lands on its marking, its place and its turn kept (v0.336.0 — the overlay made a part came back at the origin : 14 mm off on the Rover). A
     transfer tape adds no geometry on side B. null when the marking is not laid flat on a face square to an axis. part : the part, for a free id. */
 export function overlaySeat(m, part = null) {
   const F = m && m.on ? labelFrame(m) : null; if (!F || F.wrap !== "flat") return null;

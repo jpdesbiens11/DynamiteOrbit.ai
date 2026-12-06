@@ -4,6 +4,7 @@ import { app, start, go } from "./core/app.js";
 import { store } from "./core/store.js";
 import { linkHook } from "./core/links.js";
 import { syncTwins, fixMountFrame } from "./pcba/twin.js";
+import { syncModuleConnectors } from "./core/board_mating.js";
 import { syncBoardLibraries } from "./pcba/project_library.js";
 import { syncBoardBlocks, registerDataBlocks, dataBlocksOf } from "./pcba/data_blocks.js";
 import { followVariant } from "./core/variants.js";
@@ -73,6 +74,7 @@ installHistoryAuto();      // a restore point is posed by itself after every ans
 const followAll = (p) => { for (const x of p.parts || []) followVariant(x); for (const a of p.assemblies || []) followAsmVariant(a); };
 store.hooks.push(followAll); store.loaders.push(followAll);      // the variant in use of a part or of an assembly is alive : it follows its tree, in the step that changes it (core/variants.js)
 store.hooks.push(syncBoardLibraries); store.loaders.push(syncBoardLibraries);
+store.hooks.push(syncModuleConnectors); store.loaders.push(syncModuleConnectors);      // a module that declares its connectors : each header drawn by its series, its « Raccordement » (core/board_mating.js)
 store.hooks.push(syncHarnesses); store.loaders.push(syncHarnesses);      // a harness part follows its definition, in the step that changes it (core/harness.js)
 store.hooks.push(syncBoardBlocks); store.loaders.push(syncBoardBlocks);      // a board carries the blocks written as data that it uses (pcba/data_blocks.js)
 const regBlocks = () => registerDataBlocks(dataBlocksOf(store.project)); store.on("project", regBlocks); store.on("change", regBlocks);      // and every screen sees them in the catalogue      // a board keeps a copy of the project components it uses, equal to the project library, in the step that changes either (pcba/project_library.js)

@@ -1,4 +1,4 @@
-// The Rover's lid on 6 December 2026, played here on FICTIONAL parts (no project of a user enters this repository) : what v0.335.0 adds
+// The Rover's lid on 6 December 2026, played here on FICTIONAL parts (no project of a user enters this repository) : what v0.336.0 adds
 // to the fixes of v0.330.0 to v0.334.0. 3. the overlay made a part lands on its marking — its place and its turn kept — mated by the face
 // that receives it ; 4. an empty parameter that falls back to its default is said. (1, the twin's pattern on its -Z face, and 2, a bolt
 // pattern clocked by the joint : tests/node/twin_mount.test.mjs, pattern_clock.test.mjs ; 5, a through-hole part on both faces :

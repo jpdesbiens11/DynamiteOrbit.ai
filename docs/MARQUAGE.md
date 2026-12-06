@@ -33,7 +33,7 @@ longueur et sa largeur s'échangent (à un autre angle, la boîte qui enveloppe 
 les découpes des fenêtres (à Off) sont posées dans le repère tourné. **Son dos porte un appui adhésif** : une interface « bond » (ruban
 transfert) sur la face −Z, à la taille du film, de clé `overlay_<repère>` — la face qui reçoit la façade porte la même clé, côté B, et
 l'accouplement se fait sans retouche. Un essai le tient à 0°, 90°, 180° et 270° (`tests/node/marking.test.mjs`). **La face qui la reçoit
-est posée par le même clic** (v0.335.0, `overlaySeat`) : sur la pièce qui porte le marquage, l'interface « bond » côté B, de même clé et de
+est posée par le même clic** (v0.336.0, `overlaySeat`) : sur la pièce qui porte le marquage, l'interface « bond » côté B, de même clé et de
 mêmes paramètres, au point du marquage, sur sa face, tournée comme son repère — une seule étape annulable avec la nouvelle pièce. Dans un
 assemblage, l'accouplement automatique la trouve par sa clé et **la façade tombe sur son marquage, sa place et sa rotation gardées** (avant,
 elle revenait à l'origine : 14 mm de décalage sur le couvercle du Rover). Le ruban transfert n'ajoute aucune géométrie du côté B. Un

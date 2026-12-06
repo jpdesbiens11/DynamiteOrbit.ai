@@ -16,7 +16,7 @@ import { DEMO_DRIVE } from "../../web/js/demo/demo_drive.js";
 
 const results = (b) => { const e = erc(b, LIBRARY), drc = checkBoard(b, LIBRARY), zones = zoneProblems(b, LIBRARY), placement = placementProblems(b, LIBRARY); return { erc: e, drc, zones, placement, flow: flowStatus(b, { erc: e, zones, placement, drc }) }; };
 const STEPS = new Set([...FLOW.filter((f) => !f.gate).map((f) => f.key), "classes", "bom"]), one = (list, field) => list.find((x) => x.field === field);
-const sound = (list) => { for (const x of list) { assert.ok(GUIDE_LEVELS[x.level], x.level); assert.ok(STEPS.has(x.step), `a step to go to : ${x.step}`); assert.match(x.text, /^[A-Z0-9-]+ — /, "the line names its board"); } return list; };
+const sound = (list) => { for (const x of list) { assert.ok(GUIDE_LEVELS[x.level], x.level); assert.ok(STEPS.has(x.step), `a step to go to : ${x.step}`); assert.match(x.text, /^[A-Z0-9-]+ — /, "the line names its board"); } return list.filter((x) => x.field !== "connectors"); };      // the connectors with no series (v0.335.0) : tests/node/connectors_mated.test.mjs
 
 test("what a board shows of itself : nothing to do on a finished board but two pieces of advice, a first step on an empty one", () => {
   const b = demoBoard(), own = sound(boardGuide(b));
@@ -59,7 +59,7 @@ test("the results a screen hands over are read as they are : electrical rules, z
   assert.match(g[0].text, /2 erreurs du contrôle électrique : ERC-03 Unconnected pin…$/); assert.match(g[1].text, /1 avertissement du contrôle électrique : ERC-09 Net name$/); assert.match(g[2].text, /1 point à régler à l'implantation : La zone du bloc B3/);
   assert.match(g[3].text, /1 erreur de règles de conception : PCBA-02 Clearance$/); assert.match(g[4].text, /3 avertissements des vérifications à examiner : PCBA-21 Solder mask dam…$/);
   assert.equal(one(g, "placement"), undefined, "a part not placed yet is said once, by the board itself");
-  assert.deepEqual(boardChecksGuide(b, { flow: done("implantation"), zones: ["x"] }), [], "zones retouched at the layout are no longer a point to settle"); assert.deepEqual(boardChecksGuide(b), []);
+  assert.deepEqual(boardChecksGuide(b, { flow: done("implantation"), zones: ["x"] }).filter((x) => x.field !== "connectors"), [], "zones retouched at the layout are no longer a point to settle"); assert.deepEqual(boardChecksGuide(b).filter((x) => x.field !== "connectors"), []);
 });
 
 test("the guide of the project carries the boards : their lines are on the board screen, and elsewhere in the top bar", () => {

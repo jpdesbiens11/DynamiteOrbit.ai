@@ -11,6 +11,7 @@ import { clearanceHole, thread } from "../cad/standards.js";
 import { libraryOf } from "./model.js";
 import { outlineFromProfile, isShaped } from "./outline.js";
 import { isLocked, lockState } from "../core/uid.js";
+import { boardConnectors, twinModel } from "./board_connectors.js";
 
 const KIND = new Set(["ic", "mcu", "connector", "capacitor", "inductor", "relay", "transformer", "mosfet", "sensor", "heatsink", "terminal", "fuse", "resistor", "optocoupler"]);
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -63,9 +64,10 @@ export function twinOutline(board) {
 /** Components and nets of the board, in the form the "pcb" block of a part holds them. */
 export function twinBlocks(board, lib = {}) {
   const L = libraryOf(board, lib), components = [], o = ((board.board || {}).origin) || [0, 0];      // a board whose (0, 0) is not the part's : back to the part's coordinates
+  const series = new Map(boardConnectors(board, lib).filter((c) => c.series).map((c) => [c.ref, twinModel(c)]));      // a connector of a series : drawn by its model, its « Raccordement » an interface (v0.335.0)
   for (const p of board.parts || []) {
     const def = L[p.comp]; if (!def || !p.at || def.body[2] < 0.3) continue;
-    components.push({ ref: p.ref, name: def.name, kind: KIND.has(def.kind) ? def.kind : "other", at: [r2(p.at[0] + o[0]), r2(p.at[1] + o[1])], size: [def.body[0], def.body[1], def.body[2]], side: p.side || "top", ...(p.rot ? { rot: p.rot } : {}) });
+    components.push({ ref: p.ref, name: def.name, kind: KIND.has(def.kind) ? def.kind : "other", at: [r2(p.at[0] + o[0]), r2(p.at[1] + o[1])], size: [def.body[0], def.body[1], def.body[2]], side: p.side || "top", ...(p.rot ? { rot: p.rot } : {}), ...(series.has(p.ref) ? { model: series.get(p.ref) } : {}) });
   }
   const nets = {};
   for (const n of board.nets || []) if (Math.abs(n.voltage || 0) > 0 && (n.class === "power" || n.class === "hv")) nets[n.name] = { kind: "dc", voltage: n.voltage };

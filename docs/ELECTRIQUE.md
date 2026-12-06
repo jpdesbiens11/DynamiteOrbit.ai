@@ -399,6 +399,12 @@ note d'un pli dit lequel c'est et où il se change : les plis ne s'éditent pas 
 - **Pas fait** : le flan à plat n'est pas encore un fichier de fabrication pour le flex (le DXF existe pour la tôle pliée) ;
   les pistes et le routage du cœur ne sont pas dessinés à plat ; les plis ne se modifient pas d'un geste sur le flan.
 
+## Le boîtier d'en face, au bout d'un harnais (v0.335.0)
+
+Le boîtier d'en face (`cad/connector_mating.js`) sert aussi au harnais : `core/board_mating.js` le fait pour un connecteur d'une **carte** (dessiné
+par sa série sur le jumeau) ou pour le connecteur qu'un **module du commerce** déclare (`connectors`), avec la clé de ce connecteur seul. Il se
+pose dans l'assemblage, accouplé sur l'embase, sans volume commun ; le bout du harnais le nomme. Voir `docs/HARNAIS.md` § 4 bis.
+
 ## Limites
 
 - Busbars : plis à 90° dans un seul plan, largeur constante. Le busbar laminé est plat, sans pli ni fenêtre dans ses

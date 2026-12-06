@@ -77,7 +77,9 @@ test("v0.287.0 — the Rover v2 : RVR-PCBA stacked over the Pi in the enclosure 
   assert.deepEqual(sol.problems, []); assert.deepEqual(sol.floating, []); assert.equal(candidates(asm, built).length, 0);
   const live = asm.instances.filter((i) => !i.off), box = Object.fromEntries(live.map((i) => [i.id.split("~").pop(), placed(built[i.part].bbox, sol.placements[i.id])]));
   assert.ok(!box.pwm && !box.us_centre && !box.del && !box.support_hall, "the modules, the ultrasonics, the lid LED and the Hall sensor stay in « Origine »");
-  assert.ok(box.carte[2] > box.pi_v2[5] + 3, "the board over the Pi : 3 mm and more above its ports");
+  const twinInst = live.find((i) => i.id.split("~").pop() === "carte"), laminate = placed(built[twinInst.part].bodies.find((b) => b.name === "board").bbox, sol.placements[twinInst.id]);
+  assert.ok(laminate[2] > box.pi_v2[5] + 3, "the board over the Pi : 3 mm and more above its ports (v0.335.0 : the laminate — the tails of its through-hole headers, drawn since, go 1,8 mm under it)");
+  assert.ok(box.carte[2] > box.pi_v2[5], "and the tails of its headers clear the Pi");
   for (const k of [0, 1]) assert.ok(box.carte[k] > box.boitier[k] && box.carte[k + 3] < box.boitier[k + 3], "the board inside the enclosure"); assert.ok(box.carte[5] < box.boitier[5] - 4, "under its lid");
   assert.ok(box.arret[0] + 4 > box.carte[3], "the column of the e-stop is clear of the board");
   const ground = -26; assert.ok(box.pare_chocs[2] - ground >= 35, `the bumper ${box.pare_chocs[2] - ground} mm above the ground : a 3 cm step`); assert.ok(D.parts.find((p) => p.id === "RVR-1010-01").params.TZ.value + 26 >= 35, "the front cross-member too");

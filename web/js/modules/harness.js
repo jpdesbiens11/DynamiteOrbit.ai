@@ -20,6 +20,10 @@ import { blankHarness, exampleHarness, harnessPart, tidyHarness, harnessChecks, 
 import { attachHarness, harnessInstance } from "../core/harness_attach.js";
 import { AWGS, COLORS, COVERINGS, colorOf } from "../core/harness_data.js";
 import { harnessRight, flatSheet } from "./harness_view.js";
+import { exampleHarnessSet } from "../core/harness_example.js";
+import { matingChecks } from "../core/harness_mating.js";
+import { LIBRARY } from "../pcba/library.js";
+import { plugEnd, plugOptions, stateChip, statesOf, accessOf } from "./harness_plug.js";
 
 const fr = (x, d = 1) => fmt(x, d), CLIPS = new Set(["pclip", "tiemount"]);
 const pt = (p) => (Array.isArray(p) ? p.map((v) => fr(v, 1)).join(" ; ") : "");
@@ -28,6 +32,14 @@ const swatch = (code) => { const c = colorOf(code); return el("span", { class: "
 
 /** Creates a harness part : blank or the example, put in the assembly when one is named. → its id */
 export function newHarness(kind = "blank", asmId = null) {
+  if (kind === "example") {      // the example, plugged in : a small board, two modules of the commerce, the housing on each header, the harness between them (core/harness_example.js)
+    const base = { board: "EX-HRN-PCBA", asm: "EX-HRN-ASM", sensor: "EX-HRN-SNS", motor: "EX-HRN-MOT", h1: "EX-HRN-H1", h2: "EX-HRN-H2", h3: "EX-HRN-H3", harness: "EX-HRN-001" }, taken = (id) => store.part(id) || store.assembly(id) || store.board(id);
+    let n = 1; while (Object.values(base).some((b) => taken(n > 1 ? `${b}-${n}` : b))) n++;
+    const ids = Object.fromEntries(Object.entries(base).map(([k, b]) => [k, n > 1 ? `${b}-${n}` : b]));
+    const X = exampleHarnessSet(ids);
+    store.commit("Exemple : un harnais branché", (p) => { (p.boards = p.boards || []).push(X.board); p.parts.push(...X.parts); (p.assemblies = p.assemblies || []).push(X.assembly); }, { board: X.board.id });
+    return X.harness;
+  }
   const def = kind === "example" ? exampleHarness() : blankHarness(); if (asmId) def.asm = asmId;
   const spec = harnessPart(def, { id: store.nextPartId(), name: kind === "example" ? "Example harness" : "Harnais" }), r = importPart(kind === "example" ? asExample(spec, "harness") : spec, { replace: false });
   if (r.errors && r.errors.length) { toast(r.errors.join(" "), "error"); return null; }
@@ -47,7 +59,7 @@ function render(main, args) {
       el("div", { class: "form-actions", style: { justifyContent: "center" } }, btn("Nouveau harnais", () => open("blank"), { primary: true, icon: "plus" }), btn("Exemple : un harnais", () => open("example"), { icon: "cloud", tip: "Un harnais fictif : trois connecteurs, un embranchement, cinq fils — à retirer quand le vrai arrive" })))));
     return null;
   }
-  const st = { token: 0, built: null, tab: "3d" }, def = () => tidyHarness(store.part(id).harness);
+  const st = { token: 0, built: null, tab: "3d", access: [] }, def = () => tidyHarness(store.part(id).harness);
   /* every change writes the definition ; the part follows it in the same step (core/harness.js syncHarnesses, a hook of the store) */
   const later = debounce(() => follow(false), 900);      // through a clip, a line needs the assembly : read again once the typing stops
   const change = (label, fn) => { store.updatePart(id, (x) => { const d = tidyHarness(x.harness); fn(d); x.harness = d; }, `Harnais ${id} : ${label}`); if (def().asm) later(); };
@@ -64,7 +76,7 @@ function render(main, args) {
       const built = await kernel.build(spec); if (token !== st.token) return;
       st.built = built; setContext({ spec, built }); vp.viewer.clear(); showBuilt(vp.viewer, built, { prefix: "hr" }); if (first) vp.viewer.view("iso");
       const d = def(), n = d.wires.filter((w) => !w.off).length; info.textContent = `${n} fil${n > 1 ? "s" : ""} · ${d.segments.length} segment${d.segments.length > 1 ? "s" : ""}`;
-      const G = harnessChecks(d, store.project, { attached: !!d.asm }), bad = G.filter((g) => g.level === "error").length, errs = built.log.filter((l) => l.level === "error");
+      const G = [...harnessChecks(d, store.project, { attached: !!d.asm }), ...matingChecks(d, store.project, LIBRARY, { access: st.access })], bad = G.filter((g) => g.level === "error").length, errs = built.log.filter((l) => l.level === "error");
       verdict.textContent = errs.length ? "ne se construit pas" : bad ? `${bad} à corriger` : "dans les règles"; verdict.className = `chip ${errs.length || bad ? "bad" : "done"}`; verdict.dataset.tip = errs.map((e) => e.msg).join(" · ") || "";
       setGuide(G); setStatus(`${id} construit`, "done"); show();
     } catch (e) { if (token === st.token) { info.textContent = e.message; info.className = "chip bad"; } }
@@ -74,12 +86,14 @@ function render(main, args) {
     const d = def(), a = d.asm && store.assembly(d.asm); if (!a) { if (say) toast("Ce harnais n'est routé dans aucun assemblage : choisissez-le en tête du volet.", "info", 4500); return; }
     try {
       const ctx = await buildAssembly(a), r = attachHarness(d, { instances: ctx.asm.instances, placements: ctx.sol.placements, built: ctx.built, specOf: (pid) => store.part(pid) });
+      st.access = accessOf(r.def, ctx);      // the room to unplug each housing (HRN-15), read on the assembly just built
       if (r.lost.length) toast(r.lost.join(" · "), "warn", 7000);
       if (r.moved.length) { store.updatePart(id, (x) => { x.harness = r.def; }, `Harnais ${id} : suit ses attaches (${r.moved.join(", ")})`); toast(`Le harnais suit ${r.moved.join(", ")}.`, "success", 4000); } else if (say) toast("Rien n'a bougé : le harnais est déjà sur ses connecteurs et ses clips.", "info", 3500);
     } catch (e) { toast(`Assemblage : ${e.message}`, "error"); }
   }
   function renderLeft() {
     clear(left); const d = def(), asm = d.asm && store.assembly(d.asm), inst = asm ? openInstances(asm, finder(store.project)) : [], partOf = (i) => store.part(i.part) || {};
+    const states = statesOf(d), plugs = plugOptions(store.project);
     const housings = inst.filter((i) => { const p = partOf(i); return p.family === "connector" || (p.library && p.library.mating); }), clips = inst.filter((i) => CLIPS.has((partOf(i).library || {}).mech));
     left.append(el("div", { class: "side-head" }, el("h2", null, "Harnais"), btn("", () => open("blank"), { small: true, icon: "plus", tip: "Nouveau harnais" })),
       artefactPick({ kind: "part", label: "Harnais affiché", value: id, groups: partsGroups(all), onPick: (pid) => go(`#/harness/${encodeURIComponent(pid)}`), count: ["harnais", "harnais", "par procédé"] }));
@@ -95,12 +109,14 @@ function render(main, args) {
         field("Remplissage du toron", el("input", { type: "number", value: d.fill, min: 0.3, max: 0.9, step: 0.05, onChange: (e) => change("remplissage", (x) => { x.fill = Number(e.target.value) || 0.75; }) }), "0,75 d'usage ; 0,907 au plus (géométrie)"))));
     /* the connectors */
     scroll.append(el("div", { class: "side-section", "data-fold-note": String(d.ends.length) }, el("h3", null, el("span", { class: "grow" }, `Connecteurs (${d.ends.length})`), btn("", () => change("connecteur ajouté", (x) => { const k = x.ends.length + 1; x.ends.push({ id: `P${k}`, label: `J${k}`, poles: 2, at: [0, 0, 0], dir: [0, 0, 1] }); }), { small: true, icon: "plus", tip: "Un connecteur de plus" })),
-      d.ends.map((e, i) => el("div", { class: "hr-row", "data-hr-end": e.id }, el("div", { class: "hr-line" }, onOff(!e.off, (on) => change(`${e.id} ${on ? "On" : "Off"}`, (x) => { x.ends[i].off = !on; }), e.id), el("b", null, e.id),
+      d.ends.map((e, i) => el("div", { class: "hr-row", "data-hr-end": e.id }, el("div", { class: "hr-line" }, onOff(!e.off, (on) => change(`${e.id} ${on ? "On" : "Off"}`, (x) => { x.ends[i].off = !on; }), e.id), el("b", null, e.id), stateChip(states.get(e.id) || { state: "none" }),
         txt(`Repère de ${e.id}`, e.label, (v) => change(`${e.id} : repère`, (x) => { x.ends[i].label = v; }), { w: "7rem" }), el("input", { type: "number", min: 1, max: 99, value: e.poles, "aria-label": `Pôles de ${e.id}`, style: { width: "4rem" }, onChange: (ev) => change(`${e.id} : pôles`, (x) => { x.ends[i].poles = Math.max(1, +ev.target.value || 1); }) }), el("small", { class: "muted" }, "pôles")),
         asm ? sel("Boîtier de l'assemblage", e.inst || "", [["", "Aucun : point tapé"], ...housings.map((h) => [h.id, `${h.id} — ${partOf(h).name || h.part}`])], (v) => change(`${e.id} : boîtier`, (x) => { if (v) { x.ends[i].inst = v; x.ends[i].part = (inst.find((h) => h.id === v) || {}).part; } else delete x.ends[i].inst; }), "Le bout du harnais part de la sortie des fils de ce boîtier, et la suit") : null,
         !e.inst ? field("Point (x ; y ; z) et sortie", txt(`Point de ${e.id}`, `${pt(e.at)} | ${pt(e.dir)}`, (v) => { const [a, b] = v.split("|"), p = readPt(a), q = readPt(b || ""); if (p) slow(`${e.id} : point`, (x) => { x.ends[i].at = p; if (q) x.ends[i].dir = q; }); })) : el("small", { class: "muted" }, `En ${pt(e.at)} mm, sortie vers ${pt(e.dir)}`),
         el("div", { class: "form-row tight" }, field("Carte", el("select", { "aria-label": `Carte de ${e.id}`, onChange: (ev) => change(`${e.id} : carte`, (x) => { if (ev.target.value) x.ends[i].board = ev.target.value; else delete x.ends[i].board; }) }, el("option", { value: "" }, "—"), (store.project.boards || []).map((b) => el("option", { value: b.id, selected: b.id === e.board }, b.name || b.id)))),
           field("Réf. sur la carte", txt(`Référence de ${e.id}`, e.ref, (v) => change(`${e.id} : référence`, (x) => { x.ends[i].ref = v.trim() || undefined; }), { ph: "J1" }))),
+        plugs.length ? el("select", { "aria-label": `Poser le boîtier d'en face de ${e.id}`, "data-hr-plug": e.id, "data-tip": "Le boîtier de la série du connecteur choisi (contacts femelles à sertir), posé dans l'assemblage et accouplé sur lui ; le bout le nomme", onChange: (ev) => { if (ev.target.value) { const pid = plugEnd(id, e.id, ev.target.value); if (pid) { toast(`${pid} posé et branché.`, "success", 3500); follow(false); } } } },
+          el("option", { value: "" }, "Poser le boîtier d'en face…"), plugs.map(([k, l]) => el("option", { value: k }, l))) : null,
         btn("", () => change(`${e.id} retiré`, (x) => { x.ends.splice(i, 1); }), { small: true, icon: "trash", danger: true, tip: `Retirer ${e.id}` })))));
     /* the breakouts and the segments */
     const pts = [...d.ends.map((e) => [e.id, `${e.id} ${e.label || ""}`]), ...d.nodes.map((n) => [n.id, `${n.id} ${n.label || "embranchement"}`])];
@@ -136,7 +152,7 @@ function render(main, args) {
         txt(`Segments de ${c.id}`, c.segs.join(", "), (v) => change(`${c.id} : segments`, (x) => { x.coverings[i].segs = v.split(/[,\s]+/).filter(Boolean); }), { w: "6rem", ph: "S1, S2" }),
         btn("", () => change(`${c.id} retirée`, (x) => { x.coverings.splice(i, 1); }), { small: true, icon: "trash", danger: true, tip: `Retirer ${c.id}` })))));
   }
-  const renderRight = () => { clear(right); right.append(...harnessRight(id, { follow: () => follow(true) })); };
+  const renderRight = () => { clear(right); right.append(...harnessRight(id, { follow: () => follow(true), access: st.access })); };
   const off = store.on("change", () => { const p = store.part(id); if (!p || !isHarness(p.harness)) { go("#/harness"); return; } renderLeft(); renderRight(); build(); });
   renderLeft(); renderRight(); build(true);
   if (def().asm) follow(false);

@@ -15,6 +15,8 @@ import { svgNode } from "./drawings.js";
 import { tidyHarness, routeFacts, harnessChecks } from "../core/harness.js";
 import { wireRows, bomRows, wireCsv, bomCsv, harnessDoc } from "../core/harness_doc.js";
 import { tieSpacing, HARNESS_SOURCES } from "../core/harness_data.js";
+import { matingChecks, UNPLUG } from "../core/harness_mating.js";
+import { LIBRARY } from "../pcba/library.js";
 
 const fr = (x, d = 1) => fmt(x, d), DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 /** The formboard of a harness, as the sheet Dessins draws (a preview : Dessins makes its PDF). */
@@ -42,10 +44,11 @@ export function harnessRight(id, o = {}) {
     table(["Article", "Qté"], B.map((r) => [r.name, `${r.unit === "mm" ? fr(r.qty, 0) : r.qty} ${r.unit}`])),
     el("div", { class: "form-actions", style: { justifyContent: "flex-start", flexWrap: "wrap" } }, btn("Nomenclature (CSV)", () => download(`${base}_bom.csv`, bomCsv(B), "text/csv"), { small: true, icon: "download", tip: "Boîtiers, contacts, fil par section et couleur, gaines, colliers, repères" }),
       el("a", { class: "btn btn-small", href: `#/drawings/${encodeURIComponent(id)}`, "data-tip": "Le plan à plat (formboard) dans Dessins : sa feuille, son PDF vectoriel" }, icon("drawing"), "Plan à plat (Dessins)"))));
-  const G = harnessChecks(d, store.project, { attached: !!d.asm });
-  body.append(el("div", { class: "side-section" }, el("h3", null, "Guide"), guideBox(G, { title: "Ce harnais", quiet: "Dans les règles : broches, nets, rayons, portées, courants.", max: 10 }) || el("span"),
+  const G = [...harnessChecks(d, store.project, { attached: !!d.asm }), ...matingChecks(d, store.project, LIBRARY, { access: o.access || [] })];
+  body.append(el("div", { class: "side-section" }, el("h3", null, "Guide"), guideBox(G, { title: "Ce harnais", quiet: "Dans les règles : broches, nets, boîtiers branchés, rayons, portées, courants.", max: 10 }) || el("span"),
     d.asm ? btn("Suivre l'assemblage", () => o.follow && o.follow(), { small: true, icon: "refresh" }) : null));
   body.append(el("div", { class: "side-section" }, el("h3", null, "D'où viennent les nombres"), el("ul", { class: "small" }, Object.values(HARNESS_SOURCES).map((s) => el("li", null, s.url ? el("a", { href: s.url, target: "_blank", rel: "noopener" }, s.title) : el("b", null, s.title), ` — ${s.says}`))),
-    el("p", { class: "muted", style: { fontSize: ".76rem" } }, "IPC/WHMA-A-620, la norme du métier, n'est pas lue : rien ici n'en vient. La fiche du fil, du contact et du boîtier fait foi.")));
+    el("p", { class: "muted", style: { fontSize: ".76rem" } }, "IPC/WHMA-A-620, la norme du métier, n'est pas lue : rien ici n'en vient. La fiche du fil, du contact et du boîtier fait foi."),
+    el("p", { class: "muted", style: { fontSize: ".76rem" } }, `Accès pour débrancher (HRN-15) : ${UNPLUG.basis}`)));
   return [head, body];
 }

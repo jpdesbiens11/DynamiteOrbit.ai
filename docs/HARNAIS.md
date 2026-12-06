@@ -68,9 +68,41 @@ pas lue : les lettres sont celles que la page « Electronic color code » donne 
 | HRN-09 | Les broches libres sont dites (bouchon d'un boîtier scellé). |
 | HRN-10 | Chaque bout est attaché à un boîtier de l'assemblage. |
 | HRN-11 | Le harnais ne traverse aucune pièce : il entre dans la vérification d'interférence de l'assemblage comme toute pièce. |
+| HRN-12 | Le boîtier d'un bout est de la série du connecteur où il se branche et en a le nombre de pôles ; un bornier à vis reçoit des embouts. |
+| HRN-13 | Détrompage et broche 1 : tenus par construction pour un boîtier fait par l'outil ; « à vérifier » pour tout autre. |
+| HRN-14 | Chaque connecteur de la carte prévu pour un harnais a son bout ; chaque bout arrive sur un connecteur qui existe et qui reçoit un harnais. |
+| HRN-15 | Accès pour débrancher : la course de la prise plus 5 mm dans son axe, 8 mm autour pour les doigts — d'usage, sur les boîtes englobantes. |
+| HRN-16 | Le boîtier de chaque bout est branché (accouplé) sur son connecteur dans l'assemblage du harnais. |
 
 Le skill de procédé **`wire-harness`** (Produit › Skills) porte ces règles, chaque MUST tenue par une vérification HRN- ou disant pourquoi
 pas.
+
+## 4 bis. Les connecteurs branchés (v0.335.0)
+
+Demande de JP (6 décembre 2026) : « vas-t'on voir des connecteurs au bout des harnais de type mâle et le même connecteur femelle en 3D sur la
+carte ou les sub-PCBA sous la carte principale ? difficile de s'imaginer ces interfaces s'ils ne sont pas connectés et dur à vérifier aussi » ;
+par menu : « PF « branchés » d'abord ». L'usage suivi : le raccordement **fil à carte** des grandes séries — une embase à broches **mâles** sur la
+carte (header), un boîtier à contacts **femelles** sertis sur le harnais (receptacle housing) ; une barrette de picots reçoit une barrette
+femelle ; un bornier à vis reçoit le fil dans un embout — et la mise en plan des modeleurs (SolidWorks Electrical 3D, Creo Cabling) : le
+connecteur de la carte et le connecteur du câble, **chacun un composant, accouplés** (« mated »). Registre : `connector-mated` (usage).
+
+- **Sur le jumeau d'une carte**, chaque connecteur dont le motif appartient à une série est dessiné par le modèle de sa série, chaque broche
+  sur la pastille de même numéro, à sa rotation, sur sa face (`pcba/board_connectors.js` : `boardConnectors`, `fitOnPads`, `modelFrame`). Les
+  motifs génériques liés à une série : `WTB-n-2.0` → JST PH, `HDR-1xn-2.54` → barrette 2,54 (une correspondance de pas, d'usage ; la série de
+  la pièce achetée fait foi). Un bornier à vis, un connecteur de programmation, une embase USB, un joint de flex restent des boîtes, et c'est dit.
+  Chaque connecteur dessiné reçoit à la construction une interface « Raccordement » `CN_<repère>`, clé `pcb_<carte>_<repère>`.
+- **Le boîtier d'en face est une pièce à part** (l'usage des modeleurs) : une pièce du commerce reconstruite des cotes de la série
+  (`core/board_mating.js` : `boardHousing`, `housingFor`), son interface de la clé du connecteur pour lequel il est fait — et d'aucun autre —,
+  ses contacts sur les nets des broches. Posé dans l'assemblage, il s'accouple seul, à son siège, sans volume commun (essai dans le noyau). Le
+  bout du harnais le nomme (`inst`, et `board` + `ref` sur une carte) ; la sortie de ses fils est le départ du toron. La nomenclature de
+  l'assemblage le compte ; celle du harnais compte ses contacts à sertir, par série.
+- **Un module du commerce** (un capteur sur sa carte, un ordinateur de bord, un variateur, un servo) déclare ses connecteurs :
+  `connectors: [{ ref, series, poles, at, face, rot, nets, draw }]` — l'outil dessine l'embase (sauf un STEP ou `draw: false`) et écrit son
+  « Raccordement », clé `mod_<pièce>_<repère>` (`syncModuleConnectors`, crochet du magasin).
+- **Dans le studio**, la ligne de chaque bout dit « branché · RVR-PCBA J5 », « non branché » ou « sans boîtier » ; « Poser le boîtier
+  d'en face… » le fait de la série du connecteur choisi, le pose dans l'assemblage accouplé sur lui et le bout le nomme, en une étape.
+- **L'exemple** (« Exemple : un harnais ») est branché : une petite carte fictive, un capteur et un motoréducteur du commerce fictifs, le
+  boîtier d'en face sur chaque embase, le harnais entre eux (`core/harness_example.js`) ; « Retirer l'exemple » enlève tout.
 
 ## 5. Ce qui sort
 
@@ -90,3 +122,7 @@ pas.
 - Pas de déclassement de l'intensité dans un toron ni à température ambiante plus haute.
 - Le chemin ne se dessine pas à la souris dans la vue 3D : points tapés et clips de l'assemblage.
 - Aucun harnais n'a été fabriqué à partir de ces documents.
+- Les connecteurs branchés : seules les embases à picots (JST PH, XH, GH, PicoBlade, Micro-Fit, Mini-Fit, Nano-Fit, DF13) et les barrettes ont
+  un boîtier d'en face ; pas encore les borniers, le D-sub, les mezzanines ni les boîtiers de faisceau scellés. Un module ne déclare ses
+  connecteurs que sur une face de ses axes. L'accès pour débrancher se lit sur des boîtes englobantes ; il n'est calculé que dans le studio du
+  harnais, après « Suivre l'assemblage ».

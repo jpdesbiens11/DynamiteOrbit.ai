@@ -184,6 +184,71 @@
       "check": "HRN-10"
     },
     {
+      "id": "WH-17",
+      "section": "route",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give each end the housing of the series of the header it plugs into, with the same number of ways; on a screw terminal, crimp a ferrule on each wire.",
+      "why": "A housing of another series or another way count does not plug in, or plugs in offset.",
+      "src": [
+        "practice"
+      ],
+      "check": "HRN-12"
+    },
+    {
+      "id": "WH-18",
+      "section": "route",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Make the housing plug in one way only, its way 1 on way 1 of the header; check the keying and the pin 1 of any housing the tool did not make.",
+      "why": "A housing turned over crosses every wire at once.",
+      "src": [
+        "practice"
+      ],
+      "check": "HRN-13"
+    },
+    {
+      "id": "WH-19",
+      "section": "route",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every board connector meant for a harness an end, and every end a connector that exists and takes a harness.",
+      "why": "A forgotten connector is an unplugged function; an end without a connector hangs.",
+      "src": [
+        "practice"
+      ],
+      "check": "HRN-14"
+    },
+    {
+      "id": "WH-20",
+      "section": "route",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Leave room to unplug each housing: free along its axis over its stroke and a little more, room around it for two fingers.",
+      "why": "A connector that cannot be gripped is pulled out by its wires.",
+      "src": [
+        "practice"
+      ],
+      "check": "HRN-15"
+    },
+    {
+      "id": "WH-21",
+      "section": "route",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Mate the housing of each end on its connector in the assembly, so that its envelope and the true exit of its wires are seen.",
+      "why": "A housing set beside its connector shows neither the room it takes nor where the wires really leave.",
+      "src": [
+        "practice"
+      ],
+      "check": "HRN-16"
+    },
+    {
       "id": "WH-14",
       "section": "route",
       "level": "should",

@@ -56,3 +56,16 @@ export function moved(s, d) {
   const P = PLANES[s.plane], dot = (a) => a[0] * d[0] + a[1] * d[1] + a[2] * d[2];
   return { ...s, poly: s.poly.map(([u, v]) => [r4(u + dot(P.u)), r4(v + dot(P.v))]), at: r4(s.at + dot(P.n)) };
 }
+/** A solid turned by a quarter-turn rotation R (rows of a signed permutation matrix : each row one ±1) and moved by t — a copy, in the
+    model's own words (a box stays a box, a cylinder keeps an axis of the model, a prism goes into the plane its normal now lies in). What
+    puts a series on a face of a part or on a board, at any of its four turns (pcba/board_connectors.js). */
+export function placeSolid(s, R, t = [0, 0, 0]) {
+  const map = (p) => [0, 1, 2].map((i) => R[i][0] * p[0] + R[i][1] * p[1] + R[i][2] * p[2] + t[i]);
+  const axisOf = (v) => [0, 1, 2].find((i) => Math.abs(v[i]) > 0.5), dir = (k) => [R[0][k], R[1][k], R[2][k]];
+  if (s.shape === "box") { const a = map(s.at), b = map(s.at.map((v, i) => v + s.size[i])); return { ...s, at: a.map((v, i) => r4(Math.min(v, b[i]))), size: a.map((v, i) => r4(Math.abs(b[i] - v))) }; }
+  if (s.shape === "cyl") { const k = AX[s.axis], d = dir(k), j = axisOf(d), at = map(s.at); if (d[j] < 0) at[j] -= s.h; return { ...s, axis: "XYZ"[j], at: at.map(r4) }; }
+  const P = PLANES[s.plane], n = dir(0).map((_, i) => R[i][0] * P.n[0] + R[i][1] * P.n[1] + R[i][2] * P.n[2]), j = axisOf(n), plane = Object.keys(PLANES).find((k) => PLANES[k].axis === j), Q = PLANES[plane];
+  const pt = (u, v, w) => map([0, 1, 2].map((i) => u * P.u[i] + v * P.v[i] + w * P.n[i])), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const w0 = dot(pt(0, 0, s.at), Q.n), w1 = dot(pt(0, 0, s.at + s.h), Q.n);
+  return { ...s, plane, poly: s.poly.map(([u, v]) => { const p = pt(u, v, s.at); return [r4(dot(p, Q.u)), r4(dot(p, Q.v))]; }), at: r4(Math.min(w0, w1)), h: r4(Math.abs(w1 - w0)) };
+}

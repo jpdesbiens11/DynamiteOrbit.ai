@@ -5,7 +5,7 @@ description: Wire harness: routing, wires, formboard, harness BOM. When the AI d
 
 # Wire harness: routing, wires, formboard, harness BOM
 
-> DynamiteOrbit.ai skill `wire-harness` — 16 rules applied (10 MUST, 6 SHOULD, 0 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
+> DynamiteOrbit.ai skill `wire-harness` — 21 rules applied (12 MUST, 9 SHOULD, 0 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
 
 ## When to use
 
@@ -39,6 +39,11 @@ When the AI designs, routes, changes or reviews a wire harness between connector
 - **WH-11** [MUST] Leave each connector straight and stress relieved before the first bend. — Why: A bend right at the housing pulls the contacts out of their cavities. · Sources: nasa-8739-4 (7.2.20; 7.2.28) · Not checked by the tool: The tool draws a straight lead of 2 × the bundle diameter at each end, but does not check a backshell or a strain relief: a person checks it on the assembly.
 - **WH-12** [MUST] Route the harness clear of every part, sharp edge and moving part; protect it where it passes an edge. — Why: A harness that crosses a part cannot be fitted; on an edge it chafes through. · Sources: nasa-8739-4, practice (7.2.30; 7.2.31) · Tool check: HRN-11
 - **WH-13** [SHOULD] Attach each end to its housing in the assembly so the route follows the connector when it moves. — Why: An end typed by hand drifts from the connector it should leave. · Sources: practice · Tool check: HRN-10
+- **WH-17** [MUST] Give each end the housing of the series of the header it plugs into, with the same number of ways; on a screw terminal, crimp a ferrule on each wire. — Why: A housing of another series or another way count does not plug in, or plugs in offset. · Sources: practice · Tool check: HRN-12
+- **WH-18** [MUST] Make the housing plug in one way only, its way 1 on way 1 of the header; check the keying and the pin 1 of any housing the tool did not make. — Why: A housing turned over crosses every wire at once. · Sources: practice · Tool check: HRN-13
+- **WH-19** [SHOULD] Give every board connector meant for a harness an end, and every end a connector that exists and takes a harness. — Why: A forgotten connector is an unplugged function; an end without a connector hangs. · Sources: practice · Tool check: HRN-14
+- **WH-20** [SHOULD] Leave room to unplug each housing: free along its axis over its stroke and a little more, room around it for two fingers. — Why: A connector that cannot be gripped is pulled out by its wires. · Sources: practice · Tool check: HRN-15
+- **WH-21** [SHOULD] Mate the housing of each end on its connector in the assembly, so that its envelope and the true exit of its wires are seen. — Why: A housing set beside its connector shows neither the room it takes nor where the wires really leave. · Sources: practice · Tool check: HRN-16
 - **WH-14** [SHOULD] Keep splices out of bends and at least two harness diameters from a breakout, staggered. — Why: A splice in a bend breaks; splices side by side swell the bundle. · Sources: nasa-8739-4 (7.2.35; 7.2.36; 7.2.37)
 
 ### Formboard, wire list, BOM
