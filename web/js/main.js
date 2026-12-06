@@ -7,6 +7,7 @@ import { syncTwins } from "./pcba/twin.js";
 import { syncBoardLibraries } from "./pcba/project_library.js";
 import { syncBoardBlocks, registerDataBlocks, dataBlocksOf } from "./pcba/data_blocks.js";
 import { followVariant } from "./core/variants.js";
+import { syncHarnesses } from "./core/harness.js";
 import { followAsmVariant } from "./core/asm_live.js";
 import { LIBRARY } from "./pcba/library.js";
 import { openPalette } from "./core/palette.js";
@@ -43,6 +44,7 @@ import "./modules/mvp.js";
 import "./modules/library.js";
 import "./modules/levels_bar.js";
 import "./modules/busbar.js";
+import "./modules/harness.js";
 import "./modules/flex.js";
 import "./modules/labels.js";
 import "./modules/render.js";
@@ -71,13 +73,14 @@ installHistoryAuto();      // a restore point is posed by itself after every ans
 const followAll = (p) => { for (const x of p.parts || []) followVariant(x); for (const a of p.assemblies || []) followAsmVariant(a); };
 store.hooks.push(followAll); store.loaders.push(followAll);      // the variant in use of a part or of an assembly is alive : it follows its tree, in the step that changes it (core/variants.js)
 store.hooks.push(syncBoardLibraries); store.loaders.push(syncBoardLibraries);
+store.hooks.push(syncHarnesses); store.loaders.push(syncHarnesses);      // a harness part follows its definition, in the step that changes it (core/harness.js)
 store.hooks.push(syncBoardBlocks); store.loaders.push(syncBoardBlocks);      // a board carries the blocks written as data that it uses (pcba/data_blocks.js)
 const regBlocks = () => registerDataBlocks(dataBlocksOf(store.project)); store.on("project", regBlocks); store.on("change", regBlocks);      // and every screen sees them in the catalogue      // a board keeps a copy of the project components it uses, equal to the project library, in the step that changes either (pcba/project_library.js)
 store.hooks.push((p, extra) => { if (extra && extra.board) syncTwins(p, LIBRARY, extra.board); });      // the mechanical twin of a board follows it, in the step that changes it (pcba/twin.js)
 app.openPalette = openPalette;
 app.onImported = (r) => {
   if (!r || r.placed) return;      // placed : the screen that took it (the Assembly) keeps it where it is
-  if (r.kind === "part" || r.kind === "step") { const p = store.part(r.id); go(`#/${p && p.family === "pcb" ? "pcb" : p && p.family === "extrusion" ? "extrusion" : "parts"}/${encodeURIComponent(r.id)}`); }
+  if (r.kind === "part" || r.kind === "step") { const p = store.part(r.id); go(`#/${p && p.family === "pcb" ? "pcb" : p && p.family === "extrusion" ? "extrusion" : p && p.harness ? "harness" : "parts"}/${encodeURIComponent(r.id)}`); }
   else if (r.kind === "assembly") go(`#/assembly/${encodeURIComponent(r.id)}`);
   else if (r.kind === "project") go(r.review ? "#/review" : "#/home");
   else if (r.kind === "profile") { app.pendingProfile = r.profile; go("#/extrusion/new"); }

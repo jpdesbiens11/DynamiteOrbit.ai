@@ -45,6 +45,18 @@ export const MATERIALS = [
   { id: "GAP-FILLER", name: "Thermal gap filler (two-part)", fr: "Composé thermique de remplissage (deux composants)", cls: "elastomer", rho: 2.8, conductive: false, cti: 600, color: "#9aa7d1", k: 2.5, dielectricKvMm: 10, processes: ["purchased"] },
   { id: "EPOXY", name: "Epoxy potting / body", cls: "plastic", rho: 1.80, conductive: false, cti: 200, color: "#22262b", processes: ["purchased"] },
   { id: "LI-ION-CELL", name: "Cylindrical Li-ion cell (homogenized)", fr: "Cellule Li-ion cylindrique (homogénéisée)", cls: "component", rho: 2.65, conductive: true, color: "#3d6e8f", k: 3, processes: ["purchased"] },
+  { id: "WIRE-BUNDLE", name: "Wire bundle, PVC insulated copper (homogenised)", fr: "Toron de fils de cuivre isolés PVC (homogénéisé)", cls: "component", rho: 1.9, conductive: false, cti: 175, color: "#3a4048", processes: ["harness"],
+    basis: "Masse volumique d'usage d'un toron : environ un sixième de cuivre (8,96 g/cm³) et le reste de PVC (environ 1,4) dans le cercle des fils, au remplissage de 0,75 — un ordre de grandeur, non lu ; la masse d'un harnais se lit de ses fils." },
+  { id: "EPDM", name: "EPDM rubber", fr: "Caoutchouc EPDM", cls: "elastomer", rho: 1.15, conductive: false, cti: 175, color: "#2b2d30", processes: ["molded_rubber", "purchased"],
+    basis: "CTI : 175 (le groupe le plus bas), pris d'office par prudence, non lu. Wikipedia « EPDM rubber » (page lue) : masse volumique de 0,90 à plus de 2,0 g/cm³ selon le mélange — 1,15 est un choix d'usage pour un mélange chargé courant ; dureté Shore A 30 à 90 ; −50 à 150 °C en service." },
+  { id: "NR", name: "Natural rubber (NR)", fr: "Caoutchouc naturel (NR)", cls: "elastomer", rho: 1.1, conductive: false, cti: 175, color: "#2a2a2a", processes: ["molded_rubber", "purchased"],
+    basis: "CTI : 175 (le groupe le plus bas), pris d'office par prudence, non lu. Valeur typique d'un mélange chargé, non lue : la page Wikipedia « Natural rubber » ouverte ne donnait ni masse volumique ni dureté. La fiche du mélange fait foi." },
+  { id: "TPE", name: "Thermoplastic elastomer (TPE, SEBS / TPV)", fr: "Élastomère thermoplastique (TPE)", cls: "elastomer", rho: 1.0, conductive: false, cti: 175, color: "#33363a", processes: ["injection_molding", "purchased"],
+    basis: "CTI : 175 (le groupe le plus bas), pris d'office par prudence, non lu. Valeur typique, non lue (aucune page n'a été lue) : un TPE se surmoule ou s'injecte ; la fiche du grade fait foi." },
+  { id: "PETG", name: "PETG copolyester", fr: "PETG (copolyester amorphe)", cls: "plastic", rho: 1.27, conductive: false, cti: 175, color: "#d8eef0", opacity: 0.6, processes: ["fdm", "injection_molding"],
+    basis: "CTI : 175 (le groupe le plus bas), pris d'office par prudence, non lu. Valeur typique d'un PETG, non lue : la page lue (Wikipedia « Polyethylene terephthalate ») donne 1,38 g/cm³ pour le PET, pas pour le PETG, plus léger car amorphe. La fiche du grade fait foi." },
+  { id: "PTFE", name: "PTFE", fr: "PTFE (polytétrafluoroéthylène)", cls: "plastic", rho: 2.2, conductive: false, cti: 175, color: "#f1f1ee", processes: ["cnc_milling", "cnc_turning", "purchased"],
+    basis: "CTI : 175 (le groupe le plus bas), pris d'office par prudence, non lu. Wikipedia « Polytetrafluoroethylene » (page lue) : masse volumique d'environ 2200 kg/m³, fusion à 327 °C, décomposition à partir de 260 °C environ (une limite de service n'y est pas donnée)." },
   { id: "GENERIC-COMPONENT", name: "Electronic component (plastic body)", cls: "plastic", rho: 1.60, conductive: false, cti: 175, color: "#2b2f35", processes: ["purchased"] },
 ];
 
@@ -66,6 +78,7 @@ export const PROCESSES = {      // label : the term of the trade, in English —
   lpbf: { label: "Metal 3D printing (LPBF)", fr: "Impression 3D métal (fusion laser sur lit de poudre)" },
   pcb: { label: "PCB fabrication", fr: "Fabrication de PCB" },
   purchased: { label: "Purchased part", fr: "Pièce achetée" },
+  harness: { label: "Wire harness assembly", fr: "Fabrication de harnais (coupe, sertissage, toronnage)" },
 };
 /** The name of a process as the trade says it, in English ("" when it is unknown). */
 export const processName = (id) => (PROCESSES[id] ? PROCESSES[id].label : "");

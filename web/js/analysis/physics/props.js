@@ -42,6 +42,12 @@ const TABLE = {
   "PA12": { E: 1.8, nu: 0.40, Re: 48, Rm: 48, cte: 100, k: 0.30, cp: 1650, rho: 1010, Tmax: 80 },
   "PVC-U": { E: 3.0, nu: 0.38, Re: 50, Rm: 52, cte: 70, k: 0.16, cp: 1000, rho: 1400, Tmax: 60 },
   "SILICONE": { E: 0.005, nu: 0.48, Re: null, Rm: 8, cte: 250, k: 0.20, cp: 1250, rho: 1150, Tmax: 200 },
+  "EPDM": { E: 0.008, nu: 0.49, Re: null, Rm: 17, cte: 160, k: 0.25, cp: 1900, rho: 1150, Tmax: 150 },      // Rm and Tmax : Wikipedia « EPDM rubber » (read) ; the rest typical
+  "NR": { E: 0.004, nu: 0.49, Re: null, Rm: 20, cte: 220, k: 0.15, cp: 1900, rho: 1100, Tmax: 70 },
+  "TPE": { E: 0.01, nu: 0.48, Re: null, Rm: 10, cte: 180, k: 0.16, cp: 1800, rho: 1000, Tmax: 90 },
+  "PETG": { E: 2.0, nu: 0.38, Re: 50, Rm: 50, cte: 68, k: 0.20, cp: 1100, rho: 1270, Tmax: 65 },
+  "PTFE": { E: 0.5, nu: 0.46, Re: 12, Rm: 25, cte: 120, k: 0.25, cp: 1000, rho: 2200, Tmax: 250 },
+  "WIRE-BUNDLE": { E: 1.0, nu: 0.40, Re: null, Rm: 20, cte: 60, k: 0.5, cp: 800, rho: 1900, Tmax: 80 },      // a bundle homogenised : of usage, no structural use
   "FR4": { E: 22, nu: 0.15, Re: 310, Rm: 310, cte: 15, k: 0.30, cp: 1100, rho: 1850, Tmax: 130 },         // in-plane E and cte, through-plane k, Tmax = Tg
   "FR4-CTI600": { E: 22, nu: 0.15, Re: 310, Rm: 310, cte: 15, k: 0.30, cp: 1100, rho: 1850, Tmax: 130 },
   "NOMEX-410": { E: 3.0, nu: 0.30, Re: 80, Rm: 100, cte: 20, k: 0.14, cp: 1300, rho: 960, Tmax: 220 },

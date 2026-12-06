@@ -21,6 +21,7 @@ export const EXAMPLES = {
   roverProgram: { name: "le cadre de programme du Rover", what: "un cadre fictif : le coût des pièces, les robots d'un cours, les procédés, les normes, les dates d'un trimestre et les budgets de masse, de puissance et de chaleur" },
   roverSources: { name: "les sources du Rover", what: "les sources fictives du Rover : la fiche de son microcontrôleur, l'ICD de l'intégrateur fictif, le plan de cours, la norme d'émissions" },
   roverLots: { name: "les lots du Rover", what: "les lots fictifs du Rover : le plateau électronique, la carte d'interface, son logiciel, le châssis roulant — chacun ses intrants, ses critères chiffrés et sa part des budgets" },
+  harness: { name: "un harnais", what: "un harnais fictif et générique : trois connecteurs, un embranchement, cinq fils, une gaine tressée et une gaine thermorétractable" },
   roverIcd: { name: "l'ICD du Rover", what: "l'interface fictive entre la carte d'interface du Rover et le véhicule qui l'intègre : enveloppe, fixations, connecteurs, alimentation, liaison série, environnement, CEM, arrêt d'urgence" },
 };
 /** What the screens say of an example key (an unknown key is said as it is). */
@@ -39,6 +40,7 @@ export function examplesIn(project) {
   if (p.icd && p.icd.example) out.push({ kind: "icd", id: "icd", name: "L'ICD", example: p.icd.example });
   for (const b of p.boards || []) if (b.example) out.push({ kind: "board", id: b.id, name: b.name || b.id, example: b.example });
   for (const d of p.software || []) if (d.example) out.push({ kind: "software", id: d.id, name: d.name || d.id, example: d.example });
+  for (const x of p.parts || []) if (x.example) out.push({ kind: "part", id: x.id, name: x.name || x.id, example: x.example });
   return out;
 }
 
@@ -72,6 +74,9 @@ export function dropExample(p, kind, id) {
   if (kind === "lots") { if (!p.lots) return []; delete p.lots; return ["les lots de travail, leurs critères et leurs coches"]; }
   if (kind === "icd") { if (!p.icd) return []; delete p.icd; return ["l'ICD, ses lignes et ses révisions gelées"]; }
   if (kind === "board") return dropBoard(p, id);
+  if (kind === "part") { const before = (p.parts || []).length; p.parts = (p.parts || []).filter((x) => x.id !== id); if (p.parts.length === before) return [];
+    const out = [`la pièce ${id}`]; for (const a of p.assemblies || []) { const n = (a.instances || []).length; a.instances = (a.instances || []).filter((i) => i.part !== id); if (a.instances.length !== n) out.push(`sa place dans ${a.id}`); }
+    return out; }
   if (kind === "software") { const before = (p.software || []).length; p.software = (p.software || []).filter((d) => d.id !== id); return p.software.length !== before ? [`le logiciel ${id}, ses exigences, ses essais et ses missions`] : []; }
   return [];
 }

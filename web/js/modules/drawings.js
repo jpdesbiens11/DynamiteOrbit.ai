@@ -15,6 +15,7 @@ import { PdfSheet } from "../draw/pdf.js";
 import { sectionOf } from "../cad/section_view.js";
 import { composeDrawing, viewRequest, PAPER, drawingSemantics } from "../draw/part_drawing.js";
 import { composeAssemblyDrawing, centerKey } from "../draw/asm_drawing.js";
+import { composeFormboard } from "../draw/formboard.js";
 import { getUnits } from "../core/units.js";
 import { sayWith, drawingTexts, wordsIssues } from "../core/drawing_words.js";
 import { drawingIssues } from "../core/drawing_guide.js";
@@ -53,6 +54,7 @@ export async function makeDrawing(partId, extra = {}) {
   const own = store.part(partId);
   if (!own) throw new Error(`Pièce « ${partId} » introuvable.`);
   const o = partOut(own, extra.variant), spec = o.doc;
+  if (spec.harness) return { ...render2(composeFormboard, { spec, project: store.project, opts: sheetOpts(`part:${partId}`, spec.revision, { ...extra, variant: o.variant ?? null }) }, `${spec.id} ${sayWith((store.project.drawing || {}).words)(spec.name) || ""}`), built: null, spec, variant: o.variant };      // a wire harness : its formboard, no projected views (draw/formboard.js)
   const key = o.copy ? "drawing:variant" : partId, built = await kernel.build(spec, undefined, key);      // a variant is built beside the part : the part the other screens show stays in the kernel as it is
   if (!built.bodies.length) throw new Error(`${partId} n'a pas de volume à dessiner.`);
   const views = await kernel.hlr(key, viewRequest(sectionOf(spec, built)), true);

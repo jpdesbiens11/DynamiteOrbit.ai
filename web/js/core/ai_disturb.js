@@ -59,6 +59,11 @@ export function disturbs(project, kind, id, doc) {
       for (const b of P.boards || []) if (b && b.part === id) add("check", "twin", `Cette pièce est le jumeau mécanique de la carte ${b.id} : la carte la remet à jour à son prochain changement — ce qui est à elle (contour, fixations) suit la carte.`, { kind: "board", id: b.id });
     }
   }
+  /* a harness leaves this housing or passes through this clip : its route follows at the next build of its assembly (core/harness_attach.js) */
+  if (kind === "part" && !same(old, doc)) {
+    for (const h of parts) { const d = h.harness; if (!d || h.id === id) continue; const a = d.asm && findAsm(d.asm), mine = new Set(((a && a.instances) || []).filter((i) => i.part === id).map((i) => i.id));
+      if ((d.ends || []).some((e) => e.part === id || mine.has(e.inst)) || (d.segments || []).some((g) => (g.via || []).some((v) => v && !Array.isArray(v) && mine.has(v.inst)))) add("check", "harness", `Le harnais ${h.id} part de cette pièce ou passe par elle : son chemin et ses longueurs suivent à la prochaine construction de ${d.asm || "son assemblage"} — son plan à plat et sa liste des fils avec.`, { kind: "part", id: h.id }); }
+  }
   if (kind === "assembly") {
     const before = new Set(((old && old.instances) || []).map((i) => i.id)), after = new Set(((doc && doc.instances) || []).map((i) => i.id)), gone = [...before].filter((x) => !after.has(x));
     if (gone.length) { add("check", "assembly", `${gone.length} occurrence${gone.length > 1 ? "s" : ""} retirée${gone.length > 1 ? "s" : ""} (${gone.slice(0, 5).join(", ")}) : ce qui ${gone.length > 1 ? "les" : "la"} nommait — ordre de gamme, étiquettes, épingles — ${gone.length > 1 ? "les" : "la"} perd.`); }

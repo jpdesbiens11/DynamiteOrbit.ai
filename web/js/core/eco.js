@@ -28,6 +28,7 @@ export const EDGE_KINDS = {
   twin: { fr: "jumeau mécanique", color: "#16a34a", why: "la pièce « pcb » suit la carte à chaque changement" },
   reads: { fr: "calcule", color: "#a16207", why: "un modèle analytique lit cette pièce : à refaire quand elle change" },
   case: { fr: "cas de charge", color: "#dc2626", why: "une simulation lit cette pièce : à relancer quand elle change" },
+  wires: { fr: "relie", color: "#0f766e", why: "un harnais part de ce boîtier, passe par ce clip ou lit les nets de cette carte : il suit quand ils changent" },
 };
 export const NODE_KINDS = { assembly: { fr: "Assemblage", color: "#475569", icon: "assembly" }, part: { fr: "Pièce", color: "#2563eb", icon: "part" }, board: { fr: "Carte (PCBA)", color: "#16a34a", icon: "chip" },
   software: { fr: "Logiciel", color: "#0891b2", icon: "code" }, analysis: { fr: "Calcul", color: "#a16207", icon: "physics" }, case: { fr: "Cas de charge", color: "#dc2626", icon: "physics" } };
@@ -56,6 +57,10 @@ export function ecoMap(project) {
   for (const b of p.boards || []) if (b.part && pid.has(b.part)) edge(`part:${b.part}`, `board:${b.id}`, "twin");
   for (const c of p.physics || []) if (c && c.part && pid.has(c.part)) edge(`analysis:${c.id}`, `part:${c.part}`, "reads");
   for (const c of p.cases || []) if (c && c.id) edge(`case:${c.id}`, pid.has(c.id) ? `part:${c.id}` : `assembly:${c.id}`, "case");
+  /* a harness depends on the housings of its ends, the boards it reads the nets of, and the clips it passes through (core/harness.js) */
+  for (const h of parts) { const d = h.harness; if (!d || !Array.isArray(d.ends)) continue; const a = d.asm && find(d.asm), inst = new Map(((a && a.instances) || []).map((i) => [i.id, i.part]));
+    for (const e of d.ends) { const part = e.part || inst.get(e.inst); if (part && pid.has(part)) edge(`part:${h.id}`, `part:${part}`, "wires", e.label || e.id); if (e.board) edge(`part:${h.id}`, `board:${e.board}`, "wires", e.ref || ""); }
+    for (const s of d.segments || []) for (const v of s.via || []) if (v && !Array.isArray(v) && inst.get(v.inst)) edge(`part:${h.id}`, `part:${inst.get(v.inst)}`, "wires", s.id); }
   return { nodes, edges };
 }
 function pick(k) { return { color: k.color, icon: k.icon }; }

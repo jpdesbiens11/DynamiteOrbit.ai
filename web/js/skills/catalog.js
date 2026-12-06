@@ -19,6 +19,7 @@ export const SKILL_GROUPS = [
   { id: "casting", family: "process", label: "Moulage et fonderie", icon: "cast", color: "#d97706" },
   { id: "additive", family: "process", label: "Fabrication additive", icon: "print3d", color: "#be185d" },
   { id: "board", family: "process", label: "Carte électronique", icon: "pcb", color: "#15803d" },
+  { id: "wiring", family: "process", label: "Câblage et harnais", icon: "link", color: "#0f766e" },
   { id: "mech", family: "topic", label: "Mécanique", icon: "part", color: "#2563eb" },
   { id: "elec", family: "topic", label: "Électronique", icon: "chip", color: "#16a34a" },
   { id: "soft", family: "topic", label: "Logiciel", icon: "code", color: "#0891b2" },
@@ -31,7 +32,7 @@ const K = (id, group, prefix, icon, title, fr, screens) => ({ id, group, prefix,
     is the one its button opens. */
 const TOPICS = [
   K("mech-parts", "mech", "MP", "part", "Mechanical part design for manufacturing (DFM) and process plan", "Pièces et procédés", ["shop", "parts", "interfaces", "process", "extrusion", "library", "busbar", "flex", "fab", "dfx"]),
-  K("assembly", "mech", "ASM", "assembly", "Assembly design: DFA, interfaces, fasteners, tolerance stack-ups", "Assemblage", ["assembly", "labels", "render", "interfaces", "dfx"]),
+  K("assembly", "mech", "ASM", "assembly", "Assembly design: DFA, interfaces, fasteners, tolerance stack-ups", "Assemblage", ["assembly", "labels", "render", "interfaces", "dfx", "harness"]),
   K("drawings", "mech", "DWG", "drawing", "Technical drawings, GD&T and part documentation", "Dessins et GD&T", ["drawings"]),
   K("simulation", "mech", "SIM", "physics", "Engineering analysis: hand calculations and FEA", "Calcul et simulation", ["physics", "fea", "media"]),
   K("pcba-circuit", "elec", "PCC", "chip", "Schematic and circuit design of a PCBA", "Schéma et circuit", ["pcba"], true),
@@ -65,6 +66,7 @@ export const PROCESS_PLAN = [
   P("am-metal", "additive", "AMM", "print3d", "Metal additive manufacturing: laser powder bed fusion", "Impression 3D métal", ["lpbf"], true),
   P("pcb-fab", "board", "PCB", "pcb", "Bare PCB fabrication: stack-up, finish, impedance, panel", "Fabrication du PCB", ["pcb"], true),
   P("pcba-assembly", "board", "PCA", "chip", "PCBA assembly: SMT, THT, inspection, coating", "Assemblage du PCBA", ["pcba"], true),
+  P("wire-harness", "wiring", "WH", "link", "Wire harness: routing, wires, formboard, harness BOM", "Harnais de fils", ["harness"], true),
 ];
 /** Every skill a person can open : the topics, then the process skills whose rule book is written. */
 export const SKILLS = [...TOPICS, ...PROCESS_PLAN.filter((s) => s.ready)];
@@ -94,7 +96,7 @@ export function skillsOfTarget(key, project) {
   return k === "board" ? [...topics, ...proc] : [...proc, ...topics];
 }
 /** The screens whose address names an artefact in its first argument : the button « Skill » of such a screen adds the skill of its process. */
-export const ARTEFACT_SCREENS = { parts: "part", fab: "part", process: "part", extrusion: "part", busbar: "part", flex: "part", pcba: "board", pcb: "board", elab: "board" };
+export const ARTEFACT_SCREENS = { parts: "part", fab: "part", process: "part", extrusion: "part", busbar: "part", flex: "part", harness: "part", pcba: "board", pcb: "board", elab: "board" };
 
 /** Where the rules of an industry skill have moved (JP, 6 décembre 2026 : the skills by process ; « les règles qui existent ne se perdent pas :
     elles changent de skill, avec leur id ancien dans la table »). old rule id → [skill, new rule id] ; and a section of the old skill → the

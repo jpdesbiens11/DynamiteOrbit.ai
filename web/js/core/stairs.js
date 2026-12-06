@@ -14,7 +14,7 @@ import { flatAsm } from "./asm_levels.js";
 
 const enc = encodeURIComponent;
 /* the pictogram of a screen one comes back to, from the Skills screen */
-const SCREEN_ICON = { shop: "atelier", parts: "part", interfaces: "interfaces", process: "atelier", extrusion: "extrusion", library: "library", busbar: "bar", flex: "pcb", fab: "mill", assembly: "assembly", labels: "flag", render: "camera", drawings: "drawing", physics: "physics", fea: "physics", media: "physics",
+const SCREEN_ICON = { shop: "atelier", parts: "part", interfaces: "interfaces", process: "atelier", extrusion: "extrusion", library: "library", busbar: "bar", flex: "pcb", harness: "link", fab: "mill", assembly: "assembly", labels: "flag", render: "camera", drawings: "drawing", physics: "physics", fea: "physics", media: "physics",
   pcb: "pcb", pcba: "chip", elab: "sensor", bench: "link", hilrig: "sensor", creepage: "creepage", sw: "code", swio: "code", swarch: "chip", swcode: "code", swref: "library", swrel: "download", swmis: "flow", swsim: "play", swfind: "check", swtest: "check",
   mreq: "report", ereq: "report", lreq: "report", swreq: "report", dfx: "dfx", dfe: "leaf", review: "check", report: "report", plm: "flag", mvp: "flag", history: "history", memory: "notebook", eco: "branch", backup: "save", team: "user" };
 /** The step up from a screen. key, args : its address (`#/key/args…`) ; project.

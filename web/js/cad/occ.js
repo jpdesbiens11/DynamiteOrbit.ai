@@ -76,6 +76,25 @@ export function makeKernel(oc) {
     return T(pipe.Shape());
   }
 
+  /** A round bundle swept along a centre line made of straight runs and arcs (cad/route.js filletPath) : a disc of diameter d normal
+      to the first run, carried along. The way a routed harness or a hose is drawn in the modelers. */
+  function pipe(segs, d) {
+    if (!(d > 1e-6) || !(segs || []).length) throw new KernelError(`Balayage : diamètre ${d}, ${(segs || []).length} tronçon(s).`);
+    const wb = T(new oc.BRepBuilderAPI_MakeWire());
+    for (const s of segs) {
+      const e = s.t === "A" ? T(new oc.BRepBuilderAPI_MakeEdge(T(T(new oc.GC_MakeArcOfCircle(pnt(s.a), pnt(s.m), pnt(s.b))).Value()))) : T(new oc.BRepBuilderAPI_MakeEdge(pnt(s.a), pnt(s.b)));
+      wb.Add(T(e.Edge()));
+    }
+    if (!wb.IsDone()) throw new KernelError("Balayage : la ligne du toron ne se suit pas (tronçons non jointifs).");
+    const s0 = segs[0];
+    let n = v3.unit(v3.sub(s0.b, s0.a));      // a straight run first : its direction ; an arc first : normal to its radius, in its plane, toward its middle
+    if (s0.t === "A") { const r = v3.unit(v3.sub(s0.a, s0.c)), w = v3.unit(v3.cross(r, v3.sub(s0.m, s0.c))); n = v3.unit(v3.cross(w, r)); if (v3.dot(n, v3.sub(s0.m, s0.a)) < 0) n = v3.neg(n); }
+    const ring = T(T(new oc.BRepBuilderAPI_MakeWire(T(T(new oc.BRepBuilderAPI_MakeEdge(T(new oc.gp_Circ(T(new oc.gp_Ax2(pnt(s0.a), dir(n))), d / 2)))).Edge()))).Wire());
+    const p = T(new oc.BRepOffsetAPI_MakePipe(T(wb.Wire()), T(T(new oc.BRepBuilderAPI_MakeFace(ring, true)).Face())));
+    if (!p.IsDone()) throw new KernelError("Balayage : le disque n'a pas suivi la ligne du toron (un coude trop serré pour son diamètre ?).");
+    return T(p.Shape());
+  }
+
   /* ---------- sketch -> face ---------- */
   function wireOfLoop(loop, to3) {
     const wb = T(new oc.BRepBuilderAPI_MakeWire());
@@ -405,7 +424,7 @@ export function makeKernel(oc) {
     return out;
   }
 
-  return { oc, flush, track: T, box, cylinder, cone, coil, faceOfProfile, prism, revolve, fuse, cut, common, unify, compound, transform, isValid,
+  return { oc, flush, track: T, box, cylinder, cone, coil, pipe, faceOfProfile, prism, revolve, fuse, cut, common, unify, compound, transform, isValid,
     edgesInfo, facesInfo, bbox, props, distance, fillet, chamfer, shell, draft, tessellate, stepWrite, stepRead, hlr, section, explore };
 }
 

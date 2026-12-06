@@ -40,8 +40,9 @@ export function solve(asm, built) {
   /* one instance placed at T : alone, or with the whole sub-assembly it belongs to */
   const put = (i, T, by, push) => { if (i.group && groups[i.group]) seat(i.group, matMul(T, matInvRigid(i.local || IDENTITY)), by, push); else { placements[i.id] = T; placedBy[i.id] = by; explode[i.id] = push; queue.push(i.id); } };
   const home = (i) => { if (i.group && groups[i.group]) seat(i.group, matFromPlacement(groups[i.group].placement), null, [0, 0, 0]); else put(i, matFromPlacement(i.placement), null, [0, 0, 0]); };
-  let seeds = [...asm.instances.filter((i) => i.fixed), ...Object.keys(groups).filter((g) => groups[g].fixed).map((g) => inGroup(g)[0]).filter(Boolean)];
-  if (!seeds.length && asm.instances.length) seeds = [asm.instances[0]];          // nothing fixed: the first instance is the ground
+  for (const i of asm.instances) if (i.routed && !i.group) { placements[i.id] = matFromPlacement(i.placement); placedBy[i.id] = "route"; explode[i.id] = [0, 0, 0]; }      // a routed harness (core/harness_attach.js) : written in the frame of the assembly, it is neither the ground nor floating
+  let seeds = [...asm.instances.filter((i) => i.fixed && !i.routed), ...Object.keys(groups).filter((g) => groups[g].fixed).map((g) => inGroup(g)[0]).filter(Boolean)];
+  if (!seeds.length) seeds = asm.instances.filter((i) => !i.routed).slice(0, 1);          // nothing fixed: the first instance is the ground
   for (const i of seeds) if (!placements[i.id]) home(i);
   const mates = asm.mates || [];
   const propagate = () => { while (queue.length) {

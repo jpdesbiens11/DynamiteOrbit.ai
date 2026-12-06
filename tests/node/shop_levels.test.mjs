@@ -22,7 +22,7 @@ test("a part has one nature : what it is, then how it is made", () => {
   const want = { BASE: "molded", PLATE: "machined", SINK: "extrusion", FOOT: "sheet", ISO: "laser", BRK: "printed", BB1: "busbar", LAM: "busbar", FLX: "flex", PCB1: "pcb", J1: "bought", IMP: "imported", X: "other" };
   for (const [id, k] of Object.entries(want)) assert.equal(natureKey(part(id)), k, id);
   assert.equal(natureKey(null), "other"); assert.equal(natureOf(part("BB1")).label, "Busbars");
-  for (const n of NATURES) { assert.ok(n.label && n.fr && n.icon && /^#[0-9a-f]{6}$/.test(n.color), n.key); assert.ok(["parts", "pcb", "extrusion", "busbar", "flex"].includes(n.studio), n.key); }
+  for (const n of NATURES) { assert.ok(n.label && n.fr && n.icon && /^#[0-9a-f]{6}$/.test(n.color), n.key); assert.ok(["parts", "pcb", "extrusion", "busbar", "flex", "harness"].includes(n.studio), n.key); }
   assert.equal(new Set(NATURES.map((n) => n.color)).size, NATURES.length, "a colour per nature");
 });
 test("a part opens in the studio of its nature — a laminated busbar, which has no legs, in the part studio", () => {

@@ -18,6 +18,7 @@ export const NATURES = [
   { key: "laser", label: "Laser cutting", fr: "découpées au laser", icon: "laser", color: "#0891b2", studio: "parts", rules: "laser" },
   { key: "printed", label: "3D printing", fr: "imprimées", icon: "print3d", color: "#be185d", studio: "parts", rules: "impression" },
   { key: "busbar", label: "Busbars", fr: "conducteurs pliés", icon: "power", color: "#dc2626", studio: "busbar", rules: null },
+  { key: "harness", label: "Wire harness", fr: "harnais de fils", icon: "link", color: "#0f766e", studio: "harness", rules: null },
   { key: "flex", label: "Flex PCB", fr: "circuits flexibles", icon: "chip", color: "#0d9488", studio: "flex", rules: null },
   { key: "pcb", label: "PCB", fr: "cartes", icon: "pcb", color: "#15803d", studio: "pcb", rules: null },
   { key: "bought", label: "Off the shelf", fr: "du commerce", icon: "library", color: "#64748b", studio: "parts", rules: null },
@@ -36,6 +37,7 @@ export function natureKey(p) {
   const proc = p.process || "";
   if (p.busbar || p.family === "busbar") return "busbar";
   if (p.flex || p.family === "flex") return "flex";
+  if (p.harness || p.family === "harness") return "harness";
   if (p.family === "pcb" || proc === "pcb") return "pcb";
   if (p.family === "extrusion" || proc.startsWith("extrusion")) return "extrusion";
   if (p.step) return "imported";
@@ -49,7 +51,7 @@ export function natureKey(p) {
 }
 export const natureOf = (p) => nature(natureKey(p));
 /** The screen that opens a part : its own studio when it has one (a busbar with its legs, a flex circuit, a profile, a board), the part studio otherwise. */
-export const studioOf = (p) => (p && p.busbar ? "busbar" : p && p.flex ? "flex" : p && p.family === "pcb" ? "pcb" : p && p.family === "extrusion" ? "extrusion" : "parts");
+export const studioOf = (p) => (p && p.busbar ? "busbar" : p && p.flex ? "flex" : p && p.harness ? "harness" : p && p.family === "pcb" ? "pcb" : p && p.family === "extrusion" ? "extrusion" : "parts");
 const enc = encodeURIComponent;
 export const partHash = (p) => `#/${studioOf(p)}/${enc(p.id)}`;
 export const natureHash = (key) => `#/shop/n/${enc(key)}`;
@@ -76,13 +78,13 @@ export function assemblyGroups(project) {
 }
 
 const SHELVES = { registre: ["Registre des interfaces", "interfaces"], process: ["Procédés spéciaux", "cast"], library: ["Bibliothèque", "library"] };
-const STUDIO_NATURE = { extrusion: "extrusion", busbar: "busbar", flex: "flex", pcb: "pcb" };
-const STUDIOS = new Set(["parts", "pcb", "extrusion", "busbar", "flex"]);
+const STUDIO_NATURE = { extrusion: "extrusion", busbar: "busbar", flex: "flex", pcb: "pcb", harness: "harness" };
+const STUDIOS = new Set(["parts", "pcb", "extrusion", "busbar", "flex", "harness"]);
 /* the part a studio shows for this address : the one named when it exists (and is of the studio, for a busbar or a flex circuit), its first one otherwise — as the studios themselves choose */
 function shownPart(key, args, parts) {
-  const mine = key === "busbar" ? (p) => !!p.busbar : key === "flex" ? (p) => !!p.flex : key === "pcb" ? (p) => p.family === "pcb" : key === "extrusion" ? (p) => p.family === "extrusion" : () => true;
+  const mine = key === "busbar" ? (p) => !!p.busbar : key === "flex" ? (p) => !!p.flex : key === "harness" ? (p) => !!p.harness : key === "pcb" ? (p) => p.family === "pcb" : key === "extrusion" ? (p) => p.family === "extrusion" : () => true;
   const named = args[0] ? parts.find((p) => p.id === args[0]) : null;
-  if (named && (key === "busbar" || key === "flex" ? mine(named) : true)) return named;
+  if (named && (key === "busbar" || key === "flex" || key === "harness" ? mine(named) : true)) return named;
   return parts.find(mine) || null;
 }
 /** Where a screen stands. key, args : the address (`#/key/args…`) ; project.

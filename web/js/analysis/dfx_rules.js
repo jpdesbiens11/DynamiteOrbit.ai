@@ -15,6 +15,7 @@ import { BOOK_CASTING, checkCasting } from "./dfx_rules_casting.js";
 import { BOOK_GENERAL, checkInterfaces, checkGeneral } from "./dfx_rules_general.js";
 import { BOOK_ASSEMBLY } from "./dfa_rules.js";
 import { BOOK_SPECIAL, checkLaser, checkAdditive } from "./dfx_rules_special.js";
+import { BOOK_HARNESS, checkHarness } from "./dfx_rules_harness.js";
 
 /** Printable rule book: one entry per process {process, title, fr, steps[], rules[{id, title, limit, severity, why, source, fix?, manual?}]}.
     `fix: true` = a one-click auto-fix exists; `manual: true` = documented but not checked automatically. */
@@ -28,7 +29,7 @@ function merged(books) {
   }
   return out;
 }
-export const RULEBOOK = merged([...BOOK_CNC, ...BOOK_SHEET, ...BOOK_EXTRUSION, ...BOOK_PLASTIC, ...BOOK_SPECIAL, ...BOOK_CASTING, ...BOOK_PCB, ...BOOK_GENERAL, ...BOOK_ASSEMBLY])
+export const RULEBOOK = merged([...BOOK_CNC, ...BOOK_SHEET, ...BOOK_EXTRUSION, ...BOOK_PLASTIC, ...BOOK_SPECIAL, ...BOOK_CASTING, ...BOOK_PCB, ...BOOK_HARNESS, ...BOOK_GENERAL, ...BOOK_ASSEMBLY])
   .map((b) => ({ ...b, title: b.title || (PROCESSES[b.process] || {}).label || b.process, fr: b.fr || processName(b.process) || b.process,
     rules: /^extrusion_/.test(b.process) ? [...b.rules, ...AFTER_EXTRUSION] : b.rules }));
 
@@ -49,7 +50,7 @@ const categoryOf = (id) => { const e = INDEX.get(id); return e ? (e.rule.categor
 const RUNNERS = {
   cnc_milling: [checkMilling], cnc_turning: [checkTurning], sheet_metal: [checkSheet], laser_cut: [checkPlate, checkLaser],
   extrusion_al: [checkExtrusion, checkHoleSizes], extrusion_plastic: [checkExtrusion, checkHoleSizes],
-  injection_molding: [checkMolding], die_casting: [checkCasting], lp_die_casting: [checkCasting], permanent_mold: [checkCasting], sand_casting: [checkCasting], fdm: [checkPrinting, checkAdditive], mjf: [checkPrinting, checkAdditive], sla: [checkPrinting, checkAdditive], lpbf: [checkAdditive], pcb: [checkPcb], purchased: [checkPurchased],
+  injection_molding: [checkMolding], die_casting: [checkCasting], lp_die_casting: [checkCasting], permanent_mold: [checkCasting], sand_casting: [checkCasting], fdm: [checkPrinting, checkAdditive], mjf: [checkPrinting, checkAdditive], sla: [checkPrinting, checkAdditive], lpbf: [checkAdditive], pcb: [checkPcb], purchased: [checkPurchased], harness: [checkHarness],
 };
 const FACT_LISTS = ["holes", "pockets", "bosses", "fillets", "chamfers", "shells", "extrudes", "revolves"];
 

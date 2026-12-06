@@ -16,6 +16,7 @@ export function fabPlayable(spec) {
   if (!spec) return { ok: false, short: "absente", why: "pièce absente" };
   if (spec.flex) return { ok: false, short: "circuit flexible", why: "un circuit flexible se fait chez son fabricant, en dizaines d'étapes (imagerie, gravure, laminage du coverlay, découpe) : l'atelier ne le joue pas" };
   if (spec.pcb || spec.process === "pcb") return { ok: false, short: "carte nue", why: "une carte nue se fait chez son fabricant de circuits imprimés, en dizaines d'étapes (imagerie, gravure, pressage, perçage, placage) : l'atelier ne la joue pas" };
+  if (spec.harness || spec.process === "harness") return { ok: false, short: "harnais", why: "un harnais se fait chez son fabricant de harnais — coupe, dénudage, sertissage, toronnage sur son plan à plat (formboard) — : l'atelier ne le joue pas" };
   if (spec.study) return { ok: false, short: "modèle simplifié", why: "un modèle simplifié est une aide au calcul, pas une pièce à fabriquer" };
   if (spec.purchased || spec.process === "purchased" || spec.step) return { ok: false, short: "achetée ou de spécialiste", why: "pièce achetée, ou faite par un spécialiste (laminé, composant, pièce importée) : sa gamme est celle de son fabricant" };
   if (PRINTED.has(spec.process)) return { ok: false, short: "impression 3D", why: "impression 3D : la pièce monte couche par couche, avec ses supports et ses post-traitements — une image par étape la montrerait mal" };

@@ -117,6 +117,13 @@ const SKILL_TERMS = [["Skill", "livre de règles d'un métier (pour un agent IA)
   ["House rule", "règle maison", "une règle que l'équipe ajoute à un skill, d'après son expérience : elle l'emporte sur celles de l'industrie"],
   ["Bonify (a rule)", "bonifier une règle", "écrire sa version d'une règle de l'industrie : la règle maison la remplace, l'originale reste, à Off"],
   ["MUST · SHOULD · TIP", "obligatoire · bonne pratique · conseil", "le niveau d'une règle d'un skill"], ["SKILL.md", "fichier d'un skill d'agent", "l'en-tête qu'un agent charge (name, description), puis les règles"]];
+/* the words of a wire harness (core/harness.js) : what the harness makers and the routing modules of the modelers say */
+const HARNESS_TERMS = [["Wire harness", "harnais de fils", "des fils toronnés entre des connecteurs : une pièce à part entière, son numéro, son plan"], ["Formboard", "plan à plat du harnais", "le harnais étalé sur la planche où il se fabrique, chaque branche à sa vraie longueur"],
+  ["Wire list (from-to)", "liste des fils", "chaque fil d'une broche à une autre, sa section, sa couleur, son net, sa longueur"], ["Breakout", "embranchement", "là où une branche quitte le toron"], ["Bundle", "toron", "les fils d'un segment, liés ensemble"],
+  ["Service loop", "réserve de fil", "la longueur laissée à chaque bout pour débrancher et resertir"], ["Crimp contact", "contact à sertir", "le contact serti sur le bout d'un fil, enfoncé dans son boîtier"], ["Splice", "épissure", "la jonction de deux fils, hors d'un contact"],
+  ["Cable tie", "collier de serrage", "il tient le toron ; espacé selon son diamètre"], ["Cable clamp (P-clip)", "collier de fixation en P", "il tient le toron sur la structure"], ["Cable tie mount", "embase de collier", "vissée ou collée sur la structure, le collier y passe"],
+  ["Braided sleeve", "gaine tressée", "elle protège le toron de l'abrasion"], ["Heat-shrink tubing", "gaine thermorétractable", "rétractée sur une sortie, un embranchement, une épissure"], ["Strain relief", "soulagement de traction", "ce qui empêche le fil de tirer sur son contact"],
+  ["AWG (American wire gauge)", "calibre américain des fils", "plus le nombre est grand, plus le fil est fin"], ["Ampacity", "intensité admissible", "le courant qu'un fil porte sans trop chauffer"], ["Sweep", "balayage", "un profil promené le long d'une ligne : un toron, un tube"], ["Circular pattern", "motif circulaire", "des formes répétées autour d'un axe"]];
 /** The glossary : [{ group, en, fr, note }], in the order of the groups, then of the alphabet. */
 export function glossary() {
   const rows = [], add = (group, en, fr, note = "") => { if (en && fr && !rows.some((r) => r.group === group && r.en.toLowerCase() === String(en).toLowerCase())) rows.push({ group, en: String(en), fr: String(fr), note }); };
@@ -135,6 +142,7 @@ export function glossary() {
   all("electrical", MODEL_WORDS, "modèle de connecteur"); all("electrical", DETAIL_WORDS, "détail d'un connecteur, dessiné d'usage"); all("electrical", MATING_WORDS, "boîtier d'en face d'une embase"); all("electrical", PLATINGS, "revêtement"); all("electrical", CONTACT_FORMS, "forme de contact"); all("electrical", CONTACT_BASES, "matière de contact"); all("electrical", ENDS, "circuit flexible"); all("electrical", INSULATIONS, "isolant de busbar");
   all("electrical", NATURES, "nature d'un essai de laboratoire"); all("electrical", INSTRUMENTS, "instrument du laboratoire");
   for (const [en, fr, note] of LAB_TERMS) add("electrical", en, fr, note);
+  for (const [en, fr, note] of HARNESS_TERMS) add("electrical", en, fr, note);
   for (const f of FIELD) add("electrical", f.en, f.fr, "appareil du système, sur la table du labo");      // pcba/lab_field.js
   for (const [en, fr, note] of ECAD_TERMS) add("electrical", en, fr, note);      // a board made elsewhere (pcba/ecad.js)
   all("electrical", SW_KINDS, "objet du logiciel embarqué");

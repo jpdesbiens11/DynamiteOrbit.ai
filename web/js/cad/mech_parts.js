@@ -18,6 +18,7 @@ export const MECH_GROUPS = [
   { id: "washer", label: "Washers", fr: "Rondelles", icon: "bolt", color: "#8a7df0" }, { id: "insert", label: "Inserts and standoffs", fr: "Inserts et entretoises", icon: "layers", color: "#ee8a32" },
   { id: "pin", label: "Pins and retaining rings", fr: "Goupilles et circlips", icon: "mate", color: "#e5484d" }, { id: "bearing", label: "Bearings and seals", fr: "Roulements et joints", icon: "refresh", color: "#46b97c" },
   { id: "panel", label: "Panel and feet", fr: "Passages, pieds, douilles", icon: "power", color: "#a0744c" },
+  { id: "harness", label: "Harness clips", fr: "Attaches de harnais", icon: "link", color: "#0f766e" },
 ];
 const SIZES = ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12"], P = { M2: 0.4, "M2.5": 0.45, M3: 0.5, M4: 0.7, M5: 0.8, M6: 1, M8: 1.25, M10: 1.5, M12: 1.75 };
 const D = (s) => parseFloat(String(s).slice(1));
@@ -90,6 +91,12 @@ export const MECH_FAMILIES = {
   jack4: { group: "panel", label: "4 mm banana jack, panel mount", fr: "Douille banane 4 mm, de panneau", std: null, shape: "jack", material: "BRASS-360", dims: "typical",
     sizes: tbl(["flange", "t", "thread", "lt"], { "4mm": [12, 4, 8, 12] }),
     basis: "Aucune norme de cotes : douille de 4 mm à collerette isolante, filetage de fixation et longueur typiques ; le contact est un alésage de 4 mm." },
+  pclip: { group: "harness", label: "Cable clamp (P-clip)", fr: "Collier de fixation (P-clip)", std: null, shape: "pclip", material: "PA66-GF30", dims: "typical",
+    sizes: tbl(["D", "w", "t", "screw"], { "4": [4, 9, 1, 4], "6": [6, 9, 1, 4], "8": [8, 9, 1.2, 4], "10": [10, 12, 1.2, 5], "12": [12, 12, 1.5, 5], "16": [16, 12, 1.5, 5] }),
+    basis: "Aucune norme de cotes : un collier en P de polyamide, la taille est le diamètre du toron qu'il serre ; largeur, épaisseur et vis typiques (aucune page de fabricant n'a pu être lue). La boucle tient le toron sur un axe parallèle à X, à son centre « hold » ; la patte se visse sur la structure." },
+  tiemount: { group: "harness", label: "Cable tie mount, screw", fr: "Embase de collier, à visser", std: null, shape: "tiemount", material: "PA66-GF30", dims: "typical",
+    sizes: tbl(["a", "h", "screw"], { M3: [10, 4, 3], M4: [13, 5, 4] }),
+    basis: "Aucune norme : embase carrée à vis, un pont où passe le collier ; cotes typiques (aucune page de fabricant n'a pu être lue). Le toron passe dessus, le long de X, son axe à « hold »." },
 };
 /** The sizes of a family, in their usual order. */
 export const sizesOf = (fam) => Object.keys((MECH_FAMILIES[fam] || {}).sizes || {});
@@ -108,6 +115,8 @@ export function designation(fam, size, length) {
     case "gland": return `${F.label} ${size} × 1,5`;
     case "foot": return `${F.label} Ø ${n(v.D)} × ${n(v.h)}`;
     case "jack": return F.label;
+    case "pclip": return `${F.label} Ø ${n(size)}`;
+    case "tiemount": return `${F.label} ${size}`;
     default: return `${F.std} ${size} × ${n(length)}`;
   }
 }
@@ -164,6 +173,13 @@ export function mechFeatures(fam, size, length) {
     case "foot": return { features: [revolve("corps", [[0, 0], [v.D / 2, 0], ...dome(v.D / 2, v.h).slice(1)])], frame: "La face collée est sur z = 0, le pied vers +Z ; l'axe est Z." };
     case "jack": return { features: [revolve("corps", [[0, -v.lt], [v.thread / 2, -v.lt], [v.thread / 2, 0], [v.flange / 2, 0], [v.flange / 2, v.t], [v.flange * 0.35, v.t * 2.5], [0, v.t * 2.5]]), bore("contact", 4, -v.lt + 2, v.lt + v.t * 2.5)],
       frame: "La face d'appui sur le panneau est à z = 0, le filetage de fixation traverse vers −Z ; l'axe est Z." };
+    case "pclip": { const R = v.D / 2, H = v.t + R, Lt = R + v.screw * 1.6;      // the loop round the bundle, axis along X at height H ; the tab on z = 0 toward +Y, its hole at (0, Lt)
+      return { features: [{ op: "extrude", id: "boucle", plane: "YZ", at: r3(-v.w / 2), length: v.w, profile: { outer: { circle: [0, r3(H), r3(v.D + 2 * v.t)] }, holes: [{ circle: [0, r3(H), v.D] }] } },
+        { op: "box", id: "patte", size: [v.w, r3(Lt + v.screw * 1.4), v.t], at: [r3(-v.w / 2), 0, 0] }, { op: "cylinder", id: "trou", d: r3(v.screw + 0.4), h: r3(v.t + 0.2), at: [0, r3(Lt), -0.1], axis: "Z", mode: "cut" }],
+        frame: "La patte est posée sur z = 0, son trou en (0, Lt) ; la boucle serre le toron sur un axe parallèle à X, son centre en (0, 0, t + D/2).", hold: [0, 0, r3(H)] }; }
+    case "tiemount": { const h = v.h;
+      return { features: [prism("socle", [[-v.a / 2, -v.a / 2], [v.a / 2, -v.a / 2], [v.a / 2, v.a / 2], [-v.a / 2, v.a / 2]], 0, h), bore("trou", v.screw + 0.4, -0.1, h + 0.2), { op: "box", id: "pont", size: [v.a + 1, 4, 1.6], at: [r3(-v.a / 2 - 0.5), -2, r3(h * 0.35)], mode: "cut" }],
+        frame: "Posée sur z = 0 ; le collier passe dans le pont, le long de Y ; le toron court sur le dessus, le long de X, son axe à environ 3 mm au-dessus.", hold: [0, 0, r3(h + 3)] }; }
     default: throw new Error(`Forme inconnue « ${F.shape} ».`);
   }
 }
@@ -171,8 +187,8 @@ export function mechFeatures(fam, size, length) {
     o : { family, size, length, id, material } */
 export function mechPart(o) {
   const F = MECH_FAMILIES[o.family]; if (!F) throw new Error(`Famille inconnue « ${o.family} ».`);
-  const { features, frame } = mechFeatures(o.family, o.size, o.length), name = designation(o.family, o.size, o.length);
+  const { features, frame, hold } = mechFeatures(o.family, o.size, o.length), name = designation(o.family, o.size, o.length);
   return { dw: "part/1", id: o.id || mechId(o.family, o.size, o.length), name, function: `${F.fr} — pièce du commerce`, family: "purchased", process: "purchased", material: o.material || F.material,
-    library: { mech: o.family, size: o.size, ...(o.length ? { length: Number(o.length) } : {}), std: F.std || null, dims: F.dims, label: F.label },
+    library: { mech: o.family, size: o.size, ...(o.length ? { length: Number(o.length) } : {}), std: F.std || null, dims: F.dims, label: F.label, ...(hold ? { hold } : {}) },
     features, notes: [`${name} : pièce du commerce${F.std ? `, ${F.std}` : ", sans norme de cotes"}. ${MECH_DIMS[F.dims].label} — ${F.basis}`, `Repère : ${frame}`, "Géométrie de la plateforme, faite d'après les cotes ; la fiche du fournisseur fait foi. Matière par défaut : à changer pour celle achetée (classe de qualité, revêtement)."] };
 }

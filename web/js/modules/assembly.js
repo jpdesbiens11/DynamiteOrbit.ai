@@ -14,6 +14,7 @@ import { kernel } from "../cad/client.js";
 import { underVeil } from "../core/busy.js";
 import { createViewport } from "../core/viewport.js";
 import { mountPins } from "./view_pins.js";
+import { followHarnesses } from "../core/harness_attach.js";
 import { buildAssembly, showAssembly, stepItems, stepCount } from "../core/asm_scene.js";
 import { asmStl } from "../core/stl_out.js";
 import { formSub, dissolveSub } from "../core/asm_form.js";
@@ -124,6 +125,9 @@ function render(main, args) {
         store.commit(`${id} : mates automatiques`, (p) => { added = autoMate(p.assemblies.find((x) => x.id === id), ctx.built, ctx.asm); }, { assembly: id, part: master && master.part });
         if (added.length) { toast(`${added.length} mate(s) créé(s) automatiquement à partir des interfaces.`, "success", 5000); return; }
       }
+      /* a harness routed here follows its housings and its clips (core/harness_attach.js) : one undoable step when something moved */
+      const routed = followHarnesses(store.project, id, ctx);
+      if (routed.length) { store.commit(`${id} : les harnais suivent leurs attaches (${routed.map((r) => r.id).join(", ")})`, (p) => { for (const r of routed) { const h = (p.parts || []).find((x) => x.id === r.id); if (h) h.harness = r.def; } }); return; }
       st.ctx = ctx;
       showAssembly(vp.viewer, ctx);
       if (!st.fitted) { st.fitted = true; vp.viewer.view("iso"); } else vp.viewer.invalidate();

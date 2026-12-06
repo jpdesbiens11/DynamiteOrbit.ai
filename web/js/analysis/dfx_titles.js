@@ -3,6 +3,10 @@
    glossary of the Help. The limit, the reason and the fix of a rule stay in French : they are the explanation. Pure. */
 
 export const RULE_TITLES = {
+  /* wire harness */
+  "Bouts de fil sur des broches existantes": "Wire ends on existing pins", "Une broche, un fil": "One wire per contact", "Fil sur le net de la carte": "Wire on the board net", "Rayon de courbure du toron": "Bundle bend radius",
+  "Portée sans support": "Unsupported span", "Section et courant": "Wire gauge and current", "Chemin de chaque fil": "Path of every wire", "Couleur de chaque fil": "Colour of every wire", "Broches libres dites": "Spare contacts",
+  "Bouts attachés à leurs connecteurs": "Ends attached to their connectors", "Le harnais ne traverse aucune pièce": "No clash with the parts",
   /* CNC milling and turning */
   "Rayon intérieur des pockets": "Pocket inside radius", "Profondeur de pocket": "Pocket depth", "Profondeur de perçage": "Hole depth", "Ø de perçage standard": "Standard drill size", "Avant-trou de taraudage": "Tap drill size",
   "Longueur de filetage utile": "Useful thread length", "Fond de trou borgne": "Blind hole bottom", "Parois minces": "Thin walls", "Trou trop près d'un bord": "Hole too close to an edge", "Nombre de set-ups": "Number of set-ups",

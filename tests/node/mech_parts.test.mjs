@@ -28,7 +28,7 @@ test("mech : every size of every family builds, nothing outside what its frame s
     const L = lengthOf(fam, size), b = buildPart(K, mechPart({ family: fam, size, length: L }));
     assert.deepEqual(b.log.filter((l) => l.level === "error").map((l) => l.msg), [], `${fam} ${size}`);
     assert.ok(b.volume > 0 && b.mass > 0, `${fam} ${size} : a volume`);
-    assert.ok(Math.abs(b.bbox[0] + b.bbox[3]) < 0.05 + (MECH_FAMILIES[fam].shape === "ring" ? 99 : 0) && Math.abs(b.bbox[1] + b.bbox[4]) < 0.05 + (MECH_FAMILIES[fam].shape === "ring" ? 99 : 0), `${fam} ${size} : centred on its axis`);
+    assert.ok(Math.abs(b.bbox[0] + b.bbox[3]) < 0.05 + (MECH_FAMILIES[fam].shape === "ring" ? 99 : 0) && Math.abs(b.bbox[1] + b.bbox[4]) < 0.05 + (["ring", "pclip"].includes(MECH_FAMILIES[fam].shape) ? 99 : 0), `${fam} ${size} : centred on its axis`);
   }
 });
 

@@ -64,3 +64,10 @@ fraisure du côté A est aujourd'hui taillé sur la face du joint (`cad/interfac
 opposée — à reprendre (signalé). **Vérifié** : chaque taille de chaque famille se construit dans le noyau
 (`tests/node/mech_parts.test.mjs`), les vis posées dans un couvercle sur son socle (`tests/node/mech_place.test.mjs`), dans
 Chromium la bibliothèque, la fiche et « Poser les vis ».
+
+## Attaches de harnais (v0.328.0)
+
+Deux familles de plus, le groupe « Harness clips » : le **collier de fixation en P** (`pclip`, Ø 4 à 16 mm de toron) et l'**embase de collier
+à visser** (`tiemount`, M3 et M4). Aucune norme de cotes, et aucune page de fabricant n'a pu être lue : leurs cotes sont **typiques**, dites
+comme telles. Chacune porte `library.hold`, le point où elle tient le toron : un segment d'un harnais qui passe « par un clip » passe là, et
+suit le clip quand il bouge ([HARNAIS.md](HARNAIS.md)).

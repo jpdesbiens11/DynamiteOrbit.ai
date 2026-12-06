@@ -19,7 +19,7 @@ Functions: min max abs sqrt floor ceil round sin cos tan (degrees) hypot clamp(v
   "id": "PN-0001",                      // part number (letters, digits, - _)
   "name": "Short name of the part",
   "function": "One sentence: what the part does in the product.",
-  "family": "prismatic | plate | sheet | enclosure | extrusion | pcb | busbar | turned | purchased",
+  "family": "prismatic | plate | sheet | enclosure | extrusion | pcb | busbar | turned | purchased | harness",
   "process": "cnc_milling | cnc_turning | sheet_metal | laser_cut | extrusion_al | extrusion_plastic | injection_molding | die_casting | lp_die_casting | permanent_mold | sand_casting | fdm | mjf | sla | lpbf | pcb | purchased",
   "material": "AL6061-T6 | AL6063-T5 | AL5052-H32 | CU-C110 | BRASS-360 | SS-304 | STEEL-1018 | PA66-GF30 | PC | PC-ABS | ABS | PBT-GF30 | PPS-GF40 | POM | PEEK | PEI-9085 | PA12 | PVC-U | SILICONE | FR4 | FR4-CTI600",
   "elec": { "kind": "conductor | insulator | chassis | none", "net": "HV+" },   // electrical role (isolation analysis); optional
@@ -123,6 +123,8 @@ Common fields: "op", optional "id", "name", "body" (default "main"), "mode": "ad
 - {"op":"coil", "d":6, "di":4, "r":40, "r1":60, "h":120, "turns":8, "at":[x,y,z], "axis":"Z"}   // a tube wound in a helix (cooling coil, spring): "at" = centre of the base, "r" = radius of the centre line there, "r1" at the top (a cone when it differs), "d" = tube diameter, "di" = its bore (0 or absent: solid); the pitch h / turns must exceed d
 - {"op":"arch", "face":"+Z", "at":POS, "l":6, "w":2, "h":0.6, "t":0.3, "dir":[0,1]}   // a spring blade formed in a strip: an arch of span l along dir (in the face plane), w wide, rising by h; t = blade thickness (hollow under it)
 - {"op":"mark", "face":"+Y", "at":[x,z], "text":"HV1 +", "h":2, "w":0.25, "depth":0.05, "dir":[-1,0], "start":y}   // laser marking: a text engraved in a face, single-stroke font of the tool (A-Z, 0-9, + - . /); "at" = centre of the text, "dir" = reading direction in the face plane
+- {"op":"sweep", "d":6, "r":18, "path":[[x,y,z],[x,y,z],...]}   // a round bundle or tube swept along way points: "d" = its diameter, "r" = the bend radius of its corners (a corner gets less when the runs around it leave no room)
+- {"op":"pattern", "of":["groove"], "n":24, "axis":"Z", "center":[0,0,0], "angle":360}   // repeat features already made (by id) around an axis — or "step":[dx,dy,dz] along a line; each copy adds or cuts like its feature (not a fillet, a draft, a shell)
 - {"op":"shell", "t":2.5, "open":["+Z"]}                              // hollow the part, removing the listed faces
 - {"op":"tub", "size":[L,W,H], "wall":2.5, "rc":4, "rf":4, "draft":1}   // moulded shell open on +Z: one wall everywhere, outside radii rc (corners) and rf (floor), real draft in degrees (the rim keeps L x W, the floor is narrower)
 - {"op":"draft", "angle":1, "pull":"+Z", "neutral":z}                    // lean the faces of the body that run along the pull; do it before the fillets
@@ -165,6 +167,15 @@ No "stock" with "folded": the blank is the flat pattern, computed by the platfor
 Holes and interfaces go in "features" / "interfaces": on the base (faces ±Z; an interface there takes "level": "t" on +Z, 0 on -Z) or on a
 folded edge (faces ±X ±Y, position [along the edge, z]); a hole in a folded edge takes the depth of the sheet ("through" also pierces the edge across).
 Rules checked on the block: r ≥ minimum of the material, h ≥ 4 × t, hole edge ≥ 2.5 × t + r from a bend and ≥ 2 × t from a free edge, relief ≥ r + t + 0.5.
+
+## 6c. Wire harness (family "harness", process "harness")
+"harness": { "asm": "ASM-ID", "service": 30, "fill": 0.75,
+  "ends": [{ "id": "P1", "label": "J1", "poles": 4, "inst": "f1", "board": "B1", "ref": "J1", "at": [x,y,z], "dir": [dx,dy,dz] }],   // inst : the housing in the assembly (the end follows it) ; board + ref : where the nets of its pins are read
+  "nodes": [{ "id": "N1", "label": "BO1", "at": [x,y,z] }],                       // breakouts
+  "segments": [{ "id": "S1", "from": "P1", "to": "N1", "via": [[x,y,z], { "inst": "c1" }] }],   // a way point, or a clip of the assembly
+  "wires": [{ "id": "W1", "from": "P1.1", "to": "P2.3", "awg": 22, "color": "RD", "net": "+5V", "amps": 1.5 }],
+  "coverings": [{ "id": "C1", "kind": "sleeve | conduit | tape | heatshrink", "segs": ["S1"] }] }
+The route is written in mm in the frame of the assembly "asm" ; the harness is placed there at the origin. Its features (one "sweep" per segment) are written again from this block : an answer may change the block only. Bend radius ≥ 3 × the bundle diameter (NASA-STD-8739.4A, Table 7-1) ; a support every 150 mm (usage). See docs/HARNAIS.md.
 
 ## 7. PCB family
 "pcb": {

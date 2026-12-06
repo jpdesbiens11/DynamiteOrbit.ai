@@ -22,6 +22,7 @@ const part = {
     ["À quoi elle se raccorde — ses interfaces, le contrat avec les pièces voisines", ["interfaces"]],
     ["De quoi elle est faite — matière, procédé, matière première, moulage", ["material", "process", "family", "finish", "elec", "stock", "mold", "print"]],
     ["Sa tôle — la base et ses bords pliés", ["folded"]],
+    ["Son harnais — un harnais de fils : ses connecteurs (end : repère, pôles, boîtier de l'assemblage inst, carte et référence), ses embranchements (breakout), ses segments (de, à, points de passage via — un point [x, y, z] ou un clip { inst } —, la ligne lue de l'assemblage pts), ses fils (de « P1.2 » à « P2.1 », awg, couleur IEC 60757, net, courant amps) et ses gaines (cover : sleeve, conduit, tape, heatshrink, sur des segments) ; le chemin s'écrit dans le repère de l'assemblage asm", ["harness"]],
     ["Ses poignées — les paramètres que l'on règle", ["params"]],
     ["Comment elle se fait — les opérations, dans l'ordre de l'atelier", ["extrusion", "pcb", "features", "bodies"]],
     ["Ce qu'il faut savoir — notes du dessin, révision, hypothèses", ["notes", "revision", "interview"]],
@@ -31,6 +32,8 @@ const part = {
   kids: {
     intent: {}, order: {}, elec: {}, mold: {}, print: {}, look: {}, characteristics: {}, library: {}, busbar: {}, laminate: {}, thermal: {}, fill: {},
     flex: { kids: { branches: { word: "branch", head: ["id", "edge"], first: ["at", "w", "legs", "end", "net", "on"] } } },
+    harness: { first: ["asm", "service", "fill"], kids: { ends: { word: "end", head: ["id"], first: ["label", "poles", "inst", "part", "board", "ref", "at", "dir"] }, nodes: { word: "breakout", head: ["id"], first: ["label", "at"] },
+      segments: { word: "segment", head: ["id", "from", "to"], first: ["via", "pts"] }, wires: { word: "wire", head: ["id", "from", "to"], first: ["awg", "color", "net", "amps"] }, coverings: { word: "cover", head: ["id", "kind"], first: ["segs"] } } },
     interfaces: { word: "interface", head: ["id", "type"], first: ["side", "face", "at", "level", "rot", "key", "partner", "name"], kids: { params: {}, opts: {} } },
     stock: { head: ["form"] },
     folded: { kids: { flanges: { word: "flange", head: ["side"] } } },

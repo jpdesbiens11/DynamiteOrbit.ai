@@ -29,7 +29,7 @@ import { installWhatsNew, newsButton } from "./whats_new_ui.js";
 import { installMemory, memoryButton } from "./memory_ui.js";
 import { navKeys } from "../sw/sw_lean.js";
 
-export const APP_VERSION = "0.327.0";
+export const APP_VERSION = "0.328.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();
@@ -45,7 +45,7 @@ export const NAV = [
 ];
 /* the level a person reads the software at (modules/sw_level_ui.js keeps it in the browser) : the top bar shows the screens of that level */
 const swLevel = () => { try { return localStorage.getItem("dw.sw.level") || "novice"; } catch (e) { return "novice"; } };
-const SHOP_SCREENS = new Set(["interfaces", "process", "extrusion", "library", "busbar", "flex"]);      // screens of the Shop : its tab stays lit on them (see modules/shop_tabs.js)
+const SHOP_SCREENS = new Set(["interfaces", "process", "extrusion", "library", "busbar", "flex", "harness"]);      // screens of the Shop : its tab stays lit on them (see modules/shop_tabs.js)
 export const app = { modules, context: {}, version: APP_VERSION, current: null, cleanup: null, commands: [] };
 
 /** Register a tool: {key, label, icon, tip, hidden, render(main, args) -> cleanup?}. */
@@ -167,6 +167,7 @@ async function projectMenu(menu, close) {
     menu.append(item("Bibliothèque…", "power", () => go("#/library"), close));
     menu.append(item("Busbars et contacts…", "power", () => go("#/busbar"), close));
     menu.append(item("Circuits flexibles…", "chip", () => go("#/flex"), close));
+    menu.append(item("Harnais de fils…", "link", () => go("#/harness"), close));
     menu.append(item("Étiquettes et autocollants…", "edit", () => go("#/labels"), close));
     menu.append(item("Studio photo…", "camera", () => go("#/render"), close));
     menu.append(item("Exporter le projet (.dwiz)", "download", () => download(dwizFileName(p), toDwiz(p), "text/plain;charset=utf-8"), close));

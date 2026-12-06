@@ -23,6 +23,7 @@ const newBusbar = () => { const r = importPart(busbarPart(blankBusbar(), store.n
 const MAKE = {
   machined: ["Nouvelle pièce, pas à pas", () => go("#/shop/new")], molded: ["Choisir la matière à mouler", () => go("#/process/moulage")], extrusion: ["Nouveau profilé", () => go("#/extrusion/claude")],
   sheet: ["Choisir la tôle à plier", () => go("#/process/pliage")], laser: ["Choisir la matière à découper", () => go("#/process/laser")], printed: ["Choisir la matière à imprimer", () => go("#/process/impression")],
+  harness: ["Nouveau harnais de fils", () => go("#/harness")],
   busbar: ["Nouveau busbar", newBusbar], flex: ["Nouveau circuit flexible", () => { app.pendingNew = "flex"; go("#/flex"); }], pcb: ["Nouvelle carte, d'un gabarit", () => newPartDialog({ templates: ["pcb"] })],
   bought: ["Choisir dans la bibliothèque", () => go("#/library")], imported: ["Importer un fichier…", () => app.pickFile && app.pickFile()], other: ["Nouvelle pièce, pas à pas", () => go("#/shop/new")],
 };
@@ -31,7 +32,7 @@ const DOORS = [
   ["#/shop/ai", "sparkle", "#7c3aed", "Avec l'IA", "Une phrase : l'outil écrit la consigne. La réponse revient en fichier — une pièce, plusieurs, ou tout un assemblage — et se relit avant d'entrer.", false],
   ["#/library", "library", "#64748b", "Du commerce", "Connecteurs LV et HV, cellules : la pièce arrive avec ses interfaces et ses potentiels.", false],
 ];
-const STUDIOS = ["extrusion", "busbar", "flex", "molded", "sheet", "laser", "printed", "pcb"];
+const STUDIOS = ["extrusion", "busbar", "flex", "harness", "molded", "sheet", "laser", "printed", "pcb"];
 const SHELVES = [["#/interfaces/registre", "interfaces", "Registre des interfaces", "Toutes les interfaces du produit, par clé"], ["#/process", "cast", "Procédés spéciaux", "Ce que chaque matière demande au dessin"], ["#/library", "library", "Bibliothèque", "Visserie, roulements, joints, connecteurs, cellules"]];
 const LEVELS = [
   [1, "L'Atelier — toutes les pièces du produit", "On y voit tout, par nature ou par assemblage. On y crée : pas à pas, avec l'IA, du commerce, ou dans un studio.", "un clic sur une nature, ou sur une pièce"],

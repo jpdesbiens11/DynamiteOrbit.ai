@@ -1,0 +1,225 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "wire-harness",
+  "title": "Wire harness: routing, wires, formboard, harness BOM",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "WH-01",
+      "section": "wiring",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Name every wire end as a contact of a connector of the harness (end.pin), within the number of ways of its housing.",
+      "why": "A wire that names no contact is crimped nowhere; the wire list and the formboard cannot show it.",
+      "src": [
+        "practice"
+      ],
+      "check": "HRN-01"
+    },
+    {
+      "id": "WH-02",
+      "section": "wiring",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Crimp one wire per contact; join wires by a splice drawn as such, never two wires in one crimp barrel.",
+      "why": "Two wires in one crimp barrel make a non-conforming crimp and a hidden fault.",
+      "src": [
+        "practice",
+        "ipc-whma-a-620"
+      ],
+      "check": "HRN-02"
+    },
+    {
+      "id": "WH-03",
+      "section": "wiring",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give each wire the net of the board pin it lands on, read from the nets of the board; a crossed wire is a design error.",
+      "why": "A crossed wire puts a voltage where the board does not expect it.",
+      "src": [
+        "practice"
+      ],
+      "check": "HRN-03"
+    },
+    {
+      "id": "WH-04",
+      "section": "wiring",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every wire a path through the segments of the harness, and every segment at least one wire.",
+      "why": "A wire without a path has no length; an empty segment is a bundle of nothing.",
+      "src": [
+        "practice"
+      ],
+      "check": "HRN-07"
+    },
+    {
+      "id": "WH-05",
+      "section": "wiring",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Give every wire a colour, IEC 60757 two-letter codes, a stripe after the slash; keep one colour per function across the product.",
+      "why": "Colours let the harness maker and the technician tell wires apart.",
+      "src": [
+        "practice"
+      ],
+      "check": "HRN-08"
+    },
+    {
+      "id": "WH-06",
+      "section": "wiring",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Size each wire for its current: at most the ampacity of its gauge (60 °C column, single wire in free air), and look again above 80 % since a bundle runs hotter.",
+      "why": "An undersized wire heats; in a bundle it heats more.",
+      "src": [
+        "awg-wiki"
+      ],
+      "check": "HRN-06"
+    },
+    {
+      "id": "WH-07",
+      "section": "wiring",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Plug the spare ways of a sealed housing.",
+      "why": "An empty way of a sealed housing lets water in.",
+      "src": [
+        "practice"
+      ],
+      "check": "HRN-09"
+    },
+    {
+      "id": "WH-08",
+      "section": "route",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Bend the completed harness at no less than 3 × its outside diameter (6 × with coaxial cable or AWG 8 and larger, 10 × with polyimide insulated wires); prefer 10 ×.",
+      "why": "A tighter bend crushes the insulation and fatigues the conductors.",
+      "src": [
+        "nasa-8739-4"
+      ],
+      "at": "Table 7-1",
+      "check": "HRN-04"
+    },
+    {
+      "id": "WH-09",
+      "section": "route",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Support the harness on the structure (connector, clip, fixed tie) at least every 150 mm, and close to each connector.",
+      "why": "A free bundle vibrates, chafes and pulls on its contacts.",
+      "src": [
+        "practice",
+        "nasa-8739-4"
+      ],
+      "at": "7.2.29",
+      "check": "HRN-05"
+    },
+    {
+      "id": "WH-10",
+      "section": "route",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Space the ties along the bundle by its diameter: 19.1 mm up to 6.4 mm, 38.1 mm at 12.7 mm, 50.8 mm at 25.4 mm, 76.2 mm above; one tie on each side of a breakout.",
+      "why": "Ties too far apart let the wires spread and snag.",
+      "src": [
+        "nasa-8739-4"
+      ],
+      "at": "Table 9-1; 9.6.2"
+    },
+    {
+      "id": "WH-11",
+      "section": "route",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Leave each connector straight and stress relieved before the first bend.",
+      "why": "A bend right at the housing pulls the contacts out of their cavities.",
+      "src": [
+        "nasa-8739-4"
+      ],
+      "at": "7.2.20; 7.2.28",
+      "nocheck": "The tool draws a straight lead of 2 × the bundle diameter at each end, but does not check a backshell or a strain relief: a person checks it on the assembly."
+    },
+    {
+      "id": "WH-12",
+      "section": "route",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Route the harness clear of every part, sharp edge and moving part; protect it where it passes an edge.",
+      "why": "A harness that crosses a part cannot be fitted; on an edge it chafes through.",
+      "src": [
+        "nasa-8739-4",
+        "practice"
+      ],
+      "at": "7.2.30; 7.2.31",
+      "check": "HRN-11"
+    },
+    {
+      "id": "WH-13",
+      "section": "route",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Attach each end to its housing in the assembly so the route follows the connector when it moves.",
+      "why": "An end typed by hand drifts from the connector it should leave.",
+      "src": [
+        "practice"
+      ],
+      "check": "HRN-10"
+    },
+    {
+      "id": "WH-14",
+      "section": "route",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep splices out of bends and at least two harness diameters from a breakout, staggered.",
+      "why": "A splice in a bend breaks; splices side by side swell the bundle.",
+      "src": [
+        "nasa-8739-4"
+      ],
+      "at": "7.2.35; 7.2.36; 7.2.37"
+    },
+    {
+      "id": "WH-15",
+      "section": "docs",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Issue the formboard with the branch lengths between ends and breakouts, the face of each connector with its ways numbered, the wire list and the harness BOM, from the same definition.",
+      "why": "The harness maker builds on the formboard: a length or a pin that differs between documents is a wrong harness.",
+      "src": [
+        "practice"
+      ],
+      "nocheck": "The tool writes the three documents from the same definition; that the sheet is complete is a review item, not a computed check."
+    },
+    {
+      "id": "WH-16",
+      "section": "docs",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Add a service loop at each end (about 30 mm) to the cut length of each wire.",
+      "why": "Without slack, a contact cannot be re-crimped and the connector is pulled when unplugged.",
+      "src": [
+        "practice"
+      ]
+    }
+  ]
+}

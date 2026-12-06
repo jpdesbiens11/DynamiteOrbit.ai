@@ -82,7 +82,7 @@ test("the Shop : a stock form chosen by hand greys the materials its process can
   const free = materialChoices(""), printed = materialChoices("print"), by = (g, cls) => g.find((x) => x.cls === cls);
   assert.deepEqual(free.map((g) => g.cls), MATERIAL_CLASSES.map((g) => g.cls)); assert.ok(free.every((g) => g.possible === g.list.length && g.list.length > 0 && /^#[0-9a-f]{6}$/.test(g.color) && g.icon)); assert.equal(new Set(MATERIAL_CLASSES.map((g) => g.color)).size, 4);
   assert.ok(!free.some((g) => g.list.some((m) => m.id === "EPOXY" || m.id === "GENERIC-COMPONENT")), "what is bought ready-made is not a choice of the Shop"); assert.ok(free.every((g) => g.list.every((m) => /^#[0-9a-f]{6}$/.test(m.color))), "every material has its swatch");
-  assert.deepEqual(by(printed, "plastic").list.filter((m) => m.ok).map((m) => m.id).sort(), ["ABS", "PA11", "PA12", "PC", "PEI-9085", "PEKK", "RESIN-SLA"]); assert.equal(by(printed, "sheet").possible, 0); assert.equal(by(printed, "pcb").possible, 0);
+  assert.deepEqual(by(printed, "plastic").list.filter((m) => m.ok).map((m) => m.id).sort(), ["ABS", "PA11", "PA12", "PC", "PEI-9085", "PEKK", "PETG", "RESIN-SLA"]); assert.equal(by(printed, "sheet").possible, 0); assert.equal(by(printed, "pcb").possible, 0);
   assert.deepEqual(by(printed, "metal").list.filter((m) => m.ok).map((m) => m.id).sort(), ["ALSI10MG", "IN625", "IN718", "SS-17-4PH", "SS-316L", "TI-6AL-4V"]); assert.match(by(printed, "metal").list.find((m) => m.id === "CU-C110").why, /ne s'imprime pas/);
   assert.equal(by(materialChoices("print", (id) => id === "CU-C110"), "metal").list.find((m) => m.id === "CU-C110").ok, true, "a material the companion itself would put in this form is never greyed");
 });

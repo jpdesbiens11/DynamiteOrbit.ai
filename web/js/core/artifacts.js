@@ -29,6 +29,7 @@ import { runDfx } from "../analysis/dfx_api.js";
 import { zip } from "./zip.js";
 import { stampText } from "./brand.js";
 import { partOut, asmOut, variantTag, variantWords } from "./variant_out.js";
+import { wireRows, bomRows, wireCsv, bomCsv } from "./harness_doc.js";
 
 const isFlat = (spec) => !spec.folded && ((spec.stock && STOCK_FORMS[spec.stock.form] && STOCK_FORMS[spec.stock.form].flat) || ["plate", "sheet", "busbar"].includes(spec.family));
 
@@ -42,17 +43,21 @@ export const ARTIFACTS = [
     make: async (spec, out) => { await kernel.build(spec, undefined, out.at); return kernel.step([{ key: out.at, name: `${spec.id} ${spec.name || ""}`.trim() }], spec.id); } },
   { key: "stl", ext: ".stl", label: "STL", icon: "stl", mime: "model/stl", text: "Le maillage, fin comme l'impression 3D le demande (plastique ou métal), et pour la visualisation.",
     make: async (spec, out) => partStl(spec, out.at) },      // meshed finer than the screen (cad/stl.js STL_MESH)
-  { key: "dxf", ext: ".dxf", label: "DXF — vues", icon: "dxf", mime: "image/vnd.dxf", text: "Face, dessus et droite à l'échelle 1 : ouvert par tous les logiciels DWG / DXF.",
+  { key: "dxf", ext: ".dxf", label: "DXF — vues", icon: "dxf", mime: "image/vnd.dxf", text: "Face, dessus et droite à l'échelle 1 : ouvert par tous les logiciels DWG / DXF.", when: (spec) => !spec.harness,
     make: async (spec, out) => { await kernel.build(spec, undefined, out.at); return viewsToDxf(await kernel.hlr(out.at, viewRequest(), true), { title: `${spec.id} ${spec.name || ""}${out.variant ? ` — ${out.variant}` : ""}`.trim() }); } },
   { key: "flat", ext: "_decoupe.dxf", label: "DXF — contour de découpe", icon: "laser", mime: "image/vnd.dxf", text: "Le contour à plat et ses perçages, pour le laser ou le jet d'eau.", when: isFlat,
     make: async (spec, out) => { const b = await kernel.build(spec, undefined, out.at); return flatOutlineDxf(b, await kernel.hlr(out.at, viewRequest(), true)); } },
   { key: "unfold", ext: "_developpe.dxf", label: "DXF — développé à plat", icon: "laser", mime: "image/vnd.dxf", text: "La tôle avant pliage : contour et perçages à découper, lignes de pliage sur leur calque, sens, angle et rayon de chaque pli.", when: (spec) => !!spec.folded,
     make: async (spec, out) => { const b = await kernel.build(spec, undefined, out.at); let feats = []; try { feats = evalDeep(spec.features || [], (b.params && b.params.scope) || {}); } catch (e) { out.warnings.push("Découpes non reportées au développé : une expression de la pièce n'a pas pu être évaluée."); } const r = foldedDxf(b, feats); out.warnings.push(...r.warnings); return r.text; } },
-  { key: "pdf", ext: ".pdf", label: "Dessin PDF", icon: "pdf", mime: "application/pdf", text: "Le dessin coté : vues, GD&T tiré des interfaces, cartouche, notes.", when: (spec) => !spec.step,
+  { key: "pdf", ext: ".pdf", label: "Dessin PDF", icon: "pdf", mime: "application/pdf", text: "Le dessin coté : vues, GD&T tiré des interfaces, cartouche, notes — d'un harnais, son plan à plat (formboard).", when: (spec) => !spec.step,
     make: async (spec, out) => (await makeDrawing(spec.id, { variant: out.asked })).pdfBytes() },
-  { key: "fs", ext: ".fs", label: "FeatureScript Onshape", icon: "fs", mime: "text/plain", text: "Expérimental : la pièce reconstruite nativement dans Onshape, paramètres compris.", when: (spec) => !spec.step,
+  { key: "wires", ext: "_wire_list.csv", label: "Liste des fils (CSV)", icon: "download", mime: "text/csv", text: "Un harnais : chaque fil de broche à broche, sa section, sa couleur, son net, sa longueur coupée.", when: (spec) => !!spec.harness,
+    make: async (spec) => wireCsv(wireRows(spec.harness)) },
+  { key: "hbom", ext: "_harness_bom.csv", label: "Nomenclature du harnais (CSV)", icon: "download", mime: "text/csv", text: "Un harnais : boîtiers, contacts, fil par section et couleur, gaines, colliers, repères.", when: (spec) => !!spec.harness,
+    make: async (spec) => bomCsv(bomRows(spec.harness, store.parts)) },
+  { key: "fs", ext: ".fs", label: "FeatureScript Onshape", icon: "fs", mime: "text/plain", text: "Expérimental : la pièce reconstruite nativement dans Onshape, paramètres compris.", when: (spec) => !spec.step && !spec.harness,
     make: async (spec, out) => { const r = toFeatureScript(expandSpec(spec)); out.warnings.push(...r.warnings); if (r.skipped.length) out.warnings.push(`${r.skipped.length} opération(s) non converties sur ${r.total}.`); return r.code; } },
-  { key: "gamme", ext: "_gamme.txt", label: "Gamme de fabrication", icon: "gamme", mime: "text/plain", text: "Phase par phase : poste, prise de pièce, opérations, outils, contrôles — et les points à discuter avec le fournisseur.", when: (spec) => !spec.step && spec.process !== "purchased",
+  { key: "gamme", ext: "_gamme.txt", label: "Gamme de fabrication", icon: "gamme", mime: "text/plain", text: "Phase par phase : poste, prise de pièce, opérations, outils, contrôles — et les points à discuter avec le fournisseur.", when: (spec) => !spec.step && spec.process !== "purchased" && !spec.harness,
     make: async (spec, out) => planText(processPlan(spec, await kernel.build(spec, undefined, out.at), { variant: out.variant })) },
 ];
 export const artifactsFor = (spec) => ARTIFACTS.filter((a) => !a.when || a.when(spec));

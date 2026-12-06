@@ -3,7 +3,8 @@
    Face-based features take `face` ("+Z", "top"...), 2D positions in MODEL coordinates of that face's plane
    ([x,y] on ±Z, [x,z] on ±Y, [y,z] on ±X) and `start` (level of the face along its axis; default: the outside of the body). */
 
-import { v3, FACES, PLANES, faceKey, facePoint } from "./vec.js";
+import { v3, FACES, PLANES, faceKey, facePoint, matRotAxis, matTranslate, matMul } from "./vec.js";
+import { filletPath } from "./route.js";
 import { normalizeProfile, profileBBox, profileArea, profilePerimeter, flattenLoop } from "./profile.js";
 import { KernelError } from "./occ.js";
 import { THREADS } from "./standards.js";
@@ -59,6 +60,7 @@ function faceLevel(K, st, f, face, body) {
 }
 
 function apply(K, st, f, tool, mode) {
+  if (st.capture) { st.capture.push({ f, tool, mode: mode || f.mode || "add" }); return; }      // a pattern collects the tool of a feature before it repeats it
   const name = f.body || st.main, cur = st.bodies.get(name);
   mode = mode || f.mode || "add";
   if (mode === "add" || mode === "new") {
@@ -267,6 +269,29 @@ const OPS = {
     try { st.bodies.set(name, K.draft(s, F.n, deg * Math.PI / 180, o).shape); } catch (e) { throw new FeatureError(`${e.message} Correctif : dépouiller la forme avant ses congés, ou utiliser « tub », « boss » et « pad » avec leur « draft ».`, f); }
     st.facts.drafts.push({ angle: deg, pull: face, source: f.id, what: "corps" });
   },
+  /** A round bundle or hose swept along way points (a wire harness, a tube) : "path" = [[x,y,z], …] in the part frame, "d" = its diameter,
+      "r" = the bend radius of its corners (cad/route.js : a corner gets less when the runs around it leave no room — it is said). */
+  sweep(K, st, f) {
+    const d = pos(f.d, "sweep d", f), path = (f.path || []).map((p, i) => [0, 1, 2].map((k) => num((p || [])[k], `sweep path[${i}][${k}]`, f)));
+    if (path.length < 2) throw new FeatureError("sweep : au moins deux points de passage (« path »).", f);
+    const R = Math.max(f.r === undefined || f.r === null ? d : num(f.r, "sweep r", f), d / 2 + 0.01), line = filletPath(path, R);      // the centre line may not turn tighter than the bundle itself
+    if (!line.segs.length) throw new FeatureError("sweep : les points de passage sont confondus.", f);
+    apply(K, st, f, K.pipe(line.segs, d));
+  },
+  /** A pattern of features already made : "of" = their ids, repeated "n" times in all — around "axis" through "center" over "angle" degrees
+      (a circular pattern : the grooves of a tyre, the spokes of a wheel) or, with "step" [dx,dy,dz], along a line. Each copy does what the
+      feature did (add or cut). Only features that add or remove a solid repeat : not a fillet, a draft, a shell. */
+  pattern(K, st, f) {
+    const ids = [].concat(f.of || []), n = Math.round(pos(f.n, "pattern n", f)), src = ids.map((id) => (st.done || {})[id]);
+    const lost = ids.filter((id, i) => !src[i]); if (lost.length) throw new FeatureError(`pattern : « ${lost.join(", ")} » n'est pas une opération faite avant ce motif.`, f);
+    const tools = [];
+    for (const g of src) { const sub = { ...st, capture: [] }; OPS[g.op](K, sub, g); if (!sub.capture.length) throw new FeatureError(`pattern : « ${g.id} » (${g.op}) ne fait ni n'enlève de matière — il ne se répète pas.`, f); tools.push(...sub.capture); }
+    const c = (f.center || [0, 0, 0]).map((v, i) => num(v, `pattern center[${i}]`, f)), axis = axisOf(f.axis, f), turn = f.angle === undefined ? 360 : num(f.angle, "pattern angle", f);
+    for (let k = 1; k < n; k++) {
+      const M = f.step ? matTranslate(f.step.map((v) => num(v, "pattern step", f) * k)) : matMul(matTranslate(c), matMul(matRotAxis(axis, turn >= 360 - 1e-9 ? k * 360 / n : k * turn / (n - 1)), matTranslate(v3.neg(c))));
+      for (const t of tools) apply(K, st, t.f, K.transform(t.tool, M), t.mode);
+    }
+  },
   fillet(K, st, f) { dressUp(K, st, f, "fillet"); },
   chamfer(K, st, f) { dressUp(K, st, f, "chamfer"); },
   shell(K, st, f) {
@@ -373,6 +398,7 @@ export function runFeatures(K, st, features, strict = false) {
     try {
       if (!op) throw new FeatureError(`Opération inconnue « ${f.op} ». Opérations : ${Object.keys(OPS).join(", ")}.`, f);
       op(K, st, f);
+      if (f.id) (st.done || (st.done = {}))[f.id] = f;      // what a pattern may repeat
     } catch (e) {
       if (strict) throw e;
       st.log.push({ level: "error", feature: f.id, op: f.op, msg: `Feature « ${f.id || f.op} » : ${whyOf(e)}` });
