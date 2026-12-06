@@ -25,7 +25,7 @@ test("demonstration board: from its functions to its Gerber files, nothing left 
   assert.equal(e.summary.error + e.summary.warn, 0); assert.equal(d.summary.error, 0, d.findings.filter((f) => f.severity === "error").map((f) => f.message).join(" | ")); assert.equal(d.summary.warn, 0); assert.equal(d.stats.open, 0);
   assert.deepEqual(clearanceViolations(b, LIBRARY), []); assert.deepEqual(zoneProblems(b, LIBRARY), []); assert.deepEqual(placementProblems(b, LIBRARY), []);
   const flow = flowStatus(b, { erc: e, zones: [], placement: [], drc: d }); assert.ok(flow.steps.every((s) => s.state === "done"), flow.steps.map((s) => `${s.key}:${s.state}`).join(" "));
-  const part = DEMO_DRIVE.parts.find((p) => p.id === b.part), m = boardFromPart(part); assert.deepEqual(b.board.size, m.size); assert.deepEqual(b.board.holes.map((h) => h.at), m.holes.map((h) => h.at), "the board still fits its mechanical part");
+  const part = DEMO_DRIVE.parts.find((p) => p.id === b.part), m = boardFromPart(part); assert.deepEqual(b.board.size, m.size); const at = (hs) => hs.map((h) => h.at.join(",")).sort(); assert.deepEqual(at(b.board.holes), at(m.holes), "the board still fits its mechanical part");
   const rows = functionRows(b, LIBRARY); assert.equal(rows.filter((r) => r.level === 1).length, 8); assert.equal(rows.filter((r) => r.kind === "contrainte").length, 2); assert.ok(rows.filter((r) => r.block).length === 12);
   const pk = fabPackage(b, LIBRARY, { date: new Date("2026-11-14T12:00:00Z") });
   assert.equal(pk.files.length, 21); assert.match(pk.files.find((f) => f.key === "gamme").text, /^GAMME D.ASSEMBLAGE DE LA CARTE — DRV-CTRL-PCBA/); assert.equal(pk.stats.layers, 4); assert.equal(pk.stats.fab, "standard");
