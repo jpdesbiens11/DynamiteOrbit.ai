@@ -232,3 +232,9 @@ test("MLD-12 : the wall of a bored boss against the wall it stands on", async ()
   assert.deepEqual(bossWalls(ins, 2.5), [], "a heat-set insert boss at 2 × the insert, as its maker asks");
   assert.deepEqual(bossWalls(facts(10, 3), null), [], "no wall : nothing said"); assert.deepEqual(bossWalls({ bosses: [{ d: 10, h: 3, source: "A", arch: true }], holes: [] }, 2), []);
 });
+
+test("sand, low pressure and gravity : three process skills, separate, each followed by its parts", () => {
+  const proj = { parts: [{ id: "S", process: "sand_casting" }, { id: "L", process: "lp_die_casting" }, { id: "G", process: "permanent_mold" }] };
+  assert.deepEqual(["S", "L", "G"].map((id) => skillsOfTarget(`part:${id}`, proj)[0]), ["sand-casting", "lpdc", "permanent-mold"]);
+  for (const id of ["sand-casting", "lpdc", "permanent-mold"]) { const c = mustChecks(byId[id]); assert.equal(c.checked + c.reasoned, c.must, `${id} : every MUST checked or said why`); assert.ok(c.checked >= 5, `${id} : the DFx engine holds most of its MUST`); }
+});

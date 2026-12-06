@@ -1,0 +1,226 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "permanent-mold",
+  "title": "Gravity permanent mold casting",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "PMC-01",
+      "section": "geometry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep walls at 4.6 mm (0.180 in) or more, in the alloy's range, and avoid isolated thin or thick sections.",
+      "why": "A thinner wall misruns in a metal mold; an isolated section shrinks.",
+      "src": [
+        "bpi-2024-guide"
+      ],
+      "at": "p. 2 'Wall thickness'",
+      "check": "CST-01"
+    },
+    {
+      "id": "PMC-02",
+      "section": "geometry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Never put a heavy flange or boss next to a thin wall without a gradual transition; leave no mass over about 2 × the wall — use ribs and gussets instead.",
+      "why": "Uneven freezing tears the casting hot at the junction and leaves shrinkage in the mass.",
+      "src": [
+        "mc-primer",
+        "md-gupta"
+      ],
+      "at": "Primer 'Wall thickness'",
+      "check": "CST-07"
+    },
+    {
+      "id": "PMC-03",
+      "section": "geometry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Fillet every corner at 0.76 mm (0.030 in) or more, and at ≥ 0.5 × the wall inside; make a sharp 90° edge by machining.",
+      "why": "Sharp corners crack and tear the casting and the mold.",
+      "src": [
+        "bpi-2024-guide",
+        "practice"
+      ],
+      "at": "p. 3 'Fillets & radii'",
+      "check": "CST-03"
+    },
+    {
+      "id": "PMC-04",
+      "section": "geometry",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Make ribs thinner than the walls they stiffen but thick enough to fill, in an odd number and offset; let them help feed bosses.",
+      "why": "A rib as thick as its wall is a hot junction; a rib too thin does not fill.",
+      "src": [
+        "bpi-2024-guide"
+      ],
+      "at": "p. 3 'Ribs'"
+    },
+    {
+      "id": "PMC-05",
+      "section": "draft",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Draft by depth of draw: up to 3.2 mm 10°, to 12.7 mm 7°, to 25.4 mm 5°, to 127 mm 3°, to 305 mm 2°, away from the parting line, more on holes and windows.",
+      "why": "A shallow feature in a metal mold needs a steep angle to release; holes and windows grip the most.",
+      "src": [
+        "bpi-2024-guide",
+        "mc-primer"
+      ],
+      "at": "p. 4 'Draft' table; p. 5",
+      "check": "CST-02"
+    },
+    {
+      "id": "PMC-06",
+      "section": "draft",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Core holes with metal cores only within the table (Ø6.35 to 6.35 mm deep at 10°, Ø12.7 to 25.4 mm at 7°, Ø25.4 to 50.8 mm at 5°), nothing under Ø6.35; a hole without draft or deeper needs a sand core or drilling.",
+      "why": "A metal core must be pulled: too deep or too small and it seizes or breaks.",
+      "src": [
+        "bpi-2024-guide",
+        "mc-primer"
+      ],
+      "at": "p. 5 'Cored holes'; Primer 'Cored holes'",
+      "nocheck": "CST-06 holds the HPDC core-pin limits only; the permanent-mold table is not coded yet (work list)."
+    },
+    {
+      "id": "PMC-07",
+      "section": "draft",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Open side features to the parting line, or use a sand core (semi-permanent mold) or a slide; each adds cost and tolerance.",
+      "why": "A metal mold opens in one direction; a side feature needs a moving or expendable core.",
+      "src": [
+        "bpi-2024-guide",
+        "mc-primer"
+      ],
+      "at": "p. 8 'Linear tolerance: cores'",
+      "check": "CST-08"
+    },
+    {
+      "id": "PMC-08",
+      "section": "draft",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give a boss around a tapped hole an outside diameter ≥ 2 × the hole, fed by a rib.",
+      "why": "A thin ring splits at tightening.",
+      "src": [
+        "practice",
+        "bpi-2024-guide"
+      ],
+      "check": "CST-04"
+    },
+    {
+      "id": "PMC-09",
+      "section": "pouring",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Lay out the casting so risers and sprue freeze last: heavy sections next to risers, walls thickening toward them, and the gate feeding without turbulence (ingate under about 0.5 m/s, sprue : runner : ingate about 1:2:5).",
+      "why": "A fast or turbulent ingate traps oxide films; a section cut off from its riser shrinks.",
+      "src": [
+        "md-gupta",
+        "osti-gating",
+        "ol-gravity"
+      ],
+      "at": "OSTI §1.2.2, §3.4",
+      "nocheck": "The tool does not model gating nor solidification; the foundry's methoding or a simulation judges it."
+    },
+    {
+      "id": "PMC-10",
+      "section": "pouring",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Expect the foundry to tune solidification with die coatings and cooling: a rougher, more insulating coat against misruns, a thinner one against internal shrinkage.",
+      "why": "Coatings set how long thin sections stay liquid and where the casting freezes last.",
+      "src": [
+        "mc-coatings",
+        "osti-gating"
+      ],
+      "at": "OSTI §3.5"
+    },
+    {
+      "id": "PMC-11",
+      "section": "tolerances",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use the foundry's tolerances: one side of the mold about ±0.38 mm for the first 25 mm plus 0.076 mm per extra 25 mm, more across the parting line or a core; put critical features on one side of the parting line.",
+      "why": "Across the parting line or a sand core the mold adds its own shift.",
+      "src": [
+        "bpi-2024-guide"
+      ],
+      "at": "pp. 6–8"
+    },
+    {
+      "id": "PMC-12",
+      "section": "tolerances",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Add machine stock per machined surface by the largest dimension (to 152 mm: 1.14 mm; to 305 mm: 1.52 mm; to 457 mm: 1.91 mm; to 610 mm: 2.29 mm), machining from one fixture.",
+      "why": "Too little stock leaves cast skin on a seat; too much opens porosity.",
+      "src": [
+        "bpi-2024-guide",
+        "mc-primer"
+      ],
+      "at": "p. 9 'Machine stock'",
+      "check": "CST-05"
+    },
+    {
+      "id": "PMC-13",
+      "section": "tolerances",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Expect an as-cast finish of about Ra 1.6–3.2 µm, raise logos rather than sink them, and allow ejector-pin marks (polished out on a class A face, said on the print).",
+      "why": "A sunken logo costs tooling and wears the mold; unmarked pin marks are found at inspection.",
+      "src": [
+        "ol-gravity",
+        "bpi-2024-guide"
+      ],
+      "at": "OpenLearn 'Design'; BPI pp. 6, 10"
+    },
+    {
+      "id": "PMC-14",
+      "section": "tolerances",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose an alloy that suits the mold (319, 356, A356, 413, 535 — A356 for heat-treated strength) and state its temper.",
+      "why": "Alloys with a long freezing range hot-tear in a rigid metal mold.",
+      "src": [
+        "md-gupta",
+        "mc-primer"
+      ]
+    },
+    {
+      "id": "PMC-15",
+      "section": "package",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give the foundry the 3D model with the parting line and the cosmetic faces, the alloy and temper, the annual volume, the machined faces and datums, the cored features (metal or sand), and answer its DFM and methoding review.",
+      "why": "Gating, risers and cores are the foundry's design; a part drawn without them forces late changes to the mold.",
+      "src": [
+        "practice",
+        "bpi-2024-guide"
+      ],
+      "nocheck": "A judgement on the package, made by the reviewer and the foundry."
+    }
+  ]
+}

@@ -24,7 +24,7 @@ export const BOOK_CASTING = [
     rules: [C.c01, C.c02, C.c03, C.c04, C.c05, C.c06, C.c07, C.c08] },
   { process: "lp_die_casting", category: "DFM", steps: ["Parois régulières, 3 mm et plus, qui s'épaississent vers le gate du bas", "Draft 2° à l'extérieur, 3° sur les cores", "Gate au point bas, risers en haut sur les masses isolées", "Surépaisseurs d'usinage sur tout ce qui est fonctionnel"], rules: [C.c01, C.c02, C.c03, C.c04, C.c05, C.c07, C.c08] },
   { process: "permanent_mold", category: "DFM", steps: ["Parois épaisses et régulières (4 mm et plus)", "Draft 2° à l'extérieur, 3° sur les cores", "Gate au parting line, risers en haut sur les masses", "Surépaisseurs d'usinage sur tout ce qui est fonctionnel"], rules: [C.c01, C.c02, C.c03, C.c04, C.c05, C.c07, C.c08] },
-  { process: "sand_casting", category: "DFM", steps: ["Parois épaisses et régulières (4 mm et plus)", "Draft 2° à l'extérieur, 3° sur les cores", "Grands rayons", "Surépaisseurs d'usinage sur tout ce qui est fonctionnel"], rules: [C.c01, C.c02, C.c03, C.c04, C.c05, C.c07] },
+  { process: "sand_casting", category: "DFM", steps: ["Parois épaisses et régulières (4 mm et plus)", "Draft 2° à l'extérieur, 3° sur les cores", "Grands rayons", "Surépaisseurs d'usinage sur tout ce qui est fonctionnel"], rules: [C.c01, C.c02, C.c03, C.c04, C.c05, C.c07, C.c08] },
 ];
 
 const OWN_WALL = { lp_die_casting: [3, 10] };      // a process that has its own wall range, whatever the alloy says for gravity (core/shop_mold.js)

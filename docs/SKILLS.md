@@ -182,11 +182,17 @@ d'un skill écrit, et n'existe plus dans celui qu'il a quitté.
 |---|---|---|---|---|---|
 | `injection-molding` — Injection plastique | IM | 25 | 10 / 13 (MLD-01 à MLD-12) | Protolabs (8 pages), Xometry, Bayer, DuPont, Fictiv, Fathom, SPIROL, RJC | MP-54 à MP-66 de `mech-parts` |
 | `hpdc` — Fonderie sous pression | HPDC | 19 | 7 / 11 (CST-01 à CST-08) | NADCA 4A, 6 et 3 (2021), CWM, IZA (zinc), Dynacast, Hu (magnésium), Doglione (T6) | MP-67 à MP-75 de `mech-parts` |
+| `sand-casting` — Moulage au sable | SC | 14 | 6 / 9 (CST-01 à CST-08) | SFSA Red Book, Ductile Iron Society, MIT 2.008, Atlas Foundry, Penn State / SFSA, Modern Casting | — (v0.316.0) |
+| `lpdc` — Fonderie basse pression | LPDC | 12 | 6 / 8 | Fictiv, OpenLearn, Ou et al. 2020, He et al. 2023, Modern Casting | — (v0.316.0) |
+| `permanent-mold` — Coquille par gravité | PMC | 15 | 6 / 9 | Batesville 2024, Modern Casting (2 articles), CWRU / DOE 2004, Machine Design, OpenLearn | — (v0.316.0) |
 
 Un MUST sans vérification dit pourquoi (`nocheck`) : l'emplacement du gate, les tolérances, les datums, la porosité acceptée,
 le traitement thermique et le dossier du fournisseur sont sur le dessin ou dans le jugement du fournisseur, pas dans le modèle de la
 pièce que lit le moteur DFx. **MLD-12** (nouvelle) juge la paroi d'un bossage contre la paroi qui le porte (40 à 60 %, Protolabs), sans
 contredire MLD-03 (Ø ext ≥ 2 × trou) ni la table d'un fabricant d'inserts (`bossWalls` de `analysis/dfx_rules_plastic.js`).
+Le sable reçoit CST-08 (les ouvertures latérales demandent un core). LPDC et coquille par gravité sont **séparés** (JP, par menu) :
+le LPDC se remplit par le bas et n'a qu'un riser, le tube ; la gravité se joue sur ses attaques, ses risers et ses enduits. Restent
+à coder : la table des cores métalliques de la coquille (PMC-06) et son draft selon la profondeur (PMC-05).
 `mech-parts` garde la section « Molded and cast parts » (MP-111), qui renvoie au skill du procédé.
 
 ## 7. Ce que ce n'est pas

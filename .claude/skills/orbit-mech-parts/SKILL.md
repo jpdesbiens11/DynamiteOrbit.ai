@@ -100,7 +100,7 @@ When the AI designs or modifies a manufactured mechanical part (machined, sheet,
 
 ### Molded and cast parts
 
-- **MP-111** [MUST] For a molded or cast part, follow the skill of its process as well as this one: injection-molding for plastic injection, hpdc for high pressure die casting (and sand-casting, lpdc, permanent-mold once written); their rules prevail on the process. — Why: The process sets the walls, draft, radii, holes and tolerances; generic part rules alone miss them. · Sources: practice
+- **MP-111** [MUST] For a molded or cast part, follow the skill of its process as well as this one: injection-molding for plastic injection, hpdc for high pressure die casting, sand-casting, lpdc (low pressure) and permanent-mold (gravity); their rules prevail on the process. — Why: The process sets the walls, draft, radii, holes and tolerances; generic part rules alone miss them. · Sources: practice
 
 ### Aluminium extrusion
 

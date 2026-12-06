@@ -1,0 +1,179 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "lpdc",
+  "title": "Low pressure die casting (LPDC)",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "LPDC-01",
+      "section": "fill",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Orient the part so it fills from one inlet at its bottom through the riser tube, the heaviest sections nearest the inlet, and solidification running from the far end back toward it.",
+      "why": "The riser tube is the only feeder: a heavy section far from it, or one that freezes after its path closes, keeps shrinkage porosity.",
+      "src": [
+        "mc-primer",
+        "fictiv-lpdc",
+        "ou-lpdc-wheel",
+        "he-lpdc-opt"
+      ],
+      "at": "Primer 'Gating'; Fictiv 'Design rules'; He §3.1",
+      "nocheck": "The tool does not place the inlet nor model solidification; the foundry's simulation judges it."
+    },
+    {
+      "id": "LPDC-02",
+      "section": "fill",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Leave no isolated hot spot: walls thicken steadily toward the inlet and no mass is over about 2 × the wall around it; core it or feed it from below.",
+      "why": "An isolated mass cut off from the inlet freezes last with nothing to feed it.",
+      "src": [
+        "fictiv-lpdc",
+        "he-lpdc-opt"
+      ],
+      "at": "Fictiv 'Design rules'; He (spoke-rim junction)",
+      "check": "CST-07"
+    },
+    {
+      "id": "LPDC-03",
+      "section": "fill",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Fill slowly once metal enters the cavity (fill pressure about 0.3–1.5 bar), then raise the pressure to hold until the casting is solid.",
+      "why": "A fast front folds oxide films into the casting.",
+      "src": [
+        "fictiv-lpdc",
+        "ou-lpdc-wheel"
+      ],
+      "at": "Fictiv 'Process'; Ou §3.2.1"
+    },
+    {
+      "id": "LPDC-04",
+      "section": "geometry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep walls in the process range (the tool: 3–10 mm; thin fins down to about 1 mm locally) — thicker than HPDC, thinner than sand.",
+      "why": "Too thin freezes before the far end fills; too thick lengthens the cycle and the porosity.",
+      "src": [
+        "fictiv-lpdc",
+        "ol-lpdc"
+      ],
+      "at": "Fictiv 'Design rules'; OpenLearn",
+      "check": "CST-01"
+    },
+    {
+      "id": "LPDC-05",
+      "section": "geometry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Draft every wall in the die draw, at least 2° outside and 3° on cores and inside walls (the tool's default for metal dies filled by gravity or low pressure).",
+      "why": "The casting shrinks onto the steel: without draft it drags and the die wears.",
+      "src": [
+        "practice"
+      ],
+      "check": "CST-02"
+    },
+    {
+      "id": "LPDC-06",
+      "section": "geometry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Fillet every inside corner at ≥ 0.5 × the wall.",
+      "why": "A sharp corner is a hot spot and a crack starter in the casting and the die.",
+      "src": [
+        "practice"
+      ],
+      "check": "CST-03"
+    },
+    {
+      "id": "LPDC-07",
+      "section": "geometry",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Make internal passages with sand cores coated against metal penetration, open side features toward the parting line or a sand core, and keep vents open (coatings must not seal them).",
+      "why": "Under pressure, metal penetrates an uncoated core; a sealed vent leaves a misrun.",
+      "src": [
+        "ol-lpdc"
+      ],
+      "at": "'Sand cores', 'Venting'",
+      "check": "CST-08"
+    },
+    {
+      "id": "LPDC-08",
+      "section": "geometry",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give a boss around a tapped hole an outside diameter ≥ 2 × the hole.",
+      "why": "A thin ring splits at tightening.",
+      "src": [
+        "practice"
+      ],
+      "check": "CST-04"
+    },
+    {
+      "id": "LPDC-09",
+      "section": "after",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Machine only datums, bores, threads and sealing faces, with stock on them, from one common fixture.",
+      "why": "Bores and threads do not come from the die; a seat as cast is neither flat nor tight.",
+      "src": [
+        "practice"
+      ],
+      "check": "CST-05"
+    },
+    {
+      "id": "LPDC-10",
+      "section": "after",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use the heat treatment LPDC allows: T6 on sound A356 or A357 castings for strength; a stabilising treatment for Cu-bearing alloys that keep ageing.",
+      "why": "Unlike HPDC, a sound LPDC casting takes a full T6; a Cu alloy left untreated moves after machining.",
+      "src": [
+        "fictiv-lpdc",
+        "ol-lpdc"
+      ]
+    },
+    {
+      "id": "LPDC-11",
+      "section": "after",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "State the radiographic acceptance by zone (e.g. ASTM E155 grade 1 in a spoke, grade 3 at the rim) and simulate fill and solidification before the die is cut.",
+      "why": "Defects gather where sections meet; die temperature is the first factor and is set by the die design.",
+      "src": [
+        "he-lpdc-opt",
+        "ou-lpdc-wheel"
+      ],
+      "at": "He §4.1, §3.1; Ou §5"
+    },
+    {
+      "id": "LPDC-12",
+      "section": "package",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give the foundry the 3D model with its orientation in the die and the inlet zone, the alloy and temper, the annual volume, the radiographic levels by zone, the machined faces and datums, and answer its simulation and DFM review.",
+      "why": "Orientation, inlet and die cooling decide where the porosity goes; they are agreed before steel is cut.",
+      "src": [
+        "he-lpdc-opt",
+        "practice"
+      ],
+      "nocheck": "A judgement on the package, made by the reviewer and the foundry."
+    }
+  ]
+}
