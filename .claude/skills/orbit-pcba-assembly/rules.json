@@ -1,0 +1,320 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "pcba-assembly",
+  "title": "PCBA assembly: SMT, THT, inspection, coating",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "PCA-01",
+      "section": "placement",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Orient polarized parts of one type in one direction (two at most) and ICs with pin 1 in the same corner.",
+      "why": "Mixed orientations cause placement and inspection errors.",
+      "src": [
+        "practice",
+        "jlc-pcba-faq2"
+      ],
+      "check": "PCBA-34"
+    },
+    {
+      "id": "PCA-02",
+      "section": "placement",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Put all SMT parts on one side when possible; JLCPCB Economic PCBA places one side only.",
+      "why": "A second SMT side doubles setup, stencil and fixture cost.",
+      "src": [
+        "jlc-pcba-cap",
+        "jlc-pcba-price"
+      ],
+      "check": "PCBA-31"
+    },
+    {
+      "id": "PCA-03",
+      "section": "placement",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use as few through-hole parts as possible, all on the same side; they are wave or hand soldered at extra cost.",
+      "why": "Each THT side adds a process step and manual joints.",
+      "src": [
+        "jlc-pcba-cap",
+        "jlc-pcba-price"
+      ],
+      "check": "PCBA-32"
+    },
+    {
+      "id": "PCA-04",
+      "section": "placement",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Respect assembler part-to-part spacing, e.g. JLCPCB 0402–0402 0.15 mm, 0603–0603 0.18 mm, chip–SOIC 0.4 mm, chip–QFP 0.5 mm, chip–QFN/BGA 1.0 mm, BGA–BGA 2.0 mm; courtyards never overlap.",
+      "why": "Bridging, nozzle collisions and blocked AOI.",
+      "src": [
+        "jlc-smd-spacing",
+        "ipc-7351"
+      ],
+      "check": "PCBA-20"
+    },
+    {
+      "id": "PCA-05",
+      "section": "placement",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Leave rework access: ≥2 mm free around QFN/BGA for hot-air and nozzles, and no tall part shading a fine-pitch part from inspection.",
+      "why": "Parts that cannot be reworked turn a single defect into a scrapped board.",
+      "src": [
+        "jlc-smd-spacing",
+        "practice"
+      ]
+    },
+    {
+      "id": "PCA-06",
+      "section": "placement",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Put tall, heavy and THT parts on top; bottom SMT parts only small, light ones that survive a second reflow, with height checked against the enclosure.",
+      "why": "Heavy bottom parts fall off in reflow; tall parts clash with the case.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCA-07",
+      "section": "placement",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep MLCCs and other brittle parts away from break lines and orient them with their long axis parallel to the line.",
+      "why": "Depanel bending cracks MLCCs, which then fail short later.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCA-08",
+      "section": "dfa",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Place three global fiducials per SMT side: 1 mm copper dot, 2 mm mask opening, ≥3.35 mm from the edge, asymmetric so the board cannot load rotated.",
+      "why": "No vision reference; Standard PCBA requires fiducials.",
+      "src": [
+        "jlc-rails-fid",
+        "jlc-pcba-cap",
+        "practice"
+      ],
+      "check": "PCBA-33"
+    },
+    {
+      "id": "PCA-09",
+      "section": "dfa",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Add two local fiducials at diagonal corners of each ≤0.5 mm pitch QFP/QFN or BGA.",
+      "why": "Global fiducials alone may not place fine pitch accurately.",
+      "src": [
+        "practice",
+        "ipc-2221b"
+      ]
+    },
+    {
+      "id": "PCA-10",
+      "section": "dfa",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Panelize boards under 70 × 70 mm or for volume: 5 mm rails on two sides carrying fiducials and 2 mm tooling holes.",
+      "why": "Small boards cannot run on the line; no clamp area.",
+      "src": [
+        "jlc-process-edge",
+        "jlc-rails-fid",
+        "jlc-pcba-cap"
+      ]
+    },
+    {
+      "id": "PCA-11",
+      "section": "dfa",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use V-score only for straight lines across the whole panel (panel ≥70 × 70 mm, parallel lines ≥2 mm apart, not on 0.4 mm); otherwise mouse bites with copper ≥0.2 mm away.",
+      "why": "Panel refused, or copper torn at the break.",
+      "src": [
+        "jlc-panel",
+        "jlc-pcb-cap"
+      ],
+      "nocheck": "The tool draws no panel; the panel is the fab's or a person's."
+    },
+    {
+      "id": "PCA-12",
+      "section": "dfa",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give both pads of a 2-terminal chip the same copper load: same trace width or reliefs to planes, no one pad on a plane and the other on a thin trace.",
+      "why": "Uneven heating lifts one end: tombstones on 0402 and smaller.",
+      "src": [
+        "suntron-tomb"
+      ],
+      "nocheck": "The copper balance of the two pads of a chip is not computed by the tool."
+    },
+    {
+      "id": "PCA-13",
+      "section": "dfa",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Prefer 0402 passives and 0603+ for power or HV; use 0201 only when density forces it (JLCPCB Economic minimum 0402).",
+      "why": "0201 raises defect rate and excludes the economic service.",
+      "src": [
+        "jlc-pcba-cap",
+        "practice"
+      ]
+    },
+    {
+      "id": "PCA-14",
+      "section": "dfa",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use IPC-7351 land patterns (nominal density) checked against the actual MPN package drawing, never a look-alike footprint.",
+      "why": "Wrong land pattern gives opens, bridges or tombstones.",
+      "src": [
+        "ipc-7351",
+        "suntron-tomb"
+      ],
+      "nocheck": "Generated footprints are nominal (pcba/footprint_gen.js); the check against the MPN's package drawing is a person's."
+    },
+    {
+      "id": "PCA-15",
+      "section": "dfa",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Draw footprints with 0° matching the part's orientation in its tape (pin 1 per EIA-481 / IPC-7351 zero orientation).",
+      "why": "Rotation errors in the CPL and parts placed backwards.",
+      "src": [
+        "jlc-pcba-faq2",
+        "ipc-7351"
+      ]
+    },
+    {
+      "id": "PCA-16",
+      "section": "dfa",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Mark pin 1 and polarity outside the part body so they stay visible after placement: cathode band or triangle, '+' on polarized capacitors, pin-1 dot on ICs.",
+      "why": "JLCPCB checks polarity from silkscreen, and silkscreen wins over the CPL.",
+      "src": [
+        "jlc-pcba-faq2"
+      ],
+      "nocheck": "Polarity marks outside the body are not judged on the silkscreen by the DRC."
+    },
+    {
+      "id": "PCA-17",
+      "section": "order",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "BOM: refdes, qty, value, package, manufacturer, MPN, assembler part number (e.g. LCSC Cxxxx), DNP flagged; parts not confirmed are not assembled.",
+      "why": "Wrong or missing parts, or substitutions nobody approved.",
+      "src": [
+        "jlc-pcba-faq2",
+        "practice"
+      ],
+      "nocheck": "The order refuses a line without MPN or LCSC (orderReady) — a gate of the order, not a DRC rule id."
+    },
+    {
+      "id": "PCA-18",
+      "section": "order",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "CPL: Designator, Mid X, Mid Y, Layer (Top/Bottom), Rotation; mm, positive rotation counter-clockwise, origin consistent with the Gerbers.",
+      "why": "Parts placed at the wrong place or angle.",
+      "src": [
+        "jlc-cpl",
+        "practice"
+      ],
+      "nocheck": "The tool writes the CPL itself (jlcPackage); its rotation offsets are checked in the assembler's preview (PCA-22)."
+    },
+    {
+      "id": "PCA-19",
+      "section": "order",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Provide an assembly drawing (top and bottom) with refdes, polarity, DNP parts, special processes and the assembly class.",
+      "why": "Operator cannot resolve polarity or DNP questions.",
+      "src": [
+        "practice",
+        "ipc-pcba-guidance"
+      ]
+    },
+    {
+      "id": "PCA-20",
+      "section": "order",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose Economic or Standard PCBA from the capabilities: Economic = one side, ≥0402, 0.8–1.6 mm, no V-cut; Standard = both sides, 01005, rails and fiducials required.",
+      "why": "Order rejected or repriced after upload.",
+      "src": [
+        "jlc-pcba-cap"
+      ],
+      "nocheck": "The service tier is chosen by a person from the board and the assembler's capabilities."
+    },
+    {
+      "id": "PCA-21",
+      "section": "order",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep BOM lines few: reuse values and prefer JLCPCB basic parts; each extended part adds a feeder loading fee (US$3.07 Economic, $1.53 Standard when read).",
+      "why": "Extra lines and extended parts multiply the cost of small runs.",
+      "src": [
+        "jlc-pcba-price",
+        "practice"
+      ],
+      "check": "PCBA-35"
+    },
+    {
+      "id": "PCA-22",
+      "section": "order",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Check every part in the placement preview and correct rotation offsets in the CPL, including bottom-side parts; silkscreen polarity must agree.",
+      "why": "JLCPCB's 0° can differ from yours; a conflict is resolved by the silkscreen.",
+      "src": [
+        "jlc-pcba-faq2",
+        "jlc-cpl"
+      ],
+      "nocheck": "Rotation offsets are seen in the assembler's placement preview, outside the tool."
+    },
+    {
+      "id": "PCA-23",
+      "section": "order",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Read the fab DFM report and fix or justify each item before paying; it checks geometry, not design intent or footprint correctness.",
+      "why": "DFM-clean boards can still be wrong; holds delay the order.",
+      "src": [
+        "practice"
+      ]
+    }
+  ]
+}

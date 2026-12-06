@@ -34,7 +34,7 @@ const TOPICS = [
   K("assembly", "mech", "ASM", "assembly", "Assembly design: DFA, interfaces, fasteners, tolerance stack-ups", "Assemblage", ["assembly", "labels", "render", "interfaces", "dfx"]),
   K("drawings", "mech", "DWG", "drawing", "Technical drawings, GD&T and part documentation", "Dessins et GD&T", ["drawings"]),
   K("simulation", "mech", "SIM", "physics", "Engineering analysis: hand calculations and FEA", "Calcul et simulation", ["physics", "fea", "media"]),
-  K("pcba-circuit", "elec", "PCC", "chip", "Schematic and circuit design of a PCBA", "Schéma et circuit", ["pcba"]),
+  K("pcba-circuit", "elec", "PCC", "chip", "Schematic and circuit design of a PCBA", "Schéma et circuit", ["pcba"], true),
   K("pcba-layout", "elec", "PCL", "pcb", "PCB layout, DFM, DFA, DFT and fabrication package", "Layout, fabrication et commande", ["pcb", "pcba", "dfx"]),
   K("isolation", "elec", "ISO", "creepage", "Electrical isolation: creepage and clearance", "Isolation", ["creepage"]),
   K("lab-bringup", "elec", "LAB", "sensor", "Board bring-up and functional lab tests", "Labo et mise en route", ["elab", "bench"]),
@@ -63,8 +63,8 @@ export const PROCESS_PLAN = [
   P("permanent-mold", "casting", "PMC", "cast", "Gravity permanent mold casting", "Coquille par gravité", ["permanent_mold"], true),
   P("am-polymer", "additive", "AMP", "print3d", "Polymer additive manufacturing: FDM, SLA, SLS / MJF", "Impression 3D polymère", ["fdm", "mjf", "sla"], true),
   P("am-metal", "additive", "AMM", "print3d", "Metal additive manufacturing: laser powder bed fusion", "Impression 3D métal", ["lpbf"], true),
-  P("pcb-fab", "board", "PCB", "pcb", "Bare PCB fabrication: stack-up, finish, impedance, panel", "Fabrication du PCB", ["pcb"]),
-  P("pcba-assembly", "board", "PCA", "chip", "PCBA assembly: SMT, THT, inspection, coating", "Assemblage du PCBA", ["pcba"]),
+  P("pcb-fab", "board", "PCB", "pcb", "Bare PCB fabrication: stack-up, finish, impedance, panel", "Fabrication du PCB", ["pcb"], true),
+  P("pcba-assembly", "board", "PCA", "chip", "PCBA assembly: SMT, THT, inspection, coating", "Assemblage du PCBA", ["pcba"], true),
 ];
 /** Every skill a person can open : the topics, then the process skills whose rule book is written. */
 export const SKILLS = [...TOPICS, ...PROCESS_PLAN.filter((s) => s.ready)];
@@ -101,6 +101,57 @@ export const ARTEFACT_SCREENS = { parts: "part", fab: "part", process: "part", e
     skill that takes it. Read by core/skills.js : a house rule of a project that bonifies an old id, an old id put Off, a house rule written in a
     section that left — each finds its rule in the new skill. Filled as the process skills are written. */
 export const RULE_MOVES = {
+  /* v0.319.0 : fabrication and assembly leave pcba-layout for pcb-fab and pcba-assembly */
+  "PCL-05": ["pcb-fab", "PCB-01"],
+  "PCL-06": ["pcb-fab", "PCB-02"],
+  "PCL-07": ["pcb-fab", "PCB-03"],
+  "PCL-10": ["pcb-fab", "PCB-04"],
+  "PCL-12": ["pcb-fab", "PCB-05"],
+  "PCL-13": ["pcb-fab", "PCB-06"],
+  "PCL-14": ["pcb-fab", "PCB-07"],
+  "PCL-15": ["pcb-fab", "PCB-08"],
+  "PCL-16": ["pcb-fab", "PCB-09"],
+  "PCL-63": ["pcb-fab", "PCB-10"],
+  "PCL-64": ["pcb-fab", "PCB-11"],
+  "PCL-65": ["pcb-fab", "PCB-12"],
+  "PCL-66": ["pcb-fab", "PCB-13"],
+  "PCL-67": ["pcb-fab", "PCB-14"],
+  "PCL-68": ["pcb-fab", "PCB-15"],
+  "PCL-69": ["pcb-fab", "PCB-16"],
+  "PCL-70": ["pcb-fab", "PCB-17"],
+  "PCL-71": ["pcb-fab", "PCB-18"],
+  "PCL-56": ["pcb-fab", "PCB-19"],
+  "PCL-87": ["pcb-fab", "PCB-20"],
+  "PCL-92": ["pcb-fab", "PCB-21"],
+  "PCL-93": ["pcb-fab", "PCB-22"],
+  "PCL-94": ["pcb-fab", "PCB-23"],
+  "PCL-95": ["pcb-fab", "PCB-24"],
+  "PCL-96": ["pcb-fab", "PCB-25"],
+  "PCL-97": ["pcb-fab", "PCB-26"],
+  "PCL-101": ["pcb-fab", "PCB-27"],
+  "PCL-22": ["pcba-assembly", "PCA-01"],
+  "PCL-23": ["pcba-assembly", "PCA-02"],
+  "PCL-24": ["pcba-assembly", "PCA-03"],
+  "PCL-25": ["pcba-assembly", "PCA-04"],
+  "PCL-26": ["pcba-assembly", "PCA-05"],
+  "PCL-80": ["pcba-assembly", "PCA-06"],
+  "PCL-76": ["pcba-assembly", "PCA-07"],
+  "PCL-72": ["pcba-assembly", "PCA-08"],
+  "PCL-73": ["pcba-assembly", "PCA-09"],
+  "PCL-74": ["pcba-assembly", "PCA-10"],
+  "PCL-75": ["pcba-assembly", "PCA-11"],
+  "PCL-77": ["pcba-assembly", "PCA-12"],
+  "PCL-78": ["pcba-assembly", "PCA-13"],
+  "PCL-79": ["pcba-assembly", "PCA-14"],
+  "PCL-81": ["pcba-assembly", "PCA-15"],
+  "PCL-89": ["pcba-assembly", "PCA-16"],
+  "PCL-98": ["pcba-assembly", "PCA-17"],
+  "PCL-99": ["pcba-assembly", "PCA-18"],
+  "PCL-100": ["pcba-assembly", "PCA-19"],
+  "PCL-103": ["pcba-assembly", "PCA-20"],
+  "PCL-104": ["pcba-assembly", "PCA-21"],
+  "PCL-105": ["pcba-assembly", "PCA-22"],
+  "PCL-106": ["pcba-assembly", "PCA-23"],
   /* v0.318.0 : machining, sheet metal, cutting, extrusion and printing leave mech-parts for their process skill */
   "MP-20": ["cnc-machining", "MCH-01"],
   "MP-21": ["cnc-machining", "MCH-02"],
@@ -177,7 +228,7 @@ export const RULE_MOVES = {
   "MP-74": ["hpdc", "HPDC-13"],
   "MP-75": ["hpdc", "HPDC-07"],
 };
-export const SECTION_MOVES = { "mech-parts/injection-molding": "injection-molding", "mech-parts/die-casting": "hpdc", "mech-parts/cnc-milling": "cnc-machining", "mech-parts/cnc-turning": "cnc-machining", "mech-parts/sheet-metal": "sheet-metal", "mech-parts/laser-waterjet": "laser-cutting", "mech-parts/extrusion": "extrusion", "mech-parts/additive": "am-polymer" };
+export const SECTION_MOVES = { "mech-parts/injection-molding": "injection-molding", "mech-parts/die-casting": "hpdc", "mech-parts/cnc-milling": "cnc-machining", "mech-parts/cnc-turning": "cnc-machining", "mech-parts/sheet-metal": "sheet-metal", "mech-parts/laser-waterjet": "laser-cutting", "mech-parts/extrusion": "extrusion", "mech-parts/additive": "am-polymer", "pcba-layout/stackup": "pcb-fab", "pcba-layout/dfm": "pcb-fab", "pcba-layout/dfa": "pcba-assembly", "pcba-layout/jlc-order": "pcba-assembly" };
 
 const cache = new Map();
 /** The whole skill — its sources, sections, rules, review checklist, deliverables and gaps — with its place from the catalogue. → Promise<skill> */

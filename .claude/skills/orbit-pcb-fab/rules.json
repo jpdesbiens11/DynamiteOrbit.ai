@@ -1,0 +1,389 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "pcb-fab",
+  "title": "Bare PCB fabrication: stack-up, finish, impedance, panel",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "PCB-01",
+      "section": "board",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Draw the outline as one closed contour on the profile layer, with cut-outs as separate closed contours; no gaps, overlaps or duplicate segments.",
+      "why": "Open or doubled outlines stop CAM or produce a wrong board shape.",
+      "src": [
+        "ucamco-fabdata"
+      ],
+      "at": "ch. 6",
+      "nocheck": "The tool writes the outline layer itself from the board outline, closed by construction; nothing to judge on a drawn file."
+    },
+    {
+      "id": "PCB-02",
+      "section": "board",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use a standard thickness, 1.6 mm by default (JLCPCB FR-4 0.4–2.0 mm; Economic PCBA only 0.8–1.6 mm; tolerance ±10 % at ≥1.0 mm).",
+      "why": "Non-standard thickness raises cost, lead time and may exclude the assembly service.",
+      "src": [
+        "jlc-pcb-cap",
+        "jlc-pcba-cap"
+      ],
+      "check": "PCBA-50"
+    },
+    {
+      "id": "PCB-03",
+      "section": "board",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep the board as small as the function and enclosure allow; size bands drive prototype price. For Standard PCBA a single board under 70 × 70 mm must be panelized.",
+      "why": "Oversized prototypes cost more; small boards rejected by the standard SMT line.",
+      "src": [
+        "jlc-pcba-cap",
+        "practice"
+      ],
+      "check": "PCBA-53"
+    },
+    {
+      "id": "PCB-04",
+      "section": "board",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep copper ≥0.3 mm from a routed edge (JLCPCB min 0.2 mm, PCBWay 0.25 mm) and ≥0.4 mm from a V-score line.",
+      "why": "Exposed or torn copper at the edge, shorts to the enclosure.",
+      "src": [
+        "jlc-pcb-cap",
+        "pcbway-cap"
+      ],
+      "check": "PCBA-05"
+    },
+    {
+      "id": "PCB-05",
+      "section": "board",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use 2 layers only for slow, low-current boards where one side can stay a near-solid GND pour; use 4 layers for switching regulators, MCU clocks, USB/Ethernet or isolators.",
+      "why": "2-layer boards with broken returns fail EMC and need a respin.",
+      "src": [
+        "ti-slla284",
+        "practice"
+      ],
+      "at": "4.2"
+    },
+    {
+      "id": "PCB-06",
+      "section": "board",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "On 4 layers stack signal / GND / power (or GND) / signal; add layers as signal–plane pairs and keep the stack-up symmetric.",
+      "why": "Inner signal layers without a plane lose their return path; asymmetric stacks warp.",
+      "src": [
+        "ti-slla284",
+        "ti-spraar7"
+      ],
+      "at": "SLLA284 4.2",
+      "check": "PCBA-51"
+    },
+    {
+      "id": "PCB-07",
+      "section": "board",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use 1 oz (35 µm) outer copper by default; specify 1 oz inner when planes carry current (JLCPCB inner default 0.5 oz); choose 2 oz only when IPC-2152 needs it.",
+      "why": "Thin inner planes overheat; heavy copper forces wider gaps and costs more.",
+      "src": [
+        "jlc-pcb-cap",
+        "ipc-2152"
+      ]
+    },
+    {
+      "id": "PCB-08",
+      "section": "board",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "With copper over 35 µm, widen minimum track and space to ≥0.2 mm (JLCPCB 2 oz: 0.16/0.15 mm; Eurocircuits 70 µm: 0.200 mm).",
+      "why": "Fine features in heavy copper over-etch or short.",
+      "src": [
+        "jlc-pcb-cap",
+        "ec-class"
+      ],
+      "check": "PCBA-52"
+    },
+    {
+      "id": "PCB-09",
+      "section": "board",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Specify controlled impedance only where needed (USB 90 Ω diff, Ethernet 100 Ω diff, RF 50 Ω): target, outer layer over solid GND, constant width, fab stack-up, ±10 %.",
+      "why": "Unspecified impedance is not controlled; needless impedance control adds cost.",
+      "src": [
+        "jlc-pcb-cap",
+        "pcbway-cap",
+        "ti-spraar7",
+        "practice"
+      ],
+      "nocheck": "The tool has no impedance solver; the fab's stack-up calculator or impedance coupons decide."
+    },
+    {
+      "id": "PCB-10",
+      "section": "dfm",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Design track and space ≥0.15 mm (Eurocircuits class 6); minimums are JLCPCB 0.10 mm (2-layer 1 oz) and 0.09 mm (multilayer), PCBWay 0.10 mm.",
+      "why": "Designs at the limit lose yield or are refused by a second fab.",
+      "src": [
+        "ec-class",
+        "jlc-pcb-cap",
+        "pcbway-cap"
+      ],
+      "check": "PCBA-03"
+    },
+    {
+      "id": "PCB-11",
+      "section": "dfm",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use 0.3 mm drill / 0.6 mm pad vias by default; do not go below 0.2 mm drill and drill + 0.15 mm pad (JLCPCB min hole 0.15 mm, preferred 0.2 mm).",
+      "why": "Small vias cost extra and fail with drill wander.",
+      "src": [
+        "jlc-pcb-cap",
+        "ec-class"
+      ],
+      "check": "PCBA-10"
+    },
+    {
+      "id": "PCB-12",
+      "section": "dfm",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep annular ring ≥0.15 mm (JLCPCB PTH 2-layer 0.25 rec/0.18 min, multilayer 0.20 rec/0.15 min; Eurocircuits class 6 OAR 0.125 mm).",
+      "why": "Drill breakout opens the connection or fails Class 2/3 acceptance.",
+      "src": [
+        "jlc-pcb-cap",
+        "ec-class",
+        "ipc-6012"
+      ],
+      "check": "PCBA-11"
+    },
+    {
+      "id": "PCB-13",
+      "section": "dfm",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep hole walls ≥0.5 mm apart (JLCPCB pad holes 0.45 mm, vias 0.2 mm) and PTH to track ≥0.35 mm (0.28 mm min).",
+      "why": "Cracks between holes and shorts to tracks after drilling.",
+      "src": [
+        "jlc-pcb-cap"
+      ],
+      "check": "PCBA-12"
+    },
+    {
+      "id": "PCB-14",
+      "section": "dfm",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Size component holes at maximum lead diameter + 0.2 to 0.3 mm, allowing the finished tolerance (JLCPCB PTH +0.13/−0.08 mm).",
+      "why": "Leads do not fit or solder fill is poor.",
+      "src": [
+        "jlc-pcb-cap",
+        "practice"
+      ]
+    },
+    {
+      "id": "PCB-15",
+      "section": "dfm",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep a solder mask dam ≥0.1 mm between pads (JLCPCB green 1 oz 0.10 mm, black/white 0.13 mm, 2 oz 0.20 mm); otherwise gang the opening and accept it knowingly.",
+      "why": "No dam means solder bridges on fine pitch.",
+      "src": [
+        "jlc-pcb-cap",
+        "pcbway-cap"
+      ],
+      "check": "PCBA-30"
+    },
+    {
+      "id": "PCB-16",
+      "section": "dfm",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use 1:1 mask openings (or the fab's expansion) and tent vias except those used as test points.",
+      "why": "Open vias near pads wick solder; masked test vias cannot be probed.",
+      "src": [
+        "jlc-pcb-cap",
+        "jjs-ict"
+      ]
+    },
+    {
+      "id": "PCB-17",
+      "section": "dfm",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "On inner layers keep copper ≥0.2 mm from via holes and ≥0.3 mm from PTH holes (Eurocircuits IPI = IAR + 0.075 mm, min 0.2 mm).",
+      "why": "Inner-layer shorts to holes after drill wander.",
+      "src": [
+        "jlc-pcb-cap",
+        "ec-class"
+      ]
+    },
+    {
+      "id": "PCB-18",
+      "section": "dfm",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep the aspect ratio (board thickness / smallest drill) ≤8:1, i.e. ≥0.2 mm drill on 1.6 mm.",
+      "why": "Thin barrels plate poorly and crack.",
+      "src": [
+        "ec-class",
+        "pcbway-cap"
+      ]
+    },
+    {
+      "id": "PCB-19",
+      "section": "dfm",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep open vias out of SMD pads; where via-in-pad is needed (fine BGA, small QFN), specify filled and capped vias (JLCPCB 0.15–0.55 mm; IPC-4761 type VII).",
+      "why": "Open vias in pads steal solder and give weak joints; JLCPCB builds as is.",
+      "src": [
+        "jlc-pcb-cap",
+        "jlc-pcba-faq2",
+        "ipc-4761",
+        "altium-class3"
+      ],
+      "check": "PCBA-13"
+    },
+    {
+      "id": "PCB-20",
+      "section": "dfm",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Silkscreen line ≥0.15 mm, text height ≥1.0 mm (JLCPCB; PCBWay 0.8 mm), ≥0.15 mm from pads, never on pads or exposed copper.",
+      "why": "Unreadable or clipped legend; ink on pads spoils solder joints.",
+      "src": [
+        "jlc-pcb-cap",
+        "pcbway-cap"
+      ],
+      "nocheck": "Silkscreen widths, heights and clearances are not judged by the DRC; the fab clips silkscreen off pads."
+    },
+    {
+      "id": "PCB-21",
+      "section": "files",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Export Gerber X2 (attributes such as .FileFunction), metric, never RS-274-D; all layers in the same coordinates and precision, none mirrored.",
+      "why": "Layers misread, misaligned or mirrored in CAM.",
+      "src": [
+        "ucamco-gerber",
+        "ucamco-fabdata"
+      ],
+      "at": "Spec 8.5; guide ch. 5",
+      "nocheck": "The tool writes Gerber X2 itself (metric, with attributes); a file from elsewhere is judged by the fab's viewer."
+    },
+    {
+      "id": "PCB-22",
+      "section": "files",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Export drill data as separate PTH and NPTH files (Excellon or Gerber/XNC) with the same origin and units as the Gerbers.",
+      "why": "Plated and non-plated holes swapped or offset.",
+      "src": [
+        "ucamco-fabdata"
+      ],
+      "at": "ch. 9",
+      "nocheck": "The tool writes separate PTH and NPTH drill files itself; nothing to judge on its own output."
+    },
+    {
+      "id": "PCB-23",
+      "section": "files",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Include an IPC-D-356A netlist so the fab tests the bare board against design intent.",
+      "why": "Bare-board test only compares against the Gerbers.",
+      "src": [
+        "ucamco-fabdata",
+        "ipc-d-356",
+        "ipc-pcba-guidance"
+      ],
+      "at": "ch. 11"
+    },
+    {
+      "id": "PCB-24",
+      "section": "files",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Write fab notes: FR-4 (IPC-4101) with Tg, thickness ±10 %, copper per layer, finish, mask/legend colours (IPC-SM-840), IPC-6012 class, impedance table, via treatment.",
+      "why": "The fab guesses; the board differs from the design.",
+      "src": [
+        "ipc-pcba-guidance",
+        "jlc-pcb-cap"
+      ],
+      "nocheck": "The fab notes are written with the order package; the material, Tg and finish choices are a person's."
+    },
+    {
+      "id": "PCB-25",
+      "section": "files",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose ENIG (IPC-4552) for fine pitch ≤0.5 mm, QFN, BGA or flat pads; lead-free HASL is acceptable for coarse-pitch prototypes.",
+      "why": "HASL unevenness causes opens and bridges on fine pitch.",
+      "src": [
+        "practice",
+        "ipc-pcba-guidance",
+        "jlc-pcb-cap"
+      ]
+    },
+    {
+      "id": "PCB-26",
+      "section": "files",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Specify Tg ≥150 °C for multilayer boards going through lead-free reflow, especially on both sides; standard Tg is fine for simple 2-layer boards.",
+      "why": "Low-Tg laminate expands and cracks barrels in lead-free reflow.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "PCB-27",
+      "section": "files",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Review all outputs in an independent Gerber viewer: closed outline, layer alignment, drills, mask and paste openings, viewer warnings.",
+      "why": "Export errors reach the fab unseen.",
+      "src": [
+        "ucamco-fabdata"
+      ],
+      "at": "ch. 20"
+    }
+  ]
+}

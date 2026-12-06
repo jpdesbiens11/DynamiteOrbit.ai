@@ -191,10 +191,13 @@ d'un skill écrit, et n'existe plus dans celui qu'il a quitté.
 | `extrusion` — Extrusion | XTR | 8 | 3 / 3 | Aluminium Extruders Council, Australian Aluminium Council | MP-76 à MP-83 (v0.318.0) |
 | `am-polymer` — Impression 3D polymère | AMP | 8 | 2 / 2 | Hubs, Université de Zurich, Formlabs, Protolabs | MP-84 à MP-91 (v0.318.0) |
 | `am-metal` — Impression 3D métal | AMM | 7 | 5 / 5 | Protolabs (DMLS) | MP-92 et six règles nouvelles tenues par AM-11 à AM-17 (v0.318.0) |
+| `pcb-fab` — Fabrication du PCB | PCB | 27 | 10 / 16 | JLCPCB, PCBWay, Eurocircuits, Ucamco, TI… (celles de `pcba-layout`) | 27 règles PCL de `pcba-layout` (v0.319.0) |
+| `pcba-assembly` — Assemblage du PCBA | PCA | 23 | 2 / 10 | JLCPCB, IPC-7351 (non lu)… (celles de `pcba-layout`) | 23 règles PCL de `pcba-layout` (v0.319.0) |
 
 Depuis v0.318.0, `mech-parts` est la conception d'une pièce **sans** son procédé : intention, matière, tolérances et datums, arêtes et
-features standard, traitements de surface, gamme, livrables ; sa règle MP-111 renvoie au skill du procédé. `pcb-fab` et
-`pcba-assembly` restent « à venir » : leurs règles viendront de `pcba-layout` (étape 5).
+features standard, traitements de surface, gamme, livrables ; sa règle MP-111 renvoie au skill du procédé. Depuis v0.319.0,
+`pcba-layout` garde le placement et le routage ; la fabrication de la carte nue part dans `pcb-fab`, le montage dans `pcba-assembly`
+(les anciens ids PCL dans `RULE_MOVES`). Tous les procédés de l'outil ont maintenant leur skill.
 
 Un MUST sans vérification dit pourquoi (`nocheck`) : l'emplacement du gate, les tolérances, les datums, la porosité acceptée,
 le traitement thermique et le dossier du fournisseur sont sur le dessin ou dans le jugement du fournisseur, pas dans le modèle de la
