@@ -7,7 +7,7 @@
        value asked and the value used — never a silent reinterpretation.
    Pure. */
 
-import { BLOCKS, buildBlock } from "./blocks.js";
+import { BLOCKS, buildBlock, blockParams, blockSentence } from "./blocks.js";
 
 /* names other tools and other habits give to a port : the alias first, then the edit distance */
 const ALIASES = { VIN: ["IN", "VIN", "SRC_A"], VOUT: ["OUT"], VCC: ["VDD", "VIN", "VCOIL"], V_IN: ["IN"], V_OUT: ["OUT"], IN_A: ["SRC_A"], IN_B: ["SRC_B"], A: ["SRC_A"], B: ["SRC_B"], GROUND: ["GND"], VSS: ["GND"], "0V": ["GND"], TX: ["UART_TX", "TXD"], RX: ["UART_RX", "RXD"], SDA: ["I2C_SDA"], SCL: ["I2C_SCL"], CANH: ["CAN_H"], CANL: ["CAN_L"], CS: ["SPI_CS"], SCK: ["SPI_SCK"], MOSI: ["SPI_MOSI"], MISO: ["SPI_MISO"] };
@@ -30,7 +30,7 @@ export function nearest(name, names) {
 export function blockSheet(id, given = {}) {
   const t = BLOCKS[id]; if (!t) return null;
   const built = buildBlock(id, given);
-  return { id, name: t.name, category: t.category, function: typeof t.function === "string" ? t.function : "", desc: t.desc || "",
+  return { id, name: t.name, category: t.category, function: typeof t.function === "string" ? t.function : blockSentence(t, blockParams(t)), desc: t.desc || "",
     params: Object.entries(t.params || {}).map(([key, p]) => ({ key, label: p.label, unit: p.unit || "", default: p.default, min: p.min ?? null, max: p.max ?? null, options: p.options || null, labels: p.labels || null, text: !!p.text })),
     ports: Object.entries(built.ports).map(([name, p]) => ({ name, dir: p.dir, suggest: p.suggest, pool: !!p.pool, lazy: !!p.lazy, spare: !!p.spare, pin: p.lazy ? p.pin : null })),
     parts: built.parts.map((p) => ({ id: p.id, comp: p.comp, value: p.value || "", role: p.role || "" })) };

@@ -221,14 +221,19 @@ const led = { id: "led", name: "Témoin lumineux", category: "Signaler", functio
     return b.out();
   } };
 
-const test = { id: "test", name: "Points de test et mires", category: "Tester", function: "Rendre la carte testable et plaçable en machine", desc: "Un point de test par net à sonder, et les mires optiques de la machine de placement.",
-  params: { nets: P("Nets à sonder", "", "+5V,+3V3,GND", null, null, { text: true }), fiducials: P("Mires", "", 3, 0, 4) },
+const testNets = (p) => String(p.nets ?? "").split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
+const test = { id: "test", name: "Points de test et mires", category: "Tester",
+  function: (p) => (testNets(p).length ? "Rendre la carte testable et plaçable en machine" : Math.round(p.fiducials) ? "Poser les mires optiques de la machine de placement (aucun point de test)" : "Aucun point de test ni mire"),
+  desc: "Un point de test par net à sonder, et les mires optiques de la machine de placement. Nets vides : les mires seules.",
+  params: { nets: P("Nets à sonder (vide : aucun point de test)", "", "+5V,+3V3,GND", null, null, { text: true, empty: true }), fiducials: P("Mires", "", 3, 0, 4) },
   build(p) {
-    const b = builder(), nets = String(p.nets || "").split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
+    const b = builder(), nets = testNets(p);
     nets.forEach((n, i) => { b.part(`TP${i + 1}`, "TP-1.0", n, `Accès de mesure à ${n}`); b.net(`T${i + 1}`, [`TP${i + 1}.TP`], { class: netClass(n) }).port(`T${i + 1}`, `T${i + 1}`, "bidir", n); });
     for (let i = 1; i <= Math.round(p.fiducials); i++) b.part(`FID${i}`, "FID-1.0", "", "Repère optique de placement", { corner: i });
     b.calc("Mires", Math.round(p.fiducials), "", "Trois mires non alignées par face à composants montés en surface : la machine corrige position, rotation et échelle.");
-    b.note("Mires aux coins, à 3 mm au moins des bords, sans cuivre ni sérigraphie dans un rayon de 1 mm.").note("Points de test sur une seule face, espacés de 2,54 mm si un lit à pointes est envisagé.");
+    b.note("Mires aux coins, à 3 mm au moins des bords, sans cuivre ni sérigraphie dans un rayon de 1 mm.");
+    if (nets.length) b.note("Points de test sur une seule face, espacés de 2,54 mm si un lit à pointes est envisagé.");
+    else b.note("Aucun net à sonder : ce bloc ne pose que des mires (une autre face, par exemple) ; les points de test sont dans un autre bloc.");
     return b.out();
   } };
 

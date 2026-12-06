@@ -12,7 +12,7 @@
    its MPN takes the component of the library that carries that MPN (pcba/synth.js steer) ; none : the import says so. Pure but for the
    registry (the catalogue of blocks is shared by the screens). */
 
-import { BLOCKS, BLOCK_CATEGORIES } from "./blocks.js";
+import { BLOCKS, BLOCK_CATEGORIES, blockSentence } from "./blocks.js";
 import { builder, P } from "./blocks_util.js";
 import { setDataTests } from "./lab_bench.js";
 
@@ -78,7 +78,7 @@ export function captureBlock(board, blockId, id, o = {}) {
   const blk = (board.blocks || []).find((b) => b.id === blockId); if (!blk) throw new Error(`Bloc « ${blockId} » introuvable.`);
   const t = BLOCKS[blk.template]; if (!t) throw new Error(`Gabarit « ${blk.template} » inconnu.`);
   const built = t.build({ ...blk.params }), mine = new Map((board.parts || []).filter((p) => p.block === blockId).map((p) => [p.local, p]));
-  return { id, name: o.name || `${t.name} (${board.id})`, category: t.category, function: o.function || (typeof t.function === "string" ? fill(t.function, blk.params) : t.name), desc: o.desc || `Repris du bloc ${blockId} de ${board.id} (${blk.template}), ses paramètres d'alors figés.`,
+  return { id, name: o.name || `${t.name} (${board.id})`, category: t.category, function: o.function || blockSentence(t, blk.params), desc: o.desc || `Repris du bloc ${blockId} de ${board.id} (${blk.template}), ses paramètres d'alors figés.`,
     parts: built.parts.map((p) => { const b = mine.get(p.id) || {}; return { id: p.id, comp: b.comp || p.comp, ...(b.mpn ? { part: b.mpn } : {}), value: b.value ?? p.value ?? "", role: p.role || "", ...(p.near ? { near: p.near } : {}), ...(p.edge ? { edge: true } : {}), ...(p.nc ? { nc: p.nc } : {}) }; }),
     nets: built.nets.map((n) => ({ name: n.name, pins: n.pins, class: n.class, voltage: n.voltage, current: n.current })),
     ports: Object.fromEntries(Object.entries(built.ports).filter(([, p]) => !p.lazy).map(([k, p]) => [k, { net: p.net, dir: p.dir, suggest: p.suggest, ...(p.pool ? { pool: true } : {}) }])),
