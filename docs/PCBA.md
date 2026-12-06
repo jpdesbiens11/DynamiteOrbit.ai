@@ -675,7 +675,7 @@ ODB++ (v0.302.0), un dossier de fabrication Gerber + perçage + IPC-D-356 (v0.30
 (v0.314.0), se lisent aussi ; « KiCad », en tête d'une carte, écrit son projet KiCad, et son retour se lit en trois voies — les retouches de KiCad reprises et
 verrouillées, ce qu'Orbit a changé depuis gardé (v0.317.0). Tout est dit dans `docs/IMPORT_PCB.md`.
 
-## Les connecteurs du jumeau, par leur série (v0.334.0)
+## Les connecteurs du jumeau, par leur série (v0.335.0)
 
 Le jumeau mécanique d'une carte dessine chaque connecteur dont le motif appartient à une série de la bibliothèque par le **modèle de sa
 série** (`pcba/board_connectors.js`), et non plus par une boîte : le modèle est **déplacé** sur les pastilles — sa broche 1 sur la pastille 1 —,

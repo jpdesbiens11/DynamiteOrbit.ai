@@ -77,7 +77,7 @@ pas lue : les lettres sont celles que la page « Electronic color code » donne 
 Le skill de procédé **`wire-harness`** (Produit › Skills) porte ces règles, chaque MUST tenue par une vérification HRN- ou disant pourquoi
 pas.
 
-## 4 bis. Les connecteurs branchés (v0.334.0)
+## 4 bis. Les connecteurs branchés (v0.335.0)
 
 Demande de JP (6 décembre 2026) : « vas-t'on voir des connecteurs au bout des harnais de type mâle et le même connecteur femelle en 3D sur la
 carte ou les sub-PCBA sous la carte principale ? difficile de s'imaginer ces interfaces s'ils ne sont pas connectés et dur à vérifier aussi » ;

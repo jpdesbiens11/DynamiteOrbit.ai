@@ -16,7 +16,7 @@ import { DEMO_DRIVE } from "../../web/js/demo/demo_drive.js";
 
 const results = (b) => { const e = erc(b, LIBRARY), drc = checkBoard(b, LIBRARY), zones = zoneProblems(b, LIBRARY), placement = placementProblems(b, LIBRARY); return { erc: e, drc, zones, placement, flow: flowStatus(b, { erc: e, zones, placement, drc }) }; };
 const STEPS = new Set([...FLOW.filter((f) => !f.gate).map((f) => f.key), "classes", "bom"]), one = (list, field) => list.find((x) => x.field === field);
-const sound = (list) => { for (const x of list) { assert.ok(GUIDE_LEVELS[x.level], x.level); assert.ok(STEPS.has(x.step), `a step to go to : ${x.step}`); assert.match(x.text, /^[A-Z0-9-]+ — /, "the line names its board"); } return list.filter((x) => x.field !== "connectors"); };      // the connectors with no series (v0.334.0) : tests/node/connectors_mated.test.mjs
+const sound = (list) => { for (const x of list) { assert.ok(GUIDE_LEVELS[x.level], x.level); assert.ok(STEPS.has(x.step), `a step to go to : ${x.step}`); assert.match(x.text, /^[A-Z0-9-]+ — /, "the line names its board"); } return list.filter((x) => x.field !== "connectors"); };      // the connectors with no series (v0.335.0) : tests/node/connectors_mated.test.mjs
 
 test("what a board shows of itself : nothing to do on a finished board but two pieces of advice, a first step on an empty one", () => {
   const b = demoBoard(), own = sound(boardGuide(b));
