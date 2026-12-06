@@ -22,6 +22,7 @@ import { disturbs } from "./ai_disturb.js";
 import { aiDiff } from "./ai_loop.js";
 import { snapshotLists, journalChange } from "./ai_door.js";
 import { mergeMemory } from "./memory.js";
+import { baseOf, mergeArtefact, mergeWords } from "./exchange_merge.js";
 
 const dec = new TextDecoder("utf-8");
 const isMap = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -97,13 +98,15 @@ export function exchangePlan(project, pkg, o = {}) {
     rows.push({ key: l.key, kind: l.kind, id: l.id, name: l.name, cls: l.class, state: "absent", group: "keep", action: "keep", way: "absent du retour", why: "fichier absent du retour : gardé tel quel — un retrait s'écrit dans le manifeste", file: l.file, mine: mine ? mine.value : null });
   }
   for (const a of A) if (!seenMine.has(a.key) && M && !lines.some((l) => l.key === a.key)) rows.push({ key: a.key, kind: a.kind, id: a.id, name: a.name, cls: a.cls, state: "added-mine", group: "keep", action: "keep", way: WAYS["added-mine"].fr, why: "ajouté ici depuis l'export : gardé", mine: a.value });
+  for (const r of rows) if (r.group === "ask" && r.mine && isMap(r.theirs) && Object.keys(TRACKED[r.kind] || {}).length) {      // a conflict the history can merge element by element (core/exchange_merge.js)
+    const base = baseOf(P, M, byKey.get(r.lineKey)); if (base) { r.merge = mergeArtefact(r.kind, base, r.theirs, r.mine); r.mergeWords = mergeWords(r.merge); } }
   const counts = Object.fromEntries(Object.keys(ROW_GROUPS).map((g) => [g, rows.filter((r) => r.group === g).length]));
   return { rows, counts, base: (M && M.base) || null, manifest: M, sameProject: !M || !M.project || !M.project.id || M.project.id === P.id, origin: asOrigin(o.origin || (M && M.returned_by)) || "ia" };
 }
 function rowOf(P, { d, line, mine, value, id, state, noBase, renamed }) {
   const kind = (d && d.kind) || line.kind, K = EXCHANGE_KINDS[kind], cls = (line && line.class) || clsOf(kind);
   const key = mine ? mine.key : keyOf(kind, id), name = (isMap(value) && (value.name || value.title)) || (mine && mine.name) || (line && line.name) || id, way = WAYS[state] || { fr: state, take: "mine" };
-  const r = { key, kind, id, name: String(name).slice(0, 120), cls, state, way: way.fr, theirs: value, mine: mine ? mine.value : null, mineKey: mine ? mine.key : null, file: d ? d.path : line.file, renamed };
+  const r = { key, kind, id, name: String(name).slice(0, 120), cls, state, way: way.fr, theirs: value, mine: mine ? mine.value : null, mineKey: mine ? mine.key : null, lineKey: line ? line.key : null, file: d ? d.path : line.file, renamed };
   if (cls === "record" && way.take !== "mine") return { ...r, group: "refuse", action: "refuse", why: `${K.fr} en lecture seule : ce que le paquet y change n'est pas repris` };
   if (way.take === "ask") return { ...r, group: "ask", action: state === "removed-theirs-changed-mine" ? "remove" : mine ? "modify" : "create", take: "mine", why: noBase ? "sans manifeste, pas de base : leur version diffère de celle du projet" : state === "conflict" ? "changé des deux côtés depuis l'export" : WAYS[state].fr, changes: mine && value ? aiDiff(mine.value, value).length : 0, disturb: disturbOf(P, kind, mine, value) };
   if (way.take === "theirs") {
@@ -120,9 +123,10 @@ export function exchangePlanWords(plan) {
   const c = plan.counts, w = (n, one, many) => (n ? `${n} ${n > 1 ? many : one}` : "");
   return [w(c.apply, "à appliquer", "à appliquer"), w(c.ask, "conflit", "conflits"), w(c.refuse, "refusé", "refusés"), w(c.keep, "gardé", "gardés"), w(c.same, "inchangé", "inchangés")].filter(Boolean).join(", ") || "rien";
 }
-/** The rows that will be applied : those taken from them (apply, and the conflicts chosen « theirs »), not set Off. choices : key → "theirs" | "mine" ; off : Set of keys */
+/** The rows that will be applied : those taken from them (apply, and the conflicts chosen « theirs » or merged), not set Off. choices : key →
+    "theirs" | "mine" | "merge" ; off : Set of keys */
 export function chosenRows(plan, choices = {}, off = new Set()) {
-  return plan.rows.filter((r) => !off.has(r.key) && ((r.group === "apply") || (r.group === "ask" && choices[r.key] === "theirs")));
+  return plan.rows.filter((r) => !off.has(r.key) && ((r.group === "apply") || (r.group === "ask" && (choices[r.key] === "theirs" || (choices[r.key] === "merge" && r.merge)))));
 }
 
 /* ---------- applying ---------- */
@@ -139,14 +143,14 @@ function adopt(kind, theirs, mine, origin) {
   void T; return theirs;
 }
 /** Put one row in the project : theirs as it came, what the project keeps whatever comes back kept, a STEP brought back from its file. */
-function put(project, r, pkg, origin) {
+function put(project, r, pkg, origin, choice) {
   const K = EXCHANGE_KINDS[r.kind], keep = fieldsOf(r.kind).keep, mine = r.mine;
   if (r.action === "remove") {
     if (K.list) { const list = Object.entries(EXCHANGE_KEYS).find(([, x]) => x.kind === r.kind)[0]; project[list] = (project[list] || []).filter((x) => String(x.id) !== String(r.mineKey ? r.mineKey.split(":").slice(1).join(":") : r.id)); }
     else if (r.kind === "other") delete project[r.id]; else for (const [k, x] of Object.entries(EXCHANGE_KEYS)) if (x.kind === r.kind) delete project[k];
     return;
   }
-  let v = clone(r.theirs);
+  let v = clone(choice === "merge" && r.merge ? r.merge.value : r.theirs);      // merged : each element from the side that changed it, mine where both did
   if (isMap(v)) {
     for (const f of keep) { if (isMap(mine) && mine[f] !== undefined) v[f] = clone(mine[f]); else delete v[f]; }
     if (r.kind === "part" && isMap(v.step)) { const ref = v.step; v.step = isMap(mine) && isMap(mine.step) && mine.step.text && (!ref.sha256 || sha256(mine.step.text) === ref.sha256) ? clone(mine.step) : pkg.steps.has(ref.path) ? { text: pkg.steps.get(ref.path), file: ref.file || "" } : clone((mine && mine.step) || ref); }
@@ -165,7 +169,7 @@ function put(project, r, pkg, origin) {
 export function applyExchange(project, plan, pkg, o = {}) {
   const before = snapshotLists(project), rows = chosenRows(plan, o.choices, o.off), origin = asOrigin(o.origin) || plan.origin || "ia";
   const order = ["product", "reqs", "icd", "part", "assembly", "board", "software", "case", "lca", "drawing", "labTable", "hilRig", "skills", "frame", "memory", "brief", "other"];
-  for (const r of [...rows].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) put(project, r, pkg, origin);
+  for (const r of [...rows].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) put(project, r, pkg, origin, (o.choices || {})[r.key]);
   if (rows.length) ensureUids(project);
   const entry = rows.length ? journalChange(before, project, { ask: o.ask || `Paquet d'échange rapporté${plan.base ? ` (parti de ${plan.base.point})` : ""}`, when: o.when }) : null;
   return { entry, applied: rows.length };

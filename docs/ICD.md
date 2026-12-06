@@ -53,3 +53,10 @@ l'ICD passe « Modifiée depuis le gel » ; la révision gelée, elle, ne change
   ses lignes portent un uid (`TRACKED.icd`).
 - **L'exemple** : « Exemple : le Rover » pose une ICD fictive entre la carte d'interface RVR-PCBA, sa plaque, et le
   véhicule qui l'intègre (`web/js/demo/demo_rover_icd.js`) ; « Retirer l'exemple » l'enlève (`core/examples.js`).
+
+## L'enveloppe de l'OEM, en STEP
+
+Sur une ligne `envelope`, « Importer l'enveloppe (STEP)… » fait du fichier de l'OEM une pièce du projet — achetée, sa forme
+jamais modifiée (`stepSpec` de `core/importer.js`) — et la relie à la ligne, **en une seule étape annulable**. Elle se pose
+ensuite dans l'assemblage comme toute pièce faite ailleurs (docs/IMPORT_STEP.md). Un format que le noyau ne lit pas est dit.
+

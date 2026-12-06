@@ -14,6 +14,7 @@ import { guideBox } from "../core/guide.js";
 import { ICD_KINDS, ICD_STATES, icdOf, icdState, icdLinks, icdGuide, addRow, setRow, copyRow, removeRow, freezeIcd } from "../core/icd.js";
 import { asExample, examplesIn, dropExample } from "../core/examples.js";
 import { roverIcd } from "../demo/demo_rover_icd.js";
+import { stepSpec, notRead } from "../core/importer.js";
 
 const memo = { sel: null };
 const opt = (v, label, on) => el("option", { value: v, selected: on }, label);
@@ -79,6 +80,7 @@ function render(main, args) {
       const link = (patch) => set("lien", { link: { ...L, ...patch } });
       body.append(el("div", { class: "side-section" }, el("h3", null, "Ce qu'elle relie"),
         field("Exigences (clés)", el("input", { type: "text", value: (r.reqs || []).join(", "), placeholder: reqs.slice(0, 2).map((x) => x.key || x.external_id).join(", ") || "DEMO2-31", "data-icd-reqs": r.id, onChange: (e) => set("exigences", { reqs: e.target.value.split(/[,;\s]+/).filter(Boolean) }) })),
+        r.kind === "envelope" ? envelopeStep(r, L) : null,
         field("Pièce", el("select", { "data-icd-part": r.id, onChange: (e) => link({ part: e.target.value || undefined, iface: undefined }) }, opt("", "—", !L.part), (P.parts || []).map((x) => opt(x.id, `${x.id} — ${x.name || ""}`, x.id === L.part)))),
         part ? field("Interface", el("select", { onChange: (e) => link({ iface: e.target.value || undefined }) }, opt("", "—", !L.iface), (part.interfaces || []).map((i) => opt(i.id, `${i.id} ${i.type}${i.key ? ` (${i.key})` : ""}`, i.id === L.iface)))) : null,
         field("Carte", el("select", { "data-icd-board": r.id, onChange: (e) => link({ board: e.target.value || undefined, ref: undefined, pins: undefined }) }, opt("", "—", !L.board), (P.boards || []).map((b) => opt(b.id, `${b.id} — ${b.name || ""}`, b.id === L.board)))),
@@ -93,6 +95,18 @@ function render(main, args) {
     const R = I.revisions;
     body.append(el("div", { class: "side-section", "data-fold-note": R.length ? `${R.length} gelée${R.length > 1 ? "s" : ""}` : "aucune" }, el("h3", null, "Révisions gelées"),
       R.length ? el("ul", { class: "small" }, [...R].reverse().map((v) => el("li", null, badge(`Rév. ${v.rev}`, "ok"), ` ${String(v.at).slice(0, 10)} · ${v.by} · ${v.rows.length} lignes${v.note ? ` — ${v.note}` : ""}`))) : el("p", { class: "muted small" }, "Aucune : la première se gèle quand chaque ligne est confirmée.")));
+  }
+  /* the envelope of the OEM, as it sends it : a STEP, imported as a part of the project (bought, its geometry never changed) and tied to the line,
+     in ONE step (core/importer.js stepSpec) */
+  function envelopeStep(r, L) {
+    const input = el("input", { type: "file", accept: ".step,.stp", hidden: true, "data-icd-step": r.id, onChange: async (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const no = notRead(f.name); if (no) { toast(`${f.name} : ${no.why}.`, "warn", 8000); return; }
+      const text = await f.text(); if (!/^\s*ISO-10303-21/.test(text)) { toast(`${f.name} n'est pas un fichier STEP (ISO 10303-21).`, "warn", 8000); return; }
+      const spec = { ...stepSpec(text, f.name), name: `Enveloppe — ${f.name.replace(/\.(step|stp)$/i, "")}`, function: `Enveloppe de l'OEM (ICD ${r.id}) : le volume réservé au produit, tel que l'OEM l'envoie.` };
+      commit(`${r.id} : enveloppe STEP importée`, (x) => { x.parts = x.parts || []; x.parts.push(spec); setRow(x, r.id, { link: { ...L, part: spec.id } }); });
+      toast(`Enveloppe importée comme pièce ${spec.id}, reliée à ${r.id}. Elle se pose dans l'assemblage comme toute pièce faite ailleurs ; sa forme ne se modifie pas.`, "success", 8000); } });
+    return el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, btn("Importer l'enveloppe (STEP)…", () => input.click(), { small: true, icon: "step", cls: "icd-step", tip: "Le STEP de l'OEM devient une pièce du projet, reliée à cette ligne — en une étape annulable" }), input);
   }
   function draw() {
     const p = store.project;

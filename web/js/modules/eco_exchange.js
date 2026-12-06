@@ -15,6 +15,7 @@ import { loadSkills } from "../skills/catalog.js";
 import { exchangeFiles, exchangeWords, exchangeSkillIds, MANIFEST } from "../core/exchange.js";
 import { EXCHANGE_KINDS, EXCHANGE_CLASSES } from "../core/exchange_kinds.js";
 import { missingUids, ensureUids } from "../core/uid.js";
+import { addPoint, contextOf } from "../core/history.js";
 
 const kb = (n) => (n < 1024 ? `${n} o` : n < 1048576 ? `${Math.round(n / 1024)} ko` : `${(n / 1048576).toFixed(1).replace(".", ",")} Mo`);
 const stamp = (when = new Date()) => { const t = (n) => String(n).padStart(2, "0"); return `${when.getFullYear()}-${t(when.getMonth() + 1)}-${t(when.getDate())} ${t(when.getHours())}h${t(when.getMinutes())}`; };
@@ -45,8 +46,13 @@ export function packageSection(pkg) {
       el("ul", { class: "small" }, [...M.left_out.map((x) => el("li", null, el("b", null, x.what), ` — ${x.how}`)), ...M.regenerated.map((r) => el("li", null, el("b", null, r.what), ` — ${r.how}`))])));
 }
 
-/** Write the missing uids in the project, as one step, before the package leaves. → how many */
-function fixUids() { const n = missingUids(store.project); if (n) store.commit(`Identifiants stables posés (${n})`, (p) => { ensureUids(p); }); return n; }
+/** Write the missing uids in the project, as one step, before the package leaves ; then a restore point « Paquet d'échange » (when the product
+    changed since « vous êtes ici ») : the base its return is merged against, element by element (core/exchange_merge.js). → how many uids */
+function fixUids() {
+  const n = missingUids(store.project); if (n) store.commit(`Identifiants stables posés (${n})`, (p) => { ensureUids(p); });
+  store.writeHistory("Point automatique : paquet d'échange", (x) => addPoint(x, { kind: "export", label: "Paquet d'échange", context: contextOf(x) }));
+  return n;
+}
 /** The package as a .zip, downloaded. o : as buildPackage */
 export async function packZip(o = {}) {
   const p = store.project; if (!p) return;

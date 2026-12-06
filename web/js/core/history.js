@@ -32,6 +32,7 @@ export const POINT_KINDS = {
   before: { label: "Avant un retour", fr: "automatique, avant de revenir à un autre point", icon: "undo", color: "#64748b" },
   merge: { label: "Fusion dans MAIN", fr: "une branche reprise d'un bloc dans MAIN", icon: "branch", color: "#0f766e" },
   import: { label: "Branche importée", fr: "le travail d'un coéquipier, lu dans son fichier", icon: "download", color: "#c2410c" },
+  export: { label: "Paquet d'échange", fr: "automatique, quand le paquet d'échange de tout le projet part : la base de son retour en trois voies", icon: "download", color: "#0f766e" },
   fea: { label: "Après la Simulation", fr: "automatique, quand les paramètres d'un surrogate de la Simulation reviennent à leur pièce en variante", icon: "physics", color: "#0891b2" },
 };
 /** The branch that is always there, in the centre : where the product is when the branches come back. */

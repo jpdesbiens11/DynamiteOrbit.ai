@@ -85,3 +85,22 @@ test("a package of another project is said ; a file of an unknown kind is said, 
   files.push({ name: "pieces/x.dwiz", text: "dwiz rocket/1 X\nfoo 1\n" });
   const pkg = readPackage(files); assert.ok(pkg.errors.some((e) => /rocket/.test(e.message))); assert.equal(exchangePlan(p, pkg).sameProject, false);
 });
+
+test("a conflict merged element by element : a change of theirs on one operation, one of mine on another — both kept ; the same element changed on both sides stays mine", async () => {
+  const { addPoint } = await import("../../web/js/core/history.js"), { baseOf, mergeArtefact, mergeWords } = await import("../../web/js/core/exchange_merge.js");
+  const p = project(); addPoint(p, { kind: "export", label: "Paquet d'échange", when: "2026-12-05T12:00:00.000Z" });
+  const { manifest, files } = packed(p), part = p.parts.find((x) => x.id === "RVR-2200-04"), [f0, f1] = part.features;
+  assert.equal(manifest.base.point, p.history.head); assert.ok(baseOf(p, manifest, manifest.artefacts.find((l) => l.key === "part:RVR-2200-04")), "the base, from the point the package left from");
+  edit(files, "pieces/RVR-2200-04.part.dwiz", (d) => { d.features[0].name = "Plancher — leur nom"; });
+  f1.name = "Longeron — mon nom";
+  const pkg = readPackage(files), plan = exchangePlan(p, pkg), r = by(plan, "part:RVR-2200-04");
+  assert.equal(r.group, "ask"); assert.ok(r.merge, "the merge is offered"); assert.equal(r.merge.taken, 1); assert.equal(r.merge.kept, 1); assert.equal(r.merge.conflicts, 0); assert.match(r.mergeWords, /1 changement d'eux, 1 changement d'ici/);
+  applyExchange(p, plan, pkg, { choices: { "part:RVR-2200-04": "merge" } });
+  const got = p.parts.find((x) => x.id === "RVR-2200-04"); assert.equal(got.features[0].name, "Plancher — leur nom"); assert.equal(got.features[1].name, "Longeron — mon nom");
+  assert.equal(got.features[0].origin, "ia", "what was taken from them carries their origin"); assert.equal(got.features.length, part.features.length);
+  const same = mergeArtefact("part", { id: "X", features: [{ id: "a", d: 1 }] }, { id: "X", features: [{ id: "a", d: 2 }] }, { id: "X", features: [{ id: "a", d: 3 }] });
+  assert.equal(same.conflicts, 1); assert.equal(same.value.features[0].d, 3, "both changed it : mine stays"); assert.match(mergeWords(same), /1 conflit/);
+  const q = project(); delete q.history; const f2 = packed(q).files; edit(f2, "pieces/RVR-2200-04.part.dwiz", (d) => { d.name = "x"; }); q.parts.find((x) => x.id === "RVR-2200-04").name = "y";
+  assert.equal(by(exchangePlan(q, readPackage(f2)), "part:RVR-2200-04").merge, undefined, "no point to read the base from : the artefact is chosen whole");
+  void f0;
+});

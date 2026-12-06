@@ -64,7 +64,13 @@ les éléments verrouillés reviennent tels quels, et chaque changement que l'ou
 en mots**.
 
 `uid`, `origin` et `locked` ne sont pas la conception : la signature de revue et celle d'une révision gelée les ignorent
-(`VOLATILE` de `core/review.js`).
+(`VOLATILE` de `core/review.js`). **`ext`** non plus : les identifiants d'un élément dans les outils d'où il vient, une clé par outil
+(`ext.kicad` posé par l'import KiCad, `ext.odb`, `ext.altium`) — une donnée source qui voyage dans le paquet, gardée telle quelle, hors
+de l'empreinte du contenu, de `designOf` et de la signature de revue.
+
+Une carte porte aussi la **copie** des composants de la bibliothèque du projet qu'elle emploie (`board.library[id]` marqué
+`from: "project"`) : régénérable, elle sort de son fichier dans le paquet et de son empreinte ; le crochet `syncBoardLibraries` la
+refait dans l'étape du réimport.
 
 ## 3. Trois voies
 
@@ -131,3 +137,16 @@ réglable ; le travail d'une personne ou d'un outil arrive **verrouillé**. Ce q
 maintenant aussi les exigences, l'ICD, la table du labo, le cadre, l'entrevue et le produit, si bien que « Revenir à
 avant » défait tout le paquet), la mémoire s'écrit seule (`autoNote`), et un point de restauration « Après l'IA » suit.
 Un paquet d'un autre projet est dit avant d'appliquer.
+
+## 6. Fusionner un conflit, élément par élément
+
+Un artéfact changé des deux côtés se choisit entier — la vôtre d'office, la leur au choix — ou, quand l'historique garde sa
+**base**, se **fusionne élément par élément** (`web/js/core/exchange_merge.js`). Quand le paquet part, l'écran pose un point de
+restauration « Paquet d'échange » (`POINT_KINDS.export`) ; au retour, l'artéfact tel que ce point le garde est la base, si son
+empreinte est celle du manifeste (`baseOf`). Chaque élément suivi (`TRACKED` : opérations, interfaces, instances,
+accouplements, composants, nets, pistes, vias, plans, blocs et liaisons du logiciel, lignes des exigences et de l'ICD) passe
+par `merge3`, par son uid ; chaque autre champ de l'artéfact, en entier, par `threeWay`. Ce qui n'a changé que d'un côté est
+pris de ce côté ; ce que les deux ont changé reste le vôtre, et est compté (`mergeWords` : « 1 changement d'eux, 1 changement
+d'ici, 1 conflit (le vôtre gardé) »). Sans base, la fusion n'est pas offerte. Un essai la tient sur le Rover : leur nom d'une
+opération, le vôtre d'une autre, les deux gardés ; vérifiée dans Chromium.
+

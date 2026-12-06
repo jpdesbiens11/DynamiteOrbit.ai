@@ -77,4 +77,5 @@ test("wiring : the tile 5 of Produit, after the report, a step up, the « IA » 
   assert.ok(skillsFor("icd").some((s) => s.id === "requirements")); assert.match(read("web/js/modules/report.js"), /icdRows\(store\.project\)/);
   assert.match(read("web/js/core/terms.js"), /ICD_KINDS/); assert.match(read("web/js/core/dwiz_names.js"), /icd: \{ fr|, icd \};/);
   const m = read("web/js/modules/icd.js"); assert.match(m, /class: "studio" \}, left/); assert.match(m, /asExample\(roverIcd\(\), "roverIcd"\)/); assert.match(m, /freezeIcd/);
+  assert.match(m, /stepSpec\(text, f\.name\)/); assert.match(m, /setRow\(x, r\.id, \{ link: \{ \.\.\.L, part: spec\.id \} \}\)/, "the envelope of the OEM : imported and tied to its line in one step");
 });

@@ -30,13 +30,14 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 const safe = (s) => String(s).replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^\.+/, "_").slice(0, 80) || "sans-nom";
 
 /* ---------- the canonical content of an artefact : what the three ways compare ---------- */
-/** What is not the design inside an artefact : a stable identifier (a UUID), who made it (an origin of core/uid.js), its lock. A mission's
+/** What is not the design inside an artefact : a stable identifier (a UUID), who made it (an origin of core/uid.js), its lock, its ids in other
+    tools (`ext`). A mission's
     « origin » (limit, nominal…) is a field of the design and stays. */
 function bare(v) {
   if (Array.isArray(v)) return v.map(bare);
   if (!isMap(v)) return v;
   const out = {};
-  for (const [k, x] of Object.entries(v)) { if ((k === "uid" && isUid(x)) || (k === "origin" && originKind(x)) || k === "locked") continue; out[k] = bare(x); }
+  for (const [k, x] of Object.entries(v)) { if ((k === "uid" && isUid(x)) || (k === "origin" && originKind(x)) || k === "locked" || (k === "ext" && isMap(x))) continue; out[k] = bare(x); }      // ext : the ids of an element in the tools it came from (ext.kicad, ext.odb…), kept, never a change of design
   return out;
 }
 /** The value an artefact file holds, back from its document : the « dw » line taken off, a wrapped value taken out. → value */

@@ -71,7 +71,8 @@ export function importDialog(o = {}) {
         r.changes ? el("span", { class: "muted small" }, ` ${r.changes} changement${r.changes > 1 ? "s" : ""}`) : null,
         (r.group === "apply" || ask) && r.mineKey && r.theirs ? btn(st.side === r.key ? "Fermer" : "Côte à côte", () => { st.side = st.side === r.key ? null : r.key; draw(); }, { small: true, icon: "eye", cls: "xin-side" }) : null),
       el("p", { class: "muted small" }, `${K.fr} · ${r.why || ""}`),
-      ask ? el("div", { class: "xin-choose", role: "radiogroup", "aria-label": `Version de ${r.key}` }, ["mine", "theirs"].map((w) => el("label", { class: "check" }, el("input", { type: "radio", name: `x-${r.key}`, checked: chose === w, onChange: () => { st.choices[r.key] = w; draw(); } }), w === "mine" ? " Garder la mienne" : r.action === "remove" ? " Le retirer (leur choix)" : " Prendre la leur"))) : null,
+      ask ? el("div", { class: "xin-choose", role: "radiogroup", "aria-label": `Version de ${r.key}` }, ["mine", "theirs", ...(r.merge ? ["merge"] : [])].map((w) => el("label", { class: "check", "data-xin-choice": w, "data-tip": w === "merge" ? "Chaque élément (opération, interface, composant, piste, bloc, exigence…) du côté qui l'a changé ; le vôtre là où les deux l'ont changé" : null },
+        el("input", { type: "radio", name: `x-${r.key}`, checked: chose === w, onChange: () => { st.choices[r.key] = w; draw(); } }), w === "mine" ? " Garder la mienne" : w === "merge" ? ` Fusionner élément par élément — ${r.mergeWords}` : r.action === "remove" ? " Le retirer (leur choix)" : " Prendre la leur"))) : null,
       (r.disturb || []).length ? disturbBox(r.disturb, { compact: true }) : null, st.side === r.key ? sideBySide(r) : null);
   }
   function draw() {

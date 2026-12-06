@@ -80,3 +80,14 @@ test("the screen : the Écosystème builds the exchange package and lists it by 
   assert.match(eco, /buildPackage\(request\(\)\)/); assert.match(eco, /packageSection\(pkg\)/); assert.match(eco, /packageButtons\(request\)/);
   assert.match(ui, /store\.commit\(`Identifiants stables posés/); assert.match(ui, /saveFolder/); assert.match(ui, /data-exchange-kind/);
 });
+
+test("what is not the design leaves the fingerprint : the ids of an element in its tools (ext), the copies of the project's library a board carries", async () => {
+  const { contentHash: H } = await import("../../web/js/core/exchange.js"), { withoutDerived: W } = await import("../../web/js/core/exchange_kinds.js"), { designOf } = await import("../../web/js/core/uid.js"), { signature } = await import("../../web/js/core/review.js");
+  const b = { id: "B", parts: [{ ref: "R1", at: [1, 2], ext: { kicad: "1234-abcd" } }], nets: [], library: { "R-0603": { id: "R-0603", from: "project" }, "J-OWN": { id: "J-OWN" } } };
+  const c = JSON.parse(JSON.stringify(b)); c.parts[0].ext.kicad = "9999-ffff";
+  assert.equal(H("board", W("board", b)), H("board", W("board", c)), "a new id in KiCad is not a change of design"); assert.equal(signature(b), signature(c));
+  assert.deepEqual(designOf(b.parts[0]), { ref: "R1", at: [1, 2] });
+  assert.deepEqual(Object.keys(W("board", b).library), ["J-OWN"], "the copies of the project's library are made again by the tool");
+  assert.equal(W("board", { id: "B", library: { a: { from: "project" } } }).library, undefined);
+  c.parts[0].at = [5, 5]; assert.notEqual(H("board", W("board", b)), H("board", W("board", c)));
+});

@@ -123,8 +123,8 @@ export function keepLocked(before, after, keyFn = byId, o = {}) {
   for (const y of locked) out.push(y);
   return { list: out, conflicts, kept: locked.length };
 }
-const strip = (x) => { if (!x || typeof x !== "object") return x; const { uid, origin, locked, auto, ...rest } = x; return rest; };
-/** An element without what is not its design (uid, origin, locked, the Router's mark) — for comparing two versions of it. */
+const strip = (x) => { if (!x || typeof x !== "object") return x; const { uid, origin, locked, auto, ext, ...rest } = x; return rest; };
+/** An element without what is not its design (uid, origin, locked, the Router's mark, its ids in other tools `ext`) — for comparing two versions of it. */
 export const designOf = strip;
 
 /* ---------- three ways ---------- */

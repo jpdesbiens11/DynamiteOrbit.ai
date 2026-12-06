@@ -145,10 +145,13 @@ export function fieldsOf(kind) {
   const line = Object.values(EXCHANGE_KEYS).find((x) => x.kind === kind) || {};
   return { keep: line.keep || [], drop: line.drop || [], file: line.file || [] };
 }
-/** The payload of an artefact without its derived fields. */
+/** The payload of an artefact without its derived fields. A board also leaves out the copies of the project's library it carries (`from:
+    "project"`, pcba/project_library.js) : the hook syncBoardLibraries makes them again from project.library in the step that applies it. */
 export function withoutDerived(kind, value) {
   const { drop } = fieldsOf(kind); if (!drop.length || !isMap(value)) return value;
-  const v = { ...value }; for (const f of drop) delete v[f]; return v;
+  const v = { ...value }; for (const f of drop) delete v[f];
+  if (kind === "board" && isMap(v.library)) { const own = Object.fromEntries(Object.entries(v.library).filter(([, c]) => !(c && c.from === "project"))); if (Object.keys(own).length) v.library = own; else delete v.library; }
+  return v;
 }
 
 /** What is left out of a package of this project, in words, for EXCLUDED.md and the screen. → [{ key, cls, fr, how, size }] */
