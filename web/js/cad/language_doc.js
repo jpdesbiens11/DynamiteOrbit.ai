@@ -1,6 +1,8 @@
 /* DynamiteOrbit.ai — reference of the part language ("DW part/1"), single source for docs/PART_LANGUAGE.md and for the
    generic interview prompt given to Claude (or any other assistant). Keep it exact: the builder accepts what is written here. */
 
+import { RESERVED } from "./expr.js";
+
 export const LANGUAGE_REFERENCE = String.raw`# DynamiteOrbit.ai part language — DW part/1
 
 A part is ONE JSON object. Units: millimetres, degrees, grams. Axes: X to the right, Y to the back, Z up.
@@ -37,6 +39,7 @@ Functions: min max abs sqrt floor ceil round sin cos tan (degrees) hypot clamp(v
   "wall": 3,                                      // short form
   "half": { "expr": "L/2" }                       // derived (read-only)
 }
+Reserved names — a parameter cannot be called: ${RESERVED.join(", ")} (the functions and constants of the expressions); write "floor_t", "h_floor"…
 A parameter may keep other values beside the one that counts: "alts": [150, 200] in its definition — close cousins of the part; only "value" is used.
 A part may name its cousins: "variants": [{ "name": "Long, no window", "off": ["window"], "params": { "L": 200 } }] — "off" lists the ids of the features put aside ("suppressed"), "params" the values; applying one sets both. "variantOn" names the variant in use: it follows the tree (what is put on or off, a parameter changed belongs to it).
 Give every dimension a human would want to tune as a parameter (5 to 15 of them), with a label and sensible min / max.

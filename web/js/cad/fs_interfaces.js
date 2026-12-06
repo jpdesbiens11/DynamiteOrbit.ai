@@ -141,7 +141,7 @@ function emitInterface(G, iface) {
   for (const sf of subs) {
     const N = G.next(), base = { id: iface.id, face, body: iface.body };
     if (sf.op === "hole") emitHole(G, { ...base, d: sf.d, depth: sf.depth, cbore: sf.cbore, csink: sf.csink, start: level }, points(N, sf.pat), N);
-    else if (sf.op === "boss") emitBoss(G, { ...base, d: sf.d, h: sf.h, hole: sf.hole, start: sf.below ? sub(level, sf.h) : level }, points(N, sf.pat), N);
+    else if (sf.op === "boss") emitBoss(G, { ...base, d: sf.d, h: sf.h, hole: sf.hole, start: sf.below ? (F.n[F.axis] > 0 ? sub(level, sf.h) : add(level, sf.h)) : level }, points(N, sf.pat), N);      // the standoff grows into the matter on any face
     else if (sf.op === "pocket") emitPocket(G, { ...base, profile: { poly: corners(sf.rect[0], sf.rect[1], sign), r: sf.r }, depth: sf.depth, start: level }, N);
     else if (sf.op === "pad") emitPad(G, { ...base, profile: { poly: corners(sf.w, sf.h, 1) }, h: sf.t, start: level }, N);
   }

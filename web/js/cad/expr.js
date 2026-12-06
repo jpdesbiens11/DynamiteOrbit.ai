@@ -12,6 +12,15 @@ const FUNCS = {
 const CONSTS = { pi: Math.PI, PI: Math.PI };
 
 export class ExprError extends Error {}
+/** The names a parameter cannot take : the functions and the constants of the expressions (written in docs/PART_LANGUAGE.md and in the reference
+    an AI receives — cad/language_doc.js). */
+export const RESERVED = [...Object.keys(FUNCS), ...Object.keys(CONSTS)];
+/** Why a name cannot be a parameter, with names that can — or null when it can. */
+export function reservedWhy(name) {
+  if (!(name in FUNCS || name in CONSTS)) return null;
+  const what = name in CONSTS ? "une constante des expressions" : `une fonction des expressions (${name}(…))`, ok = [`${name}_t`, `${name}1`, `h_${name}`].filter((x) => !(x in FUNCS || x in CONSTS));
+  return `Nom de paramètre réservé « ${name} » : c'est ${what}. Correctif : nommez-le autrement, par exemple « ${ok[0]} » ou « ${ok[2]} ». Noms réservés : ${RESERVED.join(", ")}.`;
+}
 
 function tokenize(src) {
   const out = [];
@@ -123,7 +132,7 @@ export function resolveParams(params = {}, overrides = {}) {
   const defs = {};
   for (const [name, raw] of Object.entries(params || {})) {
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new ExprError(`Nom de paramètre invalide « ${name} » (lettres, chiffres, _).`);
-    if (name in FUNCS || name in CONSTS) throw new ExprError(`Nom de paramètre réservé « ${name} ».`);
+    if (name in FUNCS || name in CONSTS) throw new ExprError(reservedWhy(name));
     const d = (raw !== null && typeof raw === "object") ? { ...raw } : { value: raw };
     if (name in overrides) d.value = overrides[name];
     defs[name] = d;
