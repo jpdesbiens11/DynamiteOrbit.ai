@@ -10,6 +10,7 @@
    .zip, read (readSkillText), previewed rule by rule (importPlan) and applied in one step (applyImport). Pure : no page. */
 
 import { METHOD_HOW } from "./methods.js";
+import { RULE_MOVES, SECTION_MOVES, plannedMeta } from "../skills/catalog.js";
 
 export const LEVELS = {
   must: { label: "MUST", fr: "obligatoire", tip: "Une revue d'expert le relève, ou la fonction, la sécurité ou la fabrication en dépend", color: "#dc2626", icon: "warning" },
@@ -22,10 +23,53 @@ const today = (now) => (now || new Date()).toISOString().slice(0, 10);
 const clean = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const levelOf = (s) => { const k = String(s || "").toLowerCase(); return LEVELS[k] ? k : "should"; };
 
+/* ---------- rules that moved to another skill ---------- */
+/** Whether house layers still name rules or sections that moved (skills/catalog.js RULE_MOVES, SECTION_MOVES). */
+export function hasMoves(skills, moves = RULE_MOVES, sections = SECTION_MOVES) {
+  for (const [sid, L] of Object.entries(skills || {})) {
+    if (((L && L.off) || []).some((x) => moves[x] && moves[x][0] !== sid)) return true;
+    if (((L && L.own) || []).some((r) => (r.replaces && moves[r.replaces] && moves[r.replaces][0] !== sid) || (sections[`${sid}/${r.section}`] && sections[`${sid}/${r.section}`] !== sid))) return true;
+  }
+  return false;
+}
+/** The house layers of a project with the moved rules carried to their new skill (JP, 6 décembre 2026 : the skills by process — « les règles qui
+    existent ne se perdent pas ») : a house rule that bonifies an old id now bonifies the new one, in the new skill, under a house id of its prefix
+    (`was` keeps the old « skill/id ») ; an old id put Off is the new id put Off ; a house rule written in a section that left goes with it, in
+    « House rules ». Nothing is dropped ; the result has no old id left, so it is the same when read again. → { skills, moved: [« skill/id → skill/id »] } */
+export function migrateSkills(skills, moves = RULE_MOVES, sections = SECTION_MOVES) {
+  const out = JSON.parse(JSON.stringify(skills || {})), moved = [];
+  if (!hasMoves(skills, moves, sections)) return { skills: out, moved };
+  const at = (sk) => { const L = (out[sk] = out[sk] || {}); L.own = L.own || []; L.off = L.off || []; return L; };
+  const prefix = (sk, newId) => { const m = plannedMeta(sk); return m ? m.prefix : String(newId || "R-1").replace(/-\d+$/, ""); };
+  for (const [sid, L] of Object.entries(skills || {})) {
+    for (const r of (L && L.own) || []) {
+      const m = r.replaces && moves[r.replaces], to = m ? m[0] : sections[`${sid}/${r.section}`];
+      if (!to || to === sid) continue;
+      const mine = at(sid), T = at(to), pre = prefix(to, m && m[1]), re = new RegExp(`^${pre}-H(\\d+)$`);
+      mine.own = mine.own.filter((x) => x.id !== r.id);
+      if (T.own.some((x) => x.text === r.text && (x.replaces || null) === (m ? m[1] : null))) continue;      // already there
+      const n = T.own.reduce((k, x) => { const q = re.exec(x.id); return q ? Math.max(k, Number(q[1])) : k; }, 0);
+      const c = { ...r, id: `${pre}-H${n + 1}`, was: r.was || `${sid}/${r.id}`, section: "house" };
+      if (m) c.replaces = m[1];
+      T.own.push(c); moved.push(`${sid}/${r.id} → ${to}/${c.id}`);
+    }
+    for (const x of (L && L.off) || []) {
+      const m = moves[x]; if (!m || m[0] === sid) continue;
+      const mine = at(sid), T = at(m[0]); mine.off = mine.off.filter((y) => y !== x);
+      if (!T.off.includes(m[1])) T.off.push(m[1]); moved.push(`${sid}/${x} → ${m[0]}/${m[1]} (Off)`);
+    }
+  }
+  for (const [sid, L] of Object.entries(out)) if (!L.own.length && !L.off.length) delete out[sid];
+  return { skills: out, moved };
+}
+const current = (project) => { const S = project && project.skills; return S && hasMoves(S) ? migrateSkills(S).skills : S; };
+/** The id of a rule today : an old id that moved → [skill, id] ; otherwise null. */
+export const movedTo = (id, moves = RULE_MOVES) => moves[id] || null;
+
 /* ---------- the house layer of a project ---------- */
-/** What the project adds to a skill. → { own: [rule], off: [industry rule id] } (empty when nothing) */
-export const layerOf = (project, id) => { const L = project && project.skills && project.skills[id]; return { own: (L && L.own) || [], off: (L && L.off) || [] }; };
-function layer(project, id) { project.skills = project.skills || {}; const L = (project.skills[id] = project.skills[id] || {}); L.own = L.own || []; L.off = L.off || []; return L; }
+/** What the project adds to a skill (the moved rules carried to their new skill). → { own: [rule], off: [industry rule id] } (empty when nothing) */
+export const layerOf = (project, id) => { const S = current(project), L = S && S[id]; return { own: (L && L.own) || [], off: (L && L.off) || [] }; };
+function layer(project, id) { if (project.skills && hasMoves(project.skills)) project.skills = migrateSkills(project.skills).skills; project.skills = project.skills || {}; const L = (project.skills[id] = project.skills[id] || {}); L.own = L.own || []; L.off = L.off || []; return L; }
 function tidy(project, id) { const L = project.skills && project.skills[id]; if (L && !L.own.length && !L.off.length) delete project.skills[id]; if (project.skills && !Object.keys(project.skills).length) delete project.skills; }
 /** The next id of a house rule : the prefix of the skill, then H and a number (« PCL-H3 »). */
 export function nextHouseId(skill, project) {
@@ -86,7 +130,7 @@ export function setIndustry(project, skill, ruleId, on) {
     replaces ; house rules without a known section in « House rules », first. → { sections: [{ id, title, house, rules: [row] }], counts } */
 export function skillView(skill, project) {
   const L = layerOf(project, skill.id), off = new Set(L.off), by = new Map(), house = [];
-  for (const r of L.own) { const row = { ...r, origin: "house", on: r.on !== false }; if (r.section && r.section !== "house" && (skill.sections || []).some((s) => s.id === r.section)) (by.get(r.section) || by.set(r.section, []).get(r.section)).push(row); else house.push(row); }
+  for (const r0 of L.own) { const base = r0.replaces ? industryRule(skill, r0.replaces) : null, r = base ? { ...r0, section: base.section } : r0, row = { ...r, origin: "house", on: r.on !== false }; if (r.section && r.section !== "house" && (skill.sections || []).some((s) => s.id === r.section)) (by.get(r.section) || by.set(r.section, []).get(r.section)).push(row); else house.push(row); }
   const replacedBy = new Map(L.own.filter((r) => r.replaces).map((r) => [r.replaces, r.id]));
   const sections = [];
   if (house.length) sections.push({ id: "house", title: "House rules", house: true, rules: house });
@@ -100,6 +144,12 @@ export function skillView(skill, project) {
   const counts = { rules: rows.length, on: on.length, must: on.filter((r) => r.level === "must").length, should: on.filter((r) => r.level === "should").length, tip: on.filter((r) => r.level === "tip").length,
     house: rows.filter((r) => r.origin === "house").length, off: rows.filter((r) => !r.on).length, checked: rows.filter((r) => r.check).length, sources: (skill.sources || []).length };
   return { sections, counts };
+}
+/** How many MUST rules of the industry the tool holds by a check of its own (JP, 6 décembre 2026, par menu : « L'essentiel + vérifications »).
+    A MUST without a check says why in `nocheck`. → { must, checked, reasoned } */
+export function mustChecks(skill) {
+  const m = allRules(skill).filter((r) => r.level === "must");
+  return { must: m.length, checked: m.filter((r) => r.check).length, reasoned: m.filter((r) => !r.check && r.nocheck).length };
 }
 /** The rules that go to an AI : the house rules On first (they prevail), then the industry rules On, section by section. */
 export function activeRules(skill, project) {
@@ -115,7 +165,7 @@ export const agentName = (skill) => `orbit-${skill.id}`;
 const tags = (r) => [LEVELS[r.level] ? LEVELS[r.level].label : "SHOULD", r.origin === "house" ? "house" : "", r.replaces ? `replaces ${r.replaces}` : ""].filter(Boolean).join(", ");
 /** One rule, as one line of Markdown — the line readSkillText reads back. */
 export function ruleLine(r) {
-  const tail = [r.src && r.src.length ? `Sources: ${r.src.join(", ")}${r.at ? ` (${r.at})` : ""}` : "", r.check ? `Tool check: ${r.check}` : ""].filter(Boolean);
+  const tail = [r.src && r.src.length ? `Sources: ${r.src.join(", ")}${r.at ? ` (${r.at})` : ""}` : "", r.check ? `Tool check: ${r.check}` : "", !r.check && r.nocheck ? `Not checked by the tool: ${r.nocheck}` : ""].filter(Boolean);
   return `- **${r.id}** [${tags(r)}] ${r.text}${r.why ? ` — Why: ${r.why}` : ""}${tail.length ? ` · ${tail.join(" · ")}` : ""}`;
 }
 /** The description an agent reads to decide when to load the skill (≤ 1024 characters, no angle brackets). */
@@ -146,7 +196,7 @@ export function skillFiles(skill, project, o = {}) {
     "## What is not verified", "", ...((skill.gaps || []).length ? skill.gaps.map((g) => `- ${g}`) : ["- (nothing said)"]), ""];
   const L = layerOf(project, skill.id);
   const json = { format: "dynamiteorbit/skill@1", skill: skill.id, title: skill.title, exported: today(o.now), project: o.project ? clean(o.project, 80) : undefined,
-    house: L.own, off: L.off, rules: v.sections.flatMap((s) => s.rules.map((r) => ({ id: r.id, section: s.id, level: r.level, origin: r.origin, on: r.on, text: r.text, why: r.why, src: r.src, at: r.at, check: r.check, replaces: r.replaces }))) };
+    house: L.own, off: L.off, rules: v.sections.flatMap((s) => s.rules.map((r) => ({ id: r.id, section: s.id, level: r.level, origin: r.origin, on: r.on, text: r.text, why: r.why, src: r.src, at: r.at, check: r.check, nocheck: r.nocheck, replaces: r.replaces }))) };
   return [{ name: `${dir}/SKILL.md`, text: md.join("\n") }, { name: `${dir}/references/sources.md`, text: src.join("\n") }, { name: `${dir}/references/review.md`, text: rev.join("\n") }, { name: `${dir}/rules.json`, text: JSON.stringify(json, null, 1) }];
 }
 /** The whole skill in ONE Markdown file — to attach to a chat : SKILL.md, then the review and the sources. */
@@ -172,7 +222,7 @@ export function readRuleLine(line) {
   const m = RULE.exec(String(line || "")); if (!m) return null;
   const t = (m[2] || "").split(",").map((x) => x.trim()), lv = t.map((x) => x.toLowerCase()).find((x) => LEVELS[x]);
   const rep = t.map((x) => /^replaces\s+([A-Z][A-Z0-9]*-H?\d+)$/i.exec(x)).find(Boolean);
-  let rest = m[3].split(/\s+·\s+(?:Sources|Tool check):/)[0];
+  let rest = m[3].split(/\s+·\s+(?:Sources|Tool check|Not checked by the tool):/)[0];
   const w = rest.split(/\s+—\s+Why:\s+/); rest = w[0];
   const text = clean(rest.replace(/^\*\*|\*\*$/g, ""), 400); if (!text) return null;
   return { id: m[1] || null, level: lv || "should", house: t.some((x) => /^house$/i.test(x)) || /-H\d+$/.test(m[1] || ""), replaces: rep ? rep[1] : null, text, why: clean(w[1] || "", 300), tagged: !!m[2] };
@@ -196,10 +246,20 @@ export function readSkillText(text) {
   if (!rules.length && !off.length) return { error: "Aucune règle lue : le fichier doit être un SKILL.md exporté par DynamiteOrbit.ai (lignes « - **ID** [MUST] … »), une section « House rules » en lignes « - … », ou un rules.json." };
   return { skill: name ? name[1] : null, rules, off };
 }
+/** A file read before some of its rules moved : the ids that moved to this skill take their new id, and the file counts as this skill's when
+    they are the only rules it brings here. */
+function carryMoved(skill, got) {
+  const to = (id) => { const m = id && RULE_MOVES[id]; return m && m[0] === skill.id ? m[1] : null; };
+  const rules = (got.rules || []).map((r) => ({ ...r, id: to(r.id) || r.id, replaces: to(r.replaces) || r.replaces, movedHere: !!(to(r.id) || to(r.replaces)) }));
+  const off = (got.off || []).map((x) => to(x) || x), here = rules.filter((r) => r.movedHere);
+  if (got.skill && got.skill !== skill.id && (here.length || off.some((x, i) => x !== (got.off || [])[i]))) return { ...got, skill: skill.id, rules: here, off: off.filter((x, i) => x !== (got.off || [])[i]) };
+  return { ...got, rules, off };
+}
 /** What an import would do, rule by rule. → { add: [rule], change: [{ id, before, after }], bonify: [{ of, rule }], off: [id], on: [id], same, left: [{ text, why }] } */
 export function importPlan(skill, project, got) {
   const out = { add: [], change: [], bonify: [], off: [], on: [], same: 0, left: [] };
   if (!got || got.error) return out;
+  got = carryMoved(skill, got);
   if (got.skill && got.skill !== skill.id) { out.left.push({ text: `Le fichier est le skill « ${got.skill} »`, why: `ouvrez le skill « ${got.skill} » pour l'importer` }); return out; }
   const L = layerOf(project, skill.id), mine = new Map(L.own.map((r) => [r.id, r])), secByTitle = new Map((skill.sections || []).map((s) => [s.title.toLowerCase(), s.id]));
   const sec = (r) => (r.section && (skill.sections || []).some((s) => s.id === r.section) ? r.section : secByTitle.get(String(r.sectionTitle || "").toLowerCase()) || "house");
@@ -259,8 +319,8 @@ export function skillGuide(skill, project) {
     its id is taken here by another rule —, a rule changed since stands by its date, what they put Off stays Off ; nothing is erased.
     mine, theirs : project.skills. → { skills, added: [ids], changed: [ids] } */
 export function mergeSkills(mine, theirs) {
-  const out = JSON.parse(JSON.stringify(mine || {})), added = [], changed = [];
-  for (const [id, T] of Object.entries(theirs || {})) {
+  const out = migrateSkills(mine).skills, added = [], changed = [];
+  for (const [id, T] of Object.entries(migrateSkills(theirs).skills)) {
     const L = (out[id] = out[id] || { own: [], off: [] }); L.own = L.own || []; L.off = L.off || [];
     const next = (pre) => { const re = new RegExp(`^${pre}-H(\\d+)$`); return `${pre}-H${L.own.reduce((m, r) => { const x = re.exec(r.id); return x ? Math.max(m, Number(x[1])) : m; }, 0) + 1}`; };
     for (const t0 of (T && T.own) || []) {
@@ -279,7 +339,7 @@ export function mergeSkills(mine, theirs) {
 /** What the report of the project says of its skills : each house rule, and each industry rule put Off. → [[skill, rule, level, text, state]] */
 export function skillRows(project) {
   const out = [];
-  for (const [id, L] of Object.entries((project && project.skills) || {})) {
+  for (const [id, L] of Object.entries(current(project) || {})) {
     for (const r of (L && L.own) || []) out.push([id, r.id, (LEVELS[r.level] || LEVELS.should).label, `${r.text}${r.why ? ` — ${r.why}` : ""}`, `${r.on === false ? "Off" : "On"}${r.replaces ? ` · remplace ${r.replaces}` : ""}`]);
     for (const x of (L && L.off) || []) if (!((L.own || []).some((r) => r.replaces === x))) out.push([id, x, "", "Règle de l'industrie mise de côté dans ce projet", "Off"]);
   }

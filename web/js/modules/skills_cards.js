@@ -43,6 +43,7 @@ export function ruleCard(o) {
       el("code", { class: "skill-id" }, r.id), levelChip(r.level),
       house ? chip("user", r.replaces ? `Maison · bonifie ${r.replaces}` : "Maison", HOUSE_COLOR, `Règle de l'équipe${r.by ? `, par ${r.by}` : ""}${r.when ? `, le ${r.when}` : ""} : elle l'emporte sur les règles de l'industrie`) : null,
       r.check ? chip("check", `Vérifiée · ${r.check}`, "#17694a", `L'outil tient cette règle par sa vérification ${r.check} : un écart sort au guide et à la revue`) : null,
+      !r.check && r.nocheck ? chip("eye-off", "Non vérifiée par l'outil", "#55667c", `Pourquoi : ${r.nocheck}`) : null,
       r.replacedBy ? chip("edit", `Remplacée par ${r.replacedBy}`, HOUSE_COLOR, "Une règle maison la bonifie : c'est elle que l'IA suit") : null,
       el("span", { class: "grow" }),
       house ? [btn("", () => o.act("edit", r), { small: true, icon: "edit", tip: "Modifier cette règle maison" }), btn("", () => o.act("copy", r), { small: true, icon: "copy", tip: "Copier — la copie naît à Off, pour comparer deux tournures" }), btn("", () => o.act("remove", r), { small: true, icon: "trash", tip: r.replaces ? `Retirer — ${r.replaces} revient On` : "Retirer cette règle maison" })]

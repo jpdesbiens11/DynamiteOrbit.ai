@@ -139,7 +139,7 @@ export async function openAiLoopFor(key, more = {}) {
   const apply = o.apply, own = t.key === "project" ? null : [t.key];           // the project marks its own changes, artefact by artefact
   let dlg = null;
   const art = /^(part|assembly|board):(.+)$/.exec(t.key), disturb = art ? (d) => disturbs(store.project, art[1], art[2], d) : null;
-  const books = await loadSkills(skillsOfTarget(t.key)).catch(() => []), skillIds = books.map((sk) => [sk.id, sk.fr]), skills = books.map((sk) => skillBrief(sk, store.project)).join("\n\n");      // the rules of the trade the artefact follows, house rules first (core/skills.js)
+  const books = await loadSkills(skillsOfTarget(t.key, store.project)).catch(() => []), skillIds = books.map((sk) => [sk.id, sk.fr]), skills = books.map((sk) => skillBrief(sk, store.project)).join("\n\n");      // the rules of the trade the artefact follows, house rules first (core/skills.js)
   dlg = openAiLoop({ ...o, skills, skillIds, disturb, ecoKey: t.host || t.key, from: addressOf(location.hash).key, apply: (d) => { applying = own; journaling = { before: snapshotLists(store.project), ask: dlg ? dlg.ask.value : "" }; try { return apply(d); } finally { applying = null; journaling = null; } }, help: [...(o.help || []), ...(more.help || [])], context: more.context || "", targets, target: t.key });
   if (more.ask && dlg) dlg.ask.value = more.ask;                                // the note of the review becomes the request
   return dlg;

@@ -6,8 +6,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { SKILLS, SKILL_GROUPS, skillsFor, skillsOfTarget, loadSkill, loadSkills } from "../../web/js/skills/catalog.js";
-import { skillView, activeRules, addOwn, bonify, setOwn, copyOwn, removeOwn, setIndustry, skillFiles, skillSingle, skillBrief, readSkillText, readRuleLine, importPlan, applyImport, planCount, mergeSkills, skillGuide, skillRows, agentDescription, LEVELS, layerOf } from "../../web/js/core/skills.js";
+import { SKILLS, SKILL_GROUPS, SKILL_FAMILIES, PROCESS_PLAN, RULE_MOVES, SECTION_MOVES, skillsFor, skillsOfTarget, processSkillOf, familyOf, skillMeta, loadSkill, loadSkills } from "../../web/js/skills/catalog.js";
+import { PROCESSES } from "../../web/js/cad/materials.js";
+import { migrateSkills, hasMoves, mustChecks, skillView, activeRules, addOwn, bonify, setOwn, copyOwn, removeOwn, setIndustry, skillFiles, skillSingle, skillBrief, readSkillText, readRuleLine, importPlan, applyImport, planCount, mergeSkills, skillGuide, skillRows, agentDescription, LEVELS, layerOf } from "../../web/js/core/skills.js";
 import { NAV } from "../../web/js/core/app.js";
 import { stairOf, aiTargetOf } from "../../web/js/core/stairs.js";
 import { snapshotLists, journalChange, revertEntry } from "../../web/js/core/ai_door.js";
@@ -44,7 +45,10 @@ test("every rule book : unique ids of its prefix, known levels, why, existing so
       assert.ok(r.src.length && r.src.every((x) => src.has(x)), `${r.id} : its sources exist (${r.src})`);
       if (r.check) assert.ok(checks.has(r.check), `${r.id} : « ${r.check} » is a check of the tool`);
     }
-    if (s.id !== "co-design") { assert.ok(rules.length >= 30, `${s.id} : ${rules.length} rules — a rule book of the trade holds at least 30`); assert.ok(rules.some((r) => r.level === "must"), `${s.id} has MUST rules`); assert.ok(s.review.length >= 5 && s.deliverables.length >= 3, `${s.id} : review and deliverables`); }
+    /* JP, 6 décembre 2026, par menu : « L'essentiel + vérifications » — no floor of rules : the MUST and the numbers that count, each MUST held by a
+       check of the tool or saying why not (a process skill) ; its review and its deliverables */
+    if (s.id !== "co-design") { assert.ok(rules.some((r) => r.level === "must"), `${s.id} has MUST rules`); assert.ok(s.review.length >= 5 && s.deliverables.length >= 3, `${s.id} : review and deliverables`); }
+    if (familyOf(s.id).id === "process") for (const r of rules.filter((x) => x.level === "must")) assert.ok(r.check || (r.nocheck && r.nocheck.length > 10), `${r.id} : a MUST of a process skill has its check, or says why the tool cannot hold it (nocheck)`);
   }
 });
 
@@ -160,4 +164,39 @@ test("French for the eyes only : localize keeps ids and the English beside ; the
   const doc = skillReviewDoc(shown, P()); assert.ok(doc.blocks.some((b) => b.type === "table" && b.rows.some((row) => row[1].includes(f0.text) && row[2].includes(r0.text))));
   assert.equal(localize(s, null), s, "no French : the English as it is");
   const ui = readFileSync(new URL("../../web/js/modules/skills.js", import.meta.url), "utf8"); assert.match(ui, /data-skill-lang/); assert.match(ui, /dw\.skills\.lang/);
+});
+
+/* The skills by process, then by topic (JP, 6 décembre 2026 : « réorganiser les skills par procédés… et le reste par sujet clé de l'industrie »). */
+test("two families : every process of the tool has its process skill, one prefix each ; the skill of a part follows its process", () => {
+  assert.deepEqual(SKILL_FAMILIES.map((f) => f.id), ["process", "topic"]); assert.ok(SKILL_GROUPS.every((g) => SKILL_FAMILIES.some((f) => f.id === g.family)));
+  for (const k of Object.keys(PROCESSES).filter((x) => x !== "purchased")) assert.ok(processSkillOf(k), `the process « ${k} » has its skill in PROCESS_PLAN`);
+  assert.equal(processSkillOf("purchased"), null);
+  const all = [...SKILLS, ...PROCESS_PLAN.filter((s) => !s.ready)];
+  assert.equal(new Set(all.map((s) => s.id)).size, all.length, "one id per skill"); assert.equal(new Set(all.map((s) => s.prefix)).size, all.length, "one prefix per skill");
+  for (const s of PROCESS_PLAN) { assert.equal(familyOf(s.id).id, "process"); assert.equal(!!skillMeta(s.id), s.ready, `${s.id} : listed when ready`); if (s.ready) assert.ok(existsSync(new URL(`../../web/js/skills/data/${s.id}.js`, import.meta.url))); }
+  const p = { parts: [{ id: "A", process: "injection_molding" }, { id: "B", process: "purchased" }], boards: [{ id: "B1" }] }, im = processSkillOf("injection_molding");
+  assert.deepEqual(skillsOfTarget("part:A", p), [...(im.ready ? [im.id] : []), "mech-parts"], "the skill of its process first, then the part");
+  assert.deepEqual(skillsOfTarget("part:B", p), ["mech-parts"]); assert.deepEqual(skillsOfTarget("part:A"), ["mech-parts"], "without the project : the topics");
+  assert.deepEqual(skillsOfTarget("board:B1", p).slice(0, 2), ["pcba-circuit", "pcba-layout"]);
+});
+
+test("rules that moved : a house rule that bonifies an old id, an old id Off, a house rule of a section that left — each finds its new skill", () => {
+  const moves = { "MP-56": ["injection-molding", "IM-03"], "MP-68": ["hpdc", "HPDC-04"] }, secs = { "mech-parts/injection-molding": "injection-molding" };
+  const S = { "mech-parts": { own: [{ id: "MP-H1", text: "Our draft", why: "w", replaces: "MP-56", section: "injection-molding" }, { id: "MP-H2", text: "Our gate rule", why: "w", section: "injection-molding" }, { id: "MP-H3", text: "Our pocket rule", why: "w", section: "cnc-milling" }], off: ["MP-56", "MP-68", "MP-10"] },
+    "injection-molding": { own: [{ id: "IM-H1", text: "Already ours", why: "w", section: "house" }], off: [] } };
+  assert.ok(hasMoves(S, moves, secs)); const { skills, moved } = migrateSkills(S, moves, secs);
+  assert.deepEqual(skills["mech-parts"], { own: [S["mech-parts"].own[2]], off: ["MP-10"] }, "what did not move stays");
+  const im = skills["injection-molding"]; assert.deepEqual(im.own.map((r) => [r.id, r.replaces || null, r.was || null]), [["IM-H1", null, null], ["IM-H2", "IM-03", "mech-parts/MP-H1"], ["IM-H3", null, "mech-parts/MP-H2"]]);
+  assert.deepEqual(im.off, ["IM-03"]); assert.deepEqual(skills.hpdc, { own: [], off: ["HPDC-04"] }); assert.equal(moved.length, 4);
+  assert.ok(!hasMoves(skills, moves, secs)); assert.deepEqual(migrateSkills(skills, moves, secs).skills, skills, "read again : the same");
+  assert.deepEqual(migrateSkills(undefined, moves, secs).skills, {});
+  /* the table of the catalogue : each old id names a rule of a written skill, and is gone from the skill it left */
+  for (const [old, [to, id]] of Object.entries(RULE_MOVES)) { const t = byId[to]; assert.ok(t, `${old} → ${to} : a written skill`); assert.ok(t.sections.some((x) => x.rules.some((r) => r.id === id)), `${old} → ${to}/${id} exists`); assert.ok(!all.some((s) => s.sections.some((x) => x.rules.some((r) => r.id === old))), `${old} has left its old skill`); }
+  for (const [k, to] of Object.entries(SECTION_MOVES)) { const [from, sec] = k.split("/"); assert.ok(byId[to], `${k} → ${to}`); assert.ok(!byId[from].sections.some((x) => x.id === sec), `${k} has left`); }
+});
+
+test("the MUST rules held by a check of the tool, counted skill by skill", () => {
+  for (const s of all) { const c = mustChecks(s); assert.ok(c.checked <= c.must); }
+  const c = mustChecks({ sections: [{ id: "a", rules: [{ id: "X-1", level: "must", check: "MLD-01" }, { id: "X-2", level: "must", nocheck: "geometry not read" }, { id: "X-3", level: "should" }] }] });
+  assert.deepEqual(c, { must: 2, checked: 1, reasoned: 1 });
 });

@@ -5,14 +5,18 @@
    skills (the PCBA : the circuit and the layout) opens a small menu. A screen declares nothing : its line is in skills/catalog.js (`screens`). */
 
 import { el, icon } from "./dom.js";
-import { skillsFor, groupOf } from "../skills/catalog.js";
+import { skillsFor, groupOf, skillMeta, processSkillsOf, ARTEFACT_SCREENS } from "../skills/catalog.js";
+import { store } from "./store.js";
 import { addressOf } from "./stairs.js";
 
 const enc = encodeURIComponent;
-/** Where the button of a screen leads. hash : the address of the screen. → [{ id, fr, title, icon, color, hash }] */
-export function skillLinks(hash) {
-  const { key } = addressOf(hash), from = String(hash || "").replace(/^#\/?/, "");
-  return skillsFor(key).map((s) => ({ id: s.id, fr: s.fr, title: s.title, icon: s.icon, color: groupOf(s.id).color, hash: `#/skills/${enc(s.id)}/${enc(from)}` }));
+/** Where the button of a screen leads : the skill of the process of the artefact it shows (a part : its process ; a board : the PCB and its
+    assembly), then the topics of the screen. hash : the address of the screen ; project : the open project. → [{ id, fr, title, icon, color, hash }] */
+export function skillLinks(hash, project) {
+  const { key, args } = addressOf(hash), from = String(hash || "").replace(/^#\/?/, ""), kind = ARTEFACT_SCREENS[key];
+  const proc = kind && args[0] ? processSkillsOf(kind, args[0], project).map(skillMeta) : [], topics = skillsFor(key);
+  const list = kind === "board" ? [...topics, ...proc] : [...proc, ...topics];
+  return list.filter((s, i) => s && list.findIndex((x) => x && x.id === s.id) === i).map((s) => ({ id: s.id, fr: s.fr, title: s.title, icon: s.icon, color: groupOf(s.id).color, hash: `#/skills/${enc(s.id)}/${enc(from)}` }));
 }
 
 function openMenu(anchor, links) {
@@ -35,7 +39,7 @@ export function installSkill() {
   const place = () => {
     queued = false; const main = document.getElementById("main"); if (!main) return;
     /* the head of the left panel ; on a page without panels, the head of the page (the Shop, DFx, Review) or of the software path (Interfaces, Missions) */
-    const side = [...main.querySelectorAll(".side-head")].find((h) => !h.closest(".side.right, .split.right")) || main.querySelector(".page-head") || main.querySelector(".swl-head") || null, links = side ? skillLinks(location.hash) : [], sig = links.map((l) => l.hash).join(" ");
+    const side = [...main.querySelectorAll(".side-head")].find((h) => !h.closest(".side.right, .split.right")) || main.querySelector(".page-head") || main.querySelector(".swl-head") || null, links = side ? skillLinks(location.hash, store.project) : [], sig = links.map((l) => l.hash).join(" ");
     for (const old of main.querySelectorAll(".head-skill")) if (old.parentElement !== side || old.dataset.sig !== sig) old.remove();
     if (!side || !links.length || side.querySelector(":scope > .head-skill")) return;
     const names = links.map((l) => `« ${l.fr} »`).join(" et "), tip = `Skill — les règles du métier que l'IA suit sur cet écran (${names}) : les lire, avec leurs sources ; les bonifier de votre expertise ; les exporter vers votre agent, les réimporter`;

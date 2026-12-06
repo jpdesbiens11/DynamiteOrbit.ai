@@ -12,8 +12,8 @@ import { store } from "../core/store.js";
 import { registerModule, setGuide } from "../core/app.js";
 import { guideBox } from "../core/guide.js";
 import { pickList } from "../core/pick_list.js";
-import { skillView, skillGuide, addOwn, bonify, setOwn, copyOwn, removeOwn, setIndustry, localize, LEVELS, LEVEL_KEYS, HOUSE_COLOR } from "../core/skills.js";
-import { SKILLS, SKILL_GROUPS, skillMeta, groupOf, loadSkill, loadSkillFr } from "../skills/catalog.js";
+import { skillView, mustChecks, skillGuide, addOwn, bonify, setOwn, copyOwn, removeOwn, setIndustry, localize, LEVELS, LEVEL_KEYS, HOUSE_COLOR } from "../core/skills.js";
+import { SKILLS, SKILL_GROUPS, SKILL_FAMILIES, PROCESS_PLAN, skillMeta, groupOf, familyOf, loadSkill, loadSkillFr } from "../skills/catalog.js";
 import { drawRules, howChip } from "./skills_cards.js";
 import { ioButtons } from "./skills_io.js";
 
@@ -25,8 +25,11 @@ const setLang = (l) => { try { localStorage.setItem(LANG_KEY, l); } catch (e) { 
 const ORIGINS = [["all", "Toutes", "library"], ["house", "Maison", "user"], ["industry", "Industrie", "report"], ["off", "À Off", "eye-off"]];
 const enc = encodeURIComponent;
 
+/** The menu of the skills : the two families (JP, 6 décembre 2026 : « par procédés… et le reste par sujet clé de l'industrie »), each by its groups ;
+    a process skill not written yet is listed « à venir ». */
 function groups() {
-  return SKILL_GROUPS.map((g) => ({ label: g.label, color: g.color, items: SKILLS.filter((s) => s.group === g.id).map((s) => ({ id: s.id, title: s.fr, sub: s.title, icon: s.icon, dot: g.color })) })).filter((g) => g.items.length);
+  return SKILL_FAMILIES.flatMap((f) => SKILL_GROUPS.filter((g) => g.family === f.id).map((g) => ({ label: `${f.label} · ${g.label}`, color: g.color,
+    items: [...SKILLS.filter((s) => s.group === g.id), ...PROCESS_PLAN.filter((s) => s.group === g.id && !s.ready)].map((s) => ({ id: s.id, title: s.fr, sub: s.ready ? s.title : `À venir — ${s.title}`, icon: s.icon, dot: s.ready ? g.color : "#cbd5e1" })) }))).filter((g) => g.items.length);
 }
 
 function render(main, args) {
@@ -61,8 +64,8 @@ function render(main, args) {
     const g = groupOf(skill.id);
     left.append(el("div", { class: "side-head" }, el("h2", null, "Skills")),
       el("div", { class: "side-actions", "data-artefact-pick": "skills" },
-        pickList({ label: "Le skill", value: skill.id, groups: groups(), onPick: (k) => go(k) }),
-        el("small", { class: "muted", style: { display: "block", marginTop: ".25rem" } }, `${g.label} · ${v.counts.on} règles suivies, ${v.counts.house} maison`)),
+        pickList({ label: "Le skill", value: skill.id, groups: groups(), onPick: (k) => (skillMeta(k) ? go(k) : toast("Ce skill de procédé est à venir : ses règles s'écrivent, une étape à la fois.", "info")) }),
+        el("small", { class: "muted", style: { display: "block", marginTop: ".25rem" } }, `${familyOf(skill.id).label} · ${g.label} · ${v.counts.on} règles suivies, ${v.counts.house} maison · MUST vérifiés par l'outil : ${mustChecks(skill).checked} / ${mustChecks(skill).must}`)),
       el("div", { class: "side-actions" }, el("div", { class: "side-actions-row" },
         btn("Ajouter une règle maison", () => act("add-in", null, {}), { primary: true, icon: "plus", tip: "Ce que l'expérience de l'équipe a appris : une règle que l'IA suit en premier, gardée dans le projet" }))));
     const body = el("div", { class: "side-scroll" }); left.append(body);

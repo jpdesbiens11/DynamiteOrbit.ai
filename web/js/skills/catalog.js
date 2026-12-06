@@ -5,19 +5,31 @@
    extends. This file says which skills exist, their place (discipline, colour, pictogram) and which screens use them ; the rules themselves
    are in skills/data/<id>.js, loaded when asked (loadSkill). Pure : no page. */
 
-/** The disciplines, as the top bar groups them (core/app.js NAV) : the same colours and pictograms. */
+/** The two families of the skills (JP, 6 décembre 2026 : « réorganiser les skills par procédés… impression 3D plastique et métal, PCB, assemblage
+    PCBA, etc. et le reste par sujet clé de l'industrie (test HIL, SW design embarqué, écriture des requis, etc.) ») : a PROCESS skill holds what a
+    process asks of the design (DFM, tooling, tolerances of the process) ; a TOPIC skill holds a key subject of the industry, whatever the process. */
+export const SKILL_FAMILIES = [
+  { id: "process", label: "Procédés", icon: "cast", color: "#b45309", tip: "Un skill par procédé de l'outil : ce que le procédé demande à la conception" },
+  { id: "topic", label: "Sujets", icon: "report", color: "#475569", tip: "Les sujets clés de l'industrie, quel que soit le procédé" },
+];
+/** The groups, each in its family : the processes by nature (mechanical, then the board), the topics by discipline as the top bar groups them
+    (core/app.js NAV) — the same colours and pictograms. */
 export const SKILL_GROUPS = [
-  { id: "mech", label: "Mécanique", icon: "part", color: "#2563eb" },
-  { id: "elec", label: "Électronique", icon: "chip", color: "#16a34a" },
-  { id: "soft", label: "Logiciel", icon: "code", color: "#0891b2" },
-  { id: "product", label: "Produit", icon: "report", color: "#7c3aed" },
+  { id: "forming", family: "process", label: "Usinage, tôle, découpe, extrusion", icon: "mill", color: "#2563eb" },
+  { id: "casting", family: "process", label: "Moulage et fonderie", icon: "cast", color: "#d97706" },
+  { id: "additive", family: "process", label: "Fabrication additive", icon: "print3d", color: "#be185d" },
+  { id: "board", family: "process", label: "Carte électronique", icon: "pcb", color: "#15803d" },
+  { id: "mech", family: "topic", label: "Mécanique", icon: "part", color: "#2563eb" },
+  { id: "elec", family: "topic", label: "Électronique", icon: "chip", color: "#16a34a" },
+  { id: "soft", family: "topic", label: "Logiciel", icon: "code", color: "#0891b2" },
+  { id: "product", family: "topic", label: "Produit", icon: "report", color: "#7c3aed" },
 ];
 
-const K = (id, group, prefix, icon, title, fr, screens) => ({ id, group, prefix, icon, title, fr, screens });
-/** Every skill : id (its file, and « orbit-<id> » as an agent skill), the prefix of its rule ids, its pictogram, its English title (the trade's
+const K = (id, group, prefix, icon, title, fr, screens) => ({ id, group, prefix, icon, title, fr, screens, ready: true });
+/** The topic skills : id (its file, and « orbit-<id> » as an agent skill), the prefix of its rule ids, its pictogram, its English title (the trade's
     words, like the rules), its French name for the screens, and the screens (keys of the address) that use it — the first skill of a screen
     is the one its button opens. */
-export const SKILLS = [
+const TOPICS = [
   K("mech-parts", "mech", "MP", "part", "Mechanical part design for manufacturing (DFM) and process plan", "Pièces et procédés", ["shop", "parts", "interfaces", "process", "extrusion", "library", "busbar", "flex", "fab", "dfx"]),
   K("assembly", "mech", "ASM", "assembly", "Assembly design: DFA, interfaces, fasteners, tolerance stack-ups", "Assemblage", ["assembly", "labels", "render", "interfaces", "dfx"]),
   K("drawings", "mech", "DWG", "drawing", "Technical drawings, GD&T and part documentation", "Dessins et GD&T", ["drawings"]),
@@ -34,15 +46,62 @@ export const SKILLS = [
   K("dfe-lca", "product", "LCA", "leaf", "Design for environment: life-cycle assessment", "DFE · cycle de vie", ["dfe"]),
   K("co-design", "product", "CD", "sparkle", "AI + human co-design with DynamiteOrbit.ai", "Co-conception IA + humain", ["history", "memory", "eco", "backup", "team"]),
 ];
+/** The process skills, one per process of the tool (cad/materials.js PROCESSES ; a board : pcb, then its assembly) — written step by step
+    (the programme of 6 December : the frame, then injection and HPDC, then sand, LPDC and gravity, then the others). `ready` : its rule book is
+    in skills/data ; a skill not ready yet is shown « à venir » and no artefact follows it. Two neighbouring processes share a skill when their
+    rules are nearly all the same (milling and turning, aluminium and plastic extrusion, FDM / MJF / SLA). */
+const P = (id, group, prefix, icon, title, fr, processes, ready = false) => ({ id, group, prefix, icon, title, fr, processes, screens: [], ready });
+export const PROCESS_PLAN = [
+  P("cnc-machining", "forming", "CNC", "mill", "CNC machining: milling and turning", "Usinage CNC", ["cnc_milling", "cnc_turning"]),
+  P("sheet-metal", "forming", "SM", "bend", "Sheet metal: cutting, bending, hardware", "Tôlerie pliée", ["sheet_metal"]),
+  P("laser-cutting", "forming", "LC", "laser", "Precision laser and waterjet cutting", "Découpe laser", ["laser_cut"]),
+  P("extrusion", "forming", "EXT", "extrusion", "Extrusion: aluminium and plastic profiles", "Extrusion", ["extrusion_al", "extrusion_plastic"]),
+  P("injection-molding", "casting", "IM", "cast", "Plastic injection molding", "Injection plastique", ["injection_molding"]),
+  P("hpdc", "casting", "HPDC", "cast", "High pressure die casting (HPDC)", "Fonderie sous pression (HPDC)", ["die_casting"]),
+  P("sand-casting", "casting", "SC", "cast", "Sand casting", "Moulage au sable", ["sand_casting"]),
+  P("lpdc", "casting", "LPDC", "cast", "Low pressure die casting (LPDC)", "Fonderie basse pression (LPDC)", ["lp_die_casting"]),
+  P("permanent-mold", "casting", "PMC", "cast", "Gravity permanent mold casting", "Coquille par gravité", ["permanent_mold"]),
+  P("am-polymer", "additive", "AMP", "print3d", "Polymer additive manufacturing: FDM, SLA, SLS / MJF", "Impression 3D polymère", ["fdm", "mjf", "sla"]),
+  P("am-metal", "additive", "AMM", "print3d", "Metal additive manufacturing: laser powder bed fusion", "Impression 3D métal", ["lpbf"]),
+  P("pcb-fab", "board", "PCB", "pcb", "Bare PCB fabrication: stack-up, finish, impedance, panel", "Fabrication du PCB", ["pcb"]),
+  P("pcba-assembly", "board", "PCA", "chip", "PCBA assembly: SMT, THT, inspection, coating", "Assemblage du PCBA", ["pcba"]),
+];
+/** Every skill a person can open : the topics, then the process skills whose rule book is written. */
+export const SKILLS = [...TOPICS, ...PROCESS_PLAN.filter((s) => s.ready)];
 export const skillMeta = (id) => SKILLS.find((s) => s.id === id) || null;
-export const groupOf = (id) => { const s = skillMeta(id); return (s && SKILL_GROUPS.find((g) => g.id === s.group)) || SKILL_GROUPS[3]; };
+/** A skill of the catalogue, ready or still to come. */
+export const plannedMeta = (id) => SKILLS.find((s) => s.id === id) || PROCESS_PLAN.find((s) => s.id === id) || null;
+export const groupOf = (id) => { const s = plannedMeta(id); return (s && SKILL_GROUPS.find((g) => g.id === s.group)) || SKILL_GROUPS[SKILL_GROUPS.length - 1]; };
+export const familyOf = (id) => SKILL_FAMILIES.find((f) => f.id === groupOf(id).family) || SKILL_FAMILIES[1];
+/** The process skill of a process of the tool, ready or not (null : a purchased part, an unknown process). */
+export const processSkillOf = (process) => PROCESS_PLAN.find((s) => s.processes.includes(process)) || null;
 /** The skills a screen uses, the one its button opens first. key : the first word of the address. → [meta] */
 export const skillsFor = (key) => SKILLS.filter((s) => s.screens.includes(key)).sort((a, b) => a.screens.indexOf(key) - b.screens.indexOf(key) || SKILLS.indexOf(a) - SKILLS.indexOf(b));
-/** The skills an artefact handed to an AI follows, from its key in the common loop (modules/ai_loop.js : part:, assembly:, board:, drawing:, case:, iso:). */
-export function skillsOfTarget(key) {
-  const k = String(key || "").split(":")[0];
-  return ({ part: ["mech-parts"], assembly: ["assembly"], board: ["pcba-circuit", "pcba-layout"], drawing: ["drawings"], case: ["simulation"], iso: ["isolation"], dfe: ["dfe-lca"], sw: ["embedded-sw", "sw-verification"], hil: ["hil"], memory: ["co-design"], project: ["co-design"] })[k] || [];
+const ready = (id) => !!skillMeta(id);
+/** The process skills an artefact follows : a part, the skill of its process (part.process) ; a board, the bare PCB then its assembly. → [ids] */
+export function processSkillsOf(kind, id, project) {
+  if (!project) return [];
+  if (kind === "part") { const p = (project.parts || []).find((x) => x.id === id), s = p && processSkillOf(p.process); return s && ready(s.id) ? [s.id] : []; }
+  if (kind === "board") return ["pcb-fab", "pcba-assembly"].filter(ready);
+  return [];
 }
+/** The skills an artefact handed to an AI follows, from its key in the common loop (modules/ai_loop.js : part:, assembly:, board:, drawing:,
+    case:, iso:) — the skill of its process first (when the project is given and the skill is written), then the topics. */
+export function skillsOfTarget(key, project) {
+  const [k, ...rest] = String(key || "").split(":"), id = rest.join(":");
+  const topics = ({ part: ["mech-parts"], assembly: ["assembly"], board: ["pcba-circuit", "pcba-layout"], drawing: ["drawings"], case: ["simulation"], iso: ["isolation"], dfe: ["dfe-lca"], sw: ["embedded-sw", "sw-verification"], hil: ["hil"], memory: ["co-design"], project: ["co-design"] })[k] || [];
+  const proc = processSkillsOf(k, id, project);
+  return k === "board" ? [...topics, ...proc] : [...proc, ...topics];
+}
+/** The screens whose address names an artefact in its first argument : the button « Skill » of such a screen adds the skill of its process. */
+export const ARTEFACT_SCREENS = { parts: "part", fab: "part", process: "part", extrusion: "part", busbar: "part", flex: "part", pcba: "board", pcb: "board", elab: "board" };
+
+/** Where the rules of an industry skill have moved (JP, 6 décembre 2026 : the skills by process ; « les règles qui existent ne se perdent pas :
+    elles changent de skill, avec leur id ancien dans la table »). old rule id → [skill, new rule id] ; and a section of the old skill → the
+    skill that takes it. Read by core/skills.js : a house rule of a project that bonifies an old id, an old id put Off, a house rule written in a
+    section that left — each finds its rule in the new skill. Filled as the process skills are written. */
+export const RULE_MOVES = {};
+export const SECTION_MOVES = {};
 
 const cache = new Map();
 /** The whole skill — its sources, sections, rules, review checklist, deliverables and gaps — with its place from the catalogue. → Promise<skill> */

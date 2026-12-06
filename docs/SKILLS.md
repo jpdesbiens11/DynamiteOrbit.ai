@@ -11,7 +11,19 @@ agents), l'écran autour reste en français.
 ## 1. Ce qu'est un skill
 
 Un **skill** est le livre de règles d'un métier : ce qu'une IA suit quand elle écrit un artéfact de ce module, et ce qu'un expert
-relit en revue. La plateforme en porte quinze (`web/js/skills/catalog.js`) :
+relit en revue.
+
+**Deux familles** (JP, 6 décembre 2026 : « réorganiser les skills par procédés, incluant impression 3D plastique et métal, PCB,
+assemblage PCBA, etc. et le reste par sujet clé de l'industrie (test HIL, SW design embarqué, écriture des requis, etc.) » ; v0.313.0) :
+
+- **Procédés** — un skill par procédé de l'outil (`PROCESS_PLAN` de `web/js/skills/catalog.js`, chaque procédé de `PROCESSES` de
+  `cad/materials.js` y a le sien ; un essai le tient) : ce que le procédé demande à la conception. Groupés par nature — usinage, tôle,
+  découpe, extrusion (`cnc-machining`, `sheet-metal`, `laser-cutting`, `extrusion`) ; moulage et fonderie (`injection-molding`, `hpdc`,
+  `sand-casting`, `lpdc`, `permanent-mold`) ; fabrication additive (`am-polymer`, `am-metal`) ; carte électronique (`pcb-fab`,
+  `pcba-assembly`). Deux procédés voisins partagent un skill quand leurs règles se recouvrent presque toutes (fraisage et tournage,
+  extrusion aluminium et plastique, FDM / SLA / SLS-MJF). Un skill de procédé dont les règles ne sont pas encore écrites est listé
+  « à venir » (`ready: false`) : aucun artéfact ne le suit.
+- **Sujets** — les sujets clés de l'industrie, quel que soit le procédé ; les quinze skills d'avant, groupés par discipline :
 
 | Discipline | Skill | Préfixe | Écrans |
 |---|---|---|---|
@@ -30,6 +42,18 @@ relit en revue. La plateforme en porte quinze (`web/js/skills/catalog.js`) :
 | Produit | `design-review` — Revues et révisions | REV | Revue, Rapport, Révisions, MVP |
 | Produit | `dfe-lca` — DFE · cycle de vie | LCA | DFE |
 | Produit | `co-design` — Co-conception IA + humain | CD | Historique, Mémoire, Écosystème, Sauvegarde, Équipe |
+
+**Le skill d'un artéfact suit son procédé** : une pièce porte le skill de son procédé (`part.process`) puis `mech-parts` ; une carte,
+`pcba-circuit` et `pcba-layout` puis `pcb-fab` et `pcba-assembly` (`skillsOfTarget(clé, projet)`, `processSkillsOf`). Le bouton « Skill »
+d'un écran qui nomme une pièce ou une carte (`ARTEFACT_SCREENS`) ouvre d'abord le skill de son procédé.
+
+**L'essentiel, et des vérifications** (JP, 6 décembre 2026, par menu : « L'essentiel + vérifications ») : il n'y a plus de plancher de
+règles. Un skill garde les MUST et les nombres qui comptent, chacun avec sa source **lue** ; les conseils génériques de manuel ne restent
+que s'ils servent à décider. **Chaque MUST d'un skill de procédé est tenu par une vérification de l'outil** (`check` : une fonction pure
+du moteur DFx du procédé, avec son essai) **ou dit pourquoi il ne peut pas l'être** (`nocheck` : la géométrie n'est pas lue, ou le
+jugement est humain), et la raison va aussi dans « ce qui n'est pas vérifié » — un essai le tient. La valeur durable d'un skill, ce sont
+les vérifications déterministes, qui jugent le travail de n'importe quel modèle, les nombres liés à des sources lues et aux capacités
+des fournisseurs, et les règles maison. L'écran Skills dit, sous le menu, combien de MUST l'outil vérifie lui-même (`mustChecks`).
 
 Chaque règle a un **id** (`PCL-12`), un **niveau** — **MUST** (une revue d'expert le relève, ou la fonction, la sécurité ou la
 fabrication en dépend), **SHOULD** (bonne pratique : un commentaire de revue si elle manque), **TIP** (conseil) —, son texte, son
@@ -111,8 +135,9 @@ Tout fichier exporté porte la note de la plateforme (`core/brand.js` : en pied 
 - `tests/node/skills.test.mjs` — chaque écran de la barre du haut suit un skill ; chaque livre de règles tient ses règles ;
   la couche maison ; l'aller-retour SKILL.md / rules.json ; la fusion d'équipe ; le journal ; les packs.
 
-**Un nouvel écran a sa ligne dans `screens` d'un skill** ; **un nouveau skill** arrive avec son fichier de données (au moins
-30 règles, des MUST, sa revue et ses livrables), sa ligne dans le catalogue et dans `skillsOfTarget` s'il a un artéfact ;
+**Un nouvel écran a sa ligne dans `screens` d'un skill** ; **un nouveau skill** arrive avec son fichier de données (des MUST, chacun
+avec sa source lue et sa vérification ou la raison de son absence, sa revue et ses livrables), sa ligne dans le catalogue et dans
+`skillsOfTarget` s'il a un artéfact ; **un nouveau procédé de l'outil** a sa ligne dans `PROCESS_PLAN` ;
 **une nouvelle vérification de l'outil** qui tient une règle se note dans son `check`.
 
 ## 6 bis. Où les skills vivent, qui les tient à jour (v0.289.0)
@@ -139,6 +164,17 @@ anglais au survol de la règle et de son « pourquoi ». **L'IA, les agents, l'e
 que l'on lit en français n'est pas ce que l'on envoie (`localize` de `core/skills.js` est une copie pour les yeux). La revue du
 skill sort en **Word** (à annoter), **PDF** ou **.md** : chaque règle en français, l'original anglais à côté
 (`core/skills_doc.js`). Une règle maison s'écrit dans la langue de son auteur ; l'IA la lit telle quelle.
+
+## 6 quater. Une règle qui change de skill (v0.313.0)
+
+Les règles qui existent ne se perdent pas : quand une règle quitte son skill (les règles de moulage et de fonderie de `mech-parts`
+partent vers leur skill de procédé), son ancien id entre dans `RULE_MOVES` (`ancien id → [skill, nouvel id]`) et la section qui part
+dans `SECTION_MOVES`. `core/skills.js` les lit (`migrateSkills`, `hasMoves`) : une règle maison d'un projet qui bonifiait l'ancien id
+bonifie le nouveau, dans le nouveau skill, sous un id maison de son préfixe (`was` garde l'ancien « skill/id ») ; un ancien id mis à Off
+est le nouvel id à Off ; une règle maison écrite dans une section qui est partie la suit, dans « House rules ». La lecture se fait à
+chaque lecture du projet (`layerOf`, la fusion d'un coéquipier, le rapport) et s'écrit au premier changement ; un SKILL.md ou un
+rules.json exporté avant le déplacement se réimporte dans le nouveau skill. Un essai tient la table : chaque ancien id nomme une règle
+d'un skill écrit, et n'existe plus dans celui qu'il a quitté.
 
 ## 7. Ce que ce n'est pas
 
