@@ -541,6 +541,25 @@ J4 sur la carte, en une étape annulable ; « Placer » lui trouve sa place.
   reste de la carte s'applique. Un composant de la carte qui ne nommait que son boîtier reçoit ses pastilles dès que le projet connaît
   l'empreinte (`syncBoardLibraries`) ; d'ici là, son contrôle électrique le signale (ERC-11).
 
+## Chaque signal du microcontrôleur a sa broche (v0.304.0)
+
+Ce qu'un projet réel a montré : l'UART, l'I²C et la DEL avaient leurs broches ; le CAN, les commandes des relais et les GPIO n'en avaient
+aucune. Le gabarit du microcontrôleur offre des broches fixes aux fonctions courantes (CAN_TX, AIN0…, `MCU_PORTS`) ; **au-delà**
+(`pcba/mcu_pins.js`, appelé à chaque construction d'un bloc) :
+
+- **Ce qui attend le microcontrôleur** (`mcuNets`) : tout net relié au port d'un bloc dont le net d'office est un signal de microcontrôleur
+  (l'entrée d'un relais → DOUT, l'émetteur d'un CAN → CAN_TX, une sortie analogique → AIN…), quel que soit le nom que lui donne le
+  concepteur (RELAY_1). Sa classe vient de ce net d'office : ADC, PWM, CAN, UART, I2C, SPI ou GPIO (`signalClass`).
+- **Une broche libre capable de le porter** (`assignPins`) : une GPIO prend n'importe quelle broche libre du port A, puis B (PC13 à PC15 en
+  dernier) ; un périphérique prend une broche de sa table — une instance entière libre pour un CAN, un UART, un I2C, un SPI (CAN2 → PB9 /
+  PB8 sur le générique). Les tables du générique sont celles de l'usage de sa famille, écrites de mémoire (`CAPS_SURE = false`, registre
+  « mcu-pins-generic ») ; le MSPM0G3507 et le STM32G0B1 n'ont que les broches que leur fiche a fait lire : au-delà, le signal est **dit sans
+  broche**, jamais deviné. Les broches de débogage ne sont jamais données.
+- **Gardée** : l'attribution est écrite dans `board.pinmap` (net → broche) ; un bloc reconstruit retrouve ses broches ; une broche dont le net
+  n'a plus rien d'autre est rendue.
+- **Montrée** : le bloc du microcontrôleur dit « Broches du microcontrôleur » — chaque broche, son signal, sa classe, « gabarit » ou
+  « attribuée » — et ce qui n'a pas de broche ; le guide le dit aussi. Les cartes d'exemple ne bougent pas (un essai le tient).
+
 ## Des blocs qu'on pilote, des ports vérifiés (v0.301.0)
 
 Ce qu'un projet réel a montré (5 décembre 2026), refait ici sur des cartes fictives (`tests/node/pcba_block_steer.test.mjs`) :

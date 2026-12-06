@@ -8,6 +8,7 @@ import { BLOCKS, BLOCK_CATEGORIES, buildBlock } from "../pcba/blocks.js";
 import { addBlock, removeBlock, rebuildBlock, connectPort, renameNet, addFunction, removeFunction } from "../pcba/synth.js";
 import { projectFootprints, projectLibrary } from "../pcba/project_library.js";
 import { paramProblems } from "../pcba/block_sheet.js";
+import { pinReport } from "../pcba/mcu_pins.js";
 import { NET_CONVENTION, checkNetName } from "../pcba/netnames.js";
 import { CLASSES, COATINGS, FAB, copperLayers, boardBom, LAYER_COUNTS, layerCount, defaultPlanes } from "../pcba/model.js";
 import { connectivity, ratsnest } from "../pcba/connect.js";
@@ -100,6 +101,11 @@ function fonctions(ctx, { left, view, right }) {
   const setPick = (k, v) => { try { ctx.update((b) => rebuildBlock(b, blk.id, { ...blk.params, ...(blk.pick || {}), [k]: v }, opts()), `${blk.id} : ${k === "part" ? "référence" : "empreinte"} ${v || "retirée"}`); } catch (e) { toast(e.message, "error", 8000); } };
   if (first && !(t.params || {}).part) side.append(el("div", { "data-block-pick": "" }, section("Référence et empreinte", el("p", { class: "muted small" }, `De ${first.id} (${first.comp}) : une référence de fabricant (le composant de la bibliothèque qui la porte, s'il y en a un, prend sa place) et une empreinte (de la bibliothèque, du projet, ou un nom à générer : HDR-2x04-P2.00-R5.00-SMD, CHIP-0402…).`),
     field("Référence du fabricant (part=)", txt(pickOf("part"), (v) => setPick("part", v))), field("Empreinte (footprint=)", txt(pickOf("footprint"), (v) => setPick("footprint", v))))));
+  if (blk.template === "mcu") { const pr = pinReport(board, ctx.lib), CC = { adc: "#2563eb", pwm: "#ea580c", can: "#0891b2", uart: "#7c3aed", i2c: "#16a34a", spi: "#b45309", gpio: "#475569" };
+    side.append(el("div", { "data-mcu-pins": "" }, section(`Broches du microcontrôleur (${pr.rows.length})`, el("p", { class: "muted small" }, "Ce que chaque signal de la carte prend : une broche fixée par le gabarit, ou attribuée à une broche libre capable de le porter (gardée d'une reconstruction à l'autre)."),
+      table(["Broche", "Signal", "Classe", "Comment"], pr.rows.map((r) => [r.pin, r.net, el("span", { style: { color: CC[r.cls] || "inherit", fontWeight: 600 } }, r.cls.toUpperCase()), r.how === "allocated" ? badge("attribuée", "ok") : el("span", { class: "muted small" }, "gabarit")])),
+      ...pr.missing.map((m) => hint(`${m.net} (${m.cls.toUpperCase()}) : aucune broche — ${m.cls === "gpio" ? "plus aucune broche libre" : "aucune table de broches lue pour cette fonction sur ce microcontrôleur au-delà de celles du gabarit"}.`, "warn")),
+      pr.mcu && pr.mcu.caps ? el("p", { class: "muted small" }, "Tables de broches des périphériques du générique : celles de l'usage de sa famille, écrites de mémoire — la fiche du composant monté fait foi.") : null))); }
   if (blk.asked) side.append(section("Ce qui n'est pas tenu tel quel", ...paramProblems(blk.template, blk.asked).map((p) => hint(p.text, "warn"))));
   if (built.calc.length) side.append(section("Dimensionnement", el("ol", { class: "calc-steps" }, built.calc.map((c) => el("li", null, el("b", null, `${c.label} : `), c.text)))));
   const ports = Object.entries(built.ports).filter(([, p]) => !p.lazy);

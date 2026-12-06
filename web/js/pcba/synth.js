@@ -12,6 +12,7 @@ import { makeComponent, PREFIX } from "./library.js";
 import { footprint as builtinFootprint } from "./footprints.js";
 import { generate, parseName } from "./footprint_gen.js";
 import { BUY_PARTS } from "./library_buy_data.js";
+import { assignPins, yieldPins } from "./mcu_pins.js";
 
 const RANK = { signal: 0, power: 1, hv: 2, ground: 3 };
 const nextId = (list, prefix) => { let n = 0; for (const x of list) { const m = new RegExp(`^${prefix}(\\d+)$`).exec(x.id); if (m) n = Math.max(n, +m[1]); } return `${prefix}${n + 1}`; };
@@ -64,6 +65,7 @@ function bindLazy(board) {
       const full = `${ref}.${pin}`; lazy.add(full); ports.push({ full, suggest: port.suggest, spare: !!port.spare });
     }
   }
+  yieldPins(board, ports);      // a pin given to a signal before yields to the function of the template that now asks for it (pcba/mcu_pins.js)
   const spareOn = new Set(ports.filter((p) => p.spare).map((p) => `${p.suggest}|${p.full}`));
   for (const n of board.nets) if (n.pins.some((p) => spareOn.has(`${n.name}|${p}`))) n.pins = n.pins.filter((p) => !spareOn.has(`${n.name}|${p}`));      // unbound, bound again below where free
   for (const p of [...ports.filter((x) => !x.spare), ...ports.filter((x) => x.spare)]) {
@@ -72,6 +74,8 @@ function bindLazy(board) {
   }
   const dead = new Set(board.nets.filter((n) => !n.pins.length || n.pins.every((p) => lazy.has(p))).map((n) => n.name));
   if (dead.size) dropNets(board, dead);
+  /* what the template offers no fixed pin for — a sixth output, a second CAN, a relay command named RELAY_1 — gets a free pin able to carry it (pcba/mcu_pins.js) */
+  assignPins(board, libraryOf(board, LIBRARY));
 }
 function dropNets(board, names) {
   board.nets = board.nets.filter((n) => !names.has(n.name));

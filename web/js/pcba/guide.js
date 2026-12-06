@@ -8,6 +8,7 @@
 
 import { draftsOf } from "../core/ai_draft.js";
 import { blockProblems } from "./block_sheet.js";
+import { pinReport } from "./mcu_pins.js";
 
 const many = (n, one, more) => `${n} ${n > 1 ? more : one}`, some = (list, n = 3) => `${list.slice(0, n).join(", ")}${list.length > n ? "…" : ""}`;
 
@@ -42,6 +43,7 @@ export function boardGuide(board) {
   if (parts.length && !unplaced.length && noRef.length) say("tip", `${many(noRef.length, "composant sans référence de fabricant", "composants sans référence de fabricant")} : à choisir avant de commander (Nomenclature).`, "bom", "mpn");
   /* a port a block does not have (an error of the import), a parameter not held as asked (pcba/block_sheet.js) : said, never silent */
   for (const x of blockProblems(b)) say(x.level === "error" ? "error" : "warn", x.text, "architecture", "blocks");
+  const pr = pinReport(b); if (pr.missing.length) say("error", `${many(pr.missing.length, "signal sans broche du microcontrôleur", "signaux sans broche du microcontrôleur")} (${some(pr.missing.map((m) => `${m.net} ${m.cls.toUpperCase()}`))}) : le bloc du microcontrôleur dit pourquoi.`, "architecture", "pins");
   return out;
 }
 

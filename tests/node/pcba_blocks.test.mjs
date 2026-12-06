@@ -42,7 +42,7 @@ test("blocks find their microcontroller pins : pools of inputs and outputs, SPI,
   assert.deepEqual(["PB3", "PB4", "PB5"].map((p) => netOf(b, `U1.${p}`)), ["DOUT0", "DOUT1", "DOUT2"], "step, direction and enable take three different outputs");
   assert.deepEqual(["PC13", "PC14", "PC15"].map((p) => netOf(b, `U1.${p}`)), ["DIN0", "DIN1", "DIN2"]); assert.equal(b.nets.find((n) => n.name === "DIN3").pins.length >= 1, true, "a fourth input is asked for : no pin left, the check will say so");
   assert.deepEqual(["PB12", "PB13", "PB14", "PB15", "PB10", "PB11", "PB8", "PB9", "PA0"].map((p) => netOf(b, `U1.${p}`)), ["SPI_CS", "SPI_SCK", "SPI_MISO", "SPI_MOSI", "UART2_TX", "UART2_RX", "PWM_A", "PWM_B", "AIN0"]);
-  const small = board([["mcu", { pins: 32 }], ["flash_spi"], ["eeprom"]]); assert.equal(small.nets.find((n) => n.name === "SPI_SCK").pins.some((p) => p.startsWith("U1.")), false, "no SPI on the pins of the 32-lead package"); assert.ok(small.nets.find((n) => n.name === "I2C_SCL").pins.includes("U1.PB6"));
+  const small = board([["mcu", { pins: 32 }], ["flash_spi"], ["eeprom"]]); assert.deepEqual(["SPI_SCK", "SPI_MISO", "SPI_MOSI"].map((n) => small.nets.find((x) => x.name === n).pins.find((p) => p.startsWith("U1."))), ["U1.PA5", "U1.PA6", "U1.PA7"], "the 32-lead package has no fixed SPI pins : SPI1 is allocated on PA5 to PA7 (pcba/mcu_pins.js, v0.302.0 — the table of usage of its family)"); assert.equal(small.pinmap.SPI_SCK, "U1.PA5"); assert.ok(small.nets.find((n) => n.name === "I2C_SCL").pins.includes("U1.PB6"));
   const two = board([["mcu"], ["rs232"], ["lin"]]); assert.ok(erc(two, LIBRARY).findings.some((f) => f.severity === "error" && /UART2_RX relie deux sorties/.test(f.message)), "two links on the same serial port are caught");
 });
 
