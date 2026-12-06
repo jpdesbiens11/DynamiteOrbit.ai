@@ -51,6 +51,15 @@ When the AI designs, routes, changes or reviews a wire harness between connector
 - **WH-15** [MUST] Issue the formboard with the branch lengths between ends and breakouts, the face of each connector with its ways numbered, the wire list and the harness BOM, from the same definition. — Why: The harness maker builds on the formboard: a length or a pin that differs between documents is a wrong harness. · Sources: practice · Not checked by the tool: The tool writes the three documents from the same definition; that the sheet is complete is a review item, not a computed check.
 - **WH-16** [SHOULD] Add a service loop at each end (about 30 mm) to the cut length of each wire. — Why: Without slack, a contact cannot be re-crimped and the connector is pulled when unplugged. · Sources: practice
 
+## Lessons learned
+
+What earlier projects learned in this trade (DynamiteOrbit.ai › Produit › Expérience : the base memory of the platform, the team's, this project's — confirmed by a person ; written in French, as the memory). Take them as house rules ; when one does not apply here, say why.
+
+- **XP-001** (base) Vérifier le jour avant de figer les hauteurs : un toron de diamètre D demande un rayon R ≥ 3 D, et un demi-tour demande 2 R de jour. — *Une carte vissée sous un couvercle, ses composants vers le bas, au-dessus d'un module relié par un harnais.* Source : NASA-STD-8739.4A, tableau 7-1 (rayon de courbure minimal 3 × le diamètre d'un harnais AWG 10 et plus fins), lu — core/harness_data.js ; le constat sur l'exemple fictif. (read)
+- **XP-002** (base) Prévoir 2 R de chemin droit à la sortie d'un presse-étoupe avant le premier obstacle, et faire passer les torons hors de l'ombre des modules. — *Un toron qui sort d'un presse-étoupe vers des modules posés près de la paroi.* Source : Usage du câblage (sortie dans l'axe, sans contrainte sur le presse-étoupe) ; le constat sur l'exemple fictif. (usual)
+- **XP-106** (base, already checked by the tool since v0.338.0) Un harnais se lit à travers les niveaux de son assemblage : un boîtier accouplé dans un sous-assemblage est branché. — *Un harnais dont un bout arrive sur une carte rangée dans un sous-assemblage.* Source : Constat sur l'exemple fictif de la plateforme. (own)
+- **XP-107** (base, already checked by the tool since v0.339.0) Un bout sur bornier à vis prend un embout de câblage isolé par fil (sa section, sa longueur dénudée), ni boîtier ni contact. — *Un bout de harnais posé sur un bornier à vis.* Source : Constat sur l'exemple fictif de la plateforme. (own)
+
 ## More
 
 - [references/review.md](references/review.md) — the review checklist an expert uses, the deliverables, what is not verified.

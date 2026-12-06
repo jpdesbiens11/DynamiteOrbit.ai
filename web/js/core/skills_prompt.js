@@ -11,7 +11,7 @@
 
 import { SKILLS, skillMeta, processSkillsOf } from "../skills/catalog.js";
 import { activeRules, agentName, skillSingle, LEVELS } from "./skills.js";
-import { experienceBlock } from "./experience.js";
+import { experienceBlock, lessonsFor } from "./experience.js";
 
 /** The topic skills of each discipline (M · E · L) : the whole group for a package of the whole project ; the DESIGN core for an instruction that
     designs (the other topics of the group — drawings, simulation, isolation, lab, HIL — go to the index). */
@@ -88,6 +88,6 @@ export function skillsBlock(skills, project, o = {}) {
     ...(o.index === false ? [] : ["#### Les autres skills (non joints)", "", "S'il te faut l'un d'eux, demande-le : la personne l'exporte de Produit › Skills.", "", ...skillIndex(books), ""])].join("\n");
 }
 /** The whole skills, as files of a .zip. dir : their folder ("" at the root). → [{ name, text }] */
-export const skillFilesOf = (skills, project, dir = "") => (skills || []).map((k) => ({ name: `${dir}skill-${k.id}.md`, text: skillSingle(k, project) }));
+export const skillFilesOf = (skills, project, dir = "") => (skills || []).map((k) => ({ name: `${dir}skill-${k.id}.md`, text: skillSingle(k, project, { lessons: lessonsFor(project || {}, [k.id]) }) }));
 /** About how many tokens a text weighs (4 characters a token : an estimate, said as one). */
 export const tokensOf = (text) => Math.round(String(text || "").length / 4);

@@ -172,6 +172,13 @@ Use when the AI creates or changes the requirements, block diagram, schematic, p
 - **PCC-108** [MUST] Release only a fully routed board: zero unrouted connections and a clean DRC, re-checked after each change. — Why: Unrouted links ship as open circuits. · Sources: practice · Tool check: PCBA-04
 - **PCC-109** [MUST] Run an independent design review against this skill before release and close or record every finding; do not rely on the tool's ERC and DRC alone. — Why: Tool checks miss intent errors such as single-switch squib drives or unconnected sensors. · Sources: practice
 
+## Lessons learned
+
+What earlier projects learned in this trade (DynamiteOrbit.ai › Produit › Expérience : the base memory of the platform, the team's, this project's — confirmed by a person ; written in French, as the memory). Take them as house rules ; when one does not apply here, say why.
+
+- **XP-006** (base) Nommer un témoin par ce qu'il dit quand il est allumé ; un état « éteint » se lit à l'absence de lumière, pas à un témoin. — *Les témoins lumineux d'un produit, avec une étiquette transparente qui dit leur sens (on, off, error, standby).* Source : Constat sur l'exemple fictif de la plateforme. (own)
+- **XP-104** (base, already checked by the tool since v0.331.0,) Un paramètre laissé vide qui retombe sur sa valeur d'office est dit au bloc et au guide. — *Un paramètre d'un bloc de carte laissé vide.* Source : Constat sur l'exemple fictif de la plateforme. (own)
+
 ## More
 
 - [references/review.md](references/review.md) — the review checklist an expert uses, the deliverables, what is not verified.

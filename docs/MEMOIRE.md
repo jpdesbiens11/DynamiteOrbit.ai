@@ -134,7 +134,7 @@ node tools/memory.mjs brief "<projet>.project.dwiz" --png carte.png
 Au début : le mini-scrum en texte et la carte en image, puis un tableau à labels et un menu « Par où reprendre ». À la fin :
 les entrées de la séance (décidé, écarté, mis de côté, file, questions, une « Séance ») partent avec l'itération
 (`node tools/mate.mjs … --memory entrees.mjs`) ou seules (`node tools/memory.mjs add <le sien> <sortie> --entries entrees.mjs`),
-déposées dans le Drive ; JP les relit à la fusion. `node tools/memory.mjs md <projet>` écrit la mémoire en Markdown.
+déposées dans le Drive ; JP les relit à la fusion. `node tools/memory.mjs md <projet>` écrit la mémoire en Markdown. `node tools/memory.mjs lessons <projet>` liste les leçons (voir `docs/EXPERIENCE.md`).
 
 ## 5 bis. Les leçons
 

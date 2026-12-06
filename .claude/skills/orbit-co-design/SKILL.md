@@ -64,6 +64,12 @@ Whenever an AI receives an artefact or the whole product from DynamiteOrbit.ai (
 
 - **CD-20** [MUST] Never put a user's project data (names, dimensions, thresholds, requirements) into the public platform repository or a public page; examples are fictitious. — Why: Projects are confidential and live in their owner's storage. · Sources: orbit-conventions
 
+## Lessons learned
+
+What earlier projects learned in this trade (DynamiteOrbit.ai › Produit › Expérience : the base memory of the platform, the team's, this project's — confirmed by a person ; written in French, as the memory). Take them as house rules ; when one does not apply here, say why.
+
+- **XP-008** (base) Itérer sans rien perdre : ne changer que ce que le concept demande, retoucher plutôt que tout replacer, et garder l'état d'avant en point d'historique. — *Une carte déjà placée et routée, puis un nouveau placement demandé par une itération.* Source : Constat sur l'exemple fictif de la plateforme. (own)
+
 ## More
 
 - [references/review.md](references/review.md) — the review checklist an expert uses, the deliverables, what is not verified.

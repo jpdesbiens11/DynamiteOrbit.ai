@@ -107,12 +107,35 @@ sa source et sa lecture ; une vérification de l'outil dit sa version. L'essai `
 - **Sans Drive** : « Télécharger mon expérience » et « Lire un fichier… ».
 - **Hors de ce dépôt** : l'expérience d'une équipe vit chez elle ; la plateforme ne porte que la mémoire de base.
 
+## 1 quater. Les outils de Claude (v0.344.0)
+
+```bash
+node tools/memory.mjs brief "<Projet>.project.dwiz" [--team "Expérience d'équipe — @nom.dwiz"] --png carte.png
+node tools/memory.mjs lessons "<Projet>.project.dwiz" [--team …] [--skills wire-harness,assembly]
+node tools/mate.mjs <le sien> <le mien> --script it.mjs --memory entrees.mjs [--team …]
+node tools/gen_skill_packs.mjs --to <dépôt privé>/.claude/skills --project "<Projet>.project.dwiz" [--team …]
+```
+
+- **`memory.mjs brief`** ajoute au mini-scrum la ligne des leçons : celles **à confirmer** (avec leur id), puis ce dont le projet
+  part — ce projet, l'équipe, la base — et ce qui est à Off. **`memory.mjs lessons`** les liste toutes ; avec `--skills`, il
+  imprime le bloc qu'une consigne d'IA de ces skills porte (`experienceBlock`).
+- **Une séance de Claude** écrit ses leçons dans ses entrées (`lesson` : `to`, `domain`, `context`, `happened`, `now`) ; `readEntries`
+  (`memory.mjs add`, `mate.mjs --memory`) les fait arriver **proposées**, `from: "session"` — jamais confirmées : JP les confirme
+  dans Produit › Expérience ou à « Capitaliser ».
+- **`mate.mjs --team`** lit l'expérience d'équipe ; le script d'une itération reçoit `ctx.experience` (les leçons On : base, équipe,
+  projet confirmé).
+- **Les packs** (`gen_skill_packs.mjs`) : chaque `SKILL.md` porte la section **« Lessons learned »** de son métier — la mémoire de
+  base dans ce dépôt (`.claude/skills/`, Claude Code la lit tout seul) ; avec `--project`, les leçons confirmées du projet ; avec
+  `--team`, celles de l'équipe — **refusé vers ce dépôt public**, comme les règles maison. Un skill exporté de l'écran Skills et
+  les skills joints aux paquets d'une IA (`skillFilesOf`) portent la même section.
+
 ## 2. Où on la voit
 
 - **Produit › Mémoire**, une entrée choisie : la section « Leçon — au-delà de ce projet » (`modules/lesson_card.js`) — les
   quatre rangements en pastilles de couleur, le domaine, les trois phrases, « Confirmer », On / Off, une copie (née à Off).
 - **Produit › Expérience** : les leçons — ce projet, l'équipe, la base (filtres à gauche) — groupées par domaine (les groupes des skills, leur couleur et leur pictogramme),
   chacune son rangement et son état ; les entrées qui pourraient en devenir une ; le guide.
+- **Produit › Skills** : « Les leçons de ce métier », dans le volet de droite.
 - **Le rapport** : la section « Leçons du projet ».
 - **Le guide** : une leçon proposée à relire, une leçon confirmée sans « ce qu'on fait maintenant », une règle maison sans
   domaine.

@@ -2,7 +2,7 @@
 
 The rule books an AI follows when it designs with DynamiteOrbit.ai, one per trade — each an **agent skill** that Claude Code loads by itself from this folder: a `SKILL.md` (the frontmatter an agent loads, then the rules), `references/review.md` (the review checklist an expert uses, the deliverables, what is not verified), `references/sources.md` (every source and how it was read) and `rules.json`.
 
-These are the **industry rules** only, as the platform ships them. A team adds its **house rules** in DynamiteOrbit.ai (Produit › Skills, or the « Skill » button of every studio) and writes them into its private repository with `node tools/gen_skill_packs.mjs --to <repo>/.claude/skills --project <Projet.project.dwiz>`.
+These are the **industry rules** and the **base memory** (lessons learned, in French) as the platform ships them. A team adds its **house rules** in DynamiteOrbit.ai (Produit › Skills, or the « Skill » button of every studio) and writes them into its private repository with `node tools/gen_skill_packs.mjs --to <repo>/.claude/skills --project <Projet.project.dwiz>`.
 
 ## Use
 

@@ -104,6 +104,13 @@ When the AI writes, reviews, allocates or changes requirements for mechanical, e
 - **REQ-52** [MUST] After SRR put requirements under configuration control; a change board approves each change after assessing cost, schedule, interfaces, verification and safety. — Why: Uncontrolled changes cause requirements creep and silent inconsistency with tests. · Sources: nasa-seh-6-2, ecss-10-06 (SEH §6.2.1.2.4 (CCB, creep); ECSS §8.2.3a)
 - **REQ-53** [MUST] Baseline the set with a version and date; record for each change its reason, author, approval and affected children, interfaces and tests. — Why: Without history, a reviewer cannot tell which version a design or test result answers. · Sources: nasa-seh-6-2, practice (SEH §6.2 outputs (approved changes, rationale and disposition))
 
+## Lessons learned
+
+What earlier projects learned in this trade (DynamiteOrbit.ai › Produit › Expérience : the base memory of the platform, the team's, this project's — confirmed by a person ; written in French, as the memory). Take them as house rules ; when one does not apply here, say why.
+
+- **XP-009** (base) Une enveloppe d'ICD dit son repère et son origine, et ce qui a le droit d'en dépasser. — *L'enveloppe d'un produit donnée dans une ICD avec l'OEM.* Source : Constat sur l'exemple fictif de la plateforme. (own)
+- **XP-010** (base) Une exigence qui nomme un outil se vérifie contre la visserie réelle de l'assemblage (têtes, tailles, écrous) à chaque itération. — *Une exigence de service qui nomme un outil (« un seul tournevis »).* Source : Constat sur l'exemple fictif de la plateforme. (own)
+
 ## More
 
 - [references/review.md](references/review.md) — the review checklist an expert uses, the deliverables, what is not verified.

@@ -11,6 +11,7 @@
    node tools/mate.mjs <their.project.dwiz> <out.dwiz> --script <iteration.mjs> [--from P13] [--label "…"] [--branch "…"] [--note "…"] [--by Claude] [--memory <entrées.mjs|.json>]
    The script exports `default (doc, ctx) => changes | void` : it may change `doc` (the product of the start point) in place, or return
    { set: { "board:ID": {…}, "part:ID": {…}, "key:software": … }, remove: ["part:ID", …] }.
+   ctx.experience : the lessons the iteration starts from — the base memory of the platform, the team's (--team), the project's confirmed (core/experience.js).
    ctx.current is the person's product as their file holds it now — with what they changed since the point and have not yet kept as a point :
    a script that changes an artefact they also changed builds on theirs (`ctx.current.software`, …), or a merge of the branch would put the
    point's back. The tool says each such artefact (`overlaps`).
@@ -99,10 +100,11 @@ export function leftOut(theirs, project) { const b = prints(project); return [..
 const arg = (name, argv) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : undefined; };
 async function main(argv) {
   const [base, out] = argv; const script = arg("script", argv);
-  if (!base || !out || !script) { console.error("usage : node tools/mate.mjs <their.project.dwiz> <out.dwiz> --script <iteration.mjs> [--from P13] [--label …] [--branch …] [--note …] [--by Claude] [--memory entrées.mjs]"); process.exit(2); }
+  if (!base || !out || !script) { console.error("usage : node tools/mate.mjs <their.project.dwiz> <out.dwiz> --script <iteration.mjs> [--from P13] [--label …] [--branch …] [--note …] [--by Claude] [--memory entrées.mjs] [--team <Expérience d'équipe.dwiz>]"); process.exit(2); }
   const theirs = fromDwiz(readFileSync(base, "utf8")), mod = await import(pathToFileURL(resolve(script)).href);
-  const asked = arg("from", argv);
-  const { project, point, kept, from } = iteration(theirs, (doc, more) => mod.default(doc, { from: asked || historyOf(JSON.parse(JSON.stringify(theirs))).head, ...more }), { from: asked, label: arg("label", argv), note: arg("note", argv), branch: arg("branch", argv), by: arg("by", argv) });
+  const asked = arg("from", argv), team = arg("team", argv) ? (await import("./memory.mjs")).readTeam(arg("team", argv)) : null;      // the experience of the team (core/team_experience.js) : the iteration reads its lessons
+  const { allLessons } = await import("../web/js/core/experience.js"), experience = (p) => allLessons(p, { team });
+  const { project, point, kept, from } = iteration(theirs, (doc, more) => mod.default(doc, { from: asked || historyOf(JSON.parse(JSON.stringify(theirs))).head, experience: experience(theirs), ...more }), { from: asked, label: arg("label", argv), note: arg("note", argv), branch: arg("branch", argv), by: arg("by", argv) });
   if (kept) console.log(`${kept.id} « ${kept.label} » : ce que le fichier avait changé sans point est gardé d'abord — ${kept.note}`);
   const mem = arg("memory", argv);      // entries for the memory of the project (tools/memory.mjs) : what the iteration decided, left open, put aside
   if (mem) { const { readEntries, withEntries } = await import("./memory.mjs"), r = withEntries(project, await readEntries(mem, project.memory || [], arg("by", argv) || "Claude")); project.memory = r.project.memory; console.log(`mémoire : ${r.added.length} entrée(s) ajoutée(s), ${r.changed.length} modifiée(s)`); }

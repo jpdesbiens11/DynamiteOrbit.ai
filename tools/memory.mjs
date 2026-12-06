@@ -8,6 +8,9 @@
        the mini-scrum in text, and the card as an image (the same drawing as Orbit : core/memory_card.js) — --png needs Playwright.
    node tools/memory.mjs md <project.dwiz> [out.md]
        the memory in Markdown.
+   node tools/memory.mjs lessons <project.dwiz> [--team <Expérience d'équipe.dwiz>] [--skills wire-harness,assembly]
+       the lessons the project starts from (core/experience.js) : those to confirm, then the base, the team's and its own — or, with --skills, the
+       block an AI instruction carries for those skills.
    node tools/memory.mjs add <their.project.dwiz> <out.dwiz> --entries <entries.mjs | entries.json> [--by Claude]
        their project, its memory merged with the entries (by id ; core/memory.js mergeMemory) — nothing else changes. Dropped next to theirs,
        it is read in Orbit by Historique › « Depuis Drive… » : the same product, so only its memory comes in, after a preview. */
@@ -19,7 +22,10 @@ import { fromDwiz, toDwiz } from "../web/js/core/dwiz.js";
 import { scrumOf, scrumText, memoryMd, memoryOf, mergeMemory, tidyEntry, nextId, entryProblems } from "../web/js/core/memory.js";
 import { scrumSvg } from "../web/js/core/memory_card.js";
 import { FOOT_NOTE } from "../web/js/core/brand.js";
-import { unconfirmed } from "../web/js/core/lesson_bits.js";
+import { unconfirmed, LESSON_TO } from "../web/js/core/lesson_bits.js";
+import { allLessons, experienceBlock, ORIGINS } from "../web/js/core/experience.js";
+import { lessonsOf } from "../web/js/core/lessons.js";
+import { parseExperience } from "../web/js/core/team_experience.js";
 
 const arg = (name, argv) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : undefined; };
 const load = (f) => { const d = fromDwiz(readFileSync(f, "utf8")); return Array.isArray(d) ? d[0] : d; };
@@ -35,6 +41,15 @@ export async function readEntries(file, list = [], by = "Claude") {
   }
   return out;
 }
+/** A file of the team experience, read (core/team_experience.js). */
+export const readTeam = (file) => parseExperience(readFileSync(file, "utf8"));
+/** The lessons of a project, in lines : those to confirm, then what it starts from, by origin. o : { team } → [text] */
+export function lessonLines(project, o = {}) {
+  const todo = lessonsOf(project, { state: "proposed" }).filter((e) => !e.lesson.off), all = allLessons(project, { all: true, team: o.team || null });
+  const by = (k) => all.filter((x) => x.origin === k), live = (l) => l.filter((x) => x.live).length;
+  return [`Leçons      ${todo.length} à confirmer · ${Object.keys(ORIGINS).map((k) => `${ORIGINS[k].label.toLowerCase()} ${live(by(k))}${by(k).length > live(by(k)) ? ` (+${by(k).length - live(by(k))} Off)` : ""}`).join(" · ")}`,
+    ...todo.slice(0, 6).map((e) => `  ? ${e.id} ${LESSON_TO[e.lesson.to].short} — ${e.lesson.now || e.title}`)];
+}
 /** Their project with its memory merged with entries. → { project, added, changed, renamed } */
 export function withEntries(theirs, entries) {
   const project = JSON.parse(JSON.stringify(theirs)), m = mergeMemory(memoryOf(project), entries);
@@ -45,7 +60,7 @@ async function main(argv) {
   const [cmd, a, b] = argv;
   if (cmd === "brief" && a) {
     const p = load(a), S = scrumOf(p, { seen: arg("seen", argv) || "" });
-    console.log(scrumText(S).join("\n"));
+    console.log([...scrumText(S), ...lessonLines(p, { team: arg("team", argv) ? readTeam(arg("team", argv)) : null })].join("\n"));
     const svg = arg("svg", argv), png = arg("png", argv);
     if (svg) { writeFileSync(svg, scrumSvg(S)); console.log(`carte : ${svg}`); }
     if (png) {
@@ -56,6 +71,13 @@ async function main(argv) {
     }
     return;
   }
+  if (cmd === "lessons" && a) {
+    const p = load(a), team = arg("team", argv) ? readTeam(arg("team", argv)) : null, skills = arg("skills", argv);
+    if (skills) { console.log(experienceBlock(p, skills.split(","), { team })); return; }
+    console.log(lessonLines(p, { team }).join("\n"));
+    for (const x of allLessons(p, { all: true, team })) console.log(`${x.live ? " " : "-"} ${x.id.padEnd(10)} ${ORIGINS[x.origin].label.padEnd(10)} ${(x.domain || "—").padEnd(18)} ${LESSON_TO[x.to].short.padEnd(13)} ${x.now}`);
+    return;
+  }
   if (cmd === "md" && a) { const text = memoryMd(load(a), { foot: FOOT_NOTE }); if (b) { writeFileSync(b, text); console.log(b); } else console.log(text); return; }
   if (cmd === "add" && a && b && arg("entries", argv)) {
     const theirs = load(a), entries = await readEntries(arg("entries", argv), memoryOf(theirs), arg("by", argv) || "Claude"), r = withEntries(theirs, entries);
@@ -63,7 +85,7 @@ async function main(argv) {
     console.log(`${r.added.length} entrée(s) ajoutée(s), ${r.changed.length} modifiée(s)${r.renamed.length ? `, renumérotées : ${r.renamed.map(([x, y]) => `${x}→${y}`).join(", ")}` : ""} — ${b}`);
     return;
   }
-  console.error("usage : node tools/memory.mjs brief <projet.dwiz> [--seen ISO] [--svg carte.svg] [--png carte.png]\n        node tools/memory.mjs md <projet.dwiz> [sortie.md]\n        node tools/memory.mjs add <le sien.project.dwiz> <sortie.dwiz> --entries <entrées.mjs|.json> [--by Claude]");
+  console.error("usage : node tools/memory.mjs brief <projet.dwiz> [--seen ISO] [--svg carte.svg] [--png carte.png]\n        node tools/memory.mjs md <projet.dwiz> [sortie.md]\n        node tools/memory.mjs lessons <projet.dwiz> [--team <fichier>] [--skills a,b]\n        node tools/memory.mjs add <le sien.project.dwiz> <sortie.dwiz> --entries <entrées.mjs|.json> [--by Claude]");
   process.exit(2);
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) await main(process.argv.slice(2));

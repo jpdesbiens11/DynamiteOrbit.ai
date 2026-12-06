@@ -53,6 +53,12 @@ When the AI prepares a board for assembly: sides and part spacing, through-hole 
 - **PCA-22** [MUST] Check every part in the placement preview and correct rotation offsets in the CPL, including bottom-side parts; silkscreen polarity must agree. — Why: JLCPCB's 0° can differ from yours; a conflict is resolved by the silkscreen. · Sources: jlc-pcba-faq2, jlc-cpl · Not checked by the tool: Rotation offsets are seen in the assembler's placement preview, outside the tool.
 - **PCA-23** [SHOULD] Read the fab DFM report and fix or justify each item before paying; it checks geometry, not design intent or footprint correctness. — Why: DFM-clean boards can still be wrong; holds delay the order. · Sources: practice
 
+## Lessons learned
+
+What earlier projects learned in this trade (DynamiteOrbit.ai › Produit › Expérience : the base memory of the platform, the team's, this project's — confirmed by a person ; written in French, as the memory). Take them as house rules ; when one does not apply here, say why.
+
+- **XP-105** (base, already checked by the tool since v0.333.0) Une pièce traversante tient les deux faces de la carte au placement. — *Un composant traversant (une barrette, une embase) placé par l'outil.* Source : Constat sur l'exemple fictif de la plateforme. (own)
+
 ## More
 
 - [references/review.md](references/review.md) — the review checklist an expert uses, the deliverables, what is not verified.

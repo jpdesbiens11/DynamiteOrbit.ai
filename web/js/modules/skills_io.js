@@ -19,6 +19,9 @@ import { skillFiles, skillSingle, readSkillText, importPlan, applyImport, planCo
 import { snapshotLists, journalChange } from "../core/ai_door.js";
 import { SKILLS, loadSkills } from "../skills/catalog.js";
 import { levelChip } from "./skills_cards.js";
+import { lessonsFor } from "../core/experience.js";
+/** What an exported skill carries besides its rules : the lessons of its trade (the base, the team, this project — core/experience.js). */
+const lessonOpts = (skill, p) => ({ ...opts(), lessons: lessonsFor(p || {}, [skill.id]) });
 
 const asZip = (files) => new Blob([zip(files.map((f) => ({ name: f.name, bytes: stampText(f.name, f.text) })))], { type: "application/zip" });
 const projectName = () => (store.project && store.project.name) || "";
@@ -27,13 +30,13 @@ const opts = () => ({ project: projectName(), version: app.version });
 /** The export menu's actions. */
 export function exportSkill(skill, kind) {
   const p = store.project;
-  if (kind === "zip") { download(`${agentName(skill)}.zip`, asZip(skillFiles(skill, p, opts())), "application/zip"); toast(`« ${agentName(skill)}.zip » : le dossier d'un skill d'agent (SKILL.md et ses références). Pour Claude Code, copiez le dossier dans .claude/skills/ du dépôt ou dans ~/.claude/skills/.`, "success", 9000); return; }
-  if (kind === "md") { download(`${agentName(skill)}.md`, skillSingle(skill, p, opts()), "text/markdown"); toast("Le skill en un seul fichier : joignez-le à une conversation avec votre assistant.", "success", 6000); return; }
-  if (kind === "json") { download(`${agentName(skill)}.rules.json`, skillFiles(skill, p, opts())[3].text, "application/json"); toast("rules.json : les règles pour un outil ; DynamiteOrbit.ai le relit avec ses règles maison.", "success", 6000); }
+  if (kind === "zip") { download(`${agentName(skill)}.zip`, asZip(skillFiles(skill, p, lessonOpts(skill, p))), "application/zip"); toast(`« ${agentName(skill)}.zip » : le dossier d'un skill d'agent (SKILL.md et ses références). Pour Claude Code, copiez le dossier dans .claude/skills/ du dépôt ou dans ~/.claude/skills/.`, "success", 9000); return; }
+  if (kind === "md") { download(`${agentName(skill)}.md`, skillSingle(skill, p, lessonOpts(skill, p)), "text/markdown"); toast("Le skill en un seul fichier : joignez-le à une conversation avec votre assistant.", "success", 6000); return; }
+  if (kind === "json") { download(`${agentName(skill)}.rules.json`, skillFiles(skill, p, lessonOpts(skill, p))[3].text, "application/json"); toast("rules.json : les règles pour un outil ; DynamiteOrbit.ai le relit avec ses règles maison.", "success", 6000); }
 }
 /** All the skills, one folder each, and a README that lists them. */
 export async function exportAll() {
-  const all = await loadSkills(SKILLS.map((s) => s.id)), p = store.project, files = all.flatMap((s) => skillFiles(s, p, opts()));
+  const all = await loadSkills(SKILLS.map((s) => s.id)), p = store.project, files = all.flatMap((s) => skillFiles(s, p, lessonOpts(s, p)));
   const readme = ["# DynamiteOrbit.ai — skills", "", "One folder per trade, each an agent skill (SKILL.md with its frontmatter, references, rules.json). Copy a folder into `.claude/skills/` of a repository, or `~/.claude/skills/`, for Claude Code; or attach a SKILL.md to a chat.", "",
     ...all.map((s) => `- \`${agentName(s)}\` — ${s.title}`), ""].join("\n");
   download("dynamiteorbit-skills.zip", asZip([{ name: "README.md", text: readme }, ...files]), "application/zip");
@@ -112,7 +115,7 @@ export function skillPrompt(skill, request) {
     "- Une règle nouvelle n'a pas d'id : `- [SHOULD, house] …`. Pour BONIFIER une règle de l'industrie, garde son id et donne ta version (`- **PCL-12** [MUST] …`) : elle deviendra une règle maison qui la remplace. Pour qu'une règle ne s'applique plus, liste son id sous « ## Not applied in this project ».",
     "- N'invente aucun chiffre : une valeur qui dépend du fournisseur est « typical » et dit d'où elle vient ; une norme que tu n'as pas lue ne se cite pas comme si tu l'avais lue.",
     "- Termine par une liste courte de ce qu'une personne doit vérifier.", "",
-    "LE SKILL :", "```markdown", skillSingle(skill, store.project, opts()).trimEnd(), "```"].join("\n");
+    "LE SKILL :", "```markdown", skillSingle(skill, store.project, lessonOpts(skill, store.project)).trimEnd(), "```"].join("\n");
 }
 /** The round trip with an AI (app.aiLoop for the key « skill:<id> »). */
 export const openSkillAi = (skill) => openImport(skill, { ai: true });

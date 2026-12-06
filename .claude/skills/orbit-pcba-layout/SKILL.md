@@ -126,6 +126,12 @@ When the AI places and routes a PCB, sets its stack-up and design rules, or prep
 - **PCL-115** [SHOULD] Re-enter or confirm what an import cannot carry: body heights (kept in 3D models), net voltages, custom design rules, silkscreen art and copper pours the receiving tool does not draw. — Why: The 3D check, the isolation and the DRC run on example values. · Sources: practice, kicad-format
 - **PCL-116** [TIP] Rotated, rounded or custom pads and arc tracks are approached on import; a DRC finding on them is conservative — confirm it in the original tool before changing the layout. — Why: A false finding on an approximation is fixed for nothing; a real one must not be waived for it. · Sources: practice
 
+## Lessons learned
+
+What earlier projects learned in this trade (DynamiteOrbit.ai › Produit › Expérience : the base memory of the platform, the team's, this project's — confirmed by a person ; written in French, as the memory). Take them as house rules ; when one does not apply here, say why.
+
+- **XP-101** (base, already checked by the tool since v0.332.0) Le motif de fixation du jumeau d'une carte s'écrit dans le repère de sa face −Z (v = −Y) — l'outil le fait, et remet un jumeau écrit avant. — *Le jumeau mécanique d'une carte, son motif de fixation détrompé.* Source : Constat sur l'exemple fictif de la plateforme. (own)
+
 ## More
 
 - [references/review.md](references/review.md) — the review checklist an expert uses, the deliverables, what is not verified.

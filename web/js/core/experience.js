@@ -53,7 +53,7 @@ export function allLessons(project, o = {}) {
   const team = (o.team === undefined ? TEAM : o.team) || { lessons: [] }, pid = (project && (project.id || project.name)) || "projet";
   const ownIds = new Set(memoryOf(project).filter((e) => e.lesson).map((e) => teamId(pid, e.id)));      // this project's own lessons, back from the team : shown once, as the project's
   const out = [
-    ...mine.map((e) => ({ ...norm({ ...e.lesson, id: e.id }, "project"), title: e.title, live: !e.lesson.off })),
+    ...mine.map((e) => ({ ...norm({ ...e.lesson, id: e.id, now: e.lesson.now || e.title }, "project"), title: e.title, live: !e.lesson.off })),
     ...(team.lessons || []).filter((t) => t && t.id && !t.retired && !ownIds.has(t.id)).map((t) => ({ ...norm(t, "team"), live: !off.has(t.id) && !t.off })),
     ...BASE_LESSONS.map((b) => ({ ...norm(b, "base"), live: !off.has(b.id) })),
   ];

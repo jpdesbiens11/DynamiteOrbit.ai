@@ -16,6 +16,7 @@ import { skillView, mustChecks, skillGuide, addOwn, bonify, setOwn, copyOwn, rem
 import { SKILLS, SKILL_GROUPS, SKILL_FAMILIES, PROCESS_PLAN, skillMeta, groupOf, familyOf, loadSkill, loadSkillFr } from "../skills/catalog.js";
 import { drawRules, howChip } from "./skills_cards.js";
 import { ioButtons } from "./skills_io.js";
+import { lessonsFor, ORIGINS as XP_ORIGINS } from "../core/experience.js";
 
 const memo = { levels: new Set(LEVEL_KEYS), origin: "all", q: "", editing: null, adding: null };      // the filter stays while one goes and comes back, for the visit
 /* the language the rules are READ in (JP, 4 décembre 2026 : « les règles en français… pour faciliter la revue ») — kept by the browser ; the AI and the agents keep the English */
@@ -97,6 +98,11 @@ function render(main, args) {
       el("ul", { class: "skill-sources" }, S.map((s) => el("li", { class: s.id === focusSrc ? "hit" : "", "data-source": s.id }, el("div", null, howChip(s.how), " ", el("b", null, s.title)),
         el("small", { class: "muted" }, [s.id, s.by && s.by !== "—" ? s.by : "", s.date].filter(Boolean).join(" · ")), s.note ? el("small", null, s.note) : null,
         s.url ? el("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", class: "small" }, icon("external"), " Ouvrir la source") : null)))));
+    const XL = lessonsFor(store.project || {}, [skill.id]);      // the lessons of this trade : the base, the team, this project (core/experience.js)
+    body.append(el("div", { class: "side-section", "data-skill-lessons": "", "data-fold-note": `${XL.length}` }, el("h3", null, "Les leçons de ce métier"),
+      el("p", { class: "muted small" }, "Ce que les projets d'avant ont appris dans ce métier — la mémoire de base, l'équipe, ce projet : toute consigne d'IA de ce skill les porte, et le skill exporté aussi."),
+      XL.length ? el("ul", { class: "skill-check" }, XL.map((x) => el("li", null, icon(XP_ORIGINS[x.origin].icon), el("span", null, el("b", null, `${x.id} `), x.now)))) : el("p", { class: "muted small" }, "Aucune leçon pour ce métier."),
+      el("a", { class: "small", href: "#/experience" }, "Produit › Expérience")));
     body.append(el("div", { class: "side-section", "data-fold-note": `${(sk.review || []).length}` }, el("h3", null, "La revue d'un expert"),
       el("p", { class: "muted small" }, "Les questions qu'un expert du métier pose en revue : l'IA les passe avant de rendre."),
       el("ul", { class: "skill-check" }, (sk.review || []).map((x) => el("li", null, icon("check"), el("span", null, x))))));

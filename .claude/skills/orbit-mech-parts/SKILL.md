@@ -83,6 +83,12 @@ When the AI designs or modifies a manufactured mechanical part (machined, sheet,
 - **MP-109** [MUST] Deliver a STEP model (AP242 with PMI if possible) and a 2D drawing with title block, material and temper, finish, general tolerance and revision. — Why: Shops quote from STEP and drawing; missing notes make the quote ambiguous. · Sources: practice
 - **MP-110** [SHOULD] Add process-specific data: flat pattern DXF and bend table (sheet), draft, parting line and gates (molding), cast vs machined views (casting), build orientation (AM). — Why: Process data missing from the package is guessed by the shop, often wrongly. · Sources: practice, sendcutsend-laser, nadca-4a-2021
 
+## Lessons learned
+
+What earlier projects learned in this trade (DynamiteOrbit.ai › Produit › Expérience : the base memory of the platform, the team's, this project's — confirmed by a person ; written in French, as the memory). Take them as house rules ; when one does not apply here, say why.
+
+- **XP-103** (base, already checked by the tool since v0.336.0) Une façade faite pièce donne à la pièce qui la porte sa face d'accueil (même clé), dans la même étape : l'assemblage l'accouple sur son marquage. — *Une façade imprimée faite pièce à part, posée sur une face d'un boîtier.* Source : Constat sur l'exemple fictif de la plateforme. (own)
+
 ## More
 
 - [references/review.md](references/review.md) — the review checklist an expert uses, the deliverables, what is not verified.

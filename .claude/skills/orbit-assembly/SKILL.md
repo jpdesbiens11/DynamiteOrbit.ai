@@ -118,6 +118,17 @@ When the AI designs or changes a mechanical or mechatronic assembly: part split,
 - **ASM-69** [SHOULD] Make every part replaced in service (wear items, fuses, batteries, filters) reachable with standard tools without removing unrelated parts or disturbing calibrated joints. — Why: Service that needs a teardown costs more than the part and creates assembly errors in the field. · Sources: dfma-com, practice
 - **ASM-70** [MUST] Put on the assembly documentation: fastener PNs, washer type and quantity, torque and tolerance, lubricant and where, thread-locker, sealants, sequence and inspection points. — Why: Without these the build cannot be repeated and the reviewer cannot check the joint design. · Sources: nasa-std-5020b (TFSR 26 a-g)
 
+## Lessons learned
+
+What earlier projects learned in this trade (DynamiteOrbit.ai › Produit › Expérience : the base memory of the platform, the team's, this project's — confirmed by a person ; written in French, as the memory). Take them as house rules ; when one does not apply here, say why.
+
+- **XP-003** (base) Avant de poser un capteur dans un jour, vérifier que ses fils en sortent : le jour doit dépasser le rayon de courbure de ses fils. — *Un capteur de courant (un shunt) posé dans un jour étroit sous un moteur.* Source : Constat sur l'exemple fictif de la plateforme. (own)
+- **XP-004** (base) Décider tôt, pour chaque harnais d'une carte qui part avec un couvercle : une boucle de service assez longue pour ouvrir, ou un débranchement avant d'ouvrir (et l'accès pour le faire). — *Une carte qui part avec son couvercle quand on ouvre le boîtier.* Source : Constat sur l'exemple fictif de la plateforme. (own)
+- **XP-005** (base) Détromper un motif de vis quand la pièce n'est pas symétrique : un trou décalé, une goupille, ou un motif non symétrique. — *Un motif de vis symétrique sur une pièce qui ne l'est pas.* Source : Usage du DFA (poka-yoke : une pièce ne se monte que d'une façon) ; le constat sur l'exemple fictif. (usual)
+- **XP-007** (base) Donner à chaque ouverture d'un boîtier fermé son étanchéité (joint, presse-étoupe, membrane) ; un évent reçoit une membrane ePTFE. — *Un boîtier fermé, tenu à une exigence d'étanchéité (IPX4).* Source : Usage de la conception des boîtiers étanches (évent à membrane microporeuse) ; le constat sur l'exemple fictif. (usual)
+- **XP-011** (base) Les connecteurs déclarés sur un module acheté sont des exemples jusqu'à la lecture de sa fiche ; la fiche lue, la bibliothèque les porte et le dit. — *Un module du commerce acheté, ses connecteurs déclarés dans la bibliothèque pour le relier par un harnais.* Source : Constat sur l'exemple fictif de la plateforme. (own)
+- **XP-102** (base, already checked by the tool since v0.334.0) Un joint vissé compare ses motifs là où les trous tombent et pose la pièce à la rotation qui les fait coïncider ; aucune : le joint est dit rompu. — *Un joint vissé entre deux motifs de trous, l'un miroité par l'accouplement.* Source : Constat sur l'exemple fictif de la plateforme. (own)
+
 ## More
 
 - [references/review.md](references/review.md) — the review checklist an expert uses, the deliverables, what is not verified.
