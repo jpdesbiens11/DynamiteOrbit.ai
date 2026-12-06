@@ -21,7 +21,7 @@ import { matPoint, matMul, IDENTITY } from "../../web/js/cad/vec.js";
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const near = (a, b, t = 1e-3) => Math.abs(a - b) <= t;
 const PLATE = { id: "MADE", name: "plate", material: "AL6061-T6", stock: { form: "plate", L: 80, W: 60, t: 6 }, features: [], interfaces: [
-  { id: "H1", type: "bolt_pattern", side: "A", face: "-Z", at: [40, 30], params: { screw: "M4", pattern: { type: "rect", nx: 2, ny: 2, dx: 40, dy: 30 } }, opts: { head: "cbore" } },
+  { id: "H1", type: "bolt_pattern", side: "A", face: "+Z", at: [40, 30], level: 6, params: { screw: "M4", pattern: { type: "rect", nx: 2, ny: 2, dx: 40, dy: 30 } }, opts: { head: "cbore" } },      // the joint on top : the counterbores from below, on the face of the heads
   { id: "H2", type: "fit", side: "A", face: "+Z", at: [40, 30], params: { d: 10, length: 8 } },
   { id: "H3", type: "bolt_pattern", side: "B", face: "+Z", at: [12, 30], level: 6, params: { screw: "M3", pattern: { type: "rect", nx: 1, ny: 2, dx: 0, dy: 20 } } },
   { id: "H4", type: "pins", side: "B", face: "-Z", at: [40, 8], params: { d: 4, pitch: 30, n: 2 } }] };

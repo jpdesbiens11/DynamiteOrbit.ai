@@ -12,11 +12,12 @@ import { matPoint, matDir } from "../../web/js/cad/vec.js";
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what} : ${a} ≠ ${b}`);
 /* a part as the worker gives it : its bodies with their meshes (faces and edges), its facts and interfaces */
 async function make(spec) { const K = await kernel(), b = buildPart(K, spec); b.bodies = b.bodies.map((x) => ({ ...x, mesh: K.tessellate(x.shape), shape: undefined })); return b; }
-const lid = (head) => ({ dw: "part/1", id: "LID", name: "Couvercle", material: "AL6061-T6", process: "cnc", features: [{ op: "box", size: [60, 40, 6] }],
+const lid0 = (head) => ({ dw: "part/1", id: "LID", name: "Couvercle", material: "AL6061-T6", process: "cnc", features: [{ op: "box", size: [60, 40, 6] }],
   interfaces: [{ id: "IF1", type: "bolt_pattern", key: "k", side: "A", face: "-Z", at: [30, 20], level: 0, params: { screw: "M3", pattern: { type: "rect", nx: 2, ny: 2, dx: 44, dy: 24 } }, opts: { head, depth: "through" } }] });
 const base = { dw: "part/1", id: "BASE", name: "Socle", material: "AL6061-T6", process: "cnc", features: [{ op: "box", size: [80, 60, 20] }],
   interfaces: [{ id: "IF1", type: "bolt_pattern", key: "k", side: "B", face: "+Z", at: [40, 30], params: { screw: "M3", pattern: { type: "rect", nx: 2, ny: 2, dx: 44, dy: 24 } }, opts: { thread: "tapped" } }] };
 
+const lid = lid0;
 async function setup(head) {
   const built = { LID: await make(lid(head)), BASE: await make(base) }, project = { parts: [lid(head), base], assemblies: [{ id: "A", instances: [{ id: "socle", part: "BASE", fixed: true }, { id: "couv", part: "LID" }], mates: [] }] };
   const doc = project.assemblies[0]; autoMate(doc, built); assert.equal(doc.mates.length, 1, "the lid on the base by its bolt pattern");
@@ -44,11 +45,16 @@ test("screws : one in each hole, its head on the top of the lid, its shank in th
   assert.equal(dropScrews(doc, "M1"), 4); assert.equal(doc.instances.length, 2); assert.equal((doc.geomates || []).length, 0); assert.equal(hardware(doc, built).find((h) => h.kind === "screw").qty, 4, "back to hardware");
 });
 
-test("screws : in a counterbore the head goes down into it ; countersunk, it is flush", async () => {
-  for (const [head, id, top, len] of [["csink", "ISO10642-M3x12", 26, 12]]) {
+test("screws : in a counterbore the head goes down into it ; countersunk, it is flush — the counterbore and the countersink cut on the face of the head, nothing of the screw in the lid", async () => {
+  const K = await kernel();
+  for (const [head, id, top] of [["cbore", "ISO4762-M3x8", 26 - 3.4 + 3], ["csink", "ISO10642-M3x12", 26]]) {
     const { built, project, doc, find } = await setup(head), s0 = solveLevels(doc, built, find), plan = screwPlan(doc, s0.asm, s0.sol, built, "M1", project.parts);
-    if (plan.why) { assert.match(plan.why, /face d'appui/, "said, never guessed"); continue; }
-    assert.equal(plan.id, id); applyScrews(project, "A", plan, "M1"); built[id] = await make(project.parts.find((p) => p.id === id));
-    const s = solveLevels(doc, built, find).sol, M = s.placements.vis1; near(matPoint(M, [0, 0, 0])[2], top, 1e-3, `${head} : the top of the head`); assert.ok(len > 0);
+    assert.ok(!plan.why, `${head} : ${plan.why}`); assert.equal(plan.id, id, `${head} : the screw of the joint`);
+    applyScrews(project, "A", plan, "M1"); built[id] = await make(project.parts.find((p) => p.id === id));
+    const s = solveLevels(doc, built, find).sol, M = s.placements.vis1;
+    near(matPoint(M, [0, 0, head === "csink" ? 0 : 3])[2], top, 1e-3, `${head} : the top of the head`);
+    const lid = buildPart(K, lid0(head)), screw = buildPart(K, project.parts.find((p) => p.id === id)), Ml = s.placements.couv;
+    const v = K.props(K.common(K.transform(lid.bodies[0].shape, Ml), K.transform(screw.bodies[0].shape, M))).volume || 0;
+    assert.ok(v < 1e-3, `${head} : the screw shares ${v} mm³ with the lid — its seat is cut on the face of the head`);
   }
 });

@@ -3,7 +3,7 @@
    interfaces.js on symbolic values so that positions, patterns and depths stay expressions of the parameters. */
 
 import { FACES, faceKey } from "./vec.js";
-import { INTERFACE_TYPES } from "./interfaces.js";
+import { INTERFACE_TYPES, farFace } from "./interfaces.js";
 import { thread, clearanceHole } from "./standards.js";
 import { Skip, P_ATOM, K, V, neg, add, sub, mul, div, minS, round2, r2, cosd, sind, vecMm, created, pos } from "./fs_expr.js";
 import { clean } from "./fs_helpers.js";
@@ -140,7 +140,10 @@ function emitInterface(G, iface) {
   const corners = (w, h, sg) => [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([i, j]) => toFace(mul(K(i), w), mul(K(j), h), sg));
   for (const sf of subs) {
     const N = G.next(), base = { id: iface.id, face, body: iface.body };
-    if (sf.op === "hole") emitHole(G, { ...base, d: sf.d, depth: sf.depth, cbore: sf.cbore, csink: sf.csink, start: level }, points(N, sf.pat), N);
+    if (sf.op === "hole" && side === "A" && (sf.cbore || sf.csink)) {      // the head on the far face : the counterbore or the countersink cut there, the hole drilled from there (as cad/interfaces.js)
+      const through = sf.depth === undefined || sf.depth === null || sf.depth === "through" || sf.depth === "traversant", dd = through ? null : G.S(sf.depth, "depth");
+      emitHole(G, { ...base, face: farFace(face), d: sf.d, depth: sf.depth, cbore: sf.cbore, csink: sf.csink, start: through ? undefined : F.n[F.axis] > 0 ? sub(level, dd) : add(level, dd) }, points(N, sf.pat), N);
+    } else if (sf.op === "hole") emitHole(G, { ...base, d: sf.d, depth: sf.depth, cbore: sf.cbore, csink: sf.csink, start: level }, points(N, sf.pat), N);
     else if (sf.op === "boss") emitBoss(G, { ...base, d: sf.d, h: sf.h, hole: sf.hole, start: sf.below ? (F.n[F.axis] > 0 ? sub(level, sf.h) : add(level, sf.h)) : level }, points(N, sf.pat), N);      // the standoff grows into the matter on any face
     else if (sf.op === "pocket") emitPocket(G, { ...base, profile: { poly: corners(sf.rect[0], sf.rect[1], sign), r: sf.r }, depth: sf.depth, start: level }, N);
     else if (sf.op === "pad") emitPad(G, { ...base, profile: { poly: corners(sf.w, sf.h, 1) }, h: sf.t, start: level }, N);

@@ -133,7 +133,8 @@ Un clic sur un mate — sa fiche dans l'onglet **Mates**, sa ligne dans l'arbre 
 (`web/js/core/mate_view.js`, pur et testé ; `web/js/modules/asm_mate.js` pour l'écran).
 
 - **Dans la vue 3D** : les deux pièces du joint passent en transparence et ce qui les tient apparaît à sa place —
-  chaque vis avec sa tête (posée sur la face, noyée dans son lamage ou fraisée), son insert ou son écrou ; chaque
+  chaque vis avec sa tête (posée sur la face, noyée dans son lamage ou fraisée — le lamage et la fraisure d'un motif de
+  vis sont taillés sur la face de la pièce A opposée au plan de joint, là où est la tête, v0.312.0), son insert ou son écrou ; chaque
   goupille à cheval sur le plan de joint, chassée du côté B ; la portée d'un ajustement ; le contour de la zone d'appui,
   du film de colle, de l'ouverture d'un panneau, de la rainure, de la zone soudée ou de la zone de contact. Le repère de
   l'interface et le nom du joint (`M1 — Bolt pattern`) sont posés sur le plan de joint. Un second clic rend aux pièces

@@ -64,7 +64,7 @@ parameters (change one side, the other follows), adds the screws to the BOM and 
 }
 Types (params are shared, opts belong to one side):
 - "bolt_pattern": params { "screw": "M2|M2.5|M3|M4|M5|M6|M8|M10|M12", "pattern": {"type":"rect","nx":2,"ny":2,"dx":70,"dy":50} | {"type":"circle","n":6,"pcd":60,"start":0} | {"type":"points","pts":[[u,v],...]} | {"type":"single"} }
-    side A = clearance holes (the screw enters here): opts { "fit": "close|medium|loose", "head": "none|cbore|csink", "depth": "through" | number }
+    side A = clearance holes (the screw enters here): opts { "fit": "close|medium|loose", "head": "none|cbore|csink", "depth": "through" | number } — a cbore or csink is cut on the FAR face of the part (where the head is ; with a numeric depth, on the plane that far from the mating face)
     side B = threaded side: opts { "thread": "tapped|insert|clearance", "depth": number, "standoff": {"h": 6, "d": 7} }   // standoff = raised boss; then "level" is the TOP of the boss
 - "planar": params { "w": 40, "h": 30 } — two flat faces in contact (thermal pad, sealing plane, datum). opts B { "pad": 0.5 } raises a pad.
 - "fit": params { "d": 12, "length": 8, "fit": "H7/g6" } — A = shaft (boss), B = bore.
