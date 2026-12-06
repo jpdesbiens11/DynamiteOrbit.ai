@@ -91,7 +91,7 @@ redimensionnent à la souris.
 
 **Détaillé** : dans chaque zone, le composant principal d'abord, puis ses condensateurs de découplage contre la
 broche d'alimentation qu'ils servent, puis le reste ; mires aux coins. Un composant CMS ne tient que sa face ; **un composant
-traversant tient les deux** (v0.330.0) : ses pastilles percées — la couronne et la broche qui dépasse — traversent la carte, et aucun
+traversant tient les deux** (v0.331.0) : ses pastilles percées — la couronne et la broche qui dépasse — traversent la carte, et aucun
 composant de l'autre face ne se pose sur elles (`thruAt` de `web/js/pcba/place.js`) ; le guide dit celui qui y est (`placementProblems`).
 L'exemple : une embase SWD traversante fixée au verso, un régulateur posé au recto sur ses pastilles (le Rover, lot WP-01). Le **routeur** est un routeur en labyrinthe
 sur grille de 0,25 mm (A*), sur 2, 4, 6, 8, 10 ou 12 couches (v0.199.0 : `copperLayers`, `LAYER_COUNTS` de `web/js/pcba/model.js` ; un

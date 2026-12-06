@@ -104,13 +104,21 @@ export function markingRows(spec) {
   return markingsOf(spec).map((m) => { const P = MARK_PROCESSES[m.process]; return { id: m.id, name: m.name || "", process: P.label, fr: P.fr, size: `${fr(m.w)} × ${fr(m.h)} mm`, w: r2(m.w), h: r2(m.h), at: m.on ? m.on.p.map(r2) : null, face: m.on ? m.on.n.map((v) => Math.round(v * 100) / 100) : null,
     windows: m.windows.length, legends: m.legends.map((g) => g.text).filter(Boolean), colors: [...new Set([m.art.ink, ...(m.legends || []).map((g) => g.ink).filter(Boolean)].filter(Boolean))] }; });
 }
-/** The overlay of a marking as a part of its own : a film of polycarbonate, its printed layers and its windows in its notes — a purchased part. */
+/** The overlay of a marking as a part of its own : a film of polycarbonate, its printed layers and its windows in its notes — a purchased part.
+    The film follows the turn of the marking (90° or 270° : its length and width swap ; any other angle : the box around the turned print), the
+    print is centred on it, the cuts of the windows are laid in the turned frame, and its back face carries a bonded interface (a transfer tape)
+    whose key, `overlay_<id>`, is the one the face that receives it gives — to mate it without touching anything. */
 export function overlayPart(m, id) {
-  const P = MARK_PROCESSES.overlay, t = P.film;
+  const P = MARK_PROCESSES.overlay, t = P.film, a = (m.turn || 0) * Math.PI / 180, ct = Math.round(Math.cos(a) * 1e9) / 1e9, st = Math.round(Math.sin(a) * 1e9) / 1e9;
+  const span = (w, h) => [r2(Math.abs(w * ct) + Math.abs(h * st)), r2(Math.abs(w * st) + Math.abs(h * ct))], [L, W] = span(m.w, m.h);
+  const cut = (g) => { const [gw, gh] = span(g.w, g.h), cx = L / 2 + g.x * ct - g.y * st, cy = W / 2 + g.x * st + g.y * ct; return { op: "box", id: `fenetre_${g.id}`, size: [gw, gh, t + 0.2], at: [r2(cx - gw / 2), r2(cy - gh / 2), -0.1], mode: "cut", suppressed: true }; };
   return { dw: "part/1", id, name: `${m.name || "Façade"} — overlay`, function: `Façade imprimée au verso, collée sur sa pièce (${m.id}) : ${m.windows.length} fenêtre${m.windows.length > 1 ? "s" : ""} claire${m.windows.length > 1 ? "s" : ""}`, family: "purchased", process: "purchased", material: "PC",
-    params: { L: { value: m.w, unit: "mm", label: "Largeur du film" }, W: { value: m.h, unit: "mm", label: "Hauteur du film" }, t: { value: t, unit: "mm", label: "Épaisseur du film" } },
-    features: [{ op: "box", id: "film", size: ["L", "W", "t"], at: [0, 0, 0] }, ...m.windows.map((g) => ({ op: "box", id: `fenetre_${g.id}`, size: [g.w, g.h, t + 0.2], at: [r2(m.w / 2 + g.x - g.w / 2), r2(m.h / 2 + g.y - g.h / 2), -0.1], mode: "cut", suppressed: true }))],
-    marking: [{ ...m, on: { p: [r2(m.w / 2), r2(m.h / 2), t], n: [0, 0, 1] } }],
+    params: { L: { value: L, unit: "mm", label: "Longueur du film" }, W: { value: W, unit: "mm", label: "Largeur du film" }, t: { value: t, unit: "mm", label: "Épaisseur du film" } },
+    interfaces: [{ id: "IF1", type: "bond", name: "Appui adhésif du film", key: `overlay_${m.id}`, partner: "Face qui reçoit la façade", side: "A", face: "-Z", at: [r2(L / 2), r2(W / 2)], level: 0,
+      params: { w: L, h: W, gap: 0.25, adhesive: "tape", prep: "degrease", cure: "" }, opts: {} }],
+    features: [{ op: "box", id: "film", size: ["L", "W", "t"], at: [0, 0, 0] }, ...m.windows.map(cut)],
+    marking: [{ ...m, on: { p: [r2(L / 2), r2(W / 2), t], n: [0, 0, 1] } }],
     notes: [`Couches d'impression au verso, dans l'ordre : les couleurs (${[...new Set([m.art.ink, ...m.legends.map((g) => g.ink).filter(Boolean)])].join(", ")}), puis le fond ${m.art.paper && m.art.paper !== "none" ? m.art.paper : "—"}, les fenêtres laissées claires (${m.windows.map((g) => g.id).join(", ") || "aucune"}) ; un adhésif transparent sous les fenêtres.`,
-      `Film de polycarbonate de ${String(t).replace(".", ",")} mm, d'usage (aucune page de fabricant de façades n'a pu être lue) : la fiche du fabricant fait foi. Les fenêtres sont des zones claires du film, pas des trous (leurs découpes, à Off, se mettent à On pour une découpe).`] };
+      `Film de polycarbonate de ${String(t).replace(".", ",")} mm, d'usage (aucune page de fabricant de façades n'a pu être lue) : la fiche du fabricant fait foi. Les fenêtres sont des zones claires du film, pas des trous (leurs découpes, à Off, se mettent à On pour une découpe).`,
+      `Collée par un adhésif transfert (interface IF1, clé overlay_${m.id}) : la face qui la reçoit porte la même clé, côté B.`] };
 }

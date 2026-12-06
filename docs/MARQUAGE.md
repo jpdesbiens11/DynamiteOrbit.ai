@@ -28,7 +28,11 @@ fenêtres — et le glisse de millimètre en millimètre sur sa face. Chaque cha
 d'imprimeur ni de fabricant de façades n'a pu être lue (registre des sources : `marking-usage`). À confirmer avec l'imprimeur.
 
 Une façade (`overlay`) se fait **pièce du commerce à part** d'un clic (« En faire une pièce ») : un film de 0,18 mm (d'usage), ses couches
-d'impression et ses fenêtres dans ses notes, son propre marquage.
+d'impression et ses fenêtres dans ses notes, son propre marquage. **Le film suit la rotation du marquage** (`turn`) : à 90° ou 270°, sa
+longueur et sa largeur s'échangent (à un autre angle, la boîte qui enveloppe l'impression tournée) ; l'impression est centrée sur le film,
+les découpes des fenêtres (à Off) sont posées dans le repère tourné. **Son dos porte un appui adhésif** : une interface « bond » (ruban
+transfert) sur la face −Z, à la taille du film, de clé `overlay_<repère>` — la face qui reçoit la façade porte la même clé, côté B, et
+l'accouplement se fait sans retouche. Un essai le tient à 0°, 90°, 180° et 270° (`tests/node/marking.test.mjs`).
 
 ## 3. Où il se voit
 
