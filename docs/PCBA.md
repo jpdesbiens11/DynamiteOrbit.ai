@@ -433,6 +433,13 @@ plaque ou dans un boîtier, avec la même clé et le même motif, la prennent co
 interface une fois, s'il n'en avait aucune ; ce qu'il possède est gardé. Relus de la pièce, les trous du bloc « pcb » et ceux de l'interface
 sont les mêmes trous, comptés une fois. Le Rover v2 : RVR-PCBA sur quatre entretoises M3 × 26, au-dessus du Raspberry Pi, dans son boîtier.
 
+**Le motif est écrit dans le repère de sa face** (v0.330.0) : l'interface est sous la carte, sur la face −Z, dont le repère a u = X et
+v = −Y (`FACES` de `web/js/cad/vec.js`). Un point du motif est donc (x − cx, −(y − cy)). Avant, il était écrit dans le XY de la pièce : tant
+que le motif était symétrique (quatre trous aux coins), rien ne se voyait ; un motif détrompé sortait en miroir sur le jumeau (le Rover, lot
+WP-01 : des trous en (4, 64) au lieu de (4, 4), et PCB-01 qui voyait un trou hors de la carte). `boardFromPart` relit de même un motif dans
+le repère de sa face, sa rotation et son côté compris. Un jumeau né avant v0.330.0 avec un motif détrompé garde l'interface qu'il possède :
+la retirer (le jumeau la reçoit de nouveau) ou la corriger. Essai : `tests/node/twin_mount.test.mjs`.
+
 ### Ce que porte une branche (v0.286.0)
 
 La règle de largeur de piste demande, sur un net de puissance, la largeur du courant de tout le net (IPC-2221). Une branche qui ne nourrit que

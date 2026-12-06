@@ -6,6 +6,7 @@
 import { roleOf } from "./board_role.js";
 import { resolveParams, evalDeep } from "../cad/expr.js";
 import { patternPoints } from "../cad/interfaces.js";
+import { FACES, faceKey, rotateFrame } from "../cad/vec.js";
 import { clearanceHole, thread } from "../cad/standards.js";
 import { libraryOf } from "./model.js";
 import { outlineFromProfile, isShaped } from "./outline.js";
@@ -13,6 +14,12 @@ import { isLocked, lockState } from "../core/uid.js";
 
 const KIND = new Set(["ic", "mcu", "connector", "capacitor", "inductor", "relay", "transformer", "mosfet", "sensor", "heatsink", "terminal", "fuse", "resistor", "optocoupler"]);
 const r2 = (v) => Math.round(v * 100) / 100;
+/** A pattern point (u, v) of an interface, as an offset in the part's XY : read in the frame of its face (a −Z face has v = −Y — cad/vec.js),
+    turned by its rot, side B mirrored as compileInterface does. */
+function inPlane(iface, [pu, pv]) {
+  const F = FACES[faceKey(iface.face || "+Z")] || FACES["+Z"], fr = rotateFrame({ u: F.u, v: F.v, n: F.n }, iface.rot || 0), s = iface.side === "B" ? -1 : 1;
+  return [fr.u[0] * pu + fr.v[0] * pv * s, fr.u[1] * pu + fr.v[1] * pv * s];
+}
 
 /** Outline, thickness and mounting holes of a "pcb" part, read without building it. → { size, r, t, holes } or null ; a part with a profile
     (pcb.outline : circle, poly, path, outer / holes — v0.289.0) gives also { outline, shape: "part", cutouts, origin, notes } : the polygon of
@@ -28,7 +35,7 @@ export function boardFromPart(part) {
   for (const i of part.interfaces || []) {
     if (i.type !== "bolt_pattern") continue;
     const p = evalDeep(i.params || {}, scope), at = evalDeep(i.at || [0, 0], scope), th = thread(p.screw || "M3"), d = clearanceHole(p.screw || "M3", (i.opts && i.opts.fit) || "medium");
-    for (const pt of patternPoints(p.pattern)) { const q = at2([at[0] + pt[0], at[1] + pt[1]]); if (holes.some((h) => Math.hypot(h.at[0] - q[0], h.at[1] - q[1]) < 0.05)) continue;      // the interface made from the holes themselves (mountInterface) : one hole, not two
+    for (const pt of patternPoints(p.pattern)) { const w = inPlane(i, pt), q = at2([at[0] + w[0], at[1] + w[1]]); if (holes.some((h) => Math.hypot(h.at[0] - q[0], h.at[1] - q[1]) < 0.05)) continue;      // the interface made from the holes themselves (mountInterface) : one hole, not two
       holes.push({ at: q, d, plated: false, land: r2(th.head ? th.head[0] + 0.5 : 2 * d), kind: "mount" }); }
   }
   if (shaped) for (const h of shaped.drills) if (!holes.some((x) => Math.hypot(x.at[0] - h.at[0], x.at[1] - h.at[1]) < 0.05)) holes.push({ at: [r2(h.at[0]), r2(h.at[1])], d: h.d, plated: false, land: r2(h.d + 1), kind: "mount" });      // a small round hole of the profile : drilled (NPTH)
@@ -65,14 +72,15 @@ export function twinBlocks(board, lib = {}) {
   return { components, nets };
 }
 /** The interface of the board's mounting holes (v0.287.0 — the audit of the Rover : a twin with no interface mates with nothing) : a bolt
-    pattern on its underside, the screw the holes are drilled for, mateable like any other — its key is the board's (« pcb_<id> »), so that a
+    pattern on its underside, the screw the holes are drilled for (its points in the frame of the −Z face : u = X, v = −Y — a keyed, non-symmetric
+    pattern lands on the holes, not on their mirror), mateable like any other — its key is the board's (« pcb_<id> »), so that a
     seat on a plate or in an enclosure, with the same key and the same pattern, takes it. null without at least two holes. */
 export function mountInterface(board) {
   const holes = (((board && board.board) || {}).holes || []).filter((h) => h && Array.isArray(h.at) && !Array.isArray(h.at[0]) && h.kind !== "via");
   if (holes.length < 2) return null; const c = [r2(holes.reduce((s, h) => s + h.at[0], 0) / holes.length), r2(holes.reduce((s, h) => s + h.at[1], 0) / holes.length)], o = board.board.origin || [0, 0];
   const d = Math.min(...holes.map((h) => h.d || 3.2)), screw = d <= 2.9 ? "M2.5" : d <= 3.7 ? "M3" : d <= 4.7 ? "M4" : "M5";
   return { id: "IF1", type: "bolt_pattern", name: `Fixation de ${board.name || board.id}`, key: `pcb_${String(board.id).toLowerCase()}`, partner: "Colonnettes de la carte", side: "A", face: "-Z", at: [r2(c[0] + o[0]), r2(c[1] + o[1])], level: 0,
-    params: { screw, pattern: { type: "points", pts: holes.map((h) => [r2(h.at[0] - c[0]), r2(h.at[1] - c[1])]) } }, opts: { head: "none", depth: "through" }, fromHoles: true };
+    params: { screw, pattern: { type: "points", pts: holes.map((h) => [r2(h.at[0] - c[0]), r2(-(h.at[1] - c[1])) || 0]) } }, opts: { head: "none", depth: "through" }, fromHoles: true };
 }
 /** The part that stands for the board in the assembly : updates `existing` (keeps its parameters, interfaces and zones — a twin that owns no
     interface receives the one of its holes) or makes a new one. */
