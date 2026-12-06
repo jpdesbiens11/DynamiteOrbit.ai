@@ -11,8 +11,10 @@ import { flatAsm, topOf, isSub } from "./asm_levels.js";
 import { moldPlan, moldGuide } from "./mold_plan.js";
 import { boardGuide } from "../pcba/guide.js";
 import { netsOf, isolationGuide, boardIsolationGuide } from "../analysis/cc_guide.js";
-import { productBoards, roleIssues } from "../pcba/board_role.js";import { markingChecks } from "./marking.js";
+import { productBoards, roleIssues } from "../pcba/board_role.js";
+import { markingChecks } from "./marking.js";
 import { harnessChecks } from "./harness.js";
+import { SERIES } from "../cad/connector_series.js";
 
 
 const paramValue = (p) => (p !== null && typeof p === "object" ? p.value : p);
@@ -57,6 +59,16 @@ export function partIssues(part, others = new Set()) {
   return out;
 }
 
+/** The ids of the interfaces a part has once BUILT : those it writes, and the « Raccordement » of each connector born at the construction —
+    `CN_<repère>` of a series connector of the twin of a board (cad/family_pcb.js, its refs made unique as there), of a connector a module declares
+    (core/board_mating.js syncModuleConnectors, when the hook has not yet written it). → Set */
+export function builtInterfaceIds(part) {
+  const ids = new Set(((part && part.interfaces) || []).filter((x) => x && x.id).map((x) => x.id)), seen = new Set();
+  ((part && part.pcb && part.pcb.components) || []).forEach((c, i) => { let ref = String(c.ref || `X${i + 1}`); while (seen.has(ref)) ref += "'"; seen.add(ref); if (c.model && SERIES[c.model.series]) ids.add(`CN_${ref}`); });
+  if (part && part.family !== "pcb") for (const cn of part.connectors || []) if (cn && cn.ref && SERIES[cn.series] && cn.poles >= 1) ids.add(`CN_${cn.ref}`);
+  return ids;
+}
+
 /** The entries of one assembly. parts : Map(id → part) of the project ; find(id) → assembly : its sub-assemblies are opened — each
     of their parts is checked where it is, and their own joints are left to their own entry. */
 export function assemblyIssues(asm, parts = new Map(), find = () => null) {
@@ -73,14 +85,14 @@ export function assemblyIssues(asm, parts = new Map(), find = () => null) {
       const i = end && byId.get(end.inst), p = i && parts.get(i.part);
       if (!i) { add("error", `l'accouplement ${m.id} vise l'instance « ${end && end.inst} », qui n'existe plus.`); continue; }
       mated.add(i.id); if (i.group) mated.add(i.group);      // one part joined holds its whole sub-assembly
-      if (p && !(p.interfaces || []).some((x) => x.id === end.iface)) add("error", `l'accouplement ${m.id} vise l'interface ${end.iface} de ${i.part}, qui n'existe plus : il est rompu. Correctif : « Mates automatiques », ou retirez-le.`);
+      if (p && !builtInterfaceIds(p).has(end.iface)) add("error", `l'accouplement ${m.id} vise l'interface ${end.iface} de ${i.part}, qui n'existe plus : il est rompu. Correctif : « Mates automatiques », ou retirez-le.`);
     }
   }
   for (const m of live.geomates || []) for (const end of [m.a, m.b]) {      // a geometric mate holds its parts too (core/geo_mates.js) ; what it holds to on them is checked on the screen, where the parts are built
     const i = end && byId.get(end.inst); if (!i) { add("error", `le mate géométrique ${m.id} vise l'instance « ${end && end.inst} », qui n'existe plus. Correctif : supprimez-le.`); continue; }
     mated.add(i.id); if (i.group) mated.add(i.group);
   }
-  for (const i of inst) if (!i.group && !i.fixed && !mated.has(i.id) && parts.has(i.part)) add("warn", `${i.part} (${i.id}) n'est accouplée à rien : elle reste où elle a été posée. Correctif : « Mates automatiques », ou vérifiez les clés de ses interfaces.`);
+  for (const i of inst) if (!i.group && !i.fixed && !i.routed && !mated.has(i.id) && parts.has(i.part)) add("warn", `${i.part} (${i.id}) n'est accouplée à rien : elle reste où elle a été posée. Correctif : « Mates automatiques », ou vérifiez les clés de ses interfaces.`);      // a harness routed in the frame of the assembly stays at its origin (core/harness_attach.js harnessInstance) : nothing to mate
   for (const [g, def] of Object.entries(groups)) if (!def.fixed && !mated.has(g)) add("warn", `le sous-assemblage ${def.name} (${g}) n'est accouplé à rien : il reste où il a été posé. Correctif : « Mates automatiques », ou laissez-lui une interface libre.`);
   return out;
 }
