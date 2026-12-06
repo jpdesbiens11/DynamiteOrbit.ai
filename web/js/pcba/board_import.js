@@ -13,11 +13,13 @@ import { libraryOf, putFootprint } from "./project_library.js";
 import { unzip } from "../core/unzip.js";
 import { expandArchive, isCompress, unlzw } from "../core/untar.js";
 import { readOdb } from "./odb_read.js";
+import { readFabSet, fabKind } from "./gerber_import.js";
 
 /** What is read, and what is not — with why and what to export instead. */
 export const IMPORT_FORMATS = {
   read: [
     { kind: "kicad", what: "Projet KiCad", ext: ["kicad_pcb", "kicad_sch", "kicad_pro"], says: "le .kicad_pcb (contour, empreintes, pastilles, nets, pistes, vias, zones, couches) ; avec lui, les .kicad_sch (valeurs, champs MPN / LCSC, noms des broches) et le .kicad_pro (classes de nets) — ou tout le dossier du projet en .zip" },
+    { kind: "gerber", what: "Gerber X2 + perçage + IPC-D-356", ext: ["gbr", "gtl", "gbl", "drl", "xln", "ipc", "csv"], says: "un dossier de fabrication (les fichiers, ou leur .zip) : contour, cuivre, trous ; les nets par l'attribut .N ou la netlist IPC-D-356, sinon par la connexité du cuivre ; les composants par les attributs X2 / X3, l'IPC-D-356 ou le fichier de placement, avec la nomenclature" },
     { kind: "odb", what: "ODB++", ext: ["tgz", "tar", "zip"], says: "le modèle ODB++ en .tgz, .tar ou .zip (KiCad 9, Altium, Allegro, Xpedition l'exportent) : profil, couches, composants et leurs toeprints, nets (eda/data), pistes, vias, zones, perçages ; les fichiers compressés « .Z » compris" },
   ],
   not: [
@@ -44,11 +46,12 @@ export async function expand(files) {
   /* a file of an ODB++ model may be kept compressed (« features.Z ») : decoded, it takes its name without .Z */
   return out.map((f) => (/\.Z$/.test(f.name) && f.bytes && isCompress(f.bytes) ? { name: f.name.slice(0, -2), bytes: unlzw(f.bytes) } : f));
 }
-/** Which tool a set of files comes from. → "kicad" | "odb" | null */
+/** Which tool a set of files comes from. → "kicad" | "odb" | "gerber" | null */
 export function detect(files) {
   const ex = new Set(files.map((f) => extOf(f.name)));
   if (ex.has("kicad_pcb")) return "kicad";
   if (files.some((f) => /(^|\/)matrix\/matrix$/i.test(f.name))) return "odb";
+  if (files.some((f) => { const k = fabKind({ name: f.name, text: textOf(f) }); return k && k.kind === "gerber"; })) return "gerber";
   return null;
 }
 const baseName = (name) => String(name).split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
@@ -61,7 +64,7 @@ export async function importFiles(files, o = {}) {
   if (!kind) {
     if (left.length) throw new Error(`${left[0].name} : ${left[0].why}.`);
     if (all.some((f) => extOf(f.name) === "kicad_sch")) throw new Error("Un schéma KiCad seul ne porte pas de carte : ajoutez le .kicad_pcb du projet (ou tout le dossier en .zip).");
-    throw new Error("Aucun fichier de carte reconnu. Déposez un projet KiCad (.kicad_pcb, ou le dossier du projet en .zip) ou un modèle ODB++ (.tgz, .zip).");
+    throw new Error("Aucun fichier de carte reconnu. Déposez un projet KiCad (.kicad_pcb, ou le dossier du projet en .zip), un modèle ODB++ (.tgz, .zip) ou un dossier de fabrication Gerber (les fichiers ou leur .zip).");
   }
   const used = [];
   if (kind === "kicad") {
@@ -81,6 +84,12 @@ export async function importFiles(files, o = {}) {
     const E = readOdb(all.map((f) => ({ name: f.name, text: textOf(f) })), { file: files.map((f) => f.name).join(", ") }), name = o.name || (E.file.split(/[\\/,]/)[0].replace(/\.(tgz|tar\.gz|tar|zip)$/i, "") || "odb");
     const out = boardFromEcad(E, { id: o.id || name.toUpperCase().replace(/[^A-Z0-9_-]/g, "-").slice(0, 24), name, date: o.date });
     return { kind, ...out, used: files.map((f) => f.name), left };
+  }
+  if (kind === "gerber") {
+    const E = readFabSet(all.filter((f) => !notReadBoard(f.name)).map((f) => ({ name: f.name, text: textOf(f) })), { file: files.map((f) => f.name).join(", ") });
+    const first = (all.find((f) => /\.(gtl|gbr|gbl)$/i.test(f.name)) || all[0]).name, name = o.name || baseName(first).replace(/[-_.](F_Cu|B_Cu|top|copper.*)$/i, "").replace(/-rev[A-Z0-9]*$/i, "") || "gerber";
+    const out = boardFromEcad(E, { id: o.id || name.toUpperCase().replace(/[^A-Z0-9_-]/g, "-").slice(0, 24), name, date: o.date });
+    return { kind, ...out, used: all.map((f) => f.name), left };
   }
   throw new Error("Format non pris en charge.");
 }

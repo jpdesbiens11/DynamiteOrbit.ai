@@ -144,7 +144,9 @@ les mêmes préfixes.
 - **Une carte faite ailleurs : importer, puis aller-retour** (JP, 5 décembre 2026 : « PCBA, ajouter à la plateforme import Gerber, ODB++,
   projet Altium ou KiCad » ; programme du 5 décembre, session C) : PCBA › « Importer une carte… » lit un projet KiCad (`.kicad_pcb`, `.kicad_sch`,
   `.kicad_pro`, ou le dossier en `.zip`) et un modèle ODB++ (`.tgz`, `.tar`, `.zip`, fichiers `.Z` compris : `pcba/odb_read.js`, `core/untar.js`)
-  — Gerber + Excellon + IPC-D-356 et IPC-2581 (Altium) suivent. **Chaque lecteur écrit la carte
+  et un dossier de fabrication (Gerber X2 / X3, perçage Excellon ou XNC, IPC-D-356, placement et nomenclature, ou leur `.zip` : `pcba/gerber_parse.js`,
+  `pcba/excellon_parse.js`, `pcba/fab_text_read.js`, `pcba/gerber_import.js` ; sans donnée de composant, la carte est lue nue et ses nets reconstruits
+  du cuivre, et c'est dit) — IPC-2581 (Altium) suit. **Chaque lecteur écrit la carte
   neutre de `web/js/pcba/ecad.js`**, convertie une seule fois (`boardFromEcad`) : contour (Edge.Cuts → `size` ou `outline`, découpes, trous),
   une empreinte par orientation (un angle hors quart de tour : posé à 0°, pastilles à leur place exacte, l'angle gardé), nets (classe et tension
   lues du nom, et c'est dit), pistes, vias, plans ; une zone partielle est gardée telle quelle (`pours`), ni dessinée ni vérifiée. **La carte lue

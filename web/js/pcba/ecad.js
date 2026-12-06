@@ -164,7 +164,7 @@ export function boardFromEcad(E, o = {}) {
     if (F.mpn) part.mpn = F.mpn; if (F.maker) part.maker = F.maker; if (F.lcsc) part.lcsc = F.lcsc; if (C.dnp) part.dnp = true; if (C.locked) part.fixed = true;
     if (C.uid) part.ext = ext(C.uid);
     const nc = [];
-    for (const p of padsL) { if (p.net && !/^unconnected-/i.test(p.net) && !/^N\$?C$/i.test(p.net)) netPins(p.net, `${ref}.${p.n}`); else if (p.src.kind !== "np_thru_hole") { nc.push(p.n); noNet++; } }
+    for (const p of padsL) { if (p.net && !/^unconnected-/i.test(p.net) && !/^N\$?C$/i.test(p.net)) netPins(p.net, `${ref}.${p.n}`); else if (p.src.kind !== "np_thru_hole") { nc.push(p.n); if (!C.lands) noNet++; } }
     if (nc.length) part.nc = [...new Set(nc)];
     board.parts.push(part);
   }

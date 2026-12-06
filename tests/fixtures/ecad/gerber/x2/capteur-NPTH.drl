@@ -1,0 +1,14 @@
+M48
+; DRILL file {dynamiteorbit-samples} date 2026-12-05
+; FORMAT={-:-/ absolute / metric / decimal}
+; #@! TF.FileFunction,NonPlated,1,4,NPTH
+FMAT,2
+METRIC
+; #@! TA.AperFunction,NonPlated,NPTH,ComponentDrill
+T1C3.200
+%
+G90
+G05
+T1
+X40.000Y30.000
+M30

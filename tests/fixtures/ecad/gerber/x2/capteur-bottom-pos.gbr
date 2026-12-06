@@ -1,0 +1,21 @@
+%TF.GenerationSoftware,dynamiteorbit-samples,ecad,1*%
+%TF.CreationDate,2026-12-05T12:00:00+00:00*%
+%TF.SameCoordinates,Original*%
+%TF.FileFunction,Component,L4,Bot*%
+%TF.FilePolarity,Positive*%
+%FSLAX46Y46*%
+G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*
+%MOMM*%
+%LPD*%
+G01*
+%TA.AperFunction,ComponentMain*%
+%ADD10C,0.300000*%
+%TD*%
+%TO.C,C1*%
+%TO.CRot,180.000000*%
+%TO.CFtp,C_0603_1608Metric*%
+%TO.CVal,100n*%
+D10*
+X25000000Y15000000D03*
+%TD*%
+M02*

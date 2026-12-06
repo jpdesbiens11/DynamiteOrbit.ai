@@ -11,7 +11,7 @@ Programme (session 🛠 PF « PCBA import », coordonnée par la session 🔀 MI
 |---|---|---|
 | 1 | **Projet KiCad** : `.kicad_pcb`, `.kicad_sch`, `.kicad_pro`, ou le dossier en `.zip` | **fait (v0.294.0)** |
 | 2 | **ODB++** (`.tgz`, `.tar`, `.zip`, fichiers `.Z` compris) | **fait (v0.302.0)** |
-| 3 | Gerber RS-274X (X2) + Excellon + IPC-D-356 ; avec un CPL et une BOM, les composants | à venir |
+| 3 | **Dossier de fabrication** : Gerber RS-274X (X2, X3) + perçage (Excellon, XNC) + IPC-D-356 ; avec un CPL et une BOM, les composants | **fait (v0.307.0)** |
 | 4 | Altium : IPC-2581 et ODB++ exportés d'Altium ; `.PrjPcb` lu pour la liste des documents | à venir |
 | 5 | Aller-retour KiCad : export du projet, réimport en trois voies (`externe:kicad`, verrou) | à venir |
 
@@ -111,6 +111,44 @@ millimètres ; un composant dessous ; un dégagement négatif) ; **lue, elle don
 mêmes nets, pistes, vias, plans, contour et trous (`tests/node/pcba_import_odb.test.mjs`). Deux fichiers `.Z` y sont écrits par un
 compresseur indépendant (le paquet `ncompress`), et relus par `gzip`.
 
+## 4 ter. Ce qui est lu d'un dossier de fabrication (Gerber, perçage, IPC-D-356, placement, nomenclature)
+
+D'après « The Gerber Layer Format Specification », révision 2026.05, et « XNC Format Specification », révision 2021.11 (Ucamco,
+téléchargées sur ucamco.com et lues le 5 décembre 2026 : registre, `gerber-spec` et `xnc-spec`). La norme IPC-D-356A n'a pas été lue : ses
+colonnes sont lues comme la plateforme les écrit et comme les outils les écrivent couramment (registre, `ipc-d356-usage`). Lecteurs :
+`pcba/gerber_parse.js` (un fichier Gerber), `pcba/excellon_parse.js` (un perçage), `pcba/fab_text_read.js` (IPC-D-356, placement,
+nomenclature), `pcba/gerber_import.js` (le dossier entier vers la carte neutre). Le petit lecteur de `pcba/gerber_read.js` reste celui qui
+relit les fichiers que la plateforme écrit.
+
+| Du dossier | Dans la carte |
+|---|---|
+| le rôle de chaque Gerber : son attribut `.FileFunction` (X2), sinon son nom (`.GTL`, `.GBL`, `.G1`…, `F_Cu`, `In1_Cu`, `.GKO`, `Edge_Cuts`…) | les couches de cuivre dans leur ordre, le contour ; vernis, sérigraphie, pâte et dessins d'assemblage **ne sont pas repris** (la plateforme les refait), et c'est dit |
+| le fichier de contour (`Profile`) : lignes, arcs, régions | le contour (le plus grand profil fermé), ses découpes, ses trous ronds |
+| chaque « flash » du cuivre (ouvertures `C`, `R`, `O`, `P`, macros évaluées avec leur arithmétique) | une **pastille**, fusionnée d'une couche à l'autre par sa place ; une macro (coins arrondis, rectangle tourné) est décrite par le rectangle qui l'englobe (dit) |
+| les tracés (`D01`, arcs `G02` / `G03` en `G75`) | les **pistes** — des tracés qui se suivent avec la même ouverture et les mêmes attributs font une seule polyligne ; un arc en cordes |
+| les régions (`G36` / `G37`) | une zone qui couvre la carte devient le **plan** de sa couche ; une zone partielle est gardée (`pours`) |
+| les objets en polarité négative (`LPC` : dégagements) | **lus pour savoir ce qu'un plan ne touche pas**, non repris (la plateforme recalcule ses dégagements) |
+| les perçages (Excellon, XNC, ou Gerber de perçage) | le trou d'une broche (métallisé ou non), les **vias** (un trou métallisé que nul composant ne réclame), les trous de la carte |
+| l'attribut `.N` (X2), sinon l'IPC-D-356, sinon **la connexité du cuivre** | les **nets** ; reconstruits du cuivre, ils s'appellent `N$1`, `N$2`… (dit) ; `N/C` est une pastille seule |
+| l'attribut `.P` (X2 : référence, broche, fonction), la **couche de composants X3** (`.C`, `.CRot`, `.CFtp`, `.CVal`, `.CMPN`, `.CMfr`), l'IPC-D-356 | qui réclame chaque pastille : les **composants**, leur place, leur angle, leur empreinte, leur valeur, leur MPN |
+| le fichier de **placement** (CSV : `Designator`, `Mid X`, `Mid Y`, `Rotation`, `Layer` — JLCPCB, KiCad, Altium) | la place et l'angle de chaque composant ; **seul**, il attribue chaque pastille au centre le plus proche de sa face, ses broches numérotées par place — à vérifier, et c'est dit |
+| la **nomenclature** (CSV : `Designator`, `Comment` ou `Value`, `Footprint`, `LCSC`, MPN, fabricant) | valeur, empreinte, `lcsc`, `mpn`, `maker` |
+
+**Sans aucune donnée de composant** (ni `.P`, ni couche X3, ni IPC-D-356, ni placement) la carte est **lue nue** : ses pastilles restent
+ensemble comme celles d'une seule empreinte « LANDS », **non montée** (hors nomenclature et placement), un trou métallisé de 0,6 mm ou plus
+lu comme la broche d'un composant, un plus petit comme un via — dit. Un dossier Gerber ne porte ni l'épaisseur, ni le cuivre, ni la
+finition, ni l'empilage : valeurs d'un prototype standard, à entrer. Un composant qu'aucune couche ne dessine (un trou de fixation nu) est
+retrouvé quand la couche X3 ou le placement le centre sur un trou non métallisé. Non lus, et dit : les coordonnées incrémentales et les
+répétitions `R` d'un perçage ; un panneau (`SR`) est recopié et dit à vérifier.
+
+Les fichiers d'essai : la carte « capteur » écrite par `tools/ecad_samples_gerber.mjs` **comme un outil de CAO l'écrit** — Gerber X2 avec
+ses attributs, macros `RoundRect` et `RotRect`, arcs, plans intérieurs avec leurs dégagements, couches de composants X3, perçage XNC —
+**lue, elle donne la carte du projet KiCad** (mêmes pastilles aux mêmes places, mêmes nets, vias, plans, contour, trous) ; **la même carte
+nue** (sans attribut, anciens noms, perçage aux décimales implicites) se lit en pastilles, ses nets reconstruits du cuivre ; et **le
+dossier que la plateforme écrit pour un atelier** — Gerber, perçage, IPC-D-356, placement, nomenclature, ou leur `.zip` — redonne la carte,
+composants, valeurs et `lcsc` compris (`tests/node/pcba_import_gerber.test.mjs`). Aucun dossier écrit par KiCad, Altium ou un atelier n'a
+encore été ouvert.
+
 ## 5. Formats refusés, et quoi faire
 
 | Fichier | Pourquoi | Quoi faire |
@@ -130,4 +168,4 @@ dessus et dessous dont un **arc**, trois vias, deux zones pleines (GND, +3V3) et
 sont calculées **à la main** dans l'essai (`tests/node/pcba_import_kicad.test.mjs`). **Rien n'a encore été ouvert dans KiCad** : la
 première vérification sur un fichier écrit par KiCad reste à faire (registre, `kicad-usage`).
 
-Le skill `pcba-layout` porte les règles de l'échange avec les outils ECAD (section « Exchange with other ECAD tools », PCL-110 à PCL-116).
+Le skill `pcba-layout` porte les règles de l'échange avec les outils ECAD (section « Exchange with other ECAD tools », PCL-110 à PCL-117).

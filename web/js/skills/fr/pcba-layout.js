@@ -121,6 +121,7 @@ export default {
     "PCL-114": ["Garder les identifiants que l'autre outil a donnés (UUID) et ses reference designators sur ce qui est importé ; ne jamais réannoter à l'import.", "Un second import ne retrouve plus ses objets ; la BOM, le CPL et le schéma ne concordent plus."],
     "PCL-115": ["Saisir de nouveau ou confirmer ce qu'un import ne peut pas porter : la hauteur des corps (gardée dans les modèles 3D), la tension des nets, les design rules personnalisées, le silkscreen dessiné et les copper pours que l'outil qui reçoit ne dessine pas.", "Le contrôle 3D, l'isolation et le DRC tournent sur des valeurs d'exemple."],
     "PCL-116": ["Les pastilles tournées, arrondies ou de forme libre et les pistes en arc sont approchées à l'import ; un constat du DRC sur elles est sévère — le confirmer dans l'outil d'origine avant de changer le layout.", "Un faux constat sur une approximation se corrige pour rien ; un vrai ne doit pas être écarté à cause d'elle."],
+    "PCL-117": ["Quand une carte n'arrive qu'en fichiers de fabrication, demander les Gerber X2 avec les attributs de net et de broche (.N, .P) et une couche de composants X3, ou la netlist IPC-D-356 avec les fichiers de placement et de BOM ; puis comparer les nets lus au schéma avant de rien changer.", "Sans eux, les nets se reconstruisent du cuivre — une liaison par un plan ou un pour non lu se perd — et les composants se devinent par le centre le plus proche."],
   },
   review: [
     "La classe IPC (carte nue et assemblage) est-elle écrite, et justifiée ?",

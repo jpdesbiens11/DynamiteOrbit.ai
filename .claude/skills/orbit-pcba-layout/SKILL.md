@@ -5,7 +5,7 @@ description: PCB layout, DFM, DFA, DFT and fabrication package. When the AI plac
 
 # PCB layout, DFM, DFA, DFT and fabrication package
 
-> DynamiteOrbit.ai skill `pcba-layout` — 116 rules applied (61 MUST, 53 SHOULD, 2 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
+> DynamiteOrbit.ai skill `pcba-layout` — 117 rules applied (61 MUST, 54 SHOULD, 2 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
 
 ## When to use
 
@@ -183,10 +183,11 @@ When the AI places and routes a PCB, sets its stack-up and design rules, or prep
 - **PCL-110** [MUST] After importing a board from another ECAD tool, read the import report: compare every item not read or approximated with the original before changing anything. — Why: Silent losses (zones, silkscreen, custom rules, rotated or rounded pads) reach the fab unseen. · Sources: practice, kicad-format
 - **PCL-111** [MUST] Check the axes and angles on known parts after an import — pin 1, a part turned 90°, a part on the bottom — before trusting the rest of the placement. — Why: One wrong convention misplaces every part of the board at once. · Sources: kicad-format, practice
 - **PCL-112** [MUST] Keep one master per board and per iteration: say which tool owns it, and bring edits made elsewhere back by re-importing them, never by redrawing them by hand. — Why: Two masters diverge; hand copies lose the edits nobody listed. · Sources: practice
-- **PCL-113** [SHOULD] Exchange a board in a format that carries components and nets (the ECAD project, ODB++ or IPC-2581); Gerbers alone carry neither intent nor parts. — Why: From Gerbers, nets are guessed from copper and parts are lost. · Sources: practice, odb-spec
+- **PCL-113** [SHOULD] Exchange a board in a format that carries components and nets (the ECAD project, ODB++ or IPC-2581); Gerbers alone carry neither intent nor parts. — Why: From Gerbers, nets are guessed from copper and parts are lost. · Sources: practice, odb-spec, gerber-spec
 - **PCL-114** [SHOULD] Keep the identifiers the other tool gave (UUIDs) and its reference designators on what is imported; never re-annotate on import. — Why: A second import cannot match its items; the BOM, CPL and schematic no longer agree. · Sources: practice, kicad-format
 - **PCL-115** [SHOULD] Re-enter or confirm what an import cannot carry: body heights (kept in 3D models), net voltages, custom design rules, silkscreen art and copper pours the receiving tool does not draw. — Why: The 3D check, the isolation and the DRC run on example values. · Sources: practice, kicad-format
 - **PCL-116** [TIP] Rotated, rounded or custom pads and arc tracks are approached on import; a DRC finding on them is conservative — confirm it in the original tool before changing the layout. — Why: A false finding on an approximation is fixed for nothing; a real one must not be waived for it. · Sources: practice
+- **PCL-117** [SHOULD] When a board comes only as fabrication files, ask for Gerber X2 with net and pin attributes (.N, .P) and an X3 component layer, or the IPC-D-356 netlist with the placement and BOM files; then compare the nets read with the schematic before changing anything. — Why: Without them, nets are rebuilt from copper — a link through an unread plane or pour is lost — and parts are guessed from the nearest centre. · Sources: gerber-spec, xnc-spec, practice
 
 ## More
 

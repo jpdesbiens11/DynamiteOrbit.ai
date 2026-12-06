@@ -11,6 +11,7 @@
 
 import { writeFileSync, mkdirSync } from "node:fs";
 import { capteurOdb } from "./ecad_samples_odb.mjs";
+import { capteurGerber } from "./ecad_samples_gerber.mjs";
 
 let uid = 0;
 const U = () => `00000000-0000-4000-8000-${(++uid).toString(16).padStart(12, "0")}`;
@@ -119,7 +120,7 @@ export const capteurPro = () => `${JSON.stringify({ meta: { filename: "capteur.k
   meta: { version: 3 }, netclass_patterns: [{ netclass: "Power", pattern: "+3V3" }] } }, null, 2)}\n`;
 
 /** The sample files, by path. */
-export const SAMPLES = () => ({ "kicad/capteur.kicad_pcb": capteurPcb(), "kicad/capteur.kicad_sch": capteurSch(), "kicad/capteur.kicad_pro": capteurPro(), ...capteurOdb(CAPTEUR) });
+export const SAMPLES = () => ({ "kicad/capteur.kicad_pcb": capteurPcb(), "kicad/capteur.kicad_sch": capteurSch(), "kicad/capteur.kicad_pro": capteurPro(), ...capteurOdb(CAPTEUR), ...capteurGerber(CAPTEUR), ...capteurGerber(CAPTEUR, { bare: true }) });
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const root = new URL("../tests/fixtures/ecad/", import.meta.url);
