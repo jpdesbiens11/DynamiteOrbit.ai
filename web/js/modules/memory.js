@@ -22,6 +22,8 @@ import { openMemoryAi } from "./memory_ai.js";
 import { resumeButton } from "../core/memory_ui.js";
 import { AUTO_EVENTS, autoOn, byOrbit } from "../core/memory_auto.js";
 import { FOOT_NOTE } from "../core/brand.js";
+import { lessonHint, lessonGuide } from "../core/lessons.js";
+import { lessonSection } from "./lesson_card.js";
 
 const VIEWS = { kind: "Par genre", day: "Fil du temps", artefact: "Par artéfact", branch: "Par branche" };
 const enc = encodeURIComponent;
@@ -51,7 +53,7 @@ function render(main, args) {
   function add() {
     const d = st.draft, p = store.project; if (!d.title.trim()) { const f = left.querySelector("[data-memory-title]"); if (f) { f.focus(); f.classList.add("need"); } toast("Un titre court d'abord : ce que c'est, en quelques mots.", "warn"); return; }
     const head = ((p.history || {}).points || []).find((q) => q.id === (p.history || {}).head);
-    let made = null; commit(`Mémoire : ${MEM_KINDS[d.kind].label.toLowerCase()} — ${d.title.trim()}`, (x) => { made = addEntry(x, { ...d, by: d.by || who(x), branch: d.branch === undefined ? (head && head.branch !== "MAIN" ? head.branch : "") : d.branch }); });
+    let made = null; commit(`Mémoire : ${MEM_KINDS[d.kind].label.toLowerCase()} — ${d.title.trim()}`, (x) => { const e0 = { ...d, by: d.by || who(x), branch: d.branch === undefined ? (head && head.branch !== "MAIN" ? head.branch : "") : d.branch }, lesson = lessonHint(e0, x, "cite"); made = addEntry(x, { ...e0, ...(lesson ? { lesson } : {}) }); });
     st.draft = { kind: d.kind, title: "", why: "", links: [] }; if (made) st.sel = made.id; mark(); draw();
     toast(`${made.id} écrite dans la mémoire du projet.`, "success");
   }
@@ -79,7 +81,7 @@ function render(main, args) {
     body.append(el("div", { class: "side-section", "data-memory-auto": "", "data-fold-note": autoOn(p) ? "On" : "Off" }, el("h3", null, "Orbit écrit seul"),
       el("div", { class: "toggle-line" }, onOff(autoOn(p), (v) => store.commit(`Mémoire : Orbit ${v ? "écrit" : "n'écrit plus"} seul`, (x) => { if (v) delete x.memoryAuto; else x.memoryAuto = false; }), "L'écriture par Orbit"), el("span", null, autoOn(p) ? " On" : " Off")),
       el("p", { class: "muted small" }, `Aux moments où une décision se prend dans l'outil, Orbit écrit l'entrée lui-même, signée « Orbit », dans l'étape qui la prend (Ctrl + Z défait les deux) : ${Object.values(AUTO_EVENTS).map((x) => x.label).join(", ")}. Ce qui a changé reste l'Historique ; ajoutez le pourquoi sur l'entrée.`)));
-    const g = memoryGuide(p); body.append(el("div", { class: "side-section", "data-fold-note": g.length ? String(g.length) : "rien" }, el("h3", null, "À régler — le guide"), guideBox(g, { go: (x) => { if (x.id) pick({ id: x.id }); }, quiet: "La mémoire est en ordre." })));
+    const g = [...memoryGuide(p), ...lessonGuide(p)]; body.append(el("div", { class: "side-section", "data-fold-note": g.length ? String(g.length) : "rien" }, el("h3", null, "À régler — le guide"), guideBox(g, { go: (x) => { if (x.id) pick({ id: x.id }); }, quiet: "La mémoire est en ordre." })));
   }
   /** The fields of a kind : whom one waits for and until when, when to reopen, the options seen, the numbers of a question. */
   function kindFields(d, redraw) {
@@ -147,7 +149,7 @@ function render(main, args) {
     right.append(el("div", { class: "side-head" }, el("h2", null, e ? `${e.id} · ${MEM_KINDS[e.kind].label}` : "Une entrée")));
     const body = el("div", { class: "side-scroll" }); right.append(body);
     if (!e) body.append(el("p", { class: "muted small" }, "Choisissez une entrée : la modifier, la rattacher, la fermer (faite, répondue, remise en question) ou la rouvrir. Rien ne s'efface."));
-    else body.append(entryCard(p, e));
+    else body.append(entryCard(p, e), lessonSection(p, e));
     body.append(el("div", { class: "side-section", "data-fold-note": "IA, .md, image" }, el("h3", null, "Ce qui sort"),
       el("div", { class: "row-btns" }, btn("Pour une IA…", () => openMemoryAi(), { icon: "sparkle", small: true, tip: "La mémoire, la consigne et le format des entrées ; la réponse revient avec un aperçu" }),
         btn("memory.md", () => download(`${fileBase(p)} — mémoire.md`, memoryMd(p, { foot: FOOT_NOTE }), "text/markdown"), { icon: "download", small: true, tip: "La mémoire en Markdown : le mini-scrum, puis les entrées par genre" }),
@@ -179,7 +181,7 @@ function render(main, args) {
     if (!p) { clear(left); clear(right); clear(view); view.append(el("div", { class: "page" }, el("p", null, "Ouvrez un projet : sa mémoire s'affiche ici."))); setGuide([]); return; }
     if (st.sel && !memoryOf(p).some((e) => e.id === st.sel)) st.sel = null;
     drawLeft(p); drawCentre(p); drawRight(p);
-    setGuide(memoryGuide(p).map((x) => ({ ...x, go: () => { if (x.id) pick({ id: x.id }); else { const f = left.querySelector("[data-memory-title]"); if (f) f.focus(); } } })));
+    setGuide([...memoryGuide(p), ...lessonGuide(p)].map((x) => ({ ...x, go: () => { if (x.id) pick({ id: x.id }); else { const f = left.querySelector("[data-memory-title]"); if (f) f.focus(); } } })));
   }
   const off = store.on("change", () => draw());
   draw();

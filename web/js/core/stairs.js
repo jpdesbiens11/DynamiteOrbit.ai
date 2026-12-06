@@ -16,7 +16,7 @@ const enc = encodeURIComponent;
 /* the pictogram of a screen one comes back to, from the Skills screen */
 const SCREEN_ICON = { shop: "atelier", parts: "part", interfaces: "interfaces", process: "atelier", extrusion: "extrusion", library: "library", busbar: "bar", flex: "pcb", harness: "link", fab: "mill", assembly: "assembly", labels: "flag", render: "camera", drawings: "drawing", physics: "physics", fea: "physics", media: "physics",
   pcb: "pcb", pcba: "chip", elab: "sensor", bench: "link", hilrig: "sensor", creepage: "creepage", sw: "code", swio: "code", swarch: "chip", swcode: "code", swref: "library", swrel: "download", swmis: "flow", swsim: "play", swfind: "check", swtest: "check",
-  mreq: "report", ereq: "report", lreq: "report", swreq: "report", dfx: "dfx", dfe: "leaf", review: "check", report: "report", plm: "flag", mvp: "flag", history: "history", memory: "notebook", eco: "branch", backup: "save", team: "user" };
+  mreq: "report", ereq: "report", lreq: "report", swreq: "report", dfx: "dfx", dfe: "leaf", review: "check", report: "report", plm: "flag", mvp: "flag", history: "history", memory: "notebook", experience: "star", eco: "branch", backup: "save", team: "user" };
 /** The step up from a screen. key, args : its address (`#/key/args…`) ; project.
     o.lastPart : the id of the part last opened in its studio, if any (the way back to it, from its assembly).
     → null when the screen hangs from nothing, or { hash, icon, color, label (where it leads), tip (what the step does, in a sentence) } */
@@ -123,6 +123,7 @@ export function aiTargetOf(key, args, project) {
     case "program": return { key: "program:all", label: "le cadre de programme" };      // the program charter (core/program.js, core/ai_more.js)
     case "sources": return { key: "sources:all", label: "la bibliothèque de sources du projet" };      // core/project_sources.js
     case "lots": return { key: "lots:all", label: "les lots de travail" };      // core/lots.js      // core/project_sources.js      // the program charter (core/program.js, core/ai_more.js)      // the ICD of the project (core/icd.js, core/ai_more.js)
+    case "experience": return { key: "memory:all", label: "les leçons du projet (sa mémoire)" };      // a lesson is an entry of the memory : the same round trip
     case "memory": return { key: "memory:all", label: "la mémoire du projet" };      // its own round trip : the memory, the format of its entries, the answer previewed (modules/memory_ai.js)      // its own round trip : the package of the analysis, the answer brought back (modules/dfe_out.js)
     case "hilrig": return { key: "hil:rig", label: "le HIL rig" };
     case "skills": return { key: `skill:${a[0] || "mech-parts"}`, label: `le skill « ${a[0] || "mech-parts"} »` };      // its own round trip : the skill and the request, the answer previewed rule by rule (modules/skills_io.js)      // its own round trip : the rig and its settings (modules/hil_rig_ai.js)      // its own round trip : the package of the analysis, the answer brought back (modules/dfe_out.js)

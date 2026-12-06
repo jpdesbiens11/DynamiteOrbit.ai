@@ -7,6 +7,7 @@
    back. A project switches it off : project.memoryAuto === false (Produit › Mémoire). Pure. */
 
 import { addEntry, closeEntry, memoryOf, isOpen } from "./memory.js";
+import { lessonHint } from "./lessons.js";
 
 export const AUTO_BY = "Orbit";
 /** The moments where Orbit writes : the kind of the entry and the words of « how ». A new moment has its line here, its call, and its test. */
@@ -23,6 +24,7 @@ export const AUTO_EVENTS = {
   "icd-freeze": { kind: "decided", label: "ICD gelée" },
   "program-freeze": { kind: "decided", label: "cadre de programme gelé" },
   kicad: { kind: "decided", label: "retour de KiCad repris" },
+  capitalize: { kind: "decided", label: "lot capitalisé" },
 };
 export const autoOn = (p) => !!p && p.memoryAuto !== false;
 /** Orbit's entries : signed by it. */
@@ -75,6 +77,9 @@ export function entryOf(ev) {
     why: `Gelé${ev.by ? ` par ${ev.by}` : ""} : ${pl(ev.rows || 0, "ligne")} — coût cible, volumes, procédés, normes, délai, budgets — ne changent plus ; le prochain changement ouvre la révision suivante.${ev.note ? ` ${cut(ev.note, 300)}` : ""}` };
   if (ev.type === "kicad") return { kind: E.kind, title: `Retour de KiCad repris : ${cut(ev.board, 40)}`, how: how("kicad", ev.file || ""), links: ev.board ? [`board:${ev.board}`] : [],
     why: `${cut(ev.note, 1400)} Ce qui vient de KiCad est verrouillé : Placer, Router et la régénération des blocs n'y touchent plus ; Ctrl + Z défait le retour.` };
+  if (ev.type === "capitalize") { const n = ev.confirmed || [], w = ev.proposed || [];
+    return { kind: E.kind, title: `${ev.lot} capitalisé — ${pl(n.length, "leçon rangée", "leçons rangées")}`, how: how("capitalize"), ...(ev.branch ? { branch: ev.branch } : {}),
+      why: `L'intégration du lot ${ev.lot}${ev.by ? `, cochée par ${ev.by}` : ""} : ${n.length ? `${n.join(", ")} confirmée${n.length > 1 ? "s" : ""} et rangée${n.length > 1 ? "s" : ""}` : "aucune leçon confirmée"}${w.length ? ` ; ${w.length} encore proposée${w.length > 1 ? "s" : ""} (${w.join(", ")})` : ""}. Ce que le lot a appris part dans l'expérience de l'équipe ; le reste reste au projet.` }; }
   if (ev.type === "align-drop") return { kind: E.kind, title: `Proposition d'Orbit écartée sur ${ev.key} — ${cut(ev.title, 80)}`, how: how("align-drop"), links: [`req:${ev.key}`],
     why: `L'exigence du client reste telle quelle.${ev.why ? ` Ce qu'Orbit proposait : ${cut(ev.why, 400)}` : ""}` };
   return null;
@@ -91,5 +96,6 @@ export function autoNote(project, ev, o = {}) {
     return null;
   }
   const e = entryOf(ev); if (!e) return null;
-  return addEntry(project, { ...e, by: AUTO_BY }, { now });
+  const lesson = lessonHint(e, project, ev.type === "ai-undo" ? "ai-undo" : "cite");      // a lesson proposed : a person files and confirms it (core/lessons.js)
+  return addEntry(project, { ...e, by: AUTO_BY, ...(lesson ? { lesson } : {}) }, { now });
 }

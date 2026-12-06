@@ -32,6 +32,7 @@ import { plmRows } from "../core/plm.js";
 import { historyRows } from "../core/history.js";
 import { memoryOf, scrumOf, isOpen, MEM_KINDS } from "../core/memory.js";
 import { cardImg } from "../core/memory_bits.js";
+import { lessonRows } from "../core/lessons.js";
 import { ecoRows, ecoMap } from "../core/eco.js";
 import { icdRows, icdOf, icdState, ICD_STATES } from "../core/icd.js";
 import { sourceRows } from "../core/project_sources.js";
@@ -238,6 +239,10 @@ function render(main) {
     if (mem.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Mémoire du projet"),
       el("p", { class: "muted" }, "Ce que le projet a décidé, écarté, mis de côté, sa file de travail et ses questions ouvertes — la carte du mini-scrum, puis ce qui reste ouvert. Tenu dans Produit › Mémoire ; voyage dans le .dwiz."),
       cardImg(scrumOf(store.project)), memOpen.length ? table(["Entrée", "Genre", "Titre", "Le", "Par"], memOpen.map((e) => [e.id, MEM_KINDS[e.kind].label, e.title, String(e.at || "").slice(0, 10), e.by || ""])) : el("p", { class: "muted" }, "Rien d'ouvert dans la file de travail ni dans les questions.")));
+    const les = lessonRows(store.project);      // the lessons of the project (core/lessons.js) : what it gives back to the team
+    if (les.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Leçons du projet"),
+      el("p", { class: "muted" }, "Ce que le projet a appris et qui vaut au-delà de lui, rangé là où le prochain projet le trouvera — une vérification de l'outil, une règle maison, une entrée de bibliothèque, ou ce projet seulement. Orbit propose, une personne confirme. Tenu dans Produit › Expérience."),
+      table(["Entrée", "Rangée", "Domaine", "État", "Ce qu'on fait maintenant"], les)));
     for (const w of swReport(store.project)) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, `Logiciel — ${w.name} `, badge(w.ready ? "prêt à livrer" : `${w.left.length} point${w.left.length > 1 ? "s" : ""} avant la livraison`, w.ready ? "ok" : "warn")),
       el("p", { class: "muted" }, `Référence : ${w.std}. Chaque exigence, comment elle se prouve, les essais qui la prouvent — rejoués sur le modèle à la construction de ce rapport. La couverture structurelle du C compilé n'est pas mesurée ici, et rien ici ne rend un logiciel conforme. Tenu dans le groupe Logiciel (cycle en V).`),
       w.left.length ? el("ul", null, w.left.map((t) => el("li", null, t))) : null, table(["Exigence", "Genre", "Texte", "Preuve", "Essais", "État"], w.rows)));

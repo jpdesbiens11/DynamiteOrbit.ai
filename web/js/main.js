@@ -53,6 +53,7 @@ import "./modules/team.js";
 import "./modules/plm.js";
 import "./modules/history.js";
 import "./modules/memory.js";
+import "./modules/experience.js";
 import "./modules/eco.js";
 import "./modules/icd.js";
 import "./modules/program.js";

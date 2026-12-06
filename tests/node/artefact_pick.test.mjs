@@ -44,7 +44,7 @@ const NONE = {      // key → why it has nothing to choose
   plm: "le tableau des révisions de tout le projet", review: "le tableau de tout le projet", report: "tout le projet", dfx: "tout le projet", dfe: "tout le produit",
   mvp: "les itérations du projet", team: "les membres", mreq: "la table des exigences", ereq: "la table des exigences", lreq: "la table des exigences",
   swreq: "un seul logiciel par projet", swio: "un seul logiciel par projet", swmis: "les missions : une liste ordonnée et éditée", swfind: "un seul logiciel par projet",
-  swtest: "un seul logiciel par projet", swref: "les sources", backup: "la sauvegarde de tout le projet", memory: "la mémoire de tout le projet ; le bouton « Mémoire » la filtre sur l'artéfact de chaque écran",
+  swtest: "un seul logiciel par projet", swref: "les sources", backup: "la sauvegarde de tout le projet", memory: "la mémoire de tout le projet ; le bouton « Mémoire » la filtre sur l'artéfact de chaque écran", experience: "les leçons de tout le projet, groupées par domaine",
   hilrig: "le rig est généré de la Table du labo : toutes ses cartes ensemble",
 };
 const SW_V = "les étapes du V du logiciel : un seul logiciel par projet (software[0])";

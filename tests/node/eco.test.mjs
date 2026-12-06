@@ -79,7 +79,7 @@ test("the guide : no rule of the project is a tip, an empty rule is to enter, wh
 });
 
 test("wiring : a screen in the menu Produit, a step up, the dialogue IA leads here, the screen is a studio with a map that zooms", () => {
-  assert.match(read("web/js/core/app.js"), /keys: \["dfx", "dfe", "review", "report", "icd", "program", "history", "memory", "eco", "skills", "backup"\]/); assert.match(read("web/js/core/app.js"), /go\("#\/eco"\)/);
+  assert.match(read("web/js/core/app.js"), /keys: \["dfx", "dfe", "review", "report", "icd", "program", "history", "memory", "experience", "eco", "skills", "backup"\]/); assert.match(read("web/js/core/app.js"), /go\("#\/eco"\)/);
   assert.match(read("web/js/core/stairs.js"), /case "eco": (case "backup": )?return \{ hash: "#\/review"/); assert.match(read("web/js/main.js"), /import "\.\/modules\/eco\.js";/);
   assert.match(read("web/js/modules/ai_loop.js"), /Tout le contexte \(\.zip\)/); assert.match(read("web/js/modules/ai_loop.js"), /ecoKey: t\.host \|\| t\.key/);
   const s = read("web/js/modules/eco.js"); assert.match(s, /class: "studio" \}, left, view, right/); assert.match(read("web/js/modules/eco_exchange.js"), /stampText\(f\.name, f\.text\)/, "every file of the exchange package carries the note of the platform");

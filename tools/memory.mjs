@@ -19,6 +19,7 @@ import { fromDwiz, toDwiz } from "../web/js/core/dwiz.js";
 import { scrumOf, scrumText, memoryMd, memoryOf, mergeMemory, tidyEntry, nextId, entryProblems } from "../web/js/core/memory.js";
 import { scrumSvg } from "../web/js/core/memory_card.js";
 import { FOOT_NOTE } from "../web/js/core/brand.js";
+import { unconfirmed } from "../web/js/core/lesson_bits.js";
 
 const arg = (name, argv) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : undefined; };
 const load = (f) => { const d = fromDwiz(readFileSync(f, "utf8")); return Array.isArray(d) ? d[0] : d; };
@@ -29,7 +30,8 @@ export async function readEntries(file, list = [], by = "Claude") {
   const out = [], all = [...list];
   for (const e of Array.isArray(raw) ? raw : raw.memory || []) {
     const bad = entryProblems(e); if (bad.length) throw new Error(`« ${e && e.title} » : ${bad.join(" ; ")}`);
-    const x = tidyEntry({ ...e, id: e.id || nextId(all), at: e.at || new Date().toISOString(), by: e.by || by }); out.push(x); all.push(x);
+    const lesson = e.lesson ? { lesson: { ...unconfirmed(e.lesson), from: "session" } } : {};      // a lesson of a session of Claude arrives proposed : a person confirms it (core/lessons.js)
+    const x = tidyEntry({ ...e, ...lesson, id: e.id || nextId(all), at: e.at || new Date().toISOString(), by: e.by || by }); out.push(x); all.push(x);
   }
   return out;
 }

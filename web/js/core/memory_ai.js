@@ -5,6 +5,7 @@
 
 import { fromDwiz, toDwiz } from "./dwiz.js";
 import { aiBlock, memoryOf, mergeMemory, entryProblems, MEMORY_FORMAT, tidyEntry } from "./memory.js";
+import { unconfirmed, tidyLesson } from "./lesson_bits.js";
 
 /** The text an AI receives : the ask, the memory read for it, the format, the entries as they are, the names one links to. */
 export function memoryPrompt(project, ask = "") {
@@ -46,9 +47,10 @@ export function readMemoryAnswer(text) {
     { list, added, changed, renamed, left: [{ title, why }] } */
 export function answerPlan(project, entries, o = {}) {
   const mine = memoryOf(project), now = o.now || new Date().toISOString(), by = o.by || "IA", left = [], ready = [];
-  for (const t of entries || []) {
+  for (let t of entries || []) {
     const bad = entryProblems(t); if (bad.length) { left.push({ title: String((t && t.title) || (t && t.id) || "?"), why: bad.join(" ; ") }); continue; }
-    const e = mine.find((x) => x.id === t.id);
+    const e = mine.find((x) => x.id === t.id), same = e && t.lesson !== undefined && JSON.stringify(tidyLesson(t.lesson)) === JSON.stringify(e.lesson);
+    t = { ...t, ...(t.lesson === undefined ? {} : { lesson: same ? e.lesson : unconfirmed(t.lesson) }) };      // an answer of an AI never confirms a lesson : a person does
     if (e && (!t.at || t.at === e.at)) { const next = tidyEntry({ ...e, ...t, id: e.id, at: e.at, by: e.by, kind: t.kind || e.kind });
       if (JSON.stringify({ ...next, edited: undefined }) !== JSON.stringify({ ...e, edited: undefined })) ready.push({ ...next, edited: now }); }
     else ready.push({ ...t, at: t.at || now, by: t.by || by });

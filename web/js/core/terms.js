@@ -34,6 +34,7 @@ import { LCA_TERMS, STAGES as LCA_STAGES } from "./lca.js";
 import { FIELD } from "../pcba/lab_field.js";
 import { ECAD_TERMS } from "../pcba/ecad.js";
 import { MEM_TERMS } from "./memory.js";
+import { LESSON_TERMS } from "./lessons.js";
 import { ICD_KINDS } from "./icd.js";
 import { PROGRAM_KINDS } from "./program.js";
 import { SOURCE_KINDS } from "./project_sources.js";
@@ -158,7 +159,8 @@ export function glossary() {
   add("analysis", "Refinement zone", "zone de raffinement", "simulation : un volume où les cubes du maillage sont plus petits"); add("analysis", "Mesh refinement", "raffinement du maillage", "simulation"); add("analysis", "Tied node (hanging node)", "nœud lié (nœud suspendu)", "simulation : un nœud fin, au bord d'une zone, qui suit le cube sur lequel il repose");
   for (const [fr, en] of Object.entries(RULE_TITLES)) add("rules", en, fr, /^(Short|Net-to|Trace|Unrouted|Drill|Insufficient annular|Holes too|Via|Component|Under the|Unplaced|Solder|Through-hole|Fiducials|Polarized|Bill|Decoupling|Test access|Board thickness|Four|Heavy|Large|Mounting|High voltage|Conformal|Coating|Tests before|Power net|Block|Unconnected|IC |Two sources|Inconsistent|Function|Single-pin|Net name|Insufficient voltage|Missing)/.test(en) ? "règle de carte" : "règle DFx");
   for (const [en, fr, note] of LCA_TERMS) add("environment", en, fr, note); for (const s of LCA_STAGES) add("environment", `${s.code} ${s.label}`, s.fr, "étape d'une analyse du cycle de vie (EN 15804+A2)");
-  for (const [en, fr, note] of MEM_TERMS) add("project", en, fr, note);      // the memory of a project (core/memory.js)
+  for (const [en, fr, note] of MEM_TERMS) add("project", en, fr, note);
+  for (const [en, fr, note] of LESSON_TERMS) add("project", en, fr, note);      // the lessons of a project (core/lessons.js)      // the memory of a project (core/memory.js)
   add("project", "Interface control document (ICD)", "document de contrôle d'interface", "l'accord entre le produit et l'OEM qui l'intègre : une ligne par valeur convenue, sa source, gelé en révision");      // core/icd.js
   for (const K of Object.values(ICD_KINDS)) add("project", `ICD — ${K.label}`, K.fr.toLowerCase(), K.hint);
   add("project", "Program charter", "cadre de programme", "ce dont le produit part : coût cible, volumes, procédés et fournisseurs, normes, délai, budgets — gelé en révision");      // core/program.js

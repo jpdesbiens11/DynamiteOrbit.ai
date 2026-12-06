@@ -74,7 +74,7 @@ const project = {
   fr: "Projet", en: "Project", module: "Accueil", brick: "B9",
   sections: [
     ["Le produit", ["description", "author", "drawing"]],
-    ["Mémoire du projet — ce qui a été décidé, écarté, mis de côté, la file de travail (Next, Waiting), les questions ouvertes et les séances ; « Fait » est l'Historique (une entrée : id, genre, titre, pourquoi, date, auteur, branche, liens)", ["memory"], memoryNote],
+    ["Mémoire du projet — ce qui a été décidé, écarté, mis de côté, la file de travail (Next, Waiting), les questions ouvertes et les séances ; « Fait » est l'Historique (une entrée : id, genre, titre, pourquoi, date, auteur, branche, liens ; lesson : la leçon qui vaut au-delà du projet — où elle se range, son domaine, proposée ou confirmée)", ["memory"], memoryNote],
     ["La physique vérifiée — modèles analytiques et simulations gardés pour la revue", ["physics", "simulations"]],
     ["Les cas de charge de la Simulation — par pièce ou assemblage : appuis, efforts, sources, zones et plans, avec ce qui est à Off ; sensors : les instruments posés sur le produit (capteurs de température TC, jauges de déformation SG — at : le point, angle : l'axe d'une jauge dans le plan de sa face n, rosette : trois grilles), lus sur le résultat ; le cas en cours (name) et, sous others, les autres cas gardés sous leur nom", ["cases"]],
     ["La revue de conception — ce que l'IA a retenu de l'entrevue, l'état de chaque artéfact, les itérations MVP et leurs revues", ["brief", "review", "mvp"]],

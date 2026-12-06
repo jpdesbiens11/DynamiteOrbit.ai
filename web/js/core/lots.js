@@ -16,6 +16,7 @@ import { ALWAYS } from "./skills_prompt.js";
 import { BUDGETS, programOf, programState, programBlock, fmt } from "./program.js";
 import { icdOf, icdState, ICD_KINDS } from "./icd.js";
 import { branchNames, pointOf, sinceThen, changeCount } from "./history.js";
+import { branchLessons } from "./lessons.js";
 
 export const LOT_STATES = {
   backlog: { label: "Backlog", fr: "À faire", color: "#64748b", icon: "flag" },
@@ -106,6 +107,8 @@ export function integrationChecks(project, lot) {
   if (kinds.has("software")) put("hil", "Campagne HIL", "Toutes les missions rejouées sur le banc : aucune régression.", "#/swsim");
   if (kinds.has("part") || kinds.has("assembly") || kinds.has("board")) put("dfe", "DFE", "L'analyse du cycle de vie relue avec le produit changé.", "#/dfe");
   for (const s of lotSkillIds(project, lot)) put(`skill:${s}`, `Revue du skill « ${(skillMeta(s) || {}).fr || s} »`, "Ses règles MUST tenues ou dites, sa revue d'un expert faite.", `#/skills/${encodeURIComponent(s)}`);
+  const LL = branchLessons(project, branchOf(lot));
+  put("capitalize", "Capitaliser", `Ce que le lot a appris, rangé pour le prochain projet : chaque leçon relue, rangée (vérification de l'outil, règle maison, bibliothèque, ce projet seulement) et confirmée par une personne${LL.proposed.length || LL.confirmed.length ? ` — sur la branche : ${LL.confirmed.length} confirmée${LL.confirmed.length > 1 ? "s" : ""}, ${LL.proposed.length} proposée${LL.proposed.length > 1 ? "s" : ""}` : ""}.`, "#/experience");
   for (const c of lot.accept || []) put(`accept:${c.id}`, `Critère ${c.id}`, `${c.text}${Number.isFinite(c.value) ? ` ${c.op || "≤"} ${fmt(c.value)} ${c.unit || ""}` : ""}`.trim(), null);
   return out;
 }
@@ -142,7 +145,7 @@ export function lotBrief(project, id, o = {}) {
   L.push("## Comment rendre le travail", "",
     `1. Lis le projet dans le Drive de son propriétaire (« DynamiteOrbit.ai › ${name} », le \`${name}.project.dwiz\`) ; jamais dans le dépôt public de la plateforme, qui ne porte aucun projet.`,
     `2. Itère avec \`node tools/mate.mjs <le sien> <le tien> --script <itération.mjs> --label "${lot.id} — …" --note "…" --branch "${branchOf(lot)}"\` : ta branche part de son « vous êtes ici »${o.point ? ` — le point ${o.point.id} « ${o.point.label} », posé quand cette consigne est partie : il tient tout le produit` : ""}. S'il a changé le produit depuis sans poser de point, l'outil le garde d'abord par un point « Avant l'itération » et ta branche en part : rien de son travail n'est retiré. Ne passe \`--from\` que pour partir exprès d'un point plus ancien.`,
-    `3. Dépose le fichier dans le même dossier, nommé \`${name} — Claude — AAAA-MM-JJ itération n.dwiz\` ; écris tes entrées de mémoire (décidé, écarté, mis de côté, questions) avec \`--memory\`.`,
+    `3. Dépose le fichier dans le même dossier, nommé \`${name} — Claude — AAAA-MM-JJ itération n.dwiz\` ; écris tes entrées de mémoire (décidé, écarté, mis de côté, questions) avec \`--memory\`. Ce qui vaut au-delà de ce projet porte une leçon (\`lesson\` : où elle se range — check, skill, library, project —, son domaine, contexte, ce qui est arrivé, ce qu'on fait maintenant), écrite sans aucune donnée du projet quand elle va ailleurs : elle arrive « proposée », une personne la confirme à « Capitaliser ».`,
     `4. Dis, critère par critère, ce qui est tenu et la mesure qui le montre ; ce qui ne l'est pas, et pourquoi. Le propriétaire lit ta branche par « Depuis Drive… » de l'Historique, puis l'intégration vérifie :`, "",
     ...integrationChecks(P, lot).map((c) => `   - ${c.label} — ${c.why}`), "");
   return L.join("\n");

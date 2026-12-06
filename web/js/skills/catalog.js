@@ -45,7 +45,7 @@ const TOPICS = [
   K("requirements", "product", "REQ", "report", "Writing and managing product requirements", "Exigences", ["mreq", "ereq", "lreq", "swreq", "icd"]),
   K("design-review", "product", "REV", "flag", "Design reviews, configuration management and revisions", "Revues et révisions", ["review", "report", "plm", "mvp", "program"]),
   K("dfe-lca", "product", "LCA", "leaf", "Design for environment: life-cycle assessment", "DFE · cycle de vie", ["dfe"]),
-  K("co-design", "product", "CD", "sparkle", "AI + human co-design with DynamiteOrbit.ai", "Co-conception IA + humain", ["history", "memory", "eco", "backup", "team", "sources", "lots"]),
+  K("co-design", "product", "CD", "sparkle", "AI + human co-design with DynamiteOrbit.ai", "Co-conception IA + humain", ["history", "memory", "experience", "eco", "backup", "team", "sources", "lots"]),
 ];
 /** The process skills, one per process of the tool (cad/materials.js PROCESSES ; a board : pcb, then its assembly) — written step by step
     (the programme of 6 December : the frame, then injection and HPDC, then sand, LPDC and gravity, then the others). `ready` : its rule book is

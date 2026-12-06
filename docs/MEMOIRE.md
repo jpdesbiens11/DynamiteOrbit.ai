@@ -136,6 +136,12 @@ les entrées de la séance (décidé, écarté, mis de côté, file, questions, 
 (`node tools/mate.mjs … --memory entrees.mjs`) ou seules (`node tools/memory.mjs add <le sien> <sortie> --entries entrees.mjs`),
 déposées dans le Drive ; JP les relit à la fusion. `node tools/memory.mjs md <projet>` écrit la mémoire en Markdown.
 
+## 5 bis. Les leçons
+
+Une entrée qui vaut au-delà du projet porte une **leçon** (`lesson`) : où elle se range — une vérification de l'outil, une règle maison,
+une entrée de bibliothèque, ce projet seulement —, son domaine, son contexte, ce qui est arrivé et ce qu'on fait maintenant. Orbit la propose,
+une personne la confirme. Voir `docs/EXPERIENCE.md` (Produit › Expérience).
+
 ## 6. Ce qui la tient
 
 `tests/node/memory.test.mjs` : les genres, les numéros, la file et son ordre, fermer et rouvrir ; l'aller-retour du `.dwiz`

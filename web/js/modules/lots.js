@@ -23,6 +23,11 @@ import { addPoint, contextOf, historyOf, pointOf } from "../core/history.js";
 import { asExample, examplesIn, dropExample } from "../core/examples.js";
 import { roverLots } from "../demo/demo_rover_lots.js";
 import { programTabs } from "./program_tabs.js";
+import { branchLessons } from "../core/lessons.js";
+import { autoNote } from "../core/memory_auto.js";
+
+/** « Capitaliser » ticked : Orbit writes what the lot filed, in the same step (core/memory_auto.js). */
+const capitalized = (x, r, by) => { const LL = branchLessons(x, branchOf(r)); autoNote(x, { type: "capitalize", lot: r.id, branch: branchOf(r), by, confirmed: LL.confirmed.map((e) => e.id), proposed: LL.proposed.map((e) => e.id) }); };
 
 const memo = { sel: null, must: null };      // must : the share of MUST the tool checks, for the skills of the lots (loaded once per set of skills)
 const ORDER = Object.keys(LOT_STATES);
@@ -130,7 +135,7 @@ function render(main, args) {
     const C = integrationChecks(P, r);
     body.append(el("div", { class: "side-section", "data-fold-note": `${C.filter((c) => c.done).length} / ${C.length}` }, el("h3", null, "L'intégration, au retour de la branche"),
       el("ul", { class: "lots-checks" }, C.map((c) => el("li", { class: c.done ? "ok" : "", "data-lots-check": c.id }, el("label", { class: "small" }, el("input", { type: "checkbox", checked: !!c.done, onChange: async (e) => {
-        if (!e.target.checked) { commit(`${r.id} : ${c.label} décochée`, (x) => tickCheck(x, r.id, c.id, { off: true })); return; } const by = await who(c.label); if (by) commit(`${r.id} : ${c.label}`, (x) => tickCheck(x, r.id, c.id, { by })); else draw(); } }),
+        if (!e.target.checked) { commit(`${r.id} : ${c.label} décochée`, (x) => tickCheck(x, r.id, c.id, { off: true })); return; } const by = await who(c.label); if (by) commit(`${r.id} : ${c.label}`, (x) => { tickCheck(x, r.id, c.id, { by }); if (c.id === "capitalize") capitalized(x, r, by); }); else draw(); } }),
         " ", c.hash ? el("a", { href: c.hash }, c.label) : el("b", null, c.label), el("span", { class: "muted" }, ` — ${c.why}`), c.done ? el("span", { class: "muted" }, ` (${c.done.by}, ${c.done.at})`) : null)))),
       el("div", { class: "form-actions" }, btn("Copier", () => { let c = null; commit(`${r.id} copié`, (x) => { c = copyLot(x, r.id); }); if (c) pick(c.id); }, { small: true, icon: "copy", tip: "La copie naît à Off, en Backlog, sans coches" }),
         btn("Retirer", () => { commit(`${r.id} retiré`, (x) => removeLot(x, r.id)); pick(null); }, { small: true, icon: "trash" }))));

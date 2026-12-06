@@ -15,6 +15,7 @@
    Pure : no page, no store. */
 
 import { sourcesBlock } from "./project_sources.js";
+import { tidyLesson } from "./lesson_bits.js";
 
 /** The kinds of entry, in the order the screen groups them. gtd : the word of the method ; close : what closing one means. */
 export const MEM_KINDS = {
@@ -90,6 +91,7 @@ export function tidyEntry(e) {
   if (e.gauge && Number.isFinite(e.gauge.have) && Number.isFinite(e.gauge.need)) x.gauge = { have: e.gauge.have, need: e.gauge.need, ...(e.gauge.unit ? { unit: clean(e.gauge.unit, 12) } : {}), ...(e.gauge.haveText ? { haveText: clean(e.gauge.haveText, 80) } : {}), ...(e.gauge.needText ? { needText: clean(e.gauge.needText, 80) } : {}) };
   if (e.closed && typeof e.closed === "object") x.closed = { at: clean(e.closed.at, 40), ...(e.closed.by ? { by: clean(e.closed.by, 80) } : {}), how: CLOSE_WORDS[e.closed.how] ? e.closed.how : "done", ...(e.closed.note ? { note: clean(e.closed.note, LIMITS.note) } : {}) };
   if (String(e.why || "").trim()) x.why = String(e.why).trim().slice(0, LIMITS.why);
+  const L = tidyLesson(e.lesson); if (L) x.lesson = L;      // a lesson : worth more than this project (core/lessons.js)
   return x;
 }
 /** Add an entry — to be called inside one step of the store. e : the entry without its id ; o.now. → the entry kept */
@@ -330,4 +332,5 @@ entry M-003 question title="…" links=["req:CLÉ"]
 entry M-004 rejected title="…" why="…"
 entry M-005 parked title="…" reopen="quand …"
 entry M-006 waiting title="…" on="qui" due=2026-12-01
+Une entrée qui vaut au-delà du projet porte une leçon : lesson={ "to": "check" | "skill" | "library" | "project", "domain": "<id du skill>", "context": "…", "happened": "…", "now": "ce qu'on fait maintenant" } — écrite sans aucune donnée du projet quand elle va ailleurs ; elle arrive « proposée » : une personne la range et la confirme.
 Genres : ${KIND_ORDER.join(", ")}. Gardez les numéros des entrées existantes ; une entrée nouvelle prend le numéro suivant.`;
