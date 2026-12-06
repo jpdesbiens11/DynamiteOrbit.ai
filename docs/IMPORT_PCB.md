@@ -10,7 +10,7 @@ Programme (session 🛠 PF « PCBA import », coordonnée par la session 🔀 MI
 | Étape | Ce qui se lit | État |
 |---|---|---|
 | 1 | **Projet KiCad** : `.kicad_pcb`, `.kicad_sch`, `.kicad_pro`, ou le dossier en `.zip` | **fait (v0.294.0)** |
-| 2 | ODB++ (`.tgz`, `.zip`) | à venir |
+| 2 | **ODB++** (`.tgz`, `.tar`, `.zip`, fichiers `.Z` compris) | **fait (v0.302.0)** |
 | 3 | Gerber RS-274X (X2) + Excellon + IPC-D-356 ; avec un CPL et une BOM, les composants | à venir |
 | 4 | Altium : IPC-2581 et ODB++ exportés d'Altium ; `.PrjPcb` lu pour la liste des documents | à venir |
 | 5 | Aller-retour KiCad : export du projet, réimport en trois voies (`externe:kicad`, verrou) | à venir |
@@ -83,11 +83,39 @@ comprise) ; la position d'une pastille est relative à son empreinte, tournée d
 garde ses pastilles telles qu'elles sont écrites (leur place se calcule, elle n'est jamais retournée une seconde fois) ; le `.kicad_pro`
 (JSON) n'a pas de page publiée.
 
+## 4 bis. Ce qui est lu d'un modèle ODB++
+
+D'après « ODB++Design Format Specification », release 8.1 update 4 (Siemens, téléchargée sur odbplusplus.com et lue le 5 décembre 2026
+dans ses sections utiles — registre des sources, `odb-format` ; son texte est sous l'accord client de Siemens : lu pour l'interopérabilité,
+rien n'en est recopié). KiCad 9, Altium, Allegro et Xpedition l'exportent. Lecteur : `web/js/pcba/odb_read.js` ; archives : `web/js/core/untar.js`
+(`.tar`, `.tgz`, et la compression LZW « UNIX compress » des fichiers `.Z`, comparée à un compresseur indépendant).
+
+| Du modèle | Dans la carte |
+|---|---|
+| `misc/info` (unités), `matrix/matrix` | les couches de cuivre dans leur ordre (`SIGNAL`, `POWER_GROUND`, `MIXED`), les couches de perçage, les couches de composants ; un seul « step » lu — celui qui porte les composants —, un panneau ou un coupon non lus, et c'est dit |
+| `steps/<step>/profile` | le contour (l'île) et ses trous (découpes, ou trous de la carte s'ils sont ronds et petits) ; un arc (`OC`) en cordes |
+| `eda/data` | les nets dans leur ordre ; ce que chaque objet du cuivre porte comme net (sous-nets `SNT` et leurs `FID`) ; les packages et leurs broches |
+| `layers/comp_+_top|bot/components` | les composants (`CMP` : package, place, rotation **horaire**, miroir), leurs propriétés (`VALUE`…), leurs toeprints (`TOP` : broche, place, net), le fabricant et la référence (`VND`, `MPN`) ; le nom de pièce du système (`part_name`) n'est pas pris pour une référence de fabricant |
+| `layers/<cuivre>/features` | la pastille d'une broche (le symbole et son orientation : tournée, puis miroir en X) ; les lignes (`L`) et les arcs (`A`) en pistes ; les surfaces (`S`) en plans ou en zones gardées |
+| couche de perçage, ses `features` et ses `tools` | le perçage d'une broche (métallisé ou non), les vias ; un trou seul non métallisé devient un trou de la carte |
+
+Unités : `UNITS=MM` (symboles en microns) ou `INCH` (symboles en mils), un symbole pouvant dire les siennes (` I`, ` M`). Symboles lus :
+`r`, `s`, `rect`, `oval` ; approchés par leur rectangle ou leur disque (dit) : rectangles arrondis ou chanfreinés, losanges, octogones, hexagones,
+anneaux, pastilles thermiques ; un symbole propre au modèle (dossier `symbols/`) n'est pas lu, son objet est laissé de côté, et c'est dit.
+Non lus : la sérigraphie, le vernis, la pâte et les couches de documentation (la plateforme les refait), les objets en polarité négative
+(dégagements : recalculés), les textes, l'empilage (`stackup.xml`) et l'épaisseur. Un modèle sans `eda/data` est lu avec les nets de ses
+toeprints seulement, ses pistes et vias sans net.
+
+Les fichiers d'essai : la même carte « capteur » écrite en ODB++ par `tools/ecad_samples_odb.mjs` (la couche du dessus en pouces, le reste en
+millimètres ; un composant dessous ; un dégagement négatif) ; **lue, elle donne la carte du projet KiCad** — mêmes pastilles aux mêmes places,
+mêmes nets, pistes, vias, plans, contour et trous (`tests/node/pcba_import_odb.test.mjs`). Deux fichiers `.Z` y sont écrits par un
+compresseur indépendant (le paquet `ncompress`), et relus par `gzip`.
+
 ## 5. Formats refusés, et quoi faire
 
 | Fichier | Pourquoi | Quoi faire |
 |---|---|---|
-| `.PcbDoc`, `.SchDoc` (Altium) | format binaire non publié | exporter en IPC-2581 ou en ODB++ (File » Fabrication Outputs) — étapes 2 et 4 |
+| `.PcbDoc`, `.SchDoc` (Altium) | format binaire non publié | exporter en ODB++ (File » Fabrication Outputs » ODB++ Files : lu depuis v0.302.0) ou en IPC-2581 (étape 4) |
 | `.brd` (Eagle, Fusion) | — | l'ouvrir dans KiCad (Fichier » Importer » Projet non-KiCad), enregistrer, déposer le `.kicad_pcb` |
 | `.pro` (KiCad 4 et avant) | ancien format | l'ouvrir dans KiCad 8 ou 9 et l'enregistrer |
 | un `.kicad_sch` seul | un schéma ne porte pas de carte | ajouter le `.kicad_pcb`, ou tout le dossier en `.zip` |

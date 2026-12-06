@@ -18,12 +18,11 @@ import { boardProse } from "../pcba/board_units.js";
 
 /* the formats, as cards : one colour per state — read today, to come — a pictogram per kind of file */
 const COMING = [
-  { what: "ODB++", says: "le dossier de fabrication (.tgz, .zip) que KiCad 9, Altium, Allegro et Xpedition exportent", icon: "layers" },
   { what: "Gerber X2 + perçage + IPC-D-356", says: "les fichiers de fabrication seuls : contour, cuivre, trous, nets ; avec le placement et la nomenclature, les composants", icon: "drill" },
   { what: "IPC-2581 (Altium)", says: "le fichier XML qu'Altium exporte (File » Fabrication Outputs » IPC-2581) ; le .PcbDoc binaire viendra après", icon: "export" },
 ];
 function formatCards() {
-  const read = IMPORT_FORMATS.read.map((f) => el("div", { class: "imp-card on", style: { "--g": "var(--ok, #2e8b57)" } }, icon("pcb"), el("div", null, el("b", null, f.what), badge("lu", "ok"), el("small", null, `.${f.ext.join(", .")} — ${f.says}`))));
+  const read = IMPORT_FORMATS.read.map((f) => el("div", { class: "imp-card on", style: { "--g": "var(--ok, #2e8b57)" } }, icon(f.kind === "odb" ? "layers" : "pcb"), el("div", null, el("b", null, f.what), badge("lu", "ok"), el("small", null, `.${f.ext.join(", .")} — ${f.says}`))));
   const soon = COMING.map((f) => el("div", { class: "imp-card", style: { "--g": "var(--muted, #8a8a8a)" } }, icon(f.icon), el("div", null, el("b", null, f.what), badge("à venir", "neutral"), el("small", null, f.says))));
   return el("div", { class: "imp-formats" }, el("h3", null, "Ce que la plateforme lit"), ...read, ...soon);
 }
@@ -59,10 +58,10 @@ function summary(r) {
 
 /** The dialog. o : { files } to start with files already dropped. */
 export function openBoardImport(o = {}) {
-  const area = el("div", { class: "imp-body" }), input = el("input", { type: "file", multiple: true, hidden: true, accept: ".kicad_pcb,.kicad_sch,.kicad_pro,.zip,.PcbDoc,.brd", "data-board-import-file": "" });
+  const area = el("div", { class: "imp-body" }), input = el("input", { type: "file", multiple: true, hidden: true, accept: ".kicad_pcb,.kicad_sch,.kicad_pro,.zip,.tgz,.tar,.gz,.PcbDoc,.brd", "data-board-import-file": "" });
   let result = null;
   const ok = btn("Importer la carte", () => commit(), { primary: true, icon: "check", tip: "Ajoute la carte lue au projet, en une étape annulable (Ctrl + Z)" }); ok.disabled = true;
-  const drop = el("label", { class: "imp-drop", tabindex: "0", "data-board-import-drop": "" }, icon("upload"), el("b", null, "Déposez les fichiers de la carte ici"), el("small", null, "ou cliquez pour les choisir — le .kicad_pcb, avec ses .kicad_sch et son .kicad_pro, ou tout le dossier du projet en .zip"), input);
+  const drop = el("label", { class: "imp-drop", tabindex: "0", "data-board-import-drop": "" }, icon("upload"), el("b", null, "Déposez les fichiers de la carte ici"), el("small", null, "ou cliquez pour les choisir — un projet KiCad (le .kicad_pcb avec ses .kicad_sch et son .kicad_pro, ou le dossier en .zip), ou un modèle ODB++ (.tgz, .tar, .zip)"), input);
   const read = async (fileList) => {
     const files = await Promise.all([...fileList].map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
     area.replaceChildren();
@@ -90,4 +89,4 @@ export function openBoardImport(o = {}) {
   return m;
 }
 /** The button that opens it (PCBA : the empty state, the head of the screen). */
-export function importButton(small) { const b = btn(small ? "" : "Importer une carte…", () => openBoardImport(), { small, icon: "upload", tip: "Importer une carte faite ailleurs : un projet KiCad (.kicad_pcb, .kicad_sch, .kicad_pro, ou le dossier en .zip) — ODB++, Gerber et IPC-2581 suivent" }); b.dataset.boardImport = ""; return b; }
+export function importButton(small) { const b = btn(small ? "" : "Importer une carte…", () => openBoardImport(), { small, icon: "upload", tip: "Importer une carte faite ailleurs : un projet KiCad (.kicad_pcb, .kicad_sch, .kicad_pro, ou le dossier en .zip) ou un modèle ODB++ (.tgz, .tar, .zip) — Gerber et IPC-2581 suivent" }); b.dataset.boardImport = ""; return b; }

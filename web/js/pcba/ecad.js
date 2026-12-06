@@ -240,4 +240,6 @@ export const ECAD_TERMS = [["ECAD", "outil de conception électronique", "le log
   ["Keepout", "zone interdite", "une surface où l'outil n'admet ni piste, ni via, ni cuivre"], ["Round trip", "aller-retour", "la carte part dans un autre outil et en revient sans rien perdre"],
   ["Gerber X2", "Gerber avec attributs", "le format des films de chaque couche, avec ce que chaque objet est (pastille, piste, net)"], ["Excellon (XNC)", "fichier de perçage", "les trous, outil par outil"],
   ["IPC-D-356", "netlist d'essai électrique", "la liste des points de chaque net, pour l'essai de la carte nue"], ["ODB++", "ODB++", "un dossier qui porte toute la carte : couches, composants, nets"],
-  ["IPC-2581", "IPC-2581", "un fichier XML qui porte toute la carte et son assemblage ; Altium l'exporte"]];
+  ["IPC-2581", "IPC-2581", "un fichier XML qui porte toute la carte et son assemblage ; Altium l'exporte"],
+  ["Product model (ODB++)", "modèle de produit ODB++", "le dossier d'une carte en ODB++ : matrice des couches, steps, composants, nets"], ["Toeprint", "empreinte d'une broche (toeprint)", "dans ODB++, la place d'une broche d'un composant sur la carte, avec son net"],
+  ["Step (ODB++)", "step (ODB++)", "une entité du modèle : la carte, un panneau, un coupon — l'import lit celle de la carte"], ["UNIX compress (.Z)", "fichier compressé .Z", "l'ancienne compression LZW d'UNIX, que les fichiers d'un modèle ODB++ peuvent porter"]];

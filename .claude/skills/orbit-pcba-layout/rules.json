@@ -1506,7 +1506,8 @@
       "text": "Exchange a board in a format that carries components and nets (the ECAD project, ODB++ or IPC-2581); Gerbers alone carry neither intent nor parts.",
       "why": "From Gerbers, nets are guessed from copper and parts are lost.",
       "src": [
-        "practice"
+        "practice",
+        "odb-spec"
       ]
     },
     {

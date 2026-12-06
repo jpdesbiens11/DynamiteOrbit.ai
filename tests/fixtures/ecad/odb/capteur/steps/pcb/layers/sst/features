@@ -1,0 +1,5 @@
+UNITS=MM
+#
+$0 r150
+#
+T 30 25 standard P 0 1 1 1.0 'CAPTEUR rev A' 0

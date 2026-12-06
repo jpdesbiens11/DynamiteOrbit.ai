@@ -20,7 +20,7 @@ const WORDS = new Set(["06e8dbba9f143d4b", "c5fe89416f372d0a", "d4bbf783e7b0f58d
 const HOUSE = "b83c8562b648d8eb", GLOSSARY = new Set(["web/js/core/battery_terms.js", "web/js/cad/connector_series.js", "docs/TERMES.md"]);
 /* case-sensitive : a house word written in capitals */
 const CAPS = new Set(["b441c7001d2935bf", "bf2659c9f295541b"]);
-const BINARY = /\.(png|jpe?g|gif|webp|ico|mp4|webm|mp3|wav|wasm|zip|pdf|woff2?|ttf|otf|stl|step|stp|glb|bin|dwg|xlsx|docx|pptx)$/i;
+const BINARY = /\.(png|jpe?g|gif|webp|ico|mp4|webm|mp3|wav|wasm|zip|gz|tgz|Z|pdf|woff2?|ttf|otf|stl|step|stp|glb|bin|dwg|xlsx|docx|pptx)$/i;      // .Z, .gz, .tgz : compressed samples of the board import (tests/fixtures/ecad) — random bytes, no words
 
 function files() {
   const out = execFileSync("git", ["ls-files", "-co", "--exclude-standard"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);

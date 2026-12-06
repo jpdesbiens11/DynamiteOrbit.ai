@@ -11,11 +11,14 @@ import { readKicadSch, mergeSchematic } from "./kicad_sch.js";
 import { boardFromEcad, SOURCES } from "./ecad.js";
 import { libraryOf, putFootprint } from "./project_library.js";
 import { unzip } from "../core/unzip.js";
+import { expandArchive, isCompress, unlzw } from "../core/untar.js";
+import { readOdb } from "./odb_read.js";
 
 /** What is read, and what is not — with why and what to export instead. */
 export const IMPORT_FORMATS = {
   read: [
     { kind: "kicad", what: "Projet KiCad", ext: ["kicad_pcb", "kicad_sch", "kicad_pro"], says: "le .kicad_pcb (contour, empreintes, pastilles, nets, pistes, vias, zones, couches) ; avec lui, les .kicad_sch (valeurs, champs MPN / LCSC, noms des broches) et le .kicad_pro (classes de nets) — ou tout le dossier du projet en .zip" },
+    { kind: "odb", what: "ODB++", ext: ["tgz", "tar", "zip"], says: "le modèle ODB++ en .tgz, .tar ou .zip (KiCad 9, Altium, Allegro, Xpedition l'exportent) : profil, couches, composants et leurs toeprints, nets (eda/data), pistes, vias, zones, perçages ; les fichiers compressés « .Z » compris" },
   ],
   not: [
     { what: "Altium Designer (.PcbDoc, .SchDoc)", ext: ["pcbdoc", "schdoc", "pcblib", "schlib"], why: "le format binaire d'Altium n'est pas publié : dans Altium, exportez la carte en IPC-2581 ou en ODB++ (File » Fabrication Outputs) — leur lecture est l'étape suivante de la plateforme ; la lecture du .PcbDoc viendra après" },
@@ -33,15 +36,19 @@ const textOf = (f) => (typeof f.text === "string" ? f.text : dec.decode(f.bytes)
 export async function expand(files) {
   const out = [];
   for (const f of files) {
-    if (extOf(f.name) === "zip") { const z = await unzip(f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes), { maxFiles: 400, maxBytes: 64 * 1024 * 1024 }); for (const g of z.files) out.push({ name: g.name, bytes: g.bytes }); }
+    const name = String(f.name).toLowerCase();
+    if (name.endsWith(".zip")) { const z = await unzip(f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes), { maxFiles: 4000, maxBytes: 64 * 1024 * 1024 }); for (const g of z.files) out.push({ name: g.name, bytes: g.bytes }); }
+    else if (/\.(tgz|tar\.gz|tar)$/.test(name)) { const z = await expandArchive(f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes)); for (const g of z.files) out.push({ name: g.name, bytes: g.bytes }); }
     else out.push(f);
   }
-  return out;
+  /* a file of an ODB++ model may be kept compressed (« features.Z ») : decoded, it takes its name without .Z */
+  return out.map((f) => (/\.Z$/.test(f.name) && f.bytes && isCompress(f.bytes) ? { name: f.name.slice(0, -2), bytes: unlzw(f.bytes) } : f));
 }
-/** Which tool a set of files comes from. → "kicad" | null */
+/** Which tool a set of files comes from. → "kicad" | "odb" | null */
 export function detect(files) {
   const ex = new Set(files.map((f) => extOf(f.name)));
   if (ex.has("kicad_pcb")) return "kicad";
+  if (files.some((f) => /(^|\/)matrix\/matrix$/i.test(f.name))) return "odb";
   return null;
 }
 const baseName = (name) => String(name).split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
@@ -54,7 +61,7 @@ export async function importFiles(files, o = {}) {
   if (!kind) {
     if (left.length) throw new Error(`${left[0].name} : ${left[0].why}.`);
     if (all.some((f) => extOf(f.name) === "kicad_sch")) throw new Error("Un schéma KiCad seul ne porte pas de carte : ajoutez le .kicad_pcb du projet (ou tout le dossier en .zip).");
-    throw new Error("Aucun fichier de carte reconnu. Déposez un projet KiCad (.kicad_pcb, ou le dossier du projet en .zip).");
+    throw new Error("Aucun fichier de carte reconnu. Déposez un projet KiCad (.kicad_pcb, ou le dossier du projet en .zip) ou un modèle ODB++ (.tgz, .zip).");
   }
   const used = [];
   if (kind === "kicad") {
@@ -69,6 +76,11 @@ export async function importFiles(files, o = {}) {
     const name = o.name || baseName(pcb.name), out = boardFromEcad(E, { id: o.id || name.toUpperCase().replace(/[^A-Z0-9_-]/g, "-").slice(0, 24), name, date: o.date });
     for (const f of all) if (!used.includes(f.name) && !left.some((l) => l.name === f.name) && /\.(kicad_|net$|dru$)/i.test(f.name)) left.push({ name: f.name, why: /\.kicad_dru$/i.test(f.name) ? "règles personnalisées de KiCad : non lues (les classes de nets du .kicad_pro le sont)" : "fichier du projet KiCad non lu (le .kicad_pcb fait foi)" });
     return { kind, ...out, used, left };
+  }
+  if (kind === "odb") {
+    const E = readOdb(all.map((f) => ({ name: f.name, text: textOf(f) })), { file: files.map((f) => f.name).join(", ") }), name = o.name || (E.file.split(/[\\/,]/)[0].replace(/\.(tgz|tar\.gz|tar|zip)$/i, "") || "odb");
+    const out = boardFromEcad(E, { id: o.id || name.toUpperCase().replace(/[^A-Z0-9_-]/g, "-").slice(0, 24), name, date: o.date });
+    return { kind, ...out, used: files.map((f) => f.name), left };
   }
   throw new Error("Format non pris en charge.");
 }
