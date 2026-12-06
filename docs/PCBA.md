@@ -90,7 +90,10 @@ imposé par la mécanique reste autour de lui ; les connecteurs vont au bord. Le
 redimensionnent à la souris.
 
 **Détaillé** : dans chaque zone, le composant principal d'abord, puis ses condensateurs de découplage contre la
-broche d'alimentation qu'ils servent, puis le reste ; mires aux coins. Le **routeur** est un routeur en labyrinthe
+broche d'alimentation qu'ils servent, puis le reste ; mires aux coins. Un composant CMS ne tient que sa face ; **un composant
+traversant tient les deux** (v0.333.0) : ses pastilles percées — la couronne et la broche qui dépasse — traversent la carte, et aucun
+composant de l'autre face ne se pose sur elles (`thruAt` de `web/js/pcba/place.js`) ; le guide dit celui qui y est (`placementProblems`).
+L'exemple : une embase SWD traversante fixée au verso, un régulateur posé au recto sur ses pastilles (le Rover, lot WP-01). Le **routeur** est un routeur en labyrinthe
 sur grille de 0,25 mm (A*), sur 2, 4, 6, 8, 10 ou 12 couches (v0.199.0 : `copperLayers`, `LAYER_COUNTS` de `web/js/pcba/model.js` ; un
 nombre impair monte au pair suivant ; au choix du nombre, la masse va sur l'interne 1 et le plus gros rail sur la dernière interne, les autres
 internes portent des pistes — `defaultPlanes` ; empilage, Gerber `.G1` à `.G10` et couleurs de la vue suivent), à vias traversants :
@@ -432,6 +435,13 @@ sous la carte, la vis tirée du diamètre des trous, la clé de la carte (`pcb_<
 plaque ou dans un boîtier, avec la même clé et le même motif, la prennent comme toute autre interface. Un jumeau né avant reçoit cette
 interface une fois, s'il n'en avait aucune ; ce qu'il possède est gardé. Relus de la pièce, les trous du bloc « pcb » et ceux de l'interface
 sont les mêmes trous, comptés une fois. Le Rover v2 : RVR-PCBA sur quatre entretoises M3 × 26, au-dessus du Raspberry Pi, dans son boîtier.
+
+**Le motif est écrit dans le repère de sa face** (v0.332.0) : l'interface est sous la carte, sur la face −Z, dont le repère a u = X et
+v = −Y (`FACES` de `web/js/cad/vec.js`). Un point du motif est donc (x − cx, −(y − cy)). Avant, il était écrit dans le XY de la pièce : tant
+que le motif était symétrique (quatre trous aux coins), rien ne se voyait ; un motif détrompé sortait en miroir sur le jumeau (le Rover, lot
+WP-01 : des trous en (4, 64) au lieu de (4, 4), et PCB-01 qui voyait un trou hors de la carte). `boardFromPart` relit de même un motif dans
+le repère de sa face, sa rotation et son côté compris. Un jumeau né avant v0.332.0 avec un motif détrompé garde l'interface qu'il possède :
+la retirer (le jumeau la reçoit de nouveau) ou la corriger. Essai : `tests/node/twin_mount.test.mjs`.
 
 ### Ce que porte une branche (v0.286.0)
 

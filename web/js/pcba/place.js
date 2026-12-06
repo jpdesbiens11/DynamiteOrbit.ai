@@ -15,6 +15,12 @@ import { isLocked, lockState } from "../core/uid.js";
 const snap = (v, g = 0.25) => Math.round(v / g) * g;
 const overlap = (a, b, gap = 0) => a[0] < b[2] + gap && b[0] < a[2] + gap && a[1] < b[3] + gap && b[1] < a[3] + gap;
 const courtOf = (def) => def.courtyard || [def.body[0] + 0.5, def.body[1] + 0.5];
+/* a through-hole pad (drill > 0) goes through the board : its land and the lead that sticks out take room on BOTH faces. A part on the other
+   face keeps off it ; the courtyard of an SMD part only holds its own face (the Rover, lot WP-01 : U2 placed on top over the pads of J12, a
+   through-hole header fixed on the bottom — three PCBA-01). → boxes [x0, y0, x1, y1] of the drilled lands, in board coordinates */
+function thruAt(def, at, rot, side) {
+  return (def.pads || []).filter((pad) => pad.drill > 0).map((pad) => { const [x, y] = place([pad.x, pad.y], { at, rot, side }), [w, h] = turned(Math.max(pad.w, pad.drill), Math.max(pad.h, pad.drill), rot); return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; });
+}
 function boxAt(def, at, rot) { const [w, h] = turned(...courtOf(def), rot); return [at[0] - w / 2, at[1] - h / 2, at[0] + w / 2, at[1] + h / 2]; }
 const bboxOf = (board) => { const o = outlineOf(board.board || {}), xs = o.map((p) => p[0]), ys = o.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
 /* a board with an outline of its own (outline.js : round, polygon, the part's profile) : what is placed lies in the POLYGON, not in its box */
@@ -113,17 +119,21 @@ export function placeParts(board, lib = {}, opts = {}) {
   const bands = [], bandOf = (p) => { const def = info.get(p.ref).def, b = barrierOf(def); if (!b) return; const pts = padsAt(p, p.at, p.rot || 0), [w0, h0] = turned(def.body[0], def.body[1], p.rot || 0);
     const sides = b.sides.map((names) => def.pads.map((pad, i) => ({ pad, i })).filter(({ pad }) => names.includes(((def.pins || []).find((q) => String(q.n) === String(pad.n)) || {}).name)).map(({ pad, i }) => { const [w, h] = turned(pad.w, pad.h, p.rot || 0); return { x: pts[i][0], y: pts[i][1], w, h }; }));
     const r = bandRect(sides, [p.at[0] - w0 / 2, p.at[1] - h0 / 2, p.at[0] + w0 / 2, p.at[1] + h0 / 2]); if (r) bands.push({ ref: p.ref, rect: r.rect }); };
-  const commit = (p) => { bandOf(p); taken.push({ ref: p.ref, box: boxAt(info.get(p.ref).def, p.at, p.rot || 0), side: p.side || "top", dom: dom.get(p.ref) || null }); padsAt(p, p.at, p.rot || 0).forEach((pt, i) => { const n = info.get(p.ref).nets[i]; if (n) { if (!netPads.has(n)) netPads.set(n, []); netPads.get(n).push({ pt, ref: p.ref, n: info.get(p.ref).def.pads[i].n }); } }); };
+  const commit = (p) => { bandOf(p); taken.push({ ref: p.ref, box: boxAt(info.get(p.ref).def, p.at, p.rot || 0), side: p.side || "top", dom: dom.get(p.ref) || null, thru: thruAt(info.get(p.ref).def, p.at, p.rot || 0, p.side || "top") }); padsAt(p, p.at, p.rot || 0).forEach((pt, i) => { const n = info.get(p.ref).nets[i]; if (n) { if (!netPads.has(n)) netPads.set(n, []); netPads.get(n).push({ pt, ref: p.ref, n: info.get(p.ref).def.pads[i].n }); } }); };
   // a part keeps 1 mm from the board edge ; an edge part (a connector) may sit flush : its courtyard may overhang by 0.6 mm, its body may not
   /* on a shaped board : the courtyard lies in the polygon, at least 1 mm (and the shop's edge) from it and from every cut-out ; an edge part
      may overhang by 0.6 mm, as on a rectangle */
   const S = shapeOf(board), keepIn = Math.max(1, fabEdge(board)), inShape = (box, edge) => !S || boxGap(box, S.outline, S.cutouts) >= (edge ? -0.6 : keepIn) - 1e-6;
-  const legal = (box, side, edge, d = null) => { const m = edge ? -0.6 : 1; return box[0] >= bb[0] + m - 1e-6 && inShape(box, edge) && box[1] >= bb[1] + m - 1e-6 && box[2] <= bb[2] - m + 1e-6 && box[3] <= bb[3] - m + 1e-6
-    && !holes.some((h) => overlap(box, h)) && !bands.some((k) => overlap(box, k.rect, 0.1)) && !taken.some((t) => (t.side === side && overlap(box, t.box, gap)) || (!edge && apart(d, t.dom) > 0 && overlap(box, t.box, apart(d, t.dom)))); };
+  /* thru : the drilled lands of the part being tried (thruAt) — they must stay off the courtyards of the other face, as the other face's drilled
+     lands must stay off its courtyard */
+  const crosses = (box, thru, t) => t.thru.some((b) => overlap(box, b, gap)) || thru.some((b) => overlap(b, t.box, gap));
+  const legal = (box, side, edge, d = null, thru = []) => { const m = edge ? -0.6 : 1; return box[0] >= bb[0] + m - 1e-6 && inShape(box, edge) && box[1] >= bb[1] + m - 1e-6 && box[2] <= bb[2] - m + 1e-6 && box[3] <= bb[3] - m + 1e-6
+    && !holes.some((h) => overlap(box, h)) && !bands.some((k) => overlap(box, k.rect, 0.1)) && !taken.some((t) => (t.side === side ? overlap(box, t.box, gap) : crosses(box, thru, t)) || (!edge && apart(d, t.dom) > 0 && overlap(box, t.box, apart(d, t.dom)))); };
+  const legalAt = (p, at, rot, edge, d = null) => { const def = info.get(p.ref).def, side = p.side || "top"; return legal(boxAt(def, at, rot), side, edge, d, thruAt(def, at, rot, side)); };
   const todo = [];
   for (const p of board.parts || []) {
     if (!info.has(p.ref)) continue;
-    const stay = p.fixed || isLocked(p) || (only && !only.has(p.ref)) || (opts.keep && p.at && legal(boxAt(info.get(p.ref).def, p.at, p.rot || 0), p.side || "top", p.edge));
+    const stay = p.fixed || isLocked(p) || (only && !only.has(p.ref)) || (opts.keep && p.at && legalAt(p, p.at, p.rot || 0, p.edge));
     if (stay && p.at) commit(p); else todo.push(p);
   }
   const size = (p) => { const c = courtOf(info.get(p.ref).def); return c[0] * c[1]; };
@@ -161,7 +171,7 @@ export function placeParts(board, lib = {}, opts = {}) {
         }
       } else for (let x = zone[0] + w / 2; x <= zone[2] - w / 2 + 1e-6; x += grid) for (let y = zone[1] + h / 2; y <= zone[3] - h / 2 + 1e-6; y += grid) cand.push([snap(x), snap(y)]);
       for (const at of cand) {
-        if (!legal(boxAt(def, at, rot), p.side || "top", edge, dom.get(p.ref) || null)) continue;
+        if (!legalAt(p, at, rot, edge, dom.get(p.ref) || null)) continue;
         const k = cost(p, at, rot, near || zone);
         if (!best || k < best.k - 1e-9) best = { at, rot, k };
       }
@@ -174,7 +184,7 @@ export function placeParts(board, lib = {}, opts = {}) {
     let hit = null;
     if (p.corner) {                                               // fiducials : one per corner, 3 mm in, slid along the edge until free
       const cs = [[bb[0] + 3, bb[1] + 3, 1], [bb[2] - 3, bb[1] + 3, -1], [bb[0] + 3, bb[3] - 3, 1], [bb[2] - 3, bb[3] - 3, -1]], c = cs[(p.corner - 1) % 4];
-      for (let k = 0; k < 40 && !hit; k++) { const at = [snap(c[0] + c[2] * k * 1.5), c[1]]; if (legal(boxAt(info.get(p.ref).def, at, 0), p.side || "top", false)) hit = { at, rot: 0 }; }
+      for (let k = 0; k < 40 && !hit; k++) { const at = [snap(c[0] + c[2] * k * 1.5), c[1]]; if (legalAt(p, at, 0, false)) hit = { at, rot: 0 }; }
     }
     // a part that others gather around keeps 2.5 mm of its zone free on every side, for them
     const room = hubs.has(p.ref) && !p.edge && zone[2] - zone[0] > 12 && zone[3] - zone[1] > 12 ? [zone[0] + 2.5, zone[1] + 2.5, zone[2] - 2.5, zone[3] - 2.5] : zone;
@@ -190,7 +200,11 @@ export function placeParts(board, lib = {}, opts = {}) {
   return { placed, failed, wirelength: ratsnest(R2, connectivity(R2)).reduce((s, l) => s + l.length, 0), notes };
 }
 
-/** Placement faults : courtyards that overlap, parts off the board, parts outside the zone of their block. → [{ refs, message, at }] */
+/* does a drilled land of t (a through-hole part) lie under the courtyard of o, on the other face ? */
+const drilledUnder = (R, t, o) => t.pads.some((i) => { const q = R.pads[i]; if (!(q.drill > 0)) return false; const w = Math.max(q.w, q.drill), h = Math.max(q.h, q.drill); return overlap([q.x - w / 2, q.y - h / 2, q.x + w / 2, q.y + h / 2], o.box, -0.01); });
+
+/** Placement faults : courtyards that overlap, a part over the drilled lands of a through-hole part of the other face, parts off the board,
+    parts outside the zone of their block. → [{ refs, message, at }] */
 export function placementProblems(board, lib = {}) {
   const R = resolveBoard(board, lib), bb = R.bbox, out = [], spec = new Map((board.parts || []).map((p) => [p.ref, p])), S = shapeOf(board);
   for (let i = 0; i < R.parts.length; i++) {
@@ -200,7 +214,11 @@ export function placementProblems(board, lib = {}) {
     if (body[0] < bb[0] - 1e-6 || body[1] < bb[1] - 1e-6 || body[2] > bb[2] + 1e-6 || body[3] > bb[3] + 1e-6 || (S && boxGap(body, S.outline, S.cutouts) < (s.edge ? -0.6 : 0) - 1e-6)) out.push({ refs: [a.ref], message: `${a.ref} dépasse du contour de la carte.`, at: [a.x, a.y] });
     const b = (board.blocks || []).find((x) => x.id === a.block);
     if (b && Array.isArray(b.zone) && !s.edge && !s.corner && (a.x < b.zone[0] || a.x > b.zone[0] + b.zone[2] || a.y < b.zone[1] || a.y > b.zone[1] + b.zone[3])) out.push({ refs: [a.ref], message: `${a.ref} est hors de la zone du bloc ${b.id}.`, at: [a.x, a.y] });
-    for (let j = i + 1; j < R.parts.length; j++) { const c = R.parts[j]; if (spec.get(c.ref) && spec.get(c.ref).at && a.side === c.side && overlap(a.box, c.box, -0.01)) out.push({ refs: [a.ref, c.ref], message: `${a.ref} et ${c.ref} se recouvrent.`, at: [(a.x + c.x) / 2, (a.y + c.y) / 2] }); }
+    for (let j = i + 1; j < R.parts.length; j++) { const c = R.parts[j]; if (spec.get(c.ref) && spec.get(c.ref).at && a.side === c.side && overlap(a.box, c.box, -0.01)) out.push({ refs: [a.ref, c.ref], message: `${a.ref} et ${c.ref} se recouvrent.`, at: [(a.x + c.x) / 2, (a.y + c.y) / 2] });
+      else if (spec.get(c.ref) && spec.get(c.ref).at && a.side !== c.side) {
+        const [t, o] = drilledUnder(R, a, c) ? [a, c] : drilledUnder(R, c, a) ? [c, a] : [];
+        if (t) out.push({ refs: [t.ref, o.ref], message: `${o.ref} (face ${o.side === "bottom" ? "dessous" : "dessus"}) recouvre les pastilles traversantes de ${t.ref}, posé sur l'autre face : ses broches traversent la carte.`, at: [o.x, o.y] });
+      } }
   }
   return out;
 }

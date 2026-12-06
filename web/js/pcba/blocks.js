@@ -22,7 +22,8 @@ export const BLOCKS = Object.fromEntries([...POWER_BLOCKS, ...CONTROL_BLOCKS, ..
 export function blockParams(template, given = {}) {
   const out = {};
   for (const [k, d] of Object.entries(template.params || {})) {
-    let v = given[k] !== undefined && given[k] !== "" ? given[k] : d.default;
+    const said = given[k] !== undefined && given[k] !== null && (given[k] !== "" || d.empty);      // `empty` : a text parameter where "" is a value ("no test point"), not "use the default"
+    let v = said ? given[k] : d.default;
     if (!d.text) { v = +v; if (!Number.isFinite(v)) v = d.default; if (d.min !== null && d.min !== undefined) v = Math.max(d.min, v); if (d.max !== null && d.max !== undefined) v = Math.min(d.max, v); }
     out[k] = v;
   }

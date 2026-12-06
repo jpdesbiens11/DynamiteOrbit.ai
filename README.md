@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent trentième itération (v0.330.0 : le calage d'un motif de vis — un joint vissé compare ses deux motifs là où les trous tombent dans l'assemblage, le côté B miroité et le joint tourné ; le solveur pose la pièce à la rotation qui fait coïncider les trous, et dit quand aucune ne le fait ; le jumeau d'une carte perce ses trous là où la carte les a, sur la face −Z aussi).
+> Trois cent trente-quatrième itération (v0.334.0 : le calage d'un motif de vis — un joint vissé compare ses deux motifs là où les trous tombent dans l'assemblage, le côté B miroité et le joint tourné ; le solveur pose la pièce à la rotation qui fait coïncider les trous, et dit quand aucune ne le fait ; un jumeau de carte écrit avant v0.332.0, qui perçait le miroir des trous de sa carte, est remis à l'ouverture du projet).
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
 
