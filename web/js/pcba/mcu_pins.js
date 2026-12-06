@@ -28,6 +28,7 @@ const SPECIAL = new Set(["PA13", "PA14", "PA19", "PA20", "SWDIO", "SWCLK"]);    
 export function signalClass(name) {
   const n = String(name || "").toUpperCase();
   if (/^B\d+_/.test(n)) return null;                                           // a net inside a block
+  if (/^[+-]\d/.test(n)) return null;                                          // a supply rail (« +24V_EN » is a switched rail, not a pin)
   let m;
   if ((m = /^AIN(\d+)$/.exec(n)) || /^ADC/.test(n)) return { cls: "adc" };
   if (/^PWM/.test(n)) return { cls: "pwm" };
@@ -35,7 +36,7 @@ export function signalClass(name) {
   if ((m = /^(UART\d*|USART\d*)_(TX|RX)$/.exec(n))) return { cls: "uart", inst: m[1], role: m[2] };
   if ((m = /^(I2C\d*)_(SCL|SDA)$/.exec(n))) return { cls: "i2c", inst: m[1], role: m[2] };
   if ((m = /^(SPI\d*)_(SCK|MISO|MOSI|CS)$/.exec(n))) return { cls: "spi", inst: m[1], role: m[2] };
-  if (/^(DOUT|DIN|GPIO|LED|RELAY|BTN|BUTTON|KEY|IRQ|ALERT|FAULT)/.test(n) || /_(EN|INT|CMD|IRQ|DRDY|RST|CS|SEL|DE|RE)$/.test(n)) return { cls: "gpio" };
+  if (/^(DOUT|DIN|GPIO|LED|RELAY|BTN|BUTTON|KEY|IRQ|ALERT|FAULT)/.test(n) || /_(EN|INT|CMD|IRQ|DRDY|RST|CS|SEL|DE|RE|DC)$/.test(n)) return { cls: "gpio" };
   return null;
 }
 /** The nets that wait for the microcontroller : each net bound to a port of a block whose default net is a signal of a microcontroller (relay IN →

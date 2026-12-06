@@ -541,6 +541,25 @@ J4 sur la carte, en une étape annulable ; « Placer » lui trouve sa place.
   reste de la carte s'applique. Un composant de la carte qui ne nommait que son boîtier reçoit ses pastilles dès que le projet connaît
   l'empreinte (`syncBoardLibraries`) ; d'ici là, son contrôle électrique le signale (ERC-11).
 
+## Quatre blocs de plus, chacun avec ses essais (v0.309.0)
+
+Des gabarits génériques demandés par le programme du 5 décembre (`pcba/blocks_more.js`), dimensionnés comme à la main, chaque calcul
+écrit ; leurs circuits intégrés sont des classes génériques de la bibliothèque — la fiche de la référence choisie fait foi :
+
+| Bloc | Ce qu'il fait | Ports | Au Labo |
+|---|---|---|---|
+| `usb_pd_sink` — Puits USB-C Power Delivery | Embase USB-C, contrôleur de puits (`U-PDSINK-SOT23-6` : ses Rd sur CC, PG à drain ouvert), interrupteur P de sortie dont la grille est tenue par un pont et une Zener de 12 V, mesure de la tension obtenue | VOUT, GND, SENSE (une entrée analogique) | La tension demandée : la carte est reliée ; une autre (un chargeur sans PD) : elle reste coupée. **L'accord PD n'est pas simulé** : le banc pose la tension que le chargeur donnerait, et c'est dit |
+| `buck_adj` — Abaisseur à consigne réglable | Régulateur à découpage ; une PWM filtrée (RF – CF) injecte un courant dans le nœud FB par RINJ : consigne à 0 → tension la plus haute, au maximum → la plus basse ; **RF compte dans le chemin continu** ; shunt et amplificateur de courant vers une entrée analogique — la limite est celle du logiciel, le régulateur garde la sienne cycle par cycle ; la tension **sans consigne** (broche en haute impédance au démarrage) est calculée et dite | VIN, VOUT, GND, VDD, DAC (`PWM_VSET`), ISENSE | Mise sous tension (DAC à la masse), puis la consigne de 0 au maximum : les deux bouts et la mesure du courant |
+| `display_spi` — Petit écran couleur SPI | Barrette 1 × 8 au brochage d'usage des petits modules (GND, VCC, SCL, SDA, RES, DC, CS, BLK — **à vérifier sur le module acheté**), résistances série sur l'horloge et les données, rétroéclairage par PWM | VCC, GND, SCK, MOSI, CS, DC, RST, BL | L'horloge à 10 MHz au connecteur : niveau, temps de montée, fréquence |
+| `encoder` — Codeur rotatif à bouton | Connecteur 5 voies du codeur de façade, rappels et filtres RC sur A, B et le bouton (valeurs d'usage) | VDD, GND, A, B, SW | A et B en quadrature (le retard d'un quart de période) ; l'appui et ses rebonds brefs gommés — un rebond plus long est l'affaire du logiciel, et c'est dit |
+
+Leurs signaux reçoivent leur broche du microcontrôleur (`LCD_DC` est désormais une sortie logique ; un rail — « +24V_EN » — n'en est
+jamais une). Le comportement de l'abaisseur au Labo suit la consigne qu'on lui injecte (`BUCK` de `pcba/lab_devices.js`), celui du
+contrôleur de puits est neuf (`PDSINK`). Un essai les tient (`tests/node/pcba_more_blocks.test.mjs`).
+
+La vue du PCBA s'appelle désormais **« Bibliothèque du projet »** (Vues classiques), pour ne plus se confondre avec l'écran Bibliothèque
+de la barre du haut.
+
 ## Des blocs nés du projet (v0.306.0)
 
 Un circuit que le projet a éprouvé devient un **bloc écrit en données** dans sa bibliothèque (`project.library.blocks`,
@@ -566,7 +585,7 @@ Un circuit que le projet a éprouvé devient un **bloc écrit en données** dans
   se construit encore.
 - **Un bloc d'une carte se met dans la bibliothèque** (`captureBlock`) : son circuit tel que son gabarit l'a construit avec ses paramètres
   d'alors, les références de fabricant de ses composants comprises.
-- Importer, exporter, poser, retirer : PCBA › Bibliothèque › « Blocs du projet ». Un essai le tient sur des blocs fictifs
+- Importer, exporter, poser, retirer : PCBA › Bibliothèque du projet › « Blocs du projet ». Un essai le tient sur des blocs fictifs
   (`tests/node/pcba_data_blocks.test.mjs`).
 
 ## Chaque signal du microcontrôleur a sa broche (v0.304.0)

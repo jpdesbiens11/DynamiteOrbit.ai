@@ -296,5 +296,5 @@ export const CLASSIC = {
   empilage: { label: "Empilage", tip: "Les couches de la carte nue, de dessus en dessous", render: empilage }, regles: { label: "Règles", tip: "Règles de conception et capacités de fabrication", render: regles },
   classes: { label: "Classes de nets", tip: "Largeur, isolement et via par classe ; tension et courant par net", render: classes }, bom: { label: "Nomenclature", tip: "La liste des composants à acheter et à monter", render: nomenclature },
   sorties: { label: "Sorties de fabrication", tip: "Gerber, perçage, placement, nomenclature, netlist", step: "fabrication" },
-  biblio: { label: "Bibliothèque", tip: "La bibliothèque du projet : ses composants, ses empreintes et ses blocs, partagés par toutes ses cartes — et ce que cette carte porte en propre", render: (ctx, panes) => libraryView(ctx, panes, FOOTPRINT_UI) },
+  biblio: { label: "Bibliothèque du projet", tip: "La bibliothèque du projet : ses composants, ses empreintes et ses blocs, partagés par toutes ses cartes — et ce que cette carte porte en propre", render: (ctx, panes) => libraryView(ctx, panes, FOOTPRINT_UI) },
 };

@@ -161,7 +161,7 @@ function exchange(ctx) {
 /** The classic view « Bibliothèque ». extra : the footprint maker (pcba_footprint_ui.js) adds its own actions and its editor. */
 export function libraryView(ctx, { left, view, right }, extra = {}) {
   const redraw = () => ctx.redraw();
-  const l = scroll(left, el("div", { class: "side-head" }, el("h2", null, "Bibliothèque"), badge(`${Object.keys(LIBRARY).length} du métier`, "neutral")));
+  const l = scroll(left, el("div", { class: "side-head" }, el("h2", null, "Bibliothèque du projet"), badge(`${Object.keys(LIBRARY).length} du métier`, "neutral")));
   if (extra.actions) l.append(extra.actions(ctx, redraw));
   l.append(...lists(ctx, redraw), exchange(ctx));
   const host = el("div", { class: "lib-view", style: { position: "relative", flex: "1", minHeight: "0", height: "100%" } }); view.append(host);
