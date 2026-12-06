@@ -1,7 +1,7 @@
 /* DynamiteOrbit.ai — Bibliothèque : the 3D previews. Each family of connectors shows the model of ITS series — the very
    solids its part will be made of, rebuilt from the published dimensions (cad/connector_models.js), in the colour of the
    series — as a small picture on its card, and as a live view, to turn with the mouse, in the dialog that adds it. No
-   kernel : the solids are boxes and cylinders, meshed here. One hidden view draws every picture, once ; the pictures are
+   kernel : the solids are boxes, cylinders and prisms, meshed here. One hidden view draws every picture, once ; the pictures are
    kept. A cell and a thermal pad have theirs too. */
 
 import { Viewer } from "../core/viewer.js";
@@ -9,6 +9,8 @@ import { boxMesh, cylMesh } from "../analysis/physics/scene3d.js";
 import { TONES } from "../core/connector_shapes.js";
 import { connectorBuild } from "../core/elec_parts.js";
 import { solidsBox } from "../cad/connector_models.js";
+import { prismPoints, moved } from "../cad/connector_solids.js";
+import { matingOf, matingSolids, matingSeat } from "../cad/connector_mating.js";
 
 const AXIS = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
 /** What a connector would be made of, with the defaults of the « add » dialog unless said : { poles, mount } → what connectorBuild
@@ -17,13 +19,26 @@ export function previewOptions(c, o = {}) {
   const B = connectorBuild(c, o), box = B.S ? solidsBox(B.solids) : B.E;
   return { ...B, big: Math.max(box.L, box.W, box.H, 1) };
 }
-/** The solids of a connector as coloured meshes : the colour of its series, or that of its domain for an indicative shape. size : the
+/** The solids of a connector as coloured meshes : the colour of its series, or that of its domain for an indicative shape ; with
+    o.mating, the housing on the other side over it. size : the
     largest dimension they are brought to (a 2 mm connector and a 90 mm one fill the same picture) ; 0 keeps the millimetres. */
 export function previewMeshes(c, o = {}, size = 0) {
-  const P = previewOptions(c, o), solids = P.solids, k = size > 0 ? size / P.big : 1, hv = c.domain === "hv" ? "hv" : "lv";
-  return solids.map((s) => { const at = s.at.map((v) => v * k), color = s.cut ? TONES.cut : s.color || (s.tone === "housing" || !s.tone ? TONES.housing[hv] : TONES[s.tone]);
+  const P = previewOptions(c, o), k = size > 0 ? size / P.big : 1, hv = c.domain === "hv" ? "hv" : "lv", lift = P.S ? Math.max(2, P.E.H * 0.6) : 0;
+  const solids = [...P.solids, ...(o.mating && matingOf(P.S) ? matingSolids(P.S, P.poles).map((s) => ({ ...moved(s, [0, 0, matingSeat(P.S) + lift]), id: `en-face/${s.id}` })) : [])];      // the housing on the other side, lifted over its seat so that both are seen
+  return solids.map((s) => { const color = s.cut ? TONES.cut : s.color || (s.tone === "housing" || !s.tone ? TONES.housing[hv] : TONES[s.tone]);
+    if (s.shape === "prism") return { id: s.id, color, mesh: prismMesh(prismPoints(s).map((p) => p.map((v) => v * k))) };
+    const at = s.at.map((v) => v * k);
     if (s.shape === "box") { const sz = s.size.map((v) => v * k); return { id: s.id, color, mesh: boxMesh(at.map((v, i) => v + sz[i] / 2), sz) }; }
     const ax = AXIS[s.axis] || AXIS.Z, h = s.h * k; return { id: s.id, color, mesh: cylMesh(at, at.map((v, i) => v + ax[i] * h), s.d * k / 2, 24) }; });
+}
+/** A prism as a mesh : its two ends (a convex polygon, as a fan) and its sides. pts : the polygon at one end, then at the other. */
+export function prismMesh(pts) {
+  const n = pts.length / 2, pos = [], nrm = [], idx = [], e = [], sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
+  const c = [0, 1, 2].map((i) => pts.reduce((s, p) => s + p[i], 0) / pts.length), face = (list) => { let nm = unit(cross(sub(list[1], list[0]), sub(list[2], list[0]))); const m = list.reduce((s, p) => s.map((v, i) => v + p[i] / list.length), [0, 0, 0]);
+    if (nm.reduce((s, v, i) => s + v * (m[i] - c[i]), 0) < 0) { nm = nm.map((v) => -v); list = [...list].reverse(); } const o = pos.length / 3; for (const p of list) { pos.push(...p); nrm.push(...nm); } for (let j = 1; j < list.length - 1; j++) idx.push(o, o + j, o + j + 1); };
+  face(pts.slice(0, n)); face(pts.slice(n));
+  for (let j = 0; j < n; j++) { const a = pts[j], b = pts[(j + 1) % n], a2 = pts[n + j], b2 = pts[n + (j + 1) % n]; face([a, b, b2, a2]); e.push(...a, ...b, ...a2, ...b2, ...a, ...a2); }
+  return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: new Uint32Array(idx), epos: new Float32Array(e) };
 }
 export const cellMeshes = (cell, size = 40) => { const k = size / cell.L, r = cell.d * k / 2, L = cell.L * k; return [{ id: "godet", color: "#3b6fb5", mesh: cylMesh([0, 0, 0], [0, 0, L * 0.94], r, 32) }, { id: "epaule", color: "#d7dbe0", mesh: cylMesh([0, 0, L * 0.94], [0, 0, L * 0.97], r * 0.96, 32) }, { id: "plot", color: "#c8cdd3", mesh: cylMesh([0, 0, L * 0.97], [0, 0, L], r * 0.42, 32) }]; };
 

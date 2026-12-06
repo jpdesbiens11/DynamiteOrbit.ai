@@ -315,7 +315,14 @@ les mêmes préfixes.
   la plateforme d'après les cotes publiées (`web/js/cad/connector_series.js`, générateurs `cad/connector_models.js`), avec
   son empreinte de carte ; chaque série dit le niveau de lecture de ses cotes (`dims` : lues, lues en partie, à vérifier)
   et ce qui a été lu (`basis`). Aucun dessin ni modèle 3D de fabricant n'entre dans le dépôt. Toute nouvelle famille
-  arrive avec sa série.
+  arrive avec sa série. **Le détail est d'usage, les cotes lues ne bougent pas** (JP, 5 décembre 2026 : « les 3D des connecteurs détaillés… les
+  actuels sont trop basiques ») : chanfreins d'entrée, alvéoles détrompées, rampe de verrou, repère de la broche 1, coquille en D, contacts d'une
+  fente — boîtes, cylindres et **prismes** (`cad/connector_solids.js`) —, dits au registre (`connector-detail`) ; **chaque broche tombe sur la
+  pastille de même numéro** de son empreinte (un essai le tient ; l'empreinte reste celle de la bibliothèque du PCBA). **Une embase a son boîtier
+  d'en face** (`cad/connector_mating.js`, `core/elec_mating.js` : boîtier de câble d'une embase à jupe, barrette femelle d'une barrette de picots),
+  reconstruit des mêmes nombres, son interface « Raccordement » de la clé de l'embase : dans un assemblage ils s'accouplent seuls, **sans aucun
+  volume commun** (un essai le tient dans le noyau). Un nouveau modèle de série dit ses contacts par `pole` et, s'il se pose sur une carte, a sa
+  place dans l'essai des pastilles ; un boîtier d'en face nouveau a sa place dans l'essai d'accouplement. Voir `docs/ELECTRIQUE.md`.
 
 ## Liste de travail — méthode GTD (JP, 22 novembre 2026)
 

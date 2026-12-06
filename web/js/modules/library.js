@@ -9,6 +9,8 @@ import { store } from "../core/store.js";
 import { importPart } from "../core/importer.js";
 import { CONNECTORS, CELLS, ELEC_STANDARDS, CONNECTOR_KINDS, pickConnectors } from "../cad/elec_library.js";
 import { connectorPart, connectorBuild, cellPart, defaultPoles } from "../core/elec_parts.js";
+import { matingPart } from "../core/elec_mating.js";
+import { matingOf, MATING_WORDS } from "../cad/connector_mating.js";
 import { seriesOf, MODEL_WORDS, DIMS_LEVELS, makerSite, dimsCount } from "../cad/connector_series.js";
 import { WELD_PROCESSES } from "../cad/interfaces_elec.js";
 import { thermalPadPart } from "../core/busbar_lam.js";
@@ -34,24 +36,27 @@ function create(spec, toAsm) {
 }
 function addConnector(c) {
   const hv = c.domain === "hv", st = { poles: defaultPoles(c), net: hv ? "HV" : "LV", mount: hv || c.kind === "circular" || c.sealed ? "panel" : "board", external: hv, partner: "", toAsm: !!store.project.assemblies.length };
-  const S = seriesOf(c.id), site = S && makerSite(c.maker);
+  const S = seriesOf(c.id), site = S && makerSite(c.maker), mk = matingOf(S); st.mating = !!mk;
   const stage = el("div", { class: "lib-live", "data-tip": S ? "Le modèle de la série, reconstruit d'après ses cotes publiées : tournez-le à la souris" : "La forme indicative de ce genre de connecteur, dans son enveloppe : tournez-la à la souris" }); let live = null;
   const info = el("p", { class: "muted small" }), draw = () => { const B = connectorBuild(c, st), E = B.E;
     info.textContent = S ? `Potentiels : ${B.nets.join(", ")} · ${B.poles} pôle${B.poles > 1 ? "s" : ""}${B.poles !== st.poles ? ` (la série n'existe pas en ${st.poles})` : ""} · ${MODEL_WORDS[S.model].label} de ${fr(E.L)} × ${fr(E.W)} × ${fr(E.H)} mm${S.pkg ? ` · empreinte de carte ${S.pkg}-${B.poles}` : ""}.`
       : `Potentiels : ${B.nets.join(", ")} · forme indicative (${SHAPE_WORDS[c.kind] || "connecteur"}) dans une enveloppe de ${fr(E.L)} × ${fr(E.W)} × ${fr(E.H)} mm — à remplacer par le modèle du fabricant, depuis la fiche de la pièce.`;
-    if (live) live.show({ poles: st.poles, mount: st.mount, net: st.net }); };
+    if (live) live.show({ poles: st.poles, mount: st.mount, net: st.net, mating: st.mating }); };
   const model = S ? el("div", { class: "lib-model", "data-dims": S.dims }, el("p", null, el("b", null, "Modélisé d'après les cotes publiées"), ` — ${S.ref} `, el("span", { "data-tip": DIMS_LEVELS[S.dims].hint }, badge(DIMS_LEVELS[S.dims].label, DIMS_LEVELS[S.dims].tone))), el("p", { class: "muted small" }, S.basis),
     el("p", { class: "muted small" }, "Géométrie de la plateforme, pas le dessin du fabricant. Son modèle 3D officiel (STEP) et sa fiche : ", site ? el("a", { href: site, target: "_blank", rel: "noopener noreferrer" }, site.replace("https://", "")) : "sur le site du fabricant ou de la norme", " — il se met à la place depuis la fiche de la pièce.")) : null;
   const num = el("input", { type: "number", min: 1, max: 60, step: 1, value: st.poles, onInput: (e) => { st.poles = Math.max(1, parseInt(e.target.value, 10) || 1); draw(); } });
   const net = el("input", { type: "text", value: st.net, onInput: (e) => { st.net = e.target.value.trim() || (hv ? "HV" : "LV"); draw(); } }), partner = el("input", { type: "text", placeholder: hv ? "Ex. : onduleur, chargeur, batterie" : "Ex. : capteur de température, carte de commande", onInput: (e) => { st.partner = e.target.value; } });
   const mount = el("select", { onChange: (e) => { st.mount = e.target.value; draw(); } }, [["panel", "Sur une paroi (bride, passage, vis)"], ["board", "Sur une carte"]].map(([k, l]) => el("option", { value: k, selected: k === st.mount }, l)));
+  const mating = mk ? el("label", { class: "check", "data-mating-check": mk }, el("input", { type: "checkbox", checked: st.mating, onChange: (e) => { st.mating = e.target.checked; draw(); } }), `Avec le boîtier d'en face — ${MATING_WORDS[mk].say.toLowerCase()} (reconstruit lui aussi, une forme d'usage) : il se met de lui-même sur l'embase dans l'assemblage`) : null;
   const ext = el("input", { type: "checkbox", checked: st.external, onChange: (e) => { st.external = e.target.checked; } }), asm = el("input", { type: "checkbox", checked: st.toAsm, onChange: (e) => { st.toAsm = e.target.checked; } });
   draw();
   const m = modal(`${c.maker} ${c.series}`, [stage, el("p", null, `${CONNECTOR_KINDS[c.kind]} — ${fr(c.a)} A par contact${c.v ? `, ${c.v} V` : ""}${c.pos ? ` · ${c.pos} pôles` : ""}${c.wire ? ` · ${c.wire}` : ""}. `, badge(SEEN[c.seen][0], SEEN[c.seen][1])), c.note ? el("p", { class: "muted small" }, `${c.note.charAt(0).toUpperCase()}${c.note.slice(1)}.`) : null,
     model, el("div", { class: "form-row" }, field("Nombre de pôles", num, c.pos ? `La famille existe en ${c.pos}` : ""), field(hv ? "Potentiel (HV donne HV+ et HV−)" : "Potentiel", net), S ? null : field("Montage", mount)),
     field("Vers quoi", partner), el("label", { class: "check" }, ext, "Le raccordement sort du produit : interface externe, vers un appareil qui n'est pas dans l'assemblage"),
-    store.project.assemblies.length ? el("label", { class: "check" }, asm, `Poser la pièce dans ${store.project.assemblies[0].id}`) : null, info,
-    el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), btn("Ajouter au projet", () => { const id = create(connectorPart(c, { id: store.nextPartId(), poles: st.poles, net: st.net, mount: st.mount, external: st.external, partner: st.partner.trim() || undefined }), st.toAsm); if (id) { m.close(); go(`#/parts/${encodeURIComponent(id)}`); } }, { primary: true, icon: "plus" }))], { wide: true, onClose: () => { if (live) live.dispose(); } });
+    mating, store.project.assemblies.length ? el("label", { class: "check" }, asm, `Poser la pièce dans ${store.project.assemblies[0].id}`) : null, info,
+    el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), btn("Ajouter au projet", () => { const id = create(connectorPart(c, { id: store.nextPartId(), poles: st.poles, net: st.net, mount: st.mount, external: st.external, partner: st.partner.trim() || undefined }), st.toAsm);
+      if (id && st.mating) create(matingPart(c, store.part(id), { id: store.nextPartId() }), st.toAsm);
+      if (id) { m.close(); go(`#/parts/${encodeURIComponent(id)}`); } }, { primary: true, icon: "plus" }))], { wide: true, onClose: () => { if (live) live.dispose(); } });
   live = livePreview(stage, c); draw();
 }
 function addCell(c) {

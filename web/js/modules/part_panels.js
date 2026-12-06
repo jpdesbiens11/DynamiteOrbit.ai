@@ -14,6 +14,7 @@ import { PROCESSES, materialOrDefault, materialMenu, materialLabel } from "../ca
 import { lookSwatch } from "./part_look.js";
 import { lookOf, hasLook, lookWords } from "../core/part_look.js";
 import { useMakerModel, dropMakerModel } from "../core/elec_parts.js";
+import { matingSection } from "./connector_mating_ui.js";
 import { validateSpec } from "../cad/build.js";
 import { applyFix } from "../analysis/dfx_api.js";
 import { confirmInterface, dropProposal, applyProposals } from "../core/step_interfaces.js";
@@ -158,7 +159,7 @@ export function sheetPanel(body, { st, id }) {
     text("finish", "Finition"), text("revision", "Révision"),
     el("div", { class: "field look-field" }, el("span", { class: "field-label" }, "Apparence à l'écran"), el("div", { class: "look-line" }, lookSwatch(s, { big: true }), el("span", null, hasLook(lookOf(s)) ? lookWords(lookOf(s)) : `celle de la matière (${mat.name})`)),
       el("span", { class: "field-hint" }, "Couleur, camouflage, finition : pour reconnaître la pièce d'un coup d'œil, ici et dans l'assemblage. Ce n'est pas la finition du dessin.")));
-  if (s.library && s.family === "connector") body.append(makerModel(s, id));
+  if (s.library && s.family === "connector") { body.append(makerModel(s, id)); const m = matingSection(s, id); if (m) body.append(m); }
   const elec = s.elec || {};
   body.append(el("div", { class: "side-section" }, el("h3", null, "Rôle électrique (analyse d'isolation)"),
     el("div", { class: "form-row" }, field("Rôle", el("select", { onChange: (e) => store.updatePart(id, (x) => { x.elec = { ...(x.elec || {}), kind: e.target.value || undefined }; }, `${s.id} : rôle électrique`) },

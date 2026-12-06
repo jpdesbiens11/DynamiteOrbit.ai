@@ -72,5 +72,5 @@ test("every part of the trade builds — every series at both ends of its range 
   }
   for (const cell of CELLS) { const b = buildPart(K, cellPart(cell, { id: "CELL-X" })), errs = b.log.filter((l) => l.level === "error"); n++; if (errs.length || !b.bodies.length) bad.push(`${cell.id} : ${errs.map((e) => e.msg).join(" ; ")}`); }
   assert.deepEqual(bad, []); assert.ok(n > 150, `${n} builds`);
-  const mf = connectorPart(fam("molex-minifit"), { id: "CN-14", poles: 14 }); assert.equal(mf.features.length, 32, "the part of the bug : its 32 features, all built");
+  const mf = connectorPart(fam("molex-minifit"), { id: "CN-14", poles: 14 }); assert.equal(mf.features.length, 48, "the part of the bug : its 48 features — a keyed cavity and its lead-in per circuit, the pin 1 mark, the stand-off recess, the latch ramp —, all built");
 });

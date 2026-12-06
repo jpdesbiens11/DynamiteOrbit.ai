@@ -50,13 +50,14 @@ export function connectorBuild(c, o = {}) {
   const S = o.indicative ? null : seriesOf(c.id), poles = seriesPoles(S, o.poles || defaultPoles(c)), nets = poleNets(c, poles, o.net);
   if (!S) { const E = connectorEnvelope(c, poles), panel = (o.mount || (c.domain === "hv" || c.kind === "circular" || c.sealed ? "panel" : "board")) === "panel", e = panel ? r1(Math.max(4, E.H * 0.25)) : 0; return { S: null, poles, nets, panel, E, e, solids: connectorSolids(c, E, { poles, nets, panel, e }) }; }
   const M = modelEnvelope(S, poles), solids = modelSolids(S, poles);
-  if (nets.length > 1) for (const s of solids) { const k = s.body === "contacts" && /^p(\d+)$/.exec(s.id); if (k && +k[1] <= nets.length) s.body = `pole${k[1]}`; }      // one potential per contact
+  if (nets.length > 1) for (const s of solids) { const k = s.body === "contacts" && (s.pole || +(/^p(\d+)$/.exec(s.id) || [])[1]); if (k && k <= nets.length) s.body = `pole${k}`; }      // one potential per contact : its pin, and what goes with it (strap, blade)
   return { S, poles, nets, panel: !onBoard(S), E: { L: M.L, W: M.W, H: M.H }, e: M.e, solids };
 }
 /* the solids of a series as features of the part language : plain numbers — a series does not stretch, its dimensions are the maker's */
 const NAMES = [[/^s\d/, "Silo"], [/^fente/, "Slot"], [/^fix/, "Fixing hole"], [/^port/, "Port"], [/^c\d/, "Cavity"], [/^(alveole|creux|log)/, "Recess"], [/^detrompeur/, "Keying chamfer"], [/^(dos|avant|joue|cl\d)/, "Wall"], [/^(pied|levier)/, "Lever arm"], [/^lame/, "Contact blade"]];
 const nameOf = (s) => s.name || (NAMES.find(([re]) => re.test(s.id)) || [0, s.cut ? "Cut-out" : "Housing"])[1];
-const solidFeature = (s) => ({ op: s.shape === "box" ? "box" : "cylinder", id: s.id, name: nameOf(s), ...(s.body ? { body: s.body } : {}), ...(s.cut ? { mode: "cut" } : {}), ...(s.shape === "box" ? { size: s.size, at: s.at } : { d: s.d, h: s.h, at: s.at, axis: s.axis }) });
+export const solidFeature = (s) => ({ op: { box: "box", prism: "extrude" }[s.shape] || "cylinder", id: s.id, name: nameOf(s), ...(s.body ? { body: s.body } : {}), ...(s.cut ? { mode: "cut" } : {}),
+  ...(s.shape === "box" ? { size: s.size, at: s.at } : s.shape === "prism" ? { profile: { poly: s.poly }, plane: s.plane, at: s.at, length: s.h } : { d: s.d, h: s.h, at: s.at, axis: s.axis }) });
 const fixed = (value, label) => ({ expr: String(value), unit: "mm", label, group: "Enveloppe de la série (cotes publiées)" });
 
 /** A connector as a part. o : { id, poles, net, mount: "panel" | "board", external, partner, indicative }. A series decides by itself

@@ -50,13 +50,13 @@ de 8 circuits a ses deux rangées à 5,50 mm, ses huit alvéoles et son verrou.
 
 | Modèle | Ce qu'il dessine | Séries |
 |---|---|---|
-| Shrouded header | fond, parois ou une alvéole par circuit, fentes ou verrou, picots ou pattes CMS | JST PH, XH, GH · Molex PicoBlade, Micro-Fit 3.0, Mini-Fit Jr., Nano-Fit · Hirose DF13 |
+| Shrouded header | fond, parois ou une alvéole détrompée par circuit, chanfreins d'entrée, fentes de verrouillage ou rampe de verrou, repère de la broche 1, dégagement sous le corps, picots ou pattes CMS et leur lame de contact | JST PH, XH, GH · Molex PicoBlade, Micro-Fit 3.0, Mini-Fit Jr., Nano-Fit · Hirose DF13 |
 | Pin header | un isolant par broche, la broche | Samtec TSW |
 | Pluggable terminal block header | dos, joues, cloisons, un contact couché par pôle | Phoenix MSTB |
-| D-subminiature connector | bride, coquille en D, isolant, rangées de broches, trous de fixation | D-sub 9 à 50 |
-| FFC / FPC connector · Mezzanine connector | corps bas, volet ou fente, pattes, pattes de fixation | Hirose FH12 · DF40 |
-| Harness housing | cavités en rangées, joint arrière, verrou, verrou de coin ou tours selon la série | MX150, Superseal, DEUTSCH DT et DTM, Metri-Pack, Weather Pack |
-| Circular connector | écrou ou bride carrée, nez fileté, broches sur leur cercle | M8, M12, 38999 |
+| D-subminiature connector | bride, coquille en D creuse (côtés à 10°, côté large vers la rangée la plus longue), isolant au fond, broches debout dans la coquille, une colonnette 4-40 sur chaque trou de fixation | D-sub 9 à 50 |
+| FFC / FPC connector · Mezzanine connector | corps bas, volet chanfreiné à l'avant ou fente et son détrompeur, un contact dans la fente par patte, pattes, pattes de fixation | Hirose FH12 · DF40 |
+| Harness housing | cavités en rangées, joint arrière, rampe de verrou, verrou de coin ou tours selon la série | MX150, Superseal, DEUTSCH DT et DTM, Metri-Pack, Weather Pack |
+| Circular connector | écrou ou bride carrée, nez fileté et sa clavette, broches sur leur cercle | M8, M12, 38999 |
 | Shielded HV header | bride vissée, corps, face d'accouplement de la série : ports ronds ou fentes à lames, jupe commune ou une tour par pôle, verrou (CPA) ou levier, broches d'interverrouillage | HVA, HVP, HC-STAK, PowerLok, HVSL, HVR, Imperium |
 | Single-pole power connector · Cable coupler | fût, collet, départ coudé ; coupleur à manchon | SurLok Plus · MC4 |
 | Stackable power housing · Two-pole power connector | un bloc par pôle ; boîtier plat à deux contacts | Powerpole · SB, XT |
@@ -93,6 +93,37 @@ n'est pas vissé à la paroi.
 
 La **forme indicative par genre** (`web/js/core/connector_shapes.js`) reste la forme de repli d'une famille sans série :
 des expressions de `L`, `W`, `H` et `e`, dans une enveloppe tirée du pas, des pôles et du courant.
+
+### Le détail, et le boîtier d'en face
+
+Les modèles de séries montrent le **détail d'usage** d'un connecteur (JP, 5 décembre 2026 : « les 3D des connecteurs
+détaillés… les actuels sont trop basiques ») — les chanfreins d'entrée de la bouche, les alvéoles détrompées d'une embase
+à deux rangées (carrées, ou deux coins coupés, en alternance), la **rampe de verrouillage** (épaisse en bas : c'est sa face
+d'accroche ; fine en haut : le crochet glisse dessus), le repère de la broche 1, le dégagement sous le corps d'une embase
+traversante, la coquille en D creuse d'un D-sub et ses colonnettes 4-40, le contact au fond de la fente d'un connecteur de
+nappe, les contacts sur les parois d'une mezzanine et son détrompeur, la clavette d'un circulaire. Un solide de plus, le
+**prisme** — un polygone poussé le long d'un axe (`web/js/cad/connector_solids.js`) — dit ce qu'une boîte ne dit pas ; la
+pièce en fait un `extrude`. **Les cotes lues ne bougent pas** (pas, rangées, longueur, profondeur, hauteur, picot,
+verrou) : le détail est dessiné en proportion, et **il n'est pas celui de la série** — le motif de détrompage et la forme
+des verrous sont d'usage, dits au registre des sources (`connector-detail`). Un essai tient que **chaque broche tombe sur la
+pastille de même numéro** de son empreinte, pour toutes les séries de carte et leurs nombres de circuits
+(`tests/node/connector_detail.test.mjs`) ; l'empreinte reste celle de la bibliothèque du PCBA.
+
+**Le boîtier d'en face** (`web/js/cad/connector_mating.js`, `web/js/core/elec_mating.js`) : une embase à jupe reçoit son
+**Receptacle housing** — le boîtier de câble, ses contacts femelles autour des broches, ses ergots dans les fenêtres de
+l'embase (JST PH, XH, PicoBlade, DF13 ; GH sans fenêtre), ou ses tours dans les alvéoles détrompées et son crochet sous la
+rampe (Micro-Fit 3.0, Mini-Fit Jr., Nano-Fit), les fils amorcés sur 6 mm (le premier en rouge) — et une barrette de
+picots sa **Socket strip**. Il est reconstruit des mêmes nombres que l'embase, à 0,15 mm de jeu ; ses contacts sont des
+conducteurs des mêmes potentiels. Dans la Bibliothèque, « Avec le boîtier d'en face » le crée avec l'embase (l'aperçu le
+montre soulevé au-dessus d'elle) ; sur la fiche d'une embase déjà dans le projet, « Ajouter le boîtier d'en face » le crée
+et le pose dans les assemblages qui la tiennent. Son interface « Raccordement » a **la clé de celle de l'embase** : dans un
+assemblage, les deux s'accouplent d'elles-mêmes, le boîtier à sa place. Un essai le tient dans le noyau, sur onze paires :
+l'accouplement trouvé seul, le boîtier d'aplomb à sa hauteur, **aucun volume commun** entre les deux pièces, chaque broche
+dans son contact, chaque ergot dans sa fenêtre, le crochet juste sous la face d'accroche de la rampe. Ce n'est pas le
+boîtier du fabricant, ni son contact à sertir : sa référence, son contact et la section du fil sont sur sa fiche.
+
+Pas encore : le boîtier d'en face d'un bornier débrochable, d'un D-sub (la prise femelle), d'une mezzanine (sa
+contrepartie) ou d'un connecteur de faisceau ; la clé de détrompage propre à chaque série ; les fils au-delà de leur amorce.
 
 ### Le modèle du fabricant, à la place
 

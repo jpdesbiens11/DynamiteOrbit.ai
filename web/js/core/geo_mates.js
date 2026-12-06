@@ -199,7 +199,7 @@ function redundant(items, r, built, ctx, unit, say) {
 /** A geometric mate as the screens say it : « M7 · Coincident — Face plane ↔ Cylindre Ø 6 ». */
 export const geoMateText = (m) => `${m.id} · ${(GEO_KINDS[m.kind] || {}).label || m.kind} — ${refWords(m.a && m.a.ref)} ↔ ${refWords(m.b && m.b.ref)}`;
 /** A copy of a geometric mate, born at Off (it does not count until it is turned on), under the next number. */
-export function copyGeoMate(m, id) { const c = JSON.parse(JSON.stringify(m)); c.id = id; c.off = true; return c; }
+export function copyGeoMate(m, id) { const c = JSON.parse(JSON.stringify(m)); c.id = id; c.off = true; delete c.uid; delete c.origin; delete c.locked; return c; }      // a copy is a new element : its own uid, made by whoever copies
 /** The angle a part held by geometric mates has turned about its free axis, measured from the frame of the assembly : the number of the card,
     the same the handle turns. T : where the part stands ; axis : { o, d }. */
 export function freeAngle(T, axis) {

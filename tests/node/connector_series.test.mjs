@@ -50,7 +50,7 @@ test("no two series look alike : each has its own make-up, size and colour", () 
   const sig = CONNECTORS.map((c) => { const S = SERIES[c.id], n = seriesPoles(S, defaultPoles(c)), solids = modelSolids(S, n), B = solidsBox(solids); return `${S.model}|${solids.length}|${B.L}×${B.W}×${B.H}|${S.color}`; });
   assert.equal(new Set(sig).size, CONNECTORS.length);
   for (const c of CONNECTORS) { const S = SERIES[c.id], n = seriesPoles(S, defaultPoles(c)), solids = modelSolids(S, n), E = modelEnvelope(S, n), B = solidsBox(solids);
-    assert.ok(solids.length >= 3 && solids.every((s) => (s.shape === "box" ? s.size.every((v) => v > 0) : s.d > 0 && s.h > 0)), `${c.id} : no solid of no size`); assert.equal(new Set(solids.map((s) => s.id)).size, solids.length, `${c.id} : ids`);
+    assert.ok(solids.length >= 3 && solids.every((s) => (s.shape === "box" ? s.size.every((v) => v > 0) : s.shape === "prism" ? s.poly.length >= 3 && s.h > 0 : s.d > 0 && s.h > 0)), `${c.id} : no solid of no size`); assert.equal(new Set(solids.map((s) => s.id)).size, solids.length, `${c.id} : ids`);
     assert.ok(solids.some((s) => s.body) && solids.some((s) => s.color || s.tone), `${c.id} : contacts, colour`); assert.ok([E.L, E.W, E.H].every((v) => v > 0 && Number.isFinite(v)) && B.L >= E.L * 0.9, `${c.id} : envelope`);
     assert.equal(onBoard(S), !!S.pkg, `${c.id} : a series on a board has its land pattern`); }
   assert.equal(modelSolids(SERIES["hirose-df40"], 100).filter((s) => /^peigne/.test(s.id)).length, 2, "past 24 circuits, the leads of a fine pitch are one comb a side"); assert.deepEqual(modelSolids(null, 4), []);

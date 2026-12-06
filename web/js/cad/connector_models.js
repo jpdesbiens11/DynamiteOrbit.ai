@@ -8,10 +8,8 @@
    S : the dimensions of the series (connector_series.js) ; n : the number of circuits ; solids : boxes and cylinders, each
    with a colour or a tone, `cut` for what is hollow, `body` for what conducts. Pure. */
 
-const r2 = (x) => Math.round(x * 100) / 100, r4 = (x) => Math.round(x * 1e4) / 1e4;
-const box = (id, name, at, size, o = {}) => ({ id, name, shape: "box", at: at.map(r2), size: size.map(r2), ...o });
-const cyl = (id, name, at, axis, d, h, o = {}) => ({ id, name, shape: "cyl", at: at.map(r2), axis, d: r2(d), h: r2(h), ...o });
-const METAL = { tone: "metal", body: "contacts" };
+import { r2, r4, box, cyl, prism, METAL, solidsBox, keyedSquare, inset, chamfer } from "./connector_solids.js";
+export { solidsBox };
 
 /** How the circuits of a series are laid : columns along X, rows along Y. → { cols, rows, L, W, H, xy(c, r) } */
 export function layout(S, n) {
@@ -19,12 +17,17 @@ export function layout(S, n) {
   const x0 = S.x0 !== undefined ? S.x0 : (L - (cols - 1) * S.pitch) / 2, y0 = S.y0 !== undefined ? S.y0 : W / 2 - (rows - 1) * rp / 2;
   return { cols, rows, n: cols * rows, L, W, H, xy: (c, r) => [r4(x0 + c * S.pitch), r4(y0 + r * rp)], num: (c, r) => (S.byRow ? r * cols + c + 1 : c * rows + r + 1) };
 }
-const each = (G, fn) => { const out = []; for (let c = 0; c < G.cols; c++) for (let r = 0; r < G.rows; r++) out.push(...fn(c, r, G.num(c, r))); return out; };
+export const each = (G, fn) => { const out = []; for (let c = 0; c < G.cols; c++) for (let r = 0; r < G.rows; r++) out.push(...fn(c, r, G.num(c, r))); return out; };
 const MANY = 24;      // past this number of circuits, the leads of a fine-pitch connector are drawn as one comb : the picture stays the same, the part stays light
 const comb = (S, G, y, len, id = "peigne") => { const [x0] = G.xy(0, 0), [x1] = G.xy(G.cols - 1, 0); return box(id, "Leads", [x0 - S.lead[0] / 2, y, 0], [x1 - x0 + S.lead[0], len, 0.15], METAL); };
-const pin = (S, G) => (c, r, k) => { const [x, y] = G.xy(c, r), s = S.pin; return [S.round ? cyl(`p${k}`, "Pin", [x, y, -S.tail], "Z", s, S.tail + S.pinUp, METAL) : box(`p${k}`, "Pin", [x - s / 2, y - s / 2, -S.tail], [s, s, S.tail + S.pinUp], METAL)]; };
+const pin = (S, G) => (c, r, k) => { const [x, y] = G.xy(c, r), s = S.pin, M = { ...METAL, pole: k }; return [S.round ? cyl(`p${k}`, "Pin", [x, y, -S.tail], "Z", s, S.tail + S.pinUp, M) : box(`p${k}`, "Pin", [x - s / 2, y - s / 2, -S.tail], [s, s, S.tail + S.pinUp], M)]; };
 const smt = (S, G) => (c, r, k) => { const [x] = G.xy(c, r), lw = S.lead[0], ll = S.lead[1], front = G.rows === 1 ? (S.leadSide || 1) : r === 0 ? -1 : 1, y = front < 0 ? -ll * 0.6 : G.W - ll * 0.4;
-  return [box(`p${k}`, "Lead", [x - lw / 2, y, 0], [lw, ll, 0.2], METAL)]; };
+  return [box(`p${k}`, "Lead", [x - lw / 2, y, 0], [lw, ll, 0.2], { ...METAL, pole: k })]; };
+/* the contact of a surface-mount header : its lead, a strap under the floor, a blade standing in the housing up to `top` */
+const smtContact = (S, G, top) => (c, r, k) => { const [lead] = smt(S, G)(c, r, k), [x, yc] = G.xy(c, r), w = S.lead[0], y0 = lead.at[1], y1 = y0 + lead.size[1], ya = Math.min(yc, y0 < yc ? y1 : y0), yb = Math.max(yc, y0 < yc ? y1 : y0), M = { ...METAL, pole: k };
+  return [lead, box(`q${k}`, "Contact strap", [x - w / 2, ya - 0.05, 0], [w, yb - ya + 0.1, 0.15], M), box(`b${k}`, "Contact blade", [x - w / 2, yc - 0.15, 0], [w, 0.3, top], M)]; };
+/* the cavity of a dual-row header : a square, two of its corners cut on alternate circuits — the keying is of the usual kind, not the series' own */
+export function cavityOf(S, G, c, r) { const [x, y] = G.xy(c, r), a = S.silos, side = (c + r) % 2 ? 0 : G.rows > 1 && r > 0 ? 1 : -1; return keyedSquare(x, y, a, r2(a * 0.22), side); }
 
 /* the box of a sealed housing : a table by number of ways when the series has one, a rule (cols, rows) → [L, H, W] otherwise */
 const sealedBox = (S, n) => { const rows = S.rowsOf ? S.rowsOf(n) : n > 3 ? 2 : 1, cols = Math.ceil(n / rows), [L, H, W] = S.sizes ? S.sizes[n] || S.sizes[Object.keys(S.sizes)[0]] : S.size(cols, rows, n); return { L, H, W, rows, cols }; };
@@ -34,40 +37,64 @@ const dsubRows = (n) => (n === 50 ? [17, 16, 17] : [Math.ceil(n / 2), Math.floor
 const dsubPins = (S, n, A) => { const rows = dsubRows(n), out = []; rows.forEach((cnt, r) => { for (let c = 0; c < cnt; c++) out.push([A / 2 - (cnt - 1) * S.pitch / 2 + c * S.pitch, S.depth / 2 + (r - (rows.length - 1) / 2) * S.rowPitch]); }); return out; };
 
 const MODELS = {
-  /* a shrouded header : a floor, four walls — or one silo per circuit —, a latch on a long side, pegs under it */
+  /* a shrouded header : a floor, four walls — or a cavity per circuit, keyed —, a latch ramp or locking windows, pegs under it. The
+     detail of the usual kind (lead-in chamfers, keyed cavities, the pin 1 mark, the stand-off recess, the contact of a surface-mount
+     header) is drawn in proportion to what was read ; it is not the pattern of the series (DETAIL). */
   shroud(S, n) {
     const G = layout(S, n), { L, W, H } = G, t = S.wall, f = S.floor, col = { color: S.color }, out = [box("fond", "Housing", [0, 0, 0], [L, W, f], col)];
-    if (S.silos) { out.push(box("corps", "Housing", [0, 0, f], [L, W, H - f], col));
-      out.push(...each(G, (c, r, k) => { const [x, y] = G.xy(c, r), a = S.silos; return [box(`s${k}`, "", [x - a / 2, y - a / 2, f + 0.4], [a, a, H - f - 0.35], { cut: true })]; })); }
-    else { out.push(box("dos", "", [0, W - t, f], [L, t, H - f], col), box("avant", "", [0, 0, f], [L, t, (H - f) * (S.front || 1)], col), box("joue1", "", [0, 0, f], [t, W, H - f], col), box("joue2", "", [L - t, 0, f], [t, W, H - f], col));
-      for (const [i, u] of (typeof S.slots === "function" ? S.slots(n) : S.slots || []).entries()) out.push(box(`fente${i + 1}`, "", [L * u - S.slotW / 2, -0.05, H - (H - f) * 0.55], [S.slotW, t + 0.1, (H - f) * 0.55 + 0.05], { cut: true })); }
-    if (S.latch) { const [w, d, h, z] = S.latch, y = S.latchSide === "+Y" ? W : -d; out.push(box("verrou", "Latch", [L / 2 - w / 2, y, z], [w, d, h], col)); }
+    if (S.silos) { const a = S.silos, web = Math.min(S.pitch, G.rows > 1 ? S.rowPitch || S.pitch : Infinity) - a, lead = r2(Math.min(0.2, web * 0.3));
+      out.push(box("corps", "Housing", [0, 0, f], [L, W, H - f], col));
+      out.push(...each(G, (c, r, k) => { const P = cavityOf(S, G, c, r); return [prism(`s${k}`, "Cavity", "XY", P, f + 0.4, H - f - 0.35, { cut: true }), prism(`e${k}`, "Lead-in", "XY", inset(P, -lead), H - lead, lead + 0.05, { cut: true })]; }));
+      const room = G.xy(0, 0)[0] - a / 2, m = Math.min(0.8, room * 0.7), [, y1] = G.xy(0, 0);
+      if (room > 0.4) out.push(prism("repere", "Pin 1 mark", "XY", [[(room - m * 0.87) / 2, y1 - m / 2], [(room - m * 0.87) / 2, y1 + m / 2], [(room + m * 0.87) / 2, y1]], H - 0.1, 0.15, { cut: true })); }
+    else { const zf = f + (H - f) * (S.front || 1), c = r2(Math.min(0.3, t * 0.5));
+      out.push(box("dos", "", [0, W - t, f], [L, t, H - f], col), box("avant", "", [0, 0, f], [L, t, zf - f], col), box("joue1", "", [0, 0, f], [t, W, H - f], col), box("joue2", "", [L - t, 0, f], [t, W, H - f], col));
+      for (const [i, u] of (typeof S.slots === "function" ? S.slots(n) : S.slots || []).entries()) out.push(box(`fente${i + 1}`, "", [L * u - S.slotW / 2, -0.05, H - (H - f) * 0.55], [S.slotW, t + 0.1, (H - f) * 0.55 + 0.05], { cut: true }));
+      out.push(chamfer("chanfrein1", "YZ", W - t, H, 1, -1, c, t, L - 2 * t), chamfer("chanfrein2", "YZ", t, zf, -1, -1, c, t, L - 2 * t), chamfer("chanfrein3", "XZ", t, H, -1, -1, c, t, W - 2 * t), chamfer("chanfrein4", "XZ", L - t, H, 1, -1, c, t, W - 2 * t));
+      const m = t * 0.7, y1 = G.xy(0, 0)[1];
+      out.push(prism("repere", "Pin 1 mark", "XY", [[t * 0.12, y1 - m / 2], [t * 0.12, y1 + m / 2], [t * 0.12 + m * 0.87, y1]], H - 0.1, 0.15, { cut: true })); }
+    for (const x of out) if (/^chanfrein/.test(x.id)) x.name = "Lead-in chamfer";
+    if (!S.lead && !S.pegs) { const m = S.silos ? Math.min(1, L * 0.12) : Math.max(t, 0.5), sd = r2(Math.min(0.3, f * 0.25)); out.push(box("degagement", "Stand-off recess", [m, -0.05, -0.05], [L - 2 * m, W + 0.1, sd + 0.05], { cut: true })); }
+    if (S.latch) { const [w, d, h, z] = S.latch, s = S.latchSide === "+Y" ? 1 : -1, y0 = s > 0 ? W : 0;
+      out.push(prism("verrou", "Latch ramp", "YZ", [[y0 - s * 0.05, z], [y0 + s * d, z], [y0 + s * d * 0.15, z + h], [y0 - s * 0.05, z + h]], L / 2 - w / 2, w, col)); }
     for (const [i, [u, v]] of (S.pegs || []).entries()) out.push(cyl(`pion${i + 1}`, "Peg", [u < 0 ? L + u : u, v < 0 ? W + v : v, -S.pegH], "Z", S.pegD, S.pegH, col));
     if (S.tab) for (const [i, x] of [-S.tab[0] * 0.1, L - S.tab[0] * 0.9].entries()) out.push(box(`patte${i + 1}`, "Solder tab", [x, W * 0.2, 0], [S.tab[0], S.tab[1], 0.2], { tone: "metal" }));
-    return [...out, ...each(G, S.lead ? smt(S, G) : pin(S, G))];
+    return [...out, ...each(G, S.lead ? smtContact(S, G, f + (H - f) * 0.55) : pin(S, G))];
   },
   /* a bare strip of square posts */
   strip(S, n) { const G = layout(S, n), col = { color: S.color }; return [...each(G, (c, r, k) => { const [x, y] = G.xy(c, r), a = S.pitch; return [box(`b${k}`, c + r ? "" : "Housing", [x - a / 2 + 0.05, y - a / 2 + 0.05, 0], [a - 0.1, a - 0.1, S.height], col)]; }), ...each(G, pin(S, G))]; },
   /* a pluggable terminal block header : a tall back, an open front, one pin per pole */
   terminal(S, n) { const G = layout(S, n), { L, W, H } = G, col = { color: S.color }, out = [box("fond", "Housing", [0, 0, 0], [L, W, S.floor], col), box("dos", "", [0, W - S.wall, 0], [L, S.wall, H], col), box("joue1", "", [0, 0, 0], [S.wall, W, H], col), box("joue2", "", [L - S.wall, 0, 0], [S.wall, W, H], col)];
     for (let c = 1; c < G.cols; c++) out.push(box(`cl${c}`, "", [G.xy(c, 0)[0] - S.pitch / 2 - 0.4, W * 0.35, 0], [0.8, W * 0.65, H * 0.8], col));
-    return [...out, ...each(G, (c, r, k) => { const [x, y] = G.xy(c, r), a = S.pin; return [box(`p${k}`, "Pin", [x - a / 2, y - a / 2, -S.tail], [a, a, S.tail + H * 0.45 + a / 2], METAL), box(`lame${k}`, "", [x - a / 2, 1.2, H * 0.45 - a / 2], [a, y - 1.2, a], METAL)]; })]; },
-  /* a D-subminiature : a flange, a D-shaped shell, an insulator, two rows of pins */
-  dsub(S, n) { const D = S.sizes[n] || S.sizes[9], [A, B, C] = D, counts = dsubRows(n), out = [];
-    out.push(box("bride", "Flange", [0, 0, 0], [A, S.depth, S.flange], { color: S.steel || "#b9bec6" }), box("coque", "Shell", [(A - C) / 2, (S.depth - S.shell) / 2, S.flange], [C, S.shell, S.height - S.flange], { color: S.steel || "#b9bec6" }), box("isolant", "Insulator", [(A - C) / 2 + 0.8, (S.depth - S.shell) / 2 + 0.8, S.flange + 0.6], [C - 1.6, S.shell - 1.6, S.height - S.flange - 0.5], { color: S.color }));
-    for (const [i, x] of [(A - B) / 2, (A + B) / 2].entries()) out.push(cyl(`fix${i + 1}`, "", [x, S.depth / 2, -0.1], "Z", S.fix, S.flange + 0.2, { cut: true }));
-    for (const [k, [x, y]] of dsubPins(S, n, A).entries()) out.push(cyl(`p${k + 1}`, "Pin", [x, y, -S.tail], "Z", S.pin, S.tail + S.height - 0.6, METAL));
+    return [...out, ...each(G, (c, r, k) => { const [x, y] = G.xy(c, r), a = S.pin; const M = { ...METAL, pole: k }; return [box(`p${k}`, "Pin", [x - a / 2, y - a / 2, -S.tail], [a, a, S.tail + H * 0.45 + a / 2], M), box(`lame${k}`, "", [x - a / 2, 1.2, H * 0.45 - a / 2], [a, y - 1.2, a], M)]; })]; },
+  /* a D-subminiature : a flange, a D-shaped shell (its sides at 10°, the wide side toward the longer row), hollow, an insulator at
+     its bottom and the pins standing in it, a jack post with its 4-40 UNC thread (not drawn) on each fixing hole */
+  dsub(S, n) { const D = S.sizes[n] || S.sizes[9], [A, B, C] = D, counts = dsubRows(n), out = [], steel = { color: S.steel || "#b9bec6" }, y0 = (S.depth - S.shell) / 2, T = Math.tan(10 * Math.PI / 180), fl = S.flange, top = S.height;
+    const P = [[A / 2 - C / 2, y0], [A / 2 + C / 2, y0], [A / 2 + C / 2 - S.shell * T, y0 + S.shell], [A / 2 - C / 2 + S.shell * T, y0 + S.shell]];
+    out.push(box("bride", "Flange", [0, 0, 0], [A, S.depth, fl], steel), prism("coque", "Shell", "XY", P, fl - 0.05, top - fl + 0.05, steel), prism("creux", "Shell cavity", "XY", inset(P, 0.4), fl + 0.3, top - fl, { cut: true }),
+      prism("isolant", "Insulator", "XY", inset(P, 0.4), fl + 0.25, (top - fl) * 0.3, { color: S.color }));
+    for (const [i, x] of [(A - B) / 2, (A + B) / 2].entries()) out.push(cyl(`fix${i + 1}`, "", [x, S.depth / 2, -0.1], "Z", S.fix, fl + 0.2, { cut: true }));
+    for (const [i, x] of [(A - B) / 2, (A + B) / 2].entries()) { const hex = [0, 1, 2, 3, 4, 5].map((j) => [x + 2.77 * Math.cos(j * Math.PI / 3), S.depth / 2 + 2.77 * Math.sin(j * Math.PI / 3)]);
+      out.push(prism(`colonne${i + 1}`, "Jack post", "XY", hex, fl - 0.05, top - fl - 0.45, steel), cyl(`taraud${i + 1}`, "", [x, S.depth / 2, fl + 0.4], "Z", 2.4, top - fl, { cut: true })); }
+    for (const [k, [x, y]] of dsubPins(S, n, A).entries()) out.push(cyl(`p${k + 1}`, "Pin", [x, y, -S.tail], "Z", S.pin, S.tail + top - 0.6, { ...METAL, pole: k + 1 }));
     return counts.length ? out : []; },
-  /* a flat cable connector : a low body, a flip lock, leads at the back, two solder tabs */
-  ffc(S, n) { const G = layout(S, n), { L, W, H } = G, out = [box("corps", "Housing", [0, W * 0.35, 0], [L, W * 0.65, H], { color: S.color }), box("volet", "Actuator", [L * 0.03, 0, H * 0.35], [L * 0.94, W * 0.4, H * 0.65], { color: S.lock }), box("fente", "", [L * 0.06, -0.05, H * 0.12], [L * 0.88, W * 0.5, H * 0.22], { cut: true })];
+  /* a flat cable connector : a low body, a flip lock chamfered at its front, the slot the cable goes in, a contact at the bottom of the
+     slot for each lead, the leads at the back, two solder tabs */
+  ffc(S, n) { const G = layout(S, n), { L, W, H } = G, out = [box("corps", "Housing", [0, W * 0.35, 0], [L, W * 0.65, H], { color: S.color }),
+      prism("volet", "Actuator", "YZ", [[0, H * 0.35], [W * 0.4, H * 0.35], [W * 0.4, H], [W * 0.12, H], [0, H * 0.72]], L * 0.03, L * 0.94, { color: S.lock }), box("fente", "", [L * 0.06, -0.05, H * 0.12], [L * 0.88, W * 0.5, H * 0.22], { cut: true })];
     for (const [i, x] of [-S.tab[0] * 0.6, L - S.tab[0] * 0.4].entries()) out.push(box(`patte${i + 1}`, "Solder tab", [x, W * 0.2, 0], [S.tab[0], S.tab[1], 0.2], { tone: "metal" }));
-    return [...out, ...(G.cols > MANY ? [comb(S, G, W - 0.1, S.lead[1])] : each(G, (c, r, k) => { const [x] = G.xy(c, r); return [box(`p${k}`, "Lead", [x - S.lead[0] / 2, W - 0.1, 0], [S.lead[0], S.lead[1], 0.15], METAL)]; }))]; },
-  /* a board-to-board mezzanine : a low frame, a slot, two rows of leads */
-  mezz(S, n) { const G = layout(S, n), { L, W, H } = G, out = [box("corps", "Housing", [0, 0, 0], [L, W, H], { color: S.color }), box("fente", "", [L * 0.06, W * 0.3, H * 0.35], [L * 0.88, W * 0.4, H], { cut: true })]; return [...out, ...(G.cols > MANY ? [comb(S, G, -S.lead[1] * 0.6, S.lead[1], "peigne1"), comb(S, G, W - S.lead[1] * 0.4, S.lead[1], "peigne2")] : each(G, smt(S, G)))]; },
+    return [...out, ...(G.cols > MANY ? [comb(S, G, W - 0.1, S.lead[1])] : each(G, (c, r, k) => { const [x] = G.xy(c, r), w = S.lead[0], M = { ...METAL, pole: k };
+      return [box(`p${k}`, "Lead", [x - w / 2, W - 0.1, 0], [w, S.lead[1], 0.15], M), box(`m${k}`, "Contact", [x - w / 2, W * 0.1, H * 0.12], [w, W * 0.85, 0.08], M), box(`n${k}`, "", [x - w / 2, W - 0.3, 0], [w, 0.25, H * 0.12 + 0.08], M)]; }))]; },
+  /* a board-to-board mezzanine : a low frame, a slot, a polarizing key at one end of the slot, the contacts on both walls of the slot,
+     two rows of leads */
+  mezz(S, n) { const G = layout(S, n), { L, W, H } = G, out = [box("corps", "Housing", [0, 0, 0], [L, W, H], { color: S.color }), box("fente", "", [L * 0.06, W * 0.3, H * 0.35], [L * 0.88, W * 0.4, H], { cut: true }),
+      box("cle", "Polarizing key", [L * 0.06 - 0.05, W * 0.3 - 0.05, H * 0.3], [0.45, W * 0.4 + 0.1, H * 0.5], { color: S.color })];
+    if (G.cols > MANY) return [...out, comb(S, G, -S.lead[1] * 0.6, S.lead[1], "peigne1"), comb(S, G, W - S.lead[1] * 0.4, S.lead[1], "peigne2")];
+    return [...out, ...each(G, (c, r, k) => { const [lead] = smt(S, G)(c, r, k), [x] = G.xy(c, r), w = S.lead[0], y = r ? W * 0.7 - 0.1 : W * 0.3; return [lead, box(`m${k}`, "Contact", [x - w / 2, y, H * 0.35], [w, 0.1, H * 0.55], { ...METAL, pole: k })]; })]; },
   /* a sealed harness housing : cavities in rows, a rear seal, a latch — and, for some series, a wedge lock in the mating face */
   sealed(S, n) { const { L, H, W, rows, cols } = sealedBox(S, n), col = { color: S.color }, out = [box("corps", "Housing", [0, 0, 0], [L, W, H], col)];
     if (S.seal !== false) out.push(box("joint", "Rear seal", [L * 0.08, W, H * 0.1], [L * 0.84, W * 0.12, H * 0.8], { color: S.seal || "#3d4450" }));
-    out.push(box("verrou", "Latch", [L * 0.3, W * 0.15, H], [L * 0.4, W * 0.55, H * 0.1], col));
+    out.push(prism("verrou", "Latch ramp", "YZ", [[W * 0.15, H - 0.05], [W * 0.7, H - 0.05], [W * 0.7, H * 1.1], [W * 0.35, H * 1.1]], L * 0.3, L * 0.4, col));
     if (S.towers) for (let k = 0; k < n; k++) { const r = Math.floor(k / cols), c = k % cols; out.push(cyl(`tour${k + 1}`, "Tower", [L * (c + 0.5) / cols, -S.towers, H * (r + 0.5) / rows], "Y", S.cavity * 1.55, S.towers + 0.1, col)); }
     if (S.wedge) out.push(box("coin", "Wedge lock", [L * 0.12, -0.6, H * 0.14], [L * 0.76, 0.8, H * 0.72], { color: S.wedge }));
     for (let k = 0; k < n; k++) { const r = Math.floor(k / cols), c = k % cols, x = L * (c + 0.5) / cols, z = H * (r + 0.5) / rows, y = -(S.towers || 0); out.push(cyl(`c${k + 1}`, "", [x, y - 0.7, z], "Y", S.cavity, W * 0.6, { cut: true }), cyl(`p${k + 1}`, "Contact", [x, y + 0.8, z], "Y", S.contact, W * 0.9, METAL)); }
@@ -76,7 +103,8 @@ const MODELS = {
   circular(S, n) { const d = S.thread, D = S.flange ? S.body : d, e = S.flange ? (S.flange - D) / 2 : 0, c = [D / 2, 0, D / 2], at = (y) => [c[0], y, c[2]], out = [], M = S.shell ? { color: S.shell } : { tone: "metal" }, t = S.flange ? S.flangeT : S.nutT;
     if (S.flange) { out.push(box("bride", "Flange", [-e, 0, -e], [S.flange, t, S.flange], M)); for (const [i, [u, v]] of [[-1, -1], [1, -1], [-1, 1], [1, 1]].entries()) out.push(cyl(`fix${i + 1}`, "", [c[0] + u * S.holes / 2, -0.1, c[2] + v * S.holes / 2], "Y", S.fix, t + 0.2, { cut: true })); }
     else out.push(cyl("ecrou", "Hex nut", at(0), "Y", S.nut, t, M));
-    out.push(cyl("nez", "Threaded nose", at(-S.nose), "Y", d, S.nose + 0.1, M), cyl("corps", "Body", at(t), "Y", S.body, S.back, { color: S.color }), cyl("alveole", "", at(-S.nose - 0.1), "Y", d * 0.72, S.nose * 0.7, { cut: true }));
+    out.push(cyl("nez", "Threaded nose", at(-S.nose), "Y", d, S.nose + 0.1, M), cyl("corps", "Body", at(t), "Y", S.body, S.back, { color: S.color }), cyl("alveole", "", at(-S.nose - 0.1), "Y", d * 0.72, S.nose * 0.7, { cut: true }),
+      box("clavette", "Master keyway", [c[0] - d * 0.05, -S.nose - 0.1, c[2] + d * 0.33], [d * 0.1, S.nose * 0.7, d * 0.08], { cut: true }));
     for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n + Math.PI / 2, rr = n > 1 ? S.circle / 2 : 0; out.push(cyl(`p${k + 1}`, "Pin", [c[0] + Math.cos(a) * rr, -S.nose + 0.4, c[2] + Math.sin(a) * rr], "Y", S.pin, S.nose + S.back * 0.6, { tone: "metal", body: "contacts" })); }
     return out; },
   /* a high-voltage header on a wall : a flange with its screws, a body behind it, and a mating face of its own — one shroud with a round
@@ -140,13 +168,6 @@ export const MODEL_KINDS = Object.keys(MODELS);
 
 /** The solids of a series for n circuits. S : its dimensions ; → [] when the series has no model. */
 export function modelSolids(S, n) { const gen = S && MODELS[S.model]; return gen ? gen(S, Math.max(1, Math.round(n))) : []; }
-/** The box that holds the solids of a series : { L, W, H, min [x, y, z] }. */
-export function solidsBox(solids) {
-  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], ax = { X: 0, Y: 1, Z: 2 };
-  for (const s of solids) { if (s.cut) continue; const a = s.shape === "box" ? s.at : s.at.map((v, i) => (i === ax[s.axis] ? v : v - s.d / 2)), b = s.shape === "box" ? s.at.map((v, i) => v + s.size[i]) : s.at.map((v, i) => (i === ax[s.axis] ? v + s.h : v + s.d / 2));
-    for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], a[i], b[i]); hi[i] = Math.max(hi[i], a[i], b[i]); } }
-  return Number.isFinite(lo[0]) ? { L: r2(hi[0] - lo[0]), W: r2(hi[1] - lo[1]), H: r2(hi[2] - lo[2]), min: lo.map(r2) } : { L: 0, W: 0, H: 0, min: [0, 0, 0] };
-}
 /** Where a series sits : on a board (it mates upward) or on a wall, a cable or a harness (it mates toward −Y). */
 export const BOARD_MODELS = ["shroud", "strip", "terminal", "dsub", "ffc", "mezz"];
 export const onBoard = (S) => !!S && BOARD_MODELS.includes(S.model);

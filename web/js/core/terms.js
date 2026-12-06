@@ -19,6 +19,7 @@ import { LIGHT_KINDS, LIGHT_SETUPS } from "./photo_lights.js";
 import { NATURES, INSTRUMENTS } from "../pcba/lab_bench.js";
 import { BATTERY_TERMS, HOUSE_WORDS } from "./battery_terms.js";
 import { MODEL_WORDS } from "../cad/connector_series.js";
+import { DETAIL_WORDS, MATING_WORDS } from "../cad/connector_mating.js";
 import { RULE_TITLES } from "../analysis/dfx_titles.js";
 import { MODELS } from "../analysis/physics/index.js";
 import { SENSOR_KINDS, ROSETTE } from "../analysis/fea/sensors.js";
@@ -128,7 +129,7 @@ export function glossary() {
   all("interface", MECH_FAMILIES, (v) => `pièce du commerce${v.std ? ` — ${v.std}` : ""}`); all("interface", GEO_KINDS, "mate géométrique"); all("interface", ALIGN, "sens d'un mate"); add("interface", "Degree of freedom (DOF)", "degré de liberté", "ce qu'un mate laisse à une pièce : un tour autour d'un axe, un glissement le long d'une direction");      // the geometric mates (core/geo_mates.js)
   all("interface", INTERFACE_TYPES, "type d'interface"); all("interface", ADHESIVES, "colle"); all("interface", WELD_PROCESSES, "soudage"); add("interface", "Mate", "accouplement"); add("interface", "Dowel pin", "goupille de positionnement"); add("interface", "Heat-set insert", "insert posé à chaud"); add("interface", "Clearance hole", "trou de passage"); add("interface", "Tapped hole", "trou taraudé"); add("interface", "Counterbore", "lamage"); add("interface", "Countersink", "fraisure"); add("interface", "Slip fit / press fit", "ajustement glissant / serré");
   add("interface", "Cable gland", "presse-étoupe", "le passage étanche d'un câble à travers une paroi"); add("interface", "Light pipe", "guide de lumière", "conduit la lumière d'une DEL de la carte à travers le boîtier"); add("interface", "Spacer (hex standoff)", "entretoise hexagonale", "tient une carte au-dessus d'une autre, vissée des deux bouts");      // the Rover v2 (v0.287.0)
-  all("electrical", MODEL_WORDS, "modèle de connecteur"); all("electrical", PLATINGS, "revêtement"); all("electrical", CONTACT_FORMS, "forme de contact"); all("electrical", CONTACT_BASES, "matière de contact"); all("electrical", ENDS, "circuit flexible"); all("electrical", INSULATIONS, "isolant de busbar");
+  all("electrical", MODEL_WORDS, "modèle de connecteur"); all("electrical", DETAIL_WORDS, "détail d'un connecteur, dessiné d'usage"); all("electrical", MATING_WORDS, "boîtier d'en face d'une embase"); all("electrical", PLATINGS, "revêtement"); all("electrical", CONTACT_FORMS, "forme de contact"); all("electrical", CONTACT_BASES, "matière de contact"); all("electrical", ENDS, "circuit flexible"); all("electrical", INSULATIONS, "isolant de busbar");
   all("electrical", NATURES, "nature d'un essai de laboratoire"); all("electrical", INSTRUMENTS, "instrument du laboratoire");
   for (const [en, fr, note] of LAB_TERMS) add("electrical", en, fr, note);
   for (const f of FIELD) add("electrical", f.en, f.fr, "appareil du système, sur la table du labo");      // pcba/lab_field.js
