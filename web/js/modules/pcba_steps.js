@@ -6,6 +6,8 @@ import { el, icon, btn, badge, field, table, toast, svg, fmt } from "../core/dom
 import { store } from "../core/store.js";
 import { BLOCKS, BLOCK_CATEGORIES, buildBlock } from "../pcba/blocks.js";
 import { addBlock, removeBlock, rebuildBlock, connectPort, renameNet, addFunction, removeFunction } from "../pcba/synth.js";
+import { projectFootprints, projectLibrary } from "../pcba/project_library.js";
+import { paramProblems } from "../pcba/block_sheet.js";
 import { NET_CONVENTION, checkNetName } from "../pcba/netnames.js";
 import { CLASSES, COATINGS, FAB, copperLayers, boardBom, LAYER_COUNTS, layerCount, defaultPlanes } from "../pcba/model.js";
 import { connectivity, ratsnest } from "../pcba/connect.js";
@@ -52,7 +54,7 @@ function fonctions(ctx, { left, view, right }) {
   const cat = scroll(left, el("div", { class: "side-head" }, el("h2", null, "Bibliothèque de blocs")), el("p", { class: "muted small" }, cur ? `Un clic ajoute le bloc sous ${cur.id}.` : "Un clic ajoute la fonction et le bloc qui la remplit."));
   for (const c of BLOCK_CATEGORIES) {
     const list = Object.values(BLOCKS).filter((t) => t.category === c); if (!list.length) continue;
-    cat.append(section(c, ...list.map((t) => el("button", { type: "button", class: "pcba-pick", "data-tip": t.desc, onClick: () => { let nid; ctx.update((b) => { nid = addBlock(b, t.id, {}, cur && !cur.block && cur.leaf ? { function: cur.id } : cur ? { parent: cur.id } : {}); }, `Bloc ajouté : ${t.name}`); toast(`${t.name} ajouté.`, "success"); } }, icon("plus"), el("span", null, t.name)))));
+    cat.append(section(c, ...list.map((t) => el("button", { type: "button", class: "pcba-pick", "data-tip": t.desc, onClick: () => { let nid; ctx.update((b) => { nid = addBlock(b, t.id, {}, { ...(cur && !cur.block && cur.leaf ? { function: cur.id } : cur ? { parent: cur.id } : {}), footprints: projectFootprints(store.project), lib: projectLibrary(store.project) }); }, `Bloc ajouté : ${t.name}`); toast(`${t.name} ajouté.`, "success"); } }, icon("plus"), el("span", null, t.name)))));
   }
   const tree = el("div", { class: "pcba-tree" }), waiting = draftsOf(board), plain = waiting.filter((w) => !w.norms.length), aiOf = (fn, bk) => (fn && fn.ai) || (bk && bk.ai) || null;
   view.append(el("div", { class: "pcba-pane" }, el("div", { class: "pcba-pane-head" }, el("h2", null, "Arbre fonctionnel"), el("span", { class: "grow" }),
@@ -93,6 +95,12 @@ function fonctions(ctx, { left, view, right }) {
   side.append(section(`Bloc ${blk.id} — ${t.name}`, el("p", { class: "muted small" }, t.desc), ...Object.entries(t.params).map(([k, d]) => field(`${d.label}${d.unit ? ` (${d.unit})` : ""}`,
     d.options ? sel(blk.params[k], d.options.map((o, i) => [o, d.labels ? d.labels[i] : String(o)]), (v) => ctx.update((b) => rebuildBlock(b, blk.id, { ...blk.params, [k]: v }), `${blk.id} : ${d.label}`))
       : d.text ? txt(blk.params[k], (v) => ctx.update((b) => rebuildBlock(b, blk.id, { ...blk.params, [k]: v }), `${blk.id} : ${d.label}`)) : num(blk.params[k], (v) => ctx.update((b) => rebuildBlock(b, blk.id, { ...blk.params, [k]: v }), `${blk.id} : ${d.label}`))))));
+  /* part= and footprint= of the block's first part (pcba/synth.js), and what was asked and not held as asked (pcba/block_sheet.js) */
+  const first = built.parts[0], opts = () => ({ footprints: projectFootprints(store.project), lib: projectLibrary(store.project) }), pickOf = (k) => (blk.pick || {})[k] || "";
+  const setPick = (k, v) => { try { ctx.update((b) => rebuildBlock(b, blk.id, { ...blk.params, ...(blk.pick || {}), [k]: v }, opts()), `${blk.id} : ${k === "part" ? "référence" : "empreinte"} ${v || "retirée"}`); } catch (e) { toast(e.message, "error", 8000); } };
+  if (first && !(t.params || {}).part) side.append(el("div", { "data-block-pick": "" }, section("Référence et empreinte", el("p", { class: "muted small" }, `De ${first.id} (${first.comp}) : une référence de fabricant (le composant de la bibliothèque qui la porte, s'il y en a un, prend sa place) et une empreinte (de la bibliothèque, du projet, ou un nom à générer : HDR-2x04-P2.00-R5.00-SMD, CHIP-0402…).`),
+    field("Référence du fabricant (part=)", txt(pickOf("part"), (v) => setPick("part", v))), field("Empreinte (footprint=)", txt(pickOf("footprint"), (v) => setPick("footprint", v))))));
+  if (blk.asked) side.append(section("Ce qui n'est pas tenu tel quel", ...paramProblems(blk.template, blk.asked).map((p) => hint(p.text, "warn"))));
   if (built.calc.length) side.append(section("Dimensionnement", el("ol", { class: "calc-steps" }, built.calc.map((c) => el("li", null, el("b", null, `${c.label} : `), c.text)))));
   const ports = Object.entries(built.ports).filter(([, p]) => !p.lazy);
   if (ports.length) side.append(section("Raccordements", ...ports.map(([name, p]) => el("div", { class: "bc-row" }, el("small", { style: { minWidth: "4.2rem" } }, name), txt((blk.connect || {})[name] || p.suggest, (v) => { const c = checkNetName(v); if (!c.ok) { toast(c.hint, "error"); return; } ctx.update((b) => connectPort(b, blk.id, name, v), `${blk.id}.${name} → ${v}`); }, "8.5rem")))));

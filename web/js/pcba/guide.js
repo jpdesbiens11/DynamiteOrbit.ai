@@ -7,6 +7,7 @@
    — or the classic view — where it is settled (`step`), so that a click on its line goes there. */
 
 import { draftsOf } from "../core/ai_draft.js";
+import { blockProblems } from "./block_sheet.js";
 
 const many = (n, one, more) => `${n} ${n > 1 ? more : one}`, some = (list, n = 3) => `${list.slice(0, n).join(", ")}${list.length > n ? "…" : ""}`;
 
@@ -39,6 +40,8 @@ export function boardGuide(board) {
   if (blind.length) say("warn", `${many(blind.length, "net haute tension sans tension", "nets haute tension sans tension")} (${some(blind.map((n) => n.name))}) : son isolement ne peut pas être dimensionné.`, "classes", "voltage");
   const noRef = parts.filter((p) => !p.mpn && !p.dnp);
   if (parts.length && !unplaced.length && noRef.length) say("tip", `${many(noRef.length, "composant sans référence de fabricant", "composants sans référence de fabricant")} : à choisir avant de commander (Nomenclature).`, "bom", "mpn");
+  /* a port a block does not have (an error of the import), a parameter not held as asked (pcba/block_sheet.js) : said, never silent */
+  for (const x of blockProblems(b)) say(x.level === "error" ? "error" : "warn", x.text, "architecture", "blocks");
   return out;
 }
 

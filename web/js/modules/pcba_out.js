@@ -39,8 +39,9 @@ import { zip as zipFiles } from "../core/zip.js";
 import { findingTree, treeFind } from "../core/trees.js";
 import { stateTree } from "./state_tree.js";
 import { libraryView } from "./pcba_library.js";
+import { blockProblems, sheetsForAi } from "../pcba/block_sheet.js";
 import { buySection, jlcBadge, jlcOf } from "./pcba_buy_ui.js";
-import { missingIn, completeBoardLibrary, projectLibrary, putFootprint, putComponent, footprintFor } from "../pcba/project_library.js";
+import { missingIn, completeBoardLibrary, projectLibrary, projectFootprints, putFootprint, putComponent, footprintFor } from "../pcba/project_library.js";
 import { generate, parseName } from "../pcba/footprint_gen.js";
 import { readFootprintFile } from "../pcba/footprint_import.js";
 import { FOOTPRINT_UI } from "./pcba_footprint_ui.js";
@@ -64,12 +65,18 @@ function pickStarter(board) {
   input.click();
 }
 export const boardAiHelp = () => [`Blocs disponibles (block <repère> <gabarit>, puis params) : ${Object.keys(BLOCKS).join(", ")}. Changer les « params » d'un bloc suffit : ses composants et ses nets seront reconstruits.`,
+  `Fiche de chaque gabarit — ses ports (connect: { PORT: NET } ; un port qui n'est pas dans cette liste est refusé) et ses paramètres (une valeur hors de la plage ou des choix n'est pas tenue telle quelle, et c'est dit) :\n${sheetsForAi()}`,
   "Un composant : part <repère> <composant de la bibliothèque> value=… at=[x, y] rot=0|90|180|270. Pour déplacer un composant ou un bloc, change seulement « at » (et « rot ») : ne touche pas aux lignes « track » et « via », l'outil fait suivre les pistes et refait les liaisons. Un net : net <NOM> class=signal|power|ground|hv pins=[U1.3, C2.1].", "Noms de nets en majuscules : rails +5V, +3V3 ; masses GND ; signaux FONCTION_SIGNAL."];
 /** Completes an answer : blocks whose parameters changed are built again so parts and nets follow ; says what the checks find. */
 export function boardAiCheck(board, doc) {
   try {
+    /* the blocks as they come : a port they do not have is an error (with the nearest name), a parameter not held a warning (pcba/block_sheet.js) */
+    const bp = blockProblems(doc), bpErr = bp.filter((x) => x.level === "error");
+    if (bpErr.length) return bpErr.map((x) => ({ severity: "block", text: x.text }));
     const before = new Map(board.blocks.map((b) => [b.id, JSON.stringify(b.params)]));
-    for (const b of doc.blocks || []) if (BLOCKS[b.template] && before.has(b.id) && before.get(b.id) !== JSON.stringify(b.params)) rebuildBlock(doc, b.id, b.params);
+    /* a block whose parameters changed is built again ; a block the answer brings bare (no part of its own) is built — its parts and its nets come */
+    for (const b of doc.blocks || []) if (BLOCKS[b.template] && (before.has(b.id) ? before.get(b.id) !== JSON.stringify(b.params) : !(doc.parts || []).some((q) => q.block === b.id))) { doc.functions = doc.functions || []; doc.parts = doc.parts || []; doc.nets = doc.nets || []; rebuildBlock(doc, b.id, b.params, { footprints: projectFootprints(store.project), lib: projectLibrary(store.project || {}) }); }
+    const held = blockProblems(doc).filter((x) => x.level === "warn").map((x) => ({ severity: "warn", text: x.text }));      // a parameter not held as asked : said
     /* what the answer names and nobody knows — a land pattern, a component — does not refuse the board whole (JP, 5 décembre 2026) : each one is
        said, with a way to make it (generate it from its name, import it) ; the rest of the board applies, and its ERC says what is still missing */
     const P = store.project || {}, done = completeBoardLibrary(P, doc); doc.library = done.doc.library;
@@ -77,11 +84,11 @@ export function boardAiCheck(board, doc) {
     const probe = { ...doc, parts: (doc.parts || []).filter((q) => !lost.has(q.ref)) }, R = resolveBoard(probe, projectLibrary(P)), hard = R.problems.filter((t) => ![...lost].some((ref) => t.startsWith(`${ref} :`) || t.includes(`« ${ref} »`) || t.includes(` ${ref} n'a pas`)));
     if (hard.length) return hard.map((t) => ({ severity: "block", text: t }));
     const soft = [...miss.packages.map((m) => missingPackage(m)), ...miss.parts.map((m) => missingPart(m))];
-    if (soft.length) return [...soft, { severity: "info", text: "La carte peut s'appliquer : ce qui manque restera signalé par son contrôle électrique (ERC-11) jusqu'à ce que l'empreinte ou le composant existe." }];
+    if (soft.length) return [...held, ...soft, { severity: "info", text: "La carte peut s'appliquer : ce qui manque restera signalé par son contrôle électrique (ERC-11) jusqu'à ce que l'empreinte ou le composant existe." }];
     const f = followMoves(board, doc, LIBRARY), notes = [];      // parts moved in the answer : their copper follows, their links are laid again
     if (f.moved.length) { const r = f.nets.length ? autoroute(doc, LIBRARY, { nets: f.nets, keep: true, maxMs: 8000, passes: 1 }) : { routed: 0, open: 0 }; pruneCopper(doc, LIBRARY, f.nets);
       notes.push({ severity: r.open ? "warn" : "info", text: `${f.moved.length} composant(s) déplacé(s) (${f.moved.slice(0, 6).join(", ")}${f.moved.length > 6 ? "…" : ""}) : leurs pistes ont suivi, ${r.routed} liaison(s) refaite(s)${r.open ? ` ; ${r.open} restent à router` : ""}.` }); }
-    return [...notes, { severity: "info", text: "Après application : relancez le placement et le routage si des composants ont été ajoutés, puis les vérifications." }];
+    return [...held, ...notes, { severity: "info", text: "Après application : relancez le placement et le routage si des composants ont été ajoutés, puis les vérifications." }];
   } catch (e) { return [{ severity: "block", text: `Réponse incohérente : ${e.message}` }]; }
 }
 export const boardAiLoop = (ctx) => openAiLoopFor(`board:${ctx.board.id}`);

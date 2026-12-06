@@ -541,6 +541,26 @@ J4 sur la carte, en une étape annulable ; « Placer » lui trouve sa place.
   reste de la carte s'applique. Un composant de la carte qui ne nommait que son boîtier reçoit ses pastilles dès que le projet connaît
   l'empreinte (`syncBoardLibraries`) ; d'ici là, son contrôle électrique le signale (ERC-11).
 
+## Des blocs qu'on pilote, des ports vérifiés (v0.301.0)
+
+Ce qu'un projet réel a montré (5 décembre 2026), refait ici sur des cartes fictives (`tests/node/pcba_block_steer.test.mjs`) :
+
+- **La fiche de chaque gabarit** (`pcba/block_sheet.js`, `blockSheet`, Aide › « Blocs de carte », `#/help/blocs`) est lue dans son code :
+  ses ports (nom, sens, net d'office, série), les broches qu'offre le microcontrôleur, ses paramètres (plage, choix), les composants qu'il
+  pose. Les mêmes lignes partent vers une IA avec une carte (`sheetsForAi` dans `boardAiHelp`).
+- **Un port inconnu est une erreur d'import** : `connect: { VIN: … }` sur `input_protection` (ports IN, OUT, GND) est refusé, avec le plus
+  proche (« VIN → IN ? », `nearest` : un alias, puis la distance d'édition) — dans `addBlock`, `connectPort`, l'aperçu d'une réponse d'IA
+  (`blockProblems`) et le guide d'une carte qui en porterait. Un port que de nouveaux paramètres retirent perd sa liaison à la reconstruction.
+- **Aucun paramètre réinterprété en silence** (`paramProblems`) : un paramètre inconnu, une valeur hors de la plage (`pins=64` sur un gabarit
+  de 32 ou 48 broches) ou hors des choix est dit — ce qui a été demandé reste sur le bloc (`asked`), le guide et le bloc le montrent.
+- **`part=` et `footprint=` sur tout bloc** (le premier composant ; `block.pick`) **et tout composant de bloc** (`block.use = { <local>: { part,
+  footprint, comp } }`) : une référence écrite sur le composant (le composant de la bibliothèque qui porte ce MPN prend sa place ; une pièce
+  du catalogue amène son numéro LCSC et sa classe JLCPCB) ; une empreinte de la bibliothèque, du projet, ou un nom à générer
+  (`R-0603@0402` : la classe sur une autre empreinte, refusée si ses pastilles ne portent pas ses broches). Le microcontrôleur lit ses
+  références connues (`g0b1`, `mspm0g3507`) ; une autre est écrite sur le générique, et il est dit que ses broches sont celles du générique.
+- **`conn_io`** : `layout: "2x4"`, `pitch: 2.0`, `mount: "smd"` — la barrette générée (`J-HDR-2x04-P2.00-R4.00-SMD`), au lieu de la 1 × 8
+  d'office. **`relay`** : `terminal: 0` — les contacts sortent par les broches du relais, sans bornier.
+
 ## Une nomenclature qui s'achète (v0.297.0)
 
 Ce qu'un projet réel a montré (5 décembre 2026) : des dizaines de composants sans numéro LCSC, aucune référence de fabricant. La

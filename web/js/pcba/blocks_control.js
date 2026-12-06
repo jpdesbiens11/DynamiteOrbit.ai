@@ -87,7 +87,7 @@ function mspm0(p) {
 const mcu = { id: "mcu", name: "Microcontrôleur", category: "Calculer", function: "Calculer et piloter : microcontrôleur 32 bits, {pins} broches", desc: "Cœur, découplage par broche d'alimentation, quartz, remise à zéro, mode de démarrage.",
   params: { pins: P("Boîtier", "broches", 48, 32, 48, { options: [32, 48] }), xtal: P("Quartz (0 = aucun)", "MHz", 8, 0, 25), vdd: P("Alimentation", "V", 3.3, 1.8, 3.6),
     vdda: P("VDDA par une référence de tension externe", "", 0, 0, 1, { options: [0, 1], labels: ["non", "oui"] }),
-    part: P("Référence (vide = générique ; « mspm0g3507 » : TI MSPM0G3507SPTR ; « g0b1 » : STM32G0B1CBT6)", "", "", null, null, { text: true }), cl: P("Capacité de charge du quartz (0 = 10 pF)", "pF", 0, 0, 30),
+    part: P("Référence (vide = générique ; « mspm0g3507 » : TI MSPM0G3507SPTR ; « g0b1 » : STM32G0B1CBT6 ; une autre : écrite sur le générique)", "", "", null, null, { text: true, known: ["", "mspm0g3507", "g0b1"] }), cl: P("Capacité de charge du quartz (0 = 10 pF)", "pF", 0, 0, 30),
     aref: P("Référence externe sur VREF+ (MSPM0, 0 = aucune)", "V", 0, 0, 3.6), rxpin: P("MSPM0 : broche de UART0_RX (PA11 ou PA31)", "", "PA11", null, null, { text: true }) },
   build(p) {
     if (String(p.part || "").toLowerCase() === "g0b1") return g0b1(p);
@@ -181,10 +181,11 @@ const conn_swd = { id: "conn_swd", name: "Connecteur de programmation", category
   } };
 
 const HDR = [2, 3, 4, 5, 6, 8];
-function connector(id, name, fn, desc, def, comp) {
-  return { id, name, category: "Raccorder", function: fn, desc, params: { signals: P("Signaux, dans l'ordre des broches", "", def, null, null, { text: true }) },
+function connector(id, name, fn, desc, def, comp, more = null) {
+  return { id, name, category: "Raccorder", function: fn, desc, params: { signals: P("Signaux, dans l'ordre des broches", "", def, null, null, { text: true }), ...(more || {}) },
     build(p) {
-      const b = builder(), sig = String(p.signals || "").split(",").map((s) => s.trim().toUpperCase()), part = comp(sig.length), count = part.count, nc = [];
+      const b = builder(), sig = String(p.signals || "").split(",").map((s) => s.trim().toUpperCase()), part = comp(sig.length, p), count = part.count, nc = [];
+      if (part.note) b.note(part.note);
       b.part("J", part.id, "", "Liaison vers l'extérieur de la carte", { edge: true });
       for (let i = 1; i <= count; i++) {
         const s = sig[i - 1];
@@ -196,8 +197,15 @@ function connector(id, name, fn, desc, def, comp) {
       return out;
     } };
 }
-const conn_io = connector("conn_io", "Connecteur d'entrées-sorties", "Raccorder la carte : {signals}", "Barrette au pas de 2,54 mm, une broche par signal.", "CAN_H,CAN_L,+24V_IN,GND",
-  (n) => { const k = HDR.find((x) => x >= n) || 8; return { id: `J-HDR-1x${String(k).padStart(2, "0")}`, count: k }; });
+/* conn_io (JP, 5 décembre 2026 : « 8 signaux donnent une barrette 1 × 8 au lieu d'un 2 × 4 ») : layout « 2x4 » (or « 1x8 »), pitch and mount are the
+   designer's ; the header is the trade one when it exists (1 row, 2,54 mm, through-hole), else made from its generated land pattern (pcba/footprint_gen.js) */
+const conn_io = connector("conn_io", "Connecteur d'entrées-sorties", "Raccorder la carte : {signals}", "Barrette, une broche par signal : une ou deux rangées, au pas et en pose choisis.", "CAN_H,CAN_L,+24V_IN,GND",
+  (n, p) => {
+    const m = /^([12])\s*[x×]\s*(\d+)$/i.exec(String(p.layout || "").trim()), pitch = +p.pitch || 2.54, smd = String(p.mount || "").toLowerCase() === "smd";
+    if (!m && pitch === 2.54 && !smd) { const k = HDR.find((x) => x >= n) || 8; return { id: `J-HDR-1x${String(k).padStart(2, "0")}`, count: k }; }
+    const rows = m ? +m[1] : 1, cols = m ? +m[2] : n, count = rows * cols, pt = pitch.toFixed(2), name = `HDR-${rows}x${String(cols).padStart(2, "0")}-P${pt}${rows === 2 && smd ? `-R${(2 * pitch).toFixed(2)}` : ""}-${smd ? "SMD" : "THT"}`;
+    return { id: `J-${name}`, count, note: count < n ? `${n} signaux pour ${count} broches (${rows} × ${cols}) : les derniers ne sont pas raccordés — agrandissez la barrette.` : `Barrette ${rows} × ${cols}, pas de ${String(pitch).replace(".", ",")} mm, ${smd ? "CMS" : "traversante"} : empreinte générée (${name}).` };
+  }, { layout: P("Rangées × broches (vide = une rangée, la plus courte qui suffit)", "", "", null, null, { text: true }), pitch: P("Pas", "mm", 2.54, 1.27, 2.54, { options: [2.54, 2.0, 1.27] }), mount: P("Pose (tht ou smd)", "", "tht", null, null, { text: true }) });
 const conn_board = connector("conn_board", "Liaison carte à carte", "Relier la carte voisine : {signals}", "Connecteur 2 × 10 au pas de 2,54 mm.", "+12V,+12V,GND,GND,PWM_H,PWM_L,AIN0,AIN1", () => ({ id: "J-HDR-2x10", count: 20 }));
 
 const led = { id: "led", name: "Témoin lumineux", category: "Signaler", function: "Signaler l'état par une DEL {color}", desc: "DEL et sa résistance.",

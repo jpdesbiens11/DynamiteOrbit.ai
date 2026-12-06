@@ -112,13 +112,16 @@ const encoder_in = { id: "encoder_in", name: "Entrées de codeur ou de capteurs 
   } };
 
 const relay = { id: "relay", name: "Relais de puissance", category: "Commander", function: "Commuter {name} par relais : contact {i} A", desc: "Relais inverseur, transistor de commande, diode de roue libre, bornier des contacts.",
-  params: { vcoil: P("Tension de la bobine", "V", 12, 5, 24, { options: [5, 12, 24] }), i: P("Courant du contact", "A", 5, 0.1, 10), vload: P("Tension commutée", "V", 230, 5, 250), name: P("Nom de la charge", "", "CHARGE", null, null, { text: true }) },
+  params: { vcoil: P("Tension de la bobine", "V", 12, 5, 24, { options: [5, 12, 24] }), i: P("Courant du contact", "A", 5, 0.1, 10), vload: P("Tension commutée", "V", 230, 5, 250), name: P("Nom de la charge", "", "CHARGE", null, null, { text: true }),
+    terminal: P("Bornier des contacts", "", 1, 0, 1, { options: [0, 1], labels: ["aucun : les contacts sortent par les broches du relais", "bornier 3 points au pas de 5,08 mm"] }) },
   build(p) {
     const b = builder(), ic = 0.4 / p.vcoil, sw = { class: p.vload >= 60 ? "hv" : "power", voltage: p.vload, current: p.i }, name = upper(p.name, "CHARGE");
     b.part("K", "K-RELAY-SPDT", `bobine ${fr(p.vcoil)} V`, "Isole et commute la charge").part("Q", "Q-NMOS-SOT23", "", "Alimente la bobine", { near: "K" }).part("D", "D-SCH-SOD123", "", "Roue libre de la bobine", { near: "K" });
-    b.part("RG", "R-0603", "100 Ω", "Limite le courant de grille", { near: "Q" }).part("RPD", "R-0603", "100 kΩ", "Relais au repos pendant le démarrage", { near: "Q" }).part("J", "J-TB-3-5.08", "", "Contacts : commun, travail, repos", { edge: true });
+    b.part("RG", "R-0603", "100 Ω", "Limite le courant de grille", { near: "Q" }).part("RPD", "R-0603", "100 kΩ", "Relais au repos pendant le démarrage", { near: "Q" });
+    /* terminal 0 (JP, 5 décembre 2026 : « un relais ajoute un bornier non demandé ») : the contacts leave by the pins of the relay, to wherever the board takes them */
+    const tb = +p.terminal !== 0; if (tb) b.part("J", "J-TB-3-5.08", "", "Contacts : commun, travail, repos", { edge: true });
     b.net("VCOIL", ["K.A1", "D.K"], pw(p.vcoil, ic)).net("COIL", ["K.A2", "D.A", "Q.D"], pw(p.vcoil, ic)).net("GATE", ["RG.2", "Q.G", "RPD.1"]).net("IN", ["RG.1"]).net("GND", ["Q.S", "RPD.2"], GND);
-    b.net("COM", ["K.COM", "J.1"], sw).net("NO", ["K.NO", "J.2"], sw).net("NC", ["K.NC", "J.3"], sw);
+    b.net("COM", ["K.COM", ...(tb ? ["J.1"] : [])], sw).net("NO", ["K.NO", ...(tb ? ["J.2"] : [])], sw).net("NC", ["K.NC", ...(tb ? ["J.3"] : [])], sw);
     b.port("VCOIL", "VCOIL", "power_in", railName(p.vcoil)).port("IN", "IN", "in", "DOUT", { pool: true }).port("GND", "GND", "gnd", "GND").port("COM", "COM", "bidir", `${name}_COM`).port("NO", "NO", "bidir", `${name}_NO`).port("NC", "NC", "bidir", `${name}_NC`);
     b.calc("Courant de la bobine", ic * 1000, "mA", `I = 0,4 W / ${fr(p.vcoil)} V = ${fr(ic * 1000)} mA : dans les limites du transistor (0,3 A).`);
     b.note(p.vload >= 60 ? "Tension dangereuse sur les contacts : fente ou distance d'isolement entre les contacts et la bobine, aucun cuivre de commande sous le relais." : "Pistes des contacts dimensionnées pour le courant commuté.");

@@ -7,6 +7,11 @@ import { BLOCKS, buildBlock, blockSentence } from "./blocks.js";
 import { LIBRARY } from "./library.js";
 import { nextRef, libraryOf } from "./model.js";
 import { localNet, netClass } from "./netnames.js";
+import { paramProblems, nearest } from "./block_sheet.js";
+import { makeComponent, PREFIX } from "./library.js";
+import { footprint as builtinFootprint } from "./footprints.js";
+import { generate, parseName } from "./footprint_gen.js";
+import { BUY_PARTS } from "./library_buy_data.js";
 
 const RANK = { signal: 0, power: 1, hv: 2, ground: 3 };
 const nextId = (list, prefix) => { let n = 0; for (const x of list) { const m = new RegExp(`^${prefix}(\\d+)$`).exec(x.id); if (m) n = Math.max(n, +m[1]); } return `${prefix}${n + 1}`; };
@@ -72,14 +77,59 @@ function dropNets(board, names) {
   board.nets = board.nets.filter((n) => !names.has(n.name));
   board.tracks = (board.tracks || []).filter((t) => !names.has(t.net)); board.vias = (board.vias || []).filter((v) => !names.has(v.net)); board.planes = (board.planes || []).filter((p) => !names.has(p.net));
 }
-/** Writes the parts and nets of a built block on the board ; `keep` = parts of a previous build, by local id. */
-function apply(board, block, built, keep = new Map()) {
-  const lib = libraryOf(board, LIBRARY), refs = new Map();
+/* ---------- blocks one can steer (JP, 5 décembre 2026 : « part=<MPN> et footprint=<nom> sur tout bloc ») ---------- */
+/** A land pattern by name : the project's (opts.footprints), the built-in table, or one generated from its name (pcba/footprint_gen.js). */
+function landOf(name, fps = {}) {
+  if (fps[name]) return fps[name];
+  const b = builtinFootprint(name); if (b) return b;
+  const g = parseName(name); if (g) { const { notes, ...fp } = generate(g.family, g.params); return fp; }
+  return null;
+}
+/** Makes, on the board, a component the block names and nobody has : « J-HDR-2x04-P2.00-R5.00-SMD » (a generated header), « R-0603@0402 »
+    (a class of the library on another land pattern). Throws a French message when it cannot. */
+function ensureComp(board, id, lib, fps) {
+  if (lib[id]) return lib[id];
+  const at = id.indexOf("@");
+  if (at > 0) {
+    const base = lib[id.slice(0, at)], fpName = id.slice(at + 1), land = landOf(fpName, fps);
+    if (!base) throw new Error(`composant « ${id.slice(0, at)} » inconnu`);
+    if (!land) throw new Error(`empreinte « ${fpName} » inconnue (ni dans le projet, ni dans la bibliothèque, ni un nom à générer)`);
+    const c = makeComponent({ ...base, id, package: fpName, pins: base.pins, pads: land.pads, body: land.body, courtyard: land.courtyard });
+    const n = new Set(c.pads.map((x) => String(x.n))).size, m = (base.pins || []).length;
+    const pinNs = new Set((base.pins || []).map((x) => String(x.n))), padNs = new Set(c.pads.map((x) => String(x.n)));
+    if (pinNs.size !== padNs.size || [...pinNs].some((k) => !padNs.has(k))) throw new Error(`l'empreinte « ${fpName} » a ${n} pastilles, la classe ${base.id} attend ${m} broches numérotées autrement`);
+    board.library = { ...(board.library || {}), [id]: c }; return c;
+  }
+  const m = /^([A-Z]+)-(.+)$/.exec(id), land = m && landOf(m[2], fps);
+  if (!land) return null;
+  const kind = Object.keys(PREFIX).find((k) => PREFIX[k] === m[1]) || "other";
+  const c = makeComponent({ id, kind: m[1] === "J" ? "connector" : kind, name: `${m[1] === "J" ? "Connecteur" : "Composant"} ${m[2]}`, package: m[2], pads: land.pads, body: land.body, courtyard: land.courtyard, desc: "Fait par un bloc d'après son empreinte" });
+  board.library = { ...(board.library || {}), [id]: c }; return c;
+}
+/** What a block asks of one of its parts : block.use[local] ({ part: MPN, footprint, comp }), and for its FIRST part, the block-level part= and footprint=. */
+const useOf = (block, built, p) => ({ ...(p === built.parts[0] ? { ...(block.pick || {}) } : {}), ...((block.use || {})[p.id] || {}) });
+/** The component a part ends on, and its purchase : a component of the library carrying that MPN, else the class (on its asked land pattern), the MPN written. */
+function steer(board, p, use, lib, fps) {
+  let comp = use.comp || p.comp, buy = {};
+  if (use.part) {
+    const byMpn = Object.values(lib).find((c) => c.mpn && c.mpn.toUpperCase() === String(use.part).toUpperCase()), line = BUY_PARTS.find((c) => c.mpn.toUpperCase() === String(use.part).toUpperCase());
+    if (byMpn && !use.footprint) comp = byMpn.id;
+    buy = { mpn: use.part, ...(line ? { maker: line.maker, lcsc: line.lcsc, jlc: line.jlc } : {}) };
+  }
+  const base = lib[comp] || ensureComp(board, comp, lib, fps);
+  if (use.footprint && base && base.package !== use.footprint) { comp = `${comp}@${use.footprint}`; ensureComp(board, comp, { ...lib, [base.id]: base }, fps); }
+  return { comp, buy };
+}
+
+/** Writes the parts and nets of a built block on the board ; `keep` = parts of a previous build, by local id. opts.footprints : the land
+    patterns of the project ; opts.lib : the library the board sees (trade + project). */
+function apply(board, block, built, keep = new Map(), opts = {}) {
+  const lib = libraryOf(board, opts.lib || LIBRARY), refs = new Map(), fps = opts.footprints || {};
   for (const p of built.parts) {
-    const old = keep.get(p.id), def = lib[p.comp], ref = old ? old.ref : nextRef(board, (def && def.prefix) || "X");
-    const part = { ref, comp: p.comp, value: p.value || "", block: block.id, local: p.id, role: p.role || "" };
+    const old = keep.get(p.id), s = steer(board, p, useOf(block, built, p), lib, fps), L2 = libraryOf(board, opts.lib || LIBRARY), def = L2[s.comp] || ensureComp(board, s.comp, L2, fps), ref = old ? old.ref : nextRef(board, (def && def.prefix) || "X");
+    const part = { ref, comp: s.comp, value: p.value || "", block: block.id, local: p.id, role: p.role || "", ...s.buy };
     for (const k of ["edge", "nc", "pin", "corner", "dnp"]) if (p[k] !== undefined) part[k] = p[k];
-    if (old) for (const k of ["at", "rot", "side", "fixed", "mpn", "maker", "lcsc", "jlc", "dnp"]) if (old[k] !== undefined) part[k] = old[k];
+    if (old) for (const k of ["at", "rot", "side", "fixed", "mpn", "maker", "lcsc", "jlc", "dnp"]) if (old[k] !== undefined && !(k in s.buy)) part[k] = old[k];
     board.parts.push(part); refs.set(p.id, ref);
   }
   for (const p of built.parts) if (p.near && refs.has(p.near)) board.parts.find((x) => x.ref === refs.get(p.id)).near = refs.get(p.near);
@@ -107,15 +157,31 @@ function strip(board, blockId) {
 }
 
 /** Adds a block to the board. opts : { function (existing id), parent, kind, name, connect: { PORT: net name } }. Returns the block id. */
+/** A port named in `connect` that the block does not have is an error : the nearest name is said (JP, 5 décembre 2026 : VIN for IN). */
+function checkConnect(templateId, built, connect) {
+  const names = Object.keys(built.ports);
+  for (const k of Object.keys(connect || {})) if (!names.includes(k)) { const n = nearest(k, names); throw new Error(`port « ${k} » inconnu du bloc ${templateId}${n ? ` — « ${n} » ?` : ""} (ports : ${names.join(", ")})`); }
+}
+/* what was asked and not held as asked (a parameter unknown, out of range, not offered) stays on the block, so that the guide says it */
+const keepAsked = (block, templateId, given) => { const P = paramProblems(templateId, given); if (P.length) block.asked = Object.fromEntries(P.map((p) => [p.param, p.asked])); else delete block.asked; };
+/* part= and footprint= on ANY block : the maker part number and the land pattern of its first part (a template that declares its own `part` —
+   the microcontroller — reads its known references, and any other value is an MPN written on its first part) */
+function keepPick(block, t, given) {
+  const pick = {}, P = t.params || {};
+  for (const k of ["part", "footprint"]) { const v = String((given || {})[k] ?? "").trim(); if (!v) continue; if (!P[k] || (P[k].known && !P[k].known.includes(v.toLowerCase()))) pick[k] = v; }
+  if (Object.keys(pick).length) block.pick = pick; else if (given && ("part" in given || "footprint" in given)) delete block.pick;
+}
 export function addBlock(board, templateId, given = {}, opts = {}) {
   const built = buildBlock(templateId, given), t = built.template;
+  checkConnect(templateId, built, opts.connect);
   for (const k of ["functions", "blocks", "parts", "nets", "tracks", "vias", "planes"]) board[k] = board[k] || [];
   const block = { id: nextId(board.blocks, "B"), template: templateId, name: opts.name || t.name, function: null, params: built.params, connect: { ...(opts.connect || {}) } };
+  keepAsked(block, templateId, given); keepPick(block, t, given); if (opts.use) block.use = JSON.parse(JSON.stringify(opts.use));
   let fn = opts.function ? board.functions.find((f) => f.id === opts.function) : null;
   if (!fn) { fn = { id: nextFunctionId(board, opts.parent || null), parent: opts.parent || null, name: blockSentence(t, built.params), kind: opts.kind || (opts.parent ? "technique" : "principale"), criteria: [], block: null, auto: true }; board.functions.push(fn); }
   fn.block = block.id; block.function = fn.id;
   board.blocks.push(block);
-  apply(board, block, built);
+  apply(board, block, built, new Map(), opts);
   return block.id;
 }
 /** Removes a block : its parts, their pins, the nets left empty and their copper. Its function stays, without a solution. */
@@ -127,20 +193,24 @@ export function removeBlock(board, blockId) {
   bindLazy(board);
 }
 /** Builds a block again with new parameters ; parts that keep their role keep their repère, position and locks. */
-export function rebuildBlock(board, blockId, given) {
+export function rebuildBlock(board, blockId, given, opts = {}) {
   const block = board.blocks.find((b) => b.id === blockId);
   if (!block) throw new Error(`Bloc « ${blockId} » introuvable.`);
-  const before = blockSentence(BLOCKS[block.template], block.params), built = buildBlock(block.template, given || block.params), keep = strip(board, blockId);
+  const before = blockSentence(BLOCKS[block.template], block.params), built = buildBlock(block.template, given || block.params);
+  if (block.connect) for (const k of Object.keys(block.connect)) if (!built.ports[k]) delete block.connect[k];      // a port the new parameters took away : its binding goes with it
+  const keep = strip(board, blockId);
+  if (given) { keepAsked(block, block.template, given); keepPick(block, built.template, given); }
   block.params = built.params;
   const fn = board.functions.find((f) => f.id === block.function);
   if (fn && fn.auto && fn.name === before) fn.name = blockSentence(built.template, built.params);
-  apply(board, block, built, keep);
+  apply(board, block, built, keep, opts);
   return blockId;
 }
 /** Binds a port of a block to another board net. */
 export function connectPort(board, blockId, port, netName) {
   const block = board.blocks.find((b) => b.id === blockId);
   if (!block) throw new Error(`Bloc « ${blockId} » introuvable.`);
+  checkConnect(block.template, buildBlock(block.template, block.params), { [port]: netName });
   block.connect = { ...(block.connect || {}), [port]: netName };
   return rebuildBlock(board, blockId);
 }
