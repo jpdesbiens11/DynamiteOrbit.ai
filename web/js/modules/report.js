@@ -35,6 +35,7 @@ import { cardImg } from "../core/memory_bits.js";
 import { ecoRows, ecoMap } from "../core/eco.js";
 import { icdRows, icdOf, icdState, ICD_STATES } from "../core/icd.js";
 import { sourceRows } from "../core/project_sources.js";
+import { lotRows, milestones, allocated as lotsAllocated } from "../core/lots.js";
 import { programRows, programOf, programState, programMargins, productMass, productCost, PROGRAM_STATES, MARGIN_STATES, fmt as fmtP } from "../core/program.js";
 import { lcaInventory, massOfBuilt, studyOf } from "../core/lca.js";
 import { lcaReport, synthHead, synthRows, num, shortOf } from "../core/lca_doc.js";
@@ -251,11 +252,15 @@ function render(main) {
       table(["Ligne", "Nature", "Titre", "Valeur", "Source", "État", "Liens"], icr))); }
     const prr = programRows(store.project);      // the program charter (core/program.js) : its lines, and each budget read against the product — the mass from the parts the report just built
     if (prr.length) { const I = programOf(store.project), S = programState(store.project), M = productMass(store.project, lcaMasses), C = productCost(store.project);
-      const mg = programMargins(store.project, { measured: { ...(M.kg > 0 ? { mass: { value: M.kg, how: "lue du noyau" } } : {}), ...(C.cost > 0 ? { cost: { value: C.cost, how: "composants des cartes" } } : {}) } }).filter((m) => m.limit !== null);
+      const mg = programMargins(store.project, { measured: { ...(M.kg > 0 ? { mass: { value: M.kg, how: "lue du noyau" } } : {}), ...(C.cost > 0 ? { cost: { value: C.cost, how: "composants des cartes" } } : {}) }, allocated: lotsAllocated(store.project) }).filter((m) => m.limit !== null);
       doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Cadre de programme ", badge(`Rév. ${S.rev} — ${PROGRAM_STATES[S.state].fr}`, PROGRAM_STATES[S.state].tone)),
         el("p", { class: "muted" }, `${I.title || "Cadre de programme"} — coût cible, volumes, procédés, normes, délai et budgets, chaque ligne avec sa source ; une valeur que personne n'a confirmée est un exemple. Tenu dans Produit › Programme ; voyage dans le .dwiz et dans le paquet d'échange.`),
         table(["Ligne", "Nature", "Titre", "Valeur", "Source", "État", "Exigences"], prr),
-        mg.length ? table(["Budget", "Limite", "Mesuré", "Marge", "État", "Comment"], mg.map((m) => [m.label, `${fmtP(m.limit)} ${m.unit}`, m.measured === null ? "—" : `${fmtP(m.measured)} ${m.unit}`, m.margin === null ? "—" : `${fmtP(m.margin)} ${m.unit}`, MARGIN_STATES[m.state].fr, m.how])) : null)); }
+        mg.length ? table(["Budget", "Limite", "Lots", "Mesuré", "Marge", "État", "Comment"], mg.map((m) => [m.label, `${fmtP(m.limit)} ${m.unit}`, `${fmtP(m.allocated)} ${m.unit}`, m.measured === null ? "—" : `${fmtP(m.measured)} ${m.unit}`, m.margin === null ? "—" : `${fmtP(m.margin)} ${m.unit}`, MARGIN_STATES[m.state].fr, m.how])) : null)); }
+    const lrr = lotRows(store.project);      // the work packages (core/lots.js) and the lean gates of the programme
+    if (lrr.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Lots de travail"),
+      el("p", { class: "muted" }, `Jalons : ${milestones(store.project).map((m) => `${m.ok ? "✓" : "○"} ${m.label}`).join(" · ")}. Chaque lot donne la consigne d'une session et revient en branche de l'Historique. Tenu dans Produit › Programme › Lots.`),
+      table(["Lot", "Titre", "État", "Responsable", "Artéfacts", "Critères", "Budgets"], lrr)));
     const srr = sourceRows(store.project);      // the library of sources of the project (core/project_sources.js) : what the design rests on, and how far each was read
     if (srr.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Sources du projet"),
       el("p", { class: "muted" }, "Les documents sur lesquels la conception repose : comment chacun a été lu, par qui, quand, et ce qui le cite. Confidentielle : tenue dans Produit › Programme › Sources, elle voyage dans le .dwiz ; un fichier y est cité par son nom et son empreinte, jamais recopié."),

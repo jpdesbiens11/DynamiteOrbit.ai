@@ -70,3 +70,39 @@ PROJET : ce sur quoi sa conception repose.
 
 Pur : `web/js/core/project_sources.js` ; écran : `web/js/modules/sources.js` ; exemple : `web/js/demo/demo_rover_sources.js` ; essai :
 `tests/node/project_sources.test.mjs`.
+
+## 3. Les lots de travail (`#/lots`)
+
+**L'usage suivi** : la *work breakdown structure* de la gestion de projet (le produit découpé en lots de travail, chacun son périmètre,
+son responsable, ses critères d'acceptation et sa part des budgets), montrée en **tableau Kanban** — les colonnes du flux lean :
+**Backlog** (à faire), **Ready** (intrants complets), **Doing** (en cours), **Review** (revenu : à intégrer), **Done** (intégré et
+revu). Repris de mémoire (registre des sources, « work-packages »).
+
+- **Un lot porte** : ses artéfacts (`part:`, `assembly:`, `board:`, `software:`), ses skills (proposés d'après ses artéfacts — le skill
+  du procédé d'abord, puis les sujets, avec `requirements` et `co-design` —, fixés dès qu'on en ajoute ou retire un), sa tranche de
+  l'ICD (cochée ligne par ligne) et des exigences (clés), ses **critères d'acceptation chiffrés** (texte, sens, valeur, unité), sa **part
+  des budgets** du cadre (masse, coût, puissance, chaleur : la somme des lots est lue contre le cadre, au guide et sur les jauges du
+  Cadre), son **responsable** (une personne ou une session Claude) et son état. Une carte se déplace d'une colonne à l'autre par ← →
+  (ou les flèches du clavier sur la carte).
+- **« Prêt »** se lit (`readiness`) : artéfacts, responsable, tranche de l'ICD ou des exigences, un critère chiffré, des liens qui
+  tiennent. Un lot sorti du Backlog sans ses intrants est « à entrer » au guide.
+- **La consigne de la session** (`lotBrief`, « Copier la consigne » ou `.md`) : le titre de la session 📐 DSG (`📐 DSG MM-JJ · <Projet> ·
+  <lot>`), le but, les artéfacts, la tranche de l'ICD et des exigences, les critères, la part des budgets, le cadre de programme, les
+  règles MUST de ses skills (`skillsBlock` de `core/skills_prompt.js`, règles maison d'abord), la mémoire et les sources du projet
+  (`aiBlock`), et **comment rendre le travail** : lire le projet dans le Drive de son propriétaire, `tools/mate.mjs … --branch "<la
+  branche du lot>"`, déposer l'itération, écrire ses entrées de mémoire, dire critère par critère ce qui tient.
+- **L'intégration, au retour de la branche** (`integrationChecks`) : fusion dans MAIN, ce que cela dérange, l'isolation (carte ou
+  assemblage), la table du labo (carte), la campagne HIL (logiciel), la DFE, la revue de chaque skill, chaque critère — **cochés par une
+  personne** (son nom et la date) ; **une réponse d'IA ne coche jamais** (`lotsApply` garde les coches).
+- **Les jalons lean** (`milestones`) : exigences et ICD gelés → architecture et budgets (cadre gelé, lots dans les budgets) → chaque
+  lot vérifié et revu → échantillons commandés → labo et HIL réels → revue de l'OEM. L'outil lit les trois premiers ; une personne
+  coche les autres.
+- **Les mesures** (`measures`) : la part des exigences prouvées par essai dont un oracle est confirmé, les itérations (points) sur la
+  branche de chaque lot, la part des MUST des skills des lots que l'outil vérifie lui-même. Les commentaires par revue ne se lisent pas
+  encore : la revue de conception ne les compte pas par lot.
+- Au guide, au rapport (les lots et les jalons), au bouton « IA » (`lots:all`), dans le paquet d'échange (`programme/lots.dwiz`,
+  genre `lots/1`). **Exemple : le Rover** (fictif) : quatre lots — plateau électronique, carte d'interface, logiciel, châssis roulant —,
+  leurs budgets dans ceux du cadre ; les responsables sont des rôles, jamais des personnes.
+
+Pur : `web/js/core/lots.js` ; écran : `web/js/modules/lots.js` ; exemple : `web/js/demo/demo_rover_lots.js` ; essai :
+`tests/node/lots.test.mjs`.

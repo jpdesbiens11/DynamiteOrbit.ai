@@ -20,6 +20,7 @@ export const EXAMPLES = {
   software: { name: "le logiciel d'exemple", what: "un logiciel dessiné par objets, ses exigences et ses essais" },
   roverProgram: { name: "le cadre de programme du Rover", what: "un cadre fictif : le coût des pièces, les robots d'un cours, les procédés, les normes, les dates d'un trimestre et les budgets de masse, de puissance et de chaleur" },
   roverSources: { name: "les sources du Rover", what: "les sources fictives du Rover : la fiche de son microcontrôleur, l'ICD de l'intégrateur fictif, le plan de cours, la norme d'émissions" },
+  roverLots: { name: "les lots du Rover", what: "les lots fictifs du Rover : le plateau électronique, la carte d'interface, son logiciel, le châssis roulant — chacun ses intrants, ses critères chiffrés et sa part des budgets" },
   roverIcd: { name: "l'ICD du Rover", what: "l'interface fictive entre la carte d'interface du Rover et le véhicule qui l'intègre : enveloppe, fixations, connecteurs, alimentation, liaison série, environnement, CEM, arrêt d'urgence" },
 };
 /** What the screens say of an example key (an unknown key is said as it is). */
@@ -34,6 +35,7 @@ export function examplesIn(project) {
   if (p.reqs && p.reqs.example) out.push({ kind: "reqs", id: "reqs", name: "Les exigences du produit", example: p.reqs.example });
   if (p.program && p.program.example) out.push({ kind: "program", id: "program", name: "Le cadre de programme", example: p.program.example });
   if (p.sources && p.sources.example) out.push({ kind: "sources", id: "sources", name: "Les sources du projet", example: p.sources.example });
+  if (p.lots && p.lots.example) out.push({ kind: "lots", id: "lots", name: "Les lots de travail", example: p.lots.example });
   if (p.icd && p.icd.example) out.push({ kind: "icd", id: "icd", name: "L'ICD", example: p.icd.example });
   for (const b of p.boards || []) if (b.example) out.push({ kind: "board", id: b.id, name: b.name || b.id, example: b.example });
   for (const d of p.software || []) if (d.example) out.push({ kind: "software", id: d.id, name: d.name || d.id, example: d.example });
@@ -67,6 +69,7 @@ export function dropExample(p, kind, id) {
   if (kind === "reqs") { if (!p.reqs) return []; delete p.reqs; return ["la liste des exigences, ses allocations, ses oracles et ses décisions"]; }
   if (kind === "program") { if (!p.program) return []; delete p.program; return ["le cadre de programme, ses lignes et ses révisions gelées"]; }
   if (kind === "sources") { if (!p.sources) return []; delete p.sources; return ["la bibliothèque de sources du projet"]; }
+  if (kind === "lots") { if (!p.lots) return []; delete p.lots; return ["les lots de travail, leurs critères et leurs coches"]; }
   if (kind === "icd") { if (!p.icd) return []; delete p.icd; return ["l'ICD, ses lignes et ses révisions gelées"]; }
   if (kind === "board") return dropBoard(p, id);
   if (kind === "software") { const before = (p.software || []).length; p.software = (p.software || []).filter((d) => d.id !== id); return p.software.length !== before ? [`le logiciel ${id}, ses exigences, ses essais et ses missions`] : []; }

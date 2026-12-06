@@ -66,6 +66,7 @@ export const TRACKED = {
   icd: { rows: byId },
   program: { rows: byId },
   sources: { rows: byId },
+  lots: { rows: byId },
 };
 /** The project lists whose artefacts carry a uid. */
 export const UID_LISTS = { part: "parts", assembly: "assemblies", board: "boards", software: "software", case: "cases", lca: "lca" };
@@ -101,7 +102,7 @@ export function ensureUids(project) {
     if (!a || typeof a !== "object") continue; put(a, artefactUid(kind, a));
     for (const e of elementsOf(kind, a)) if (!e.stored) put(e.value, e.uid);
   }
-  for (const kind of ["reqs", "icd", "program", "sources"]) { const a = project && project[kind]; if (a && typeof a === "object") for (const e of elementsOf(kind, a, kind)) if (!e.stored) put(e.value, e.uid); }
+  for (const kind of ["reqs", "icd", "program", "sources", "lots"]) { const a = project && project[kind]; if (a && typeof a === "object") for (const e of elementsOf(kind, a, kind)) if (!e.stored) put(e.value, e.uid); }
   return n;
 }
 /** How many uids are missing (nothing written). */

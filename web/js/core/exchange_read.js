@@ -154,7 +154,7 @@ function put(project, r, pkg, origin, choice) {
   if (isMap(v)) {
     for (const f of keep) { if (isMap(mine) && mine[f] !== undefined) v[f] = clone(mine[f]); else delete v[f]; }
     if (r.kind === "part" && isMap(v.step)) { const ref = v.step; v.step = isMap(mine) && isMap(mine.step) && mine.step.text && (!ref.sha256 || sha256(mine.step.text) === ref.sha256) ? clone(mine.step) : pkg.steps.has(ref.path) ? { text: pkg.steps.get(ref.path), file: ref.file || "" } : clone((mine && mine.step) || ref); }
-    if (EXCHANGE_KINDS[r.kind].list || ["reqs", "icd", "program", "sources"].includes(r.kind)) v = adopt(r.kind, v, mine, origin);
+    if (EXCHANGE_KINDS[r.kind].list || ["reqs", "icd", "program", "sources", "lots"].includes(r.kind)) v = adopt(r.kind, v, mine, origin);
     if (K.list && (r.action === "create" || r.action === "modify") && !originKind(v.origin)) v.origin = origin;
   }
   if (K.list) {
@@ -168,7 +168,7 @@ function put(project, r, pkg, origin, choice) {
 /** Apply the rows chosen — to be called INSIDE one step of the store. o : { choices, off, origin, ask, when } → { entry (the journal line, or null), applied } */
 export function applyExchange(project, plan, pkg, o = {}) {
   const before = snapshotLists(project), rows = chosenRows(plan, o.choices, o.off), origin = asOrigin(o.origin) || plan.origin || "ia";
-  const order = ["product", "reqs", "icd", "program", "sources", "part", "assembly", "board", "software", "case", "lca", "drawing", "labTable", "hilRig", "skills", "frame", "memory", "brief", "other"];
+  const order = ["product", "reqs", "icd", "program", "sources", "lots", "part", "assembly", "board", "software", "case", "lca", "drawing", "labTable", "hilRig", "skills", "frame", "memory", "brief", "other"];
   for (const r of [...rows].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) put(project, r, pkg, origin, (o.choices || {})[r.key]);
   if (rows.length) ensureUids(project);
   const entry = rows.length ? journalChange(before, project, { ask: o.ask || `Paquet d'échange rapporté${plan.base ? ` (parti de ${plan.base.point})` : ""}`, when: o.when }) : null;

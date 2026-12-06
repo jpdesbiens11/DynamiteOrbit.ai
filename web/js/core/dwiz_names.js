@@ -151,9 +151,12 @@ const program = { fr: "Cadre de programme", en: "Program charter", module: "Prog
 const sources = { fr: "Sources du projet", en: "Project sources", module: "Sources", brick: "B16",
   sections: [["Les sources — un document par ligne : sa référence, comment il a été lu, par qui, quand, ce qu'il couvre ; un fichier cité par son nom et son empreinte, jamais recopié", ["rows", "example"]]],
   kids: { rows: { word: "source", head: ["id", "kind"], first: ["title", "ref", "how", "by", "at", "covers", "owned", "off"] } } };
+const lots = { fr: "Lots de travail", en: "Work packages", module: "Lots", brick: "B17",
+  sections: [["Les lots — un par ligne : son but, son responsable, son état, ses artéfacts, ses skills, sa tranche de l'ICD et des exigences, ses critères chiffrés, sa part des budgets", ["rows", "example"]], ["Les jalons cochés par une personne", ["gates"]]],
+  kids: { rows: { word: "lot", head: ["id", "state"], first: ["title", "goal", "owner", "artefacts", "skills", "icd", "reqs", "budgets", "branch", "off"], kids: { accept: { word: "criterion", head: ["id", "op", "value", "unit"], first: ["text"] } } } } };
 
 /** Kinds of document the platform reads and writes today. */
-export const KINDS = { part, assembly, project, board, software, reqs, case: loadcase, physics, memory, skills, icd, program, sources };
+export const KINDS = { part, assembly, project, board, software, reqs, case: loadcase, physics, memory, skills, icd, program, sources, lots };
 
 /** Names reserved for the modules to come, so every part of a mechatronic product ends up in the same format. */
 export const RESERVED_KINDS = [

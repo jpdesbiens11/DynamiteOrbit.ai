@@ -38,7 +38,7 @@ const PICKS = {      // key → the file that draws its list
   creepage: "creepage.js", pcba: "pcba.js", elab: "elab.js", bench: "elab_table.js", eco: "eco.js", skills: "skills.js",
 };
 const NONE = {      // key → why it has nothing to choose
-  home: "les projets, pas un artéfact du projet", icd: "l'ICD du projet : un seul document, ses lignes au centre", program: "le cadre de programme du projet : un seul document, ses lignes au centre", sources: "la bibliothèque de sources du projet : ses lignes au centre", start: "un parcours", help: "l'aide", account: "le compte", onshape: "la connexion", media: "une base de l'outil, pas du projet",
+  home: "les projets, pas un artéfact du projet", icd: "l'ICD du projet : un seul document, ses lignes au centre", program: "le cadre de programme du projet : un seul document, ses lignes au centre", sources: "la bibliothèque de sources du projet : ses lignes au centre", lots: "le tableau des lots du projet : ses cartes au centre", start: "un parcours", help: "l'aide", account: "le compte", onshape: "la connexion", media: "une base de l'outil, pas du projet",
   library: "la bibliothèque de l'outil", process: "les procédés de l'outil", shop: "l'Atelier : toutes les pièces par nature, ses propres niveaux et chevrons",
   interfaces: "l'entrevue d'une pièce, ouverte depuis la pièce", history: "l'arbre des points : c'est le travail, pas un sélecteur",
   plm: "le tableau des révisions de tout le projet", review: "le tableau de tout le projet", report: "tout le projet", dfx: "tout le projet", dfe: "tout le produit",

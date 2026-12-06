@@ -19,6 +19,7 @@ import { PROGRAM_KINDS, PROGRAM_STATES, MARGIN_STATES, programOf, programState, 
 import { asExample, examplesIn, dropExample } from "../core/examples.js";
 import { roverProgram } from "../demo/demo_rover_program.js";
 import { programTabs } from "./program_tabs.js";
+import { allocated } from "../core/lots.js";
 
 const memo = { sel: null, mass: null };      // the mass read from the kernel stays for the visit : it is read again on demand
 const opt = (v, label, on) => el("option", { value: v, selected: on }, label);
@@ -29,7 +30,7 @@ export function measuredOf(project) {
   if (c.cost > 0) out.cost = { value: c.cost, how: `composants des cartes, prix indicatifs de leur bibliothèque${c.unpriced ? ` — ${c.unpriced} sans prix` : ""} ; la mécanique n'est pas comptée` };
   return out;
 }
-export const marginsOf = (project, allocated) => programMargins(project, { measured: measuredOf(project), allocated });
+export const marginsOf = (project) => programMargins(project, { measured: measuredOf(project), allocated: allocated(project) });      // what the work packages take (core/lots.js)
 
 function render(main, args) {
   clear(main);
