@@ -82,6 +82,11 @@ export function disturbs(project, kind, id, doc) {
     if (lab.length) add("break", "lab", `${lab.length} relevé${lab.length > 1 ? "s" : ""} du Labo appartien${lab.length > 1 ? "nent" : "t"} à un bloc que la réponse retire : gardé${lab.length > 1 ? "s" : ""}, mais sans essai.`);
     if (old.isolation && doc && (!same(old.nets, doc.nets) || !same(old.tracks, doc.tracks) || !same(old.parts, doc.parts))) add("redo", "isolation", "L'isolation de la carte (cuivre réel, par potentiel) : à refaire.");
     if (doc && !same(old.blocks, doc.blocks)) add("redo", "lab", "Les essais du Labo des blocs changés : à simuler de nouveau, et le plan de test à refaire.");
+    /* a housing made for a connector of this board : the connector gone or changed (its part, its place, its nets), the housing is to look at (core/board_mating.js) */
+    const ref = (b, r) => ((b && b.parts) || []).find((x) => x.ref === r) || null;
+    for (const h of parts) { const L = h.library || {}; if (L.board !== id || !L.jref) continue; const a = ref(old, L.jref), b = ref(doc, L.jref);
+      if (a && !b) add("break", "harness", `Le boîtier ${h.id} est fait pour ${id} ${L.jref}, que la réponse retire : il ne se branche plus sur rien.`, { kind: "part", id: h.id });
+      else if (a && b && (a.comp !== b.comp || !same(a.at, b.at) || a.rot !== b.rot || a.side !== b.side)) add("check", "harness", `Le boîtier ${h.id} se branche sur ${id} ${L.jref}, qui change (${a.comp !== b.comp ? "son composant" : "sa place"}) : sa série, ses pôles et le chemin du harnais à revoir.`, { kind: "part", id: h.id }); }
   }
   /* a frozen or released revision never changes : the change goes to a new one */
   const rv = safe(() => revisionOf(P, `${kind}:${id}`, old), null); if (rv && (rv.state === "frozen" || rv.state === "released")) add("check", "revision", `${rv.name} est ${rv.state === "frozen" ? "gelée" : "libérée"} : elle ne change pas — ce changement ira dans une nouvelle révision.`);

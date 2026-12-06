@@ -17,6 +17,11 @@ export default {
     "WH-11": ["Faire sortir chaque connecteur droit et soulagé (stress relief) avant le premier coude.", "Un coude juste à la sortie du housing tire les contacts hors de leurs alvéoles."],
     "WH-12": ["Faire passer le harnais à l'écart de toute pièce, de toute arête vive et de toute pièce mobile ; le protéger là où il longe une arête.", "Un harnais qui traverse une pièce ne se monte pas ; sur une arête, il s'use jusqu'au cuivre."],
     "WH-13": ["Attacher chaque bout à son housing dans l'assemblage, pour que le chemin suive le connecteur quand il bouge.", "Un bout tapé à la main dérive du connecteur qu'il devrait quitter."],
+    "WH-17": ["Donner à chaque bout le boîtier de la série de l'embase (header) où il se branche, avec le même nombre de voies ; sur un bornier à vis, sertir un embout (ferrule) sur chaque fil.", "Un boîtier d'une autre série ou d'un autre nombre de voies ne s'enfiche pas, ou s'enfiche décalé."],
+    "WH-18": ["Faire que le boîtier ne s'enfiche que dans un sens, sa voie 1 sur la voie 1 de l'embase ; vérifier le détrompage et la broche 1 de tout boîtier que l'outil n'a pas fait.", "Un boîtier retourné croise tous les fils d'un coup."],
+    "WH-19": ["Donner un bout à chaque connecteur de carte prévu pour un harnais, et à chaque bout un connecteur qui existe et qui reçoit un harnais.", "Un connecteur oublié est une fonction débranchée ; un bout sans connecteur pend."],
+    "WH-20": ["Laisser la place de débrancher chaque boîtier : libre dans son axe sur sa course et un peu plus, de la place autour pour deux doigts.", "Un connecteur qu'on ne peut pas saisir s'arrache par ses fils."],
+    "WH-21": ["Accoupler (mate) le boîtier de chaque bout sur son connecteur dans l'assemblage, pour voir son encombrement et la vraie sortie de ses fils.", "Un boîtier posé à côté de son connecteur ne montre ni la place qu'il prend ni où sortent vraiment les fils."],
     "WH-14": ["Garder les splices hors des coudes et à au moins deux diamètres de harnais d'un breakout, décalées.", "Une splice dans un coude casse ; des splices côte à côte font gonfler le toron."],
     "WH-15": ["Émettre le formboard avec les longueurs des branches entre les bouts et les breakouts, la face de chaque connecteur avec ses voies numérotées, la wire list et la BOM du harnais, tirés de la même définition.", "Le fabricant du harnais bâtit sur le formboard : une longueur ou une broche qui diffère d'un document à l'autre, c'est un harnais faux."],
     "WH-16": ["Ajouter une service loop à chaque bout (environ 30 mm) à la longueur coupée de chaque fil.", "Sans réserve, un contact ne se resertit pas et le connecteur tire quand on le débranche."],
@@ -27,6 +32,7 @@ export default {
     "Rayon de courbure d'au moins 3 × le diamètre du toron, 10 × là où il y a la place ?",
     "Un support au moins tous les 150 mm, des sorties droites des connecteurs ?",
     "À l'écart de toute pièce et de toute arête, protégé là où il en longe une ?",
+    "Chaque bout dans le housing de la série de son header, accouplé dans l'assemblage, de la place pour le débrancher ?",
     "Formboard, wire list et BOM tirés de la même définition, longueurs avec les service loops ?",
   ],
   deliverables: [
@@ -40,5 +46,6 @@ export default {
     "Le diamètre du toron prend un remplissage de 0.75 et un isolant PVC d'usage ; la fiche du fil choisi donne son propre diamètre.",
     "Aucun déclassement de l'ampacity dans un toron ou à température ambiante plus haute n'est calculé.",
     "La portée de 150 mm entre supports est d'usage ; un produit en vibration peut demander moins.",
+    "La place pour débrancher un housing (sa course plus 5 mm, 8 mm autour pour les doigts) est d'usage et vérifiée sur des boîtes, pas sur les vraies formes.",
   ],
 };

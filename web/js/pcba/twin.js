@@ -5,12 +5,13 @@
 
 import { roleOf } from "./board_role.js";
 import { resolveParams, evalDeep } from "../cad/expr.js";
-import { patternPoints, compileInterface } from "../cad/interfaces.js";
+import { patternPoints } from "../cad/interfaces.js";
 import { FACES, faceKey, rotateFrame } from "../cad/vec.js";
 import { clearanceHole, thread } from "../cad/standards.js";
 import { libraryOf } from "./model.js";
 import { outlineFromProfile, isShaped } from "./outline.js";
 import { isLocked, lockState } from "../core/uid.js";
+import { boardConnectors, twinModel } from "./board_connectors.js";
 
 const KIND = new Set(["ic", "mcu", "connector", "capacitor", "inductor", "relay", "transformer", "mosfet", "sensor", "heatsink", "terminal", "fuse", "resistor", "optocoupler"]);
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -63,9 +64,10 @@ export function twinOutline(board) {
 /** Components and nets of the board, in the form the "pcb" block of a part holds them. */
 export function twinBlocks(board, lib = {}) {
   const L = libraryOf(board, lib), components = [], o = ((board.board || {}).origin) || [0, 0];      // a board whose (0, 0) is not the part's : back to the part's coordinates
+  const series = new Map(boardConnectors(board, lib).filter((c) => c.series).map((c) => [c.ref, twinModel(c)]));      // a connector of a series : drawn by its model, its « Raccordement » an interface (v0.334.0)
   for (const p of board.parts || []) {
     const def = L[p.comp]; if (!def || !p.at || def.body[2] < 0.3) continue;
-    components.push({ ref: p.ref, name: def.name, kind: KIND.has(def.kind) ? def.kind : "other", at: [r2(p.at[0] + o[0]), r2(p.at[1] + o[1])], size: [def.body[0], def.body[1], def.body[2]], side: p.side || "top", ...(p.rot ? { rot: p.rot } : {}) });
+    components.push({ ref: p.ref, name: def.name, kind: KIND.has(def.kind) ? def.kind : "other", at: [r2(p.at[0] + o[0]), r2(p.at[1] + o[1])], size: [def.body[0], def.body[1], def.body[2]], side: p.side || "top", ...(p.rot ? { rot: p.rot } : {}), ...(series.has(p.ref) ? { model: series.get(p.ref) } : {}) });
   }
   const nets = {};
   for (const n of board.nets || []) if (Math.abs(n.voltage || 0) > 0 && (n.class === "power" || n.class === "hv")) nets[n.name] = { kind: "dc", voltage: n.voltage };
@@ -81,25 +83,6 @@ export function mountInterface(board) {
   const d = Math.min(...holes.map((h) => h.d || 3.2)), screw = d <= 2.9 ? "M2.5" : d <= 3.7 ? "M3" : d <= 4.7 ? "M4" : "M5";
   return { id: "IF1", type: "bolt_pattern", name: `Fixation de ${board.name || board.id}`, key: `pcb_${String(board.id).toLowerCase()}`, partner: "Colonnettes de la carte", side: "A", face: "-Z", at: [r2(c[0] + o[0]), r2(c[1] + o[1])], level: 0,
     params: { screw, pattern: { type: "points", pts: holes.map((h) => [r2(h.at[0] - c[0]), r2(-(h.at[1] - c[1])) || 0]) } }, opts: { head: "none", depth: "through" }, fromHoles: true };
-}
-/** Where an interface drills its holes, in the plane of its face (x, y of the part for ±Z) : the points of its pattern through its frame —
-    side B mirrored in v, `rot` and the face taken into account (cad/interfaces.js compileInterface). */
-export function holesOf(iface) {
-  try { return compileInterface(iface, 0).features.flatMap((f) => f.at || []); } catch (e) { return patternPoints((iface.params || {}).pattern).map((pt) => { const w = inPlane(iface, pt), a = iface.at || [0, 0]; return [a[0] + w[0], a[1] + w[1]]; }); }
-}
-/** A twin's interface of its holes written before v0.332.0 : its pattern in the frame of the BOARD, so that on the face −Z it drilled the mirror
-    of the board's holes (a pattern symmetric about its centre in y did not show it). Put back in the frame of the interface — the tool's own
-    writing (fromHoles), corrected only when its mirror falls exactly on the holes of the part. Mutates `part` ; → true when it changed. */
-export function fixMountFrame(part) {
-  const pcb = (part && part.pcb) || {}, holes = (pcb.holes || []).flatMap((h) => (Array.isArray(h.at[0]) ? h.at : [h.at])); let changed = false;
-  const on = (pts) => pts.length && pts.every((q) => holes.some((h) => Math.hypot(h[0] - q[0], h[1] - q[1]) < 0.05));
-  for (const i of (part && part.interfaces) || []) {
-    const pat = i.fromHoles && i.type === "bolt_pattern" && i.params && i.params.pattern;
-    if (!pat || pat.type !== "points" || on(holesOf(i))) continue;
-    const back = { ...pat, pts: pat.pts.map(([u, v]) => [u, r2(-v) || 0]) };
-    if (on(holesOf({ ...i, params: { ...i.params, pattern: back } }))) { i.params = { ...i.params, pattern: back }; changed = true; }
-  }
-  return changed;
 }
 /** The part that stands for the board in the assembly : updates `existing` (keeps its parameters, interfaces and zones — a twin that owns no
     interface receives the one of its holes) or makes a new one. */
@@ -125,7 +108,6 @@ export function syncTwins(project, lib = {}, only = null) {
       const tw = twinPart({ ...b, part: null }, lib); let id = tw.id, n = 2; while (parts.some((p) => p.id === id)) id = `${tw.id}-${n++}`;
       parts.push({ ...tw, id }); b.part = id; out.push({ board: b.id, part: id, made: true }); continue;
     }
-    if (fixMountFrame(part)) out.push({ board: b.id, part: part.id, made: false, fixed: "le motif des trous du jumeau est réécrit dans le repère de son interface (il perçait le miroir des trous de la carte)" });      // what the tool wrote wrong, not a regeneration : a locked twin too
     if (isLocked(part)) { out.push({ board: b.id, part: part.id, made: false, held: true, why: `le jumeau ${part.id} est verrouillé (${lockState(part).why}) : la carte ne le change pas` }); continue; }      // made by a person or in another tool (core/uid.js)
     const { components, nets } = twinBlocks(b, lib), next = { ...(part.pcb.nets || {}), ...nets }, mount = !(part.interfaces || []).length ? mountInterface(b) : null;
     if (mount) { part.interfaces = [mount]; out.push({ board: b.id, part: part.id, made: false }); }      // a twin born before v0.287.0 : the interface of its holes, once — never over one it owns

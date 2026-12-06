@@ -9,6 +9,8 @@
 import { draftsOf } from "../core/ai_draft.js";
 import { blockProblems } from "./block_sheet.js";
 import { pinReport } from "./mcu_pins.js";
+import { boardConnectors } from "./board_connectors.js";
+import { LIBRARY } from "./library.js";
 
 const many = (n, one, more) => `${n} ${n > 1 ? more : one}`, some = (list, n = 3) => `${list.slice(0, n).join(", ")}${list.length > n ? "…" : ""}`;
 
@@ -66,5 +68,8 @@ export function boardChecksGuide(board, r = {}) {
     if (drc.summary.warn) say("warn", `${many(drc.summary.warn, "avertissement", "avertissements")} des vérifications à examiner : ${first(drc.findings, "warn")}${drc.summary.warn > 1 ? "…" : ""}`, "verifs", "drc");
   }
   if (done("fabrication")) say("tip", "dossier de fabrication prêt : faites-le relire par l'atelier avant la première commande.", "fabrication", "fab");
+  /* a connector the twin cannot draw by its series stays a box (pcba/board_connectors.js, v0.334.0) : said, to check */
+  const plain = (() => { try { return boardConnectors(board, LIBRARY).filter((c) => !c.series && (c.end === "none" || c.problem)); } catch (e) { return []; } })();
+  if (plain.length) say("warn", `${plain.map((c) => c.ref).join(", ")} : aucune série de la bibliothèque — ${plain.length > 1 ? "dessinés" : "dessiné"} en boîte sur le jumeau, sans boîtier d'en face (${plain[0].problem || plain[0].why}).`, "layout", "connectors");
   return out;
 }

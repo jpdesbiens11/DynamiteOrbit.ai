@@ -675,6 +675,16 @@ ODB++ (v0.302.0), un dossier de fabrication Gerber + perçage + IPC-D-356 (v0.30
 (v0.314.0), se lisent aussi ; « KiCad », en tête d'une carte, écrit son projet KiCad, et son retour se lit en trois voies — les retouches de KiCad reprises et
 verrouillées, ce qu'Orbit a changé depuis gardé (v0.317.0). Tout est dit dans `docs/IMPORT_PCB.md`.
 
+## Les connecteurs du jumeau, par leur série (v0.334.0)
+
+Le jumeau mécanique d'une carte dessine chaque connecteur dont le motif appartient à une série de la bibliothèque par le **modèle de sa
+série** (`pcba/board_connectors.js`), et non plus par une boîte : le modèle est **déplacé** sur les pastilles — sa broche 1 sur la pastille 1 —,
+jamais étiré ; s'il manque une pastille de plus de 0,05 mm, le motif n'est pas celui de la série et le connecteur reste une boîte, et c'est dit.
+La rotation et la face suivent la convention de la carte (une pièce au verso est retournée autour de son Y). Ses contacts sont des corps aux
+nets de leurs broches ; chaque connecteur reçoit une interface « Raccordement » (`CN_<repère>`, clé `pcb_<carte>_<repère>`) où s'accouple le
+boîtier d'en face fait pour lui (`core/board_mating.js`, voir `docs/HARNAIS.md` § 4 bis). Les picots traversants dépassent sous la carte de leur
+queue publiée moins l'épaisseur de la carte (JST PH : 3,4 − 1,6 = 1,8 mm) : ils comptent dans l'encombrement.
+
 ## 9. Ce qui est vérifié, ce qui ne l'est pas
 
 - **Vérifié par les tests** : bibliothèque et blocs (chaque composant, chaque broche citée), dimensionnements contre

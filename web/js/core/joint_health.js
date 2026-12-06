@@ -7,7 +7,6 @@ import { interfaceSignature, ADHESIVES } from "../cad/interfaces.js";
 import { thread } from "../cad/standards.js";
 import { material } from "../cad/materials.js";
 import { ifaceOf, freeInterfaces } from "./assembly_logic.js";
-import { clockOf, clockNote } from "./pattern_clock.js";
 import { contactEstimate, weldEstimate, contactFormNotes } from "../cad/interfaces_elec.js";
 
 export const HEALTH = { ok: { fr: "Sain", tone: "ok" }, check: { fr: "À vérifier", tone: "warn" }, broken: { fr: "Rompu", tone: "danger" } };
@@ -27,12 +26,8 @@ export function jointHealth(asm, built, specs = {}, sol = null, clashes = []) {
     if (A.type !== B.type) say("broken", `Deux interfaces de genres différents (${A.type} et ${B.type}) ne s'accouplent pas.`);
     else {
       if (A.side === B.side) say("check", `Les deux interfaces sont du côté ${A.side} : l'une doit être le côté A, l'autre le côté B.`);
-      const sa = interfaceSignature(A), sb = interfaceSignature(B), linked = m.linked === false ? " (joint non lié : les paramètres ne se suivent pas)" : "";
-      if (A.type === "bolt_pattern") {      /* compared where the holes fall in the joint, not as written : side B is mirrored, and a pattern turned by the joint is the same pattern (core/pattern_clock.js) */
-        const ka = String((A.params || {}).screw).toUpperCase(), kb = String((B.params || {}).screw).toUpperCase(), c = clockNote(clockOf(A, B, m), ia.part, ib.part);
-        if (ka !== kb) say("check", `Les deux côtés ne disent plus la même chose : ${sa} sur ${ia.part}, ${sb} sur ${ib.part}${linked}.`);
-        if (c) say(c.level, c.level === "broken" ? `Les deux côtés ne disent plus la même chose : ${sa} sur ${ia.part}, ${sb} sur ${ib.part}${linked}. ${c.text}` : c.text);
-      } else if (sa !== sb) say("check", `Les deux côtés ne disent plus la même chose : ${sa} sur ${ia.part}, ${sb} sur ${ib.part}${linked}.`);
+      const sa = interfaceSignature(A), sb = interfaceSignature(B);
+      if (sa !== sb) say("check", `Les deux côtés ne disent plus la même chose : ${sa} sur ${ia.part}, ${sb} sur ${ib.part}${m.linked === false ? " (joint non lié : les paramètres ne se suivent pas)" : ""}.`);
       if (A.key && B.key && A.key !== B.key) say("check", `Clés différentes : « ${A.key} » et « ${B.key} ».`);
       const [T, tp] = A.side === "B" ? [A, ia.part] : [B, ib.part], p = T.params || {}, o = T.opts || {};       // T : the side B, the one that carries the geometry
       if (A.type === "bolt_pattern" && !o.port) {
@@ -58,7 +53,7 @@ export function jointHealth(asm, built, specs = {}, sol = null, clashes = []) {
           say("check", "Aucun serrage entre les deux barres : un contact à pression demande une vis ou un clip qui tienne l'effort.");
       }
     }
-    for (const q of (sol && sol.problems) || []) if (q.mate === m.id && q.kind !== "clock") say("broken", q.kind === "conflict" ? `Sur-contraint : ce joint place la pièce à ${fr(q.dev)} mm de là où les autres joints la mettent.` : q.msg);
+    for (const q of (sol && sol.problems) || []) if (q.mate === m.id) say("broken", q.kind === "conflict" ? `Sur-contraint : ce joint place la pièce à ${fr(q.dev)} mm de là où les autres joints la mettent.` : q.msg);
     for (const c of clashes || []) if ((c.a === m.a.inst && c.b === m.b.inst) || (c.a === m.b.inst && c.b === m.a.inst)) say("broken", `Les deux pièces se traversent : ${fr(c.volume)} mm³ en commun.`);
     return { id: m.id, state, notes };
   });

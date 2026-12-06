@@ -38,7 +38,8 @@ export function buildPart(K, source, opts = {}) {
   }
   const bodyMeta = {};
   let features = E.features.map((f, i) => ({ ...f, id: f.id || `f${i + 1}` }));
-  if (E.pcb) { const c = compilePcb(E.pcb, spec); features = [...c.features, ...features]; Object.assign(bodyMeta, c.bodies); st.main = "board"; st.facts.pcb = c.facts; }
+  if (E.pcb) { const c = compilePcb(E.pcb, spec); features = [...c.features, ...features]; Object.assign(bodyMeta, c.bodies); st.main = "board"; st.facts.pcb = c.facts;
+    const own = new Set(E.interfaces.map((i) => i.id)); E.interfaces.push(...c.interfaces.filter((i) => !own.has(i.id))); }      // the « Raccordement » of each connector of a series (pcba/board_connectors.js)
   if (E.extrusion) { const c = compileExtrusion(E.extrusion, spec); features = [...c.features, ...features]; st.facts.extrusion = c.facts; }
   if (E.folded) { try { const c = compileFolded(E.folded); features = [...c.features, ...features]; st.facts.folded = c.facts; if (!st.facts.stock) st.facts.stock = foldedStock(c.facts, source.material); } catch (e) { st.log.push({ level: "error", feature: "folded", msg: `Tôle pliée : ${e.message}` }); } }
   Object.assign(bodyMeta, E.bodies);

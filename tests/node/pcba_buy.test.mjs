@@ -36,7 +36,7 @@ test("a part gets the line that fits it : value, voltage of its net, ratings of 
   assert.deepEqual(m("C-0603", "10 µF", { V: 12 }), [], "a 10 V capacitor never goes on a 12 V net");
   assert.deepEqual(m("C-0603", "10 µF", { V: 5 }), ["C19702"]);
   assert.deepEqual(m("C-0805", "10 µF", { V: 12 }), ["C15850"], "the 25 V basic one, not the 10 V extended one");
-  assert.deepEqual(m("LED-0603", "rouge"), ["C2286"]); assert.deepEqual(m("LED-0603", "verte"), ["C72043"]);
+  assert.deepEqual(m("LED-0603", "rouge"), ["C2286"]); assert.deepEqual(m("LED-0603", "verte"), ["C72043"]); assert.deepEqual(m("LED-0603", "bleue"), ["C72041"], "the blue LED, read on its page (v0.334.0)");
   assert.deepEqual(m("FB-0603", "600 Ω à 100 MHz"), [], "200 mA under the 1 A of its class : not matched");
   assert.deepEqual(m("D-SIG-SOD123", ""), [], "75 V under the 100 V of its class : not matched");
   assert.deepEqual(m("Q-NMOS-SOT23-P", ""), ["C20917"]);

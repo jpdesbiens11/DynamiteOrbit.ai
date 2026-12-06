@@ -29,6 +29,11 @@ export default {
       R("WH-11", "must", "Leave each connector straight and stress relieved before the first bend.", "A bend right at the housing pulls the contacts out of their cavities.", ["nasa-8739-4"], { at: "7.2.20; 7.2.28", nocheck: "The tool draws a straight lead of 2 × the bundle diameter at each end, but does not check a backshell or a strain relief: a person checks it on the assembly." }),
       R("WH-12", "must", "Route the harness clear of every part, sharp edge and moving part; protect it where it passes an edge.", "A harness that crosses a part cannot be fitted; on an edge it chafes through.", ["nasa-8739-4", "practice"], { at: "7.2.30; 7.2.31", check: "HRN-11" }),
       R("WH-13", "should", "Attach each end to its housing in the assembly so the route follows the connector when it moves.", "An end typed by hand drifts from the connector it should leave.", ["practice"], { check: "HRN-10" }),
+      R("WH-17", "must", "Give each end the housing of the series of the header it plugs into, with the same number of ways; on a screw terminal, crimp a ferrule on each wire.", "A housing of another series or another way count does not plug in, or plugs in offset.", ["practice"], { check: "HRN-12" }),
+      R("WH-18", "must", "Make the housing plug in one way only, its way 1 on way 1 of the header; check the keying and the pin 1 of any housing the tool did not make.", "A housing turned over crosses every wire at once.", ["practice"], { check: "HRN-13" }),
+      R("WH-19", "should", "Give every board connector meant for a harness an end, and every end a connector that exists and takes a harness.", "A forgotten connector is an unplugged function; an end without a connector hangs.", ["practice"], { check: "HRN-14" }),
+      R("WH-20", "should", "Leave room to unplug each housing: free along its axis over its stroke and a little more, room around it for two fingers.", "A connector that cannot be gripped is pulled out by its wires.", ["practice"], { check: "HRN-15" }),
+      R("WH-21", "should", "Mate the housing of each end on its connector in the assembly, so that its envelope and the true exit of its wires are seen.", "A housing set beside its connector shows neither the room it takes nor where the wires really leave.", ["practice"], { check: "HRN-16" }),
       R("WH-14", "should", "Keep splices out of bends and at least two harness diameters from a breakout, staggered.", "A splice in a bend breaks; splices side by side swell the bundle.", ["nasa-8739-4"], { at: "7.2.35; 7.2.36; 7.2.37" }),
     ] },
     { id: "docs", title: "Formboard, wire list, BOM", rules: [
@@ -42,6 +47,7 @@ export default {
     "Bend radius at least 3 × the bundle diameter, 10 × where there is room?",
     "A support at least every 150 mm, straight exits from the connectors?",
     "Clear of every part and edge, protected where it passes one?",
+    "Every end in the housing of its header's series, mated in the assembly, room to unplug it?",
     "Formboard, wire list and BOM from the same definition, lengths with service loops?",
   ],
   deliverables: [
@@ -55,5 +61,6 @@ export default {
     "The bundle diameter uses a fill of 0.75 and a PVC wall of usage; the data sheet of the wire chosen gives its own diameter.",
     "No derating of the ampacity in a bundle or at higher ambient temperature is computed.",
     "The 150 mm span between supports is of usage; a product in vibration may ask for less.",
+    "The room to unplug a housing (its stroke plus 5 mm, 8 mm around for the fingers) is of usage and checked on boxes, not on the true shapes.",
   ],
 };

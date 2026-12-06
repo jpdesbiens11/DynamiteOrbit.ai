@@ -29,6 +29,7 @@ export const EDGE_KINDS = {
   reads: { fr: "calcule", color: "#a16207", why: "un modèle analytique lit cette pièce : à refaire quand elle change" },
   case: { fr: "cas de charge", color: "#dc2626", why: "une simulation lit cette pièce : à relancer quand elle change" },
   wires: { fr: "relie", color: "#0f766e", why: "un harnais part de ce boîtier, passe par ce clip ou lit les nets de cette carte : il suit quand ils changent" },
+  plugs: { fr: "se branche sur", color: "#c2410c", why: "un boîtier de harnais fait pour ce connecteur (sa série, ses pôles, sa clé) : il suit quand le connecteur change" },
 };
 export const NODE_KINDS = { assembly: { fr: "Assemblage", color: "#475569", icon: "assembly" }, part: { fr: "Pièce", color: "#2563eb", icon: "part" }, board: { fr: "Carte (PCBA)", color: "#16a34a", icon: "chip" },
   software: { fr: "Logiciel", color: "#0891b2", icon: "code" }, analysis: { fr: "Calcul", color: "#a16207", icon: "physics" }, case: { fr: "Cas de charge", color: "#dc2626", icon: "physics" } };
@@ -61,6 +62,8 @@ export function ecoMap(project) {
   for (const h of parts) { const d = h.harness; if (!d || !Array.isArray(d.ends)) continue; const a = d.asm && find(d.asm), inst = new Map(((a && a.instances) || []).map((i) => [i.id, i.part]));
     for (const e of d.ends) { const part = e.part || inst.get(e.inst); if (part && pid.has(part)) edge(`part:${h.id}`, `part:${part}`, "wires", e.label || e.id); if (e.board) edge(`part:${h.id}`, `board:${e.board}`, "wires", e.ref || ""); }
     for (const s of d.segments || []) for (const v of s.via || []) if (v && !Array.isArray(v) && inst.get(v.inst)) edge(`part:${h.id}`, `part:${inst.get(v.inst)}`, "wires", s.id); }
+  /* a housing made for a connector : of a board (drawn by its series on its twin) or of a module (core/board_mating.js) */
+  for (const x of parts) { const L = x.library || {}; if (!L.mates) continue; if (L.board && (p.boards || []).some((b) => b.id === L.board)) edge(`part:${x.id}`, `board:${L.board}`, "plugs", L.jref || ""); else if (L.module && pid.has(L.module)) edge(`part:${x.id}`, `part:${L.module}`, "plugs", L.jref || ""); }
   return { nodes, edges };
 }
 function pick(k) { return { color: k.color, icon: k.icon }; }

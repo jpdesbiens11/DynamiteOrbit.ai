@@ -4,7 +4,8 @@
      size: [w, h], r,            // shortcut for a rectangular board with corner radius r
      t: 1.6,                     // board thickness; the bottom of the board is z = 0
      holes: [{at:[x,y] | [[x,y],...], d, plated}],      // mounting holes are better given as a bolt_pattern interface (side A)
-     components: [{ref, name, kind, at:[x,y], size:[w,h,z], side:"top"|"bottom", rot, net, conductive, color}],
+     components: [{ref, name, kind, at:[x,y], size:[w,h,z], side:"top"|"bottom", rot, net, conductive, color,
+                   model: { series, n, d: [dx, dy], key, nets }}],      // model : a connector drawn by its series, its « Raccordement » interface (pcba/board_connectors.js)
      zones: [{net, side, rect:[x,y,w,h] | profile, name}],     // copper areas that matter for isolation (HV, LV, chassis)
      nets: {"HV+": {kind:"dc", voltage:400, floating:false}, ...}
    }
@@ -13,6 +14,11 @@
 
 import { normalizeProfile, profileBBox, profileArea } from "./profile.js";
 import { netColor } from "./materials.js";
+import { SERIES } from "./connector_series.js";
+import { modelFrame, placedSolids, mateInterface } from "../pcba/board_connectors.js";
+/* a solid of a series as a feature of the part language (as core/elec_parts.js solidFeature, here without the page's words) */
+const solidFeature = (s) => ({ op: { box: "box", prism: "extrude" }[s.shape] || "cylinder", id: s.id, name: s.name || (s.cut ? "Cut-out" : "Housing"), ...(s.body ? { body: s.body } : {}), ...(s.cut ? { mode: "cut" } : {}),
+  ...(s.shape === "box" ? { size: s.size, at: s.at } : s.shape === "prism" ? { profile: { poly: s.poly }, plane: s.plane, at: s.at, length: s.h } : { d: s.d, h: s.h, at: s.at, axis: s.axis }) });
 
 const KIND = {
   ic: { color: "#23272d", fr: "Circuit intégré" }, mcu: { color: "#1f2328", fr: "CPU / MCU" }, connector: { color: "#e9e4d4", fr: "Connecteur" },
@@ -45,7 +51,7 @@ export function compilePcb(pcb, spec) {
     bodies[name] = { material: "CU-C110", net: z.net || null, kind: "conductor", color: netColor(z.net), label: z.name || `Zone ${z.net || ""}` };
     facts.zones.push({ net: z.net || null, side: top ? "top" : "bottom", body: name });
   });
-  const seen = new Set();
+  const seen = new Set(), interfaces = [];
   (pcb.components || []).forEach((c, i) => {
     let ref = String(c.ref || `X${i + 1}`);
     while (seen.has(ref)) ref += "'";
@@ -53,12 +59,19 @@ export function compilePcb(pcb, spec) {
     const [w, h, z] = c.size || [5, 5, 2], top = (c.side || "top") !== "bottom", at = c.at || [0, 0];
     const kind = KIND[c.kind] ? c.kind : "other";
     const rot = ((c.rot || 0) % 180 + 180) % 180, ww = Math.abs(rot - 90) < 1e-6 ? h : w, hh = Math.abs(rot - 90) < 1e-6 ? w : h;
-    features.push({ op: "box", id: `pcb.${ref}`, body: ref, size: [ww, hh, z], at: [at[0] - ww / 2, at[1] - hh / 2, top ? t + (c.standoff || 0) : -z - (c.standoff || 0)] });
+    const S = c.model && SERIES[c.model.series];
+    if (S) {      // a connector of a series : its model on its pads, its housing a body, its contacts a body per net, its « Raccordement » an interface of the part
+      const F = modelFrame({ at, rot: c.rot || 0, side: top ? "top" : "bottom", t, d: c.model.d || [0, 0] }), nets = c.model.nets || [], solids = placedSolids(S, c.model.n, F);
+      for (const s of solids) { const k = s.pole || +((/^[a-z](\d+)$/.exec(s.id || "") || [])[1] || 0), body = s.body ? `${ref}~${(k && nets[k - 1]) || "pins"}` : ref;
+        features.push({ ...solidFeature({ ...s, body }), id: `pcb.${ref}.${s.id}` });
+        if (s.body && !bodies[body]) { const net = (k && nets[k - 1]) || null; bodies[body] = { material: "CU-C110", net, kind: net ? "conductor" : "floating", tone: "metal", color: "#c8a165", label: `${ref} · ${net || "broches"}` }; } }
+      interfaces.push(mateInterface(S, c.model.n, F, { id: `CN_${ref}`, name: `Raccordement ${ref}${nets.filter(Boolean).length ? ` (${[...new Set(nets.filter(Boolean))].join(" / ")})` : ""}`, key: c.model.key, partner: `Boîtier de câble de ${ref}` }));
+    } else features.push({ op: "box", id: `pcb.${ref}`, body: ref, size: [ww, hh, z], at: [at[0] - ww / 2, at[1] - hh / 2, top ? t + (c.standoff || 0) : -z - (c.standoff || 0)] });
     const conductive = c.conductive ?? ["heatsink", "terminal"].includes(kind);
-    bodies[ref] = { material: conductive ? (c.material || "AL6063-T5") : (c.material || "GENERIC-COMPONENT"), color: c.color || KIND[kind].color, net: c.net || null,
+    bodies[ref] = { material: conductive ? (c.material || "AL6063-T5") : (c.material || "GENERIC-COMPONENT"), color: c.color || (S && S.color) || KIND[kind].color, net: c.net || null,
       kind: conductive ? (c.net ? "conductor" : "floating") : "insulator", label: `${ref}${c.name ? " · " + c.name : ""}` };
     facts.components.push({ ref, name: c.name || "", kind, at, size: [ww, hh, z], side: top ? "top" : "bottom", net: c.net || null,
-      edge: Math.min(at[0] - ww / 2 - bb[0], bb[2] - at[0] - ww / 2, at[1] - hh / 2 - bb[1], bb[3] - at[1] - hh / 2) });
+      edge: Math.min(at[0] - ww / 2 - bb[0], bb[2] - at[0] - ww / 2, at[1] - hh / 2 - bb[1], bb[3] - at[1] - hh / 2), ...(S ? { series: c.model.series } : {}) });
   });
-  return { features, bodies, facts };
+  return { features, bodies, facts, interfaces };
 }
