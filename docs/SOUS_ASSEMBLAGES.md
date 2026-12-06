@@ -160,3 +160,6 @@ sous-assemblage, **d'un seul bloc** : il s'emboîte par l'interface libre d'une 
 cette pièce par son chemin (« S~j1 »), comme un joint posé par l'accouplement automatique. Ce qui pend au sous-assemblage le suit.
 Tenu par un joint, il ne bouge pas tant que la main n'est pas à 36 px ; alors les joints qui le relient au reste sont retirés et gardés
 comme écartés (`core/asm_snap.js`, essai « a whole sub-assembly is dragged as one block »).
+
+**Mates géométriques** (v0.298.0, [JOINTS.md](JOINTS.md)) : un mate de face, d'arête ou de point entre dans un sous-assemblage formé ou en sort quand on
+le dissout, comme un joint ; celui du parent nomme une pièce d'un sous-assemblage par son chemin (« S~i2 ») et place le bloc entier.

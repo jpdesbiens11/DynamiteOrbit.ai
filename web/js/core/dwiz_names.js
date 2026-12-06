@@ -49,6 +49,7 @@ const assembly = {
   sections: [
     ["Ce qu'il contient — une ligne par pièce posée", ["instances"]],
     ["Ce qui les tient ensemble — les interfaces accouplées", ["mates"]],
+    ["Ce qui les place par leur géométrie — mates de face, d'arête, de point (kind : coincident, concentric, parallel, perpendicular, distance, angle ; a et b : l'instance et ce qu'elle tient, « ref » : kind, geo, by — ce qui fait la face —, sig — sa géométrie ; aligned, value, other, seat, off)", ["geomates"]],
     ["Ce que l'on vérifie — isolation électrique", ["isolation"]],
     ["Ce qu'il porte — étiquettes, autocollants, marquages", ["labels"]],
     ["La photo que l'on en fait — décor (scene : studio, dark, sky, desert, country, snow, seaside, boat, carrier, city, roof), taille du produit dans le décor (scale), point de vue, éclairage (setup : three-point, high-key, low-key, backlit, noon, morning, golden, overcast — ou des lignes « light » placées à la main : kind key, fill, rim, top, sun ; az, el en degrés ; power ; soft 0 à 1 ; kelvin ; shadow ; off), lumière d'ambiance (ambient), finesse (quality) et exposition (exposure) de l'image, finition de chaque pièce", ["render"]],
@@ -57,6 +58,7 @@ const assembly = {
   kids: {
     instances: { word: "place", head: ["id", "part"] },
     mates: { word: "mate", head: ["id"] },
+    geomates: { word: "geomate", head: ["id", "kind"] },
     isolation: { kids: { nets: { word: "net", head: ["name"] }, params: {} } },
     labels: { word: "label", head: ["id", "kind"], first: ["name", "inst", "w", "h", "turn"], kids: { art: {}, on: {} } },
     render: { first: ["scene", "shot", "size", "ground", "labels", "setup", "ambient", "scale", "quality", "exposure"], kids: { looks: { word: "look", keyed: true, head: ["finish"] }, view: {}, lights: { word: "light", head: ["id", "kind"] } } },
