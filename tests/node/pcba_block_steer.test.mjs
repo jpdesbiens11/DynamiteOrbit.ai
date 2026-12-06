@@ -80,3 +80,18 @@ test("a block an AI answer brings bare is built, its parameters not held said", 
   assert.ok(notes.some((n) => n.severity === "warn" && /pins=64/.test(n.text)), JSON.stringify(notes));
   assert.ok(!notes.some((n) => n.severity === "block"));
 });
+
+test("test block : nets given empty (or blank) means no test point, only fiducials ; absent keeps the three test points", () => {
+  for (const nets of ["", "  "]) {
+    const b = emptyBoard("P"), id = addBlock(b, "test", { nets, fiducials: 3 }), mine = b.parts.filter((p) => p.block === id);
+    assert.equal(mine.filter((p) => /^TP/.test(p.local)).length, 0, `nets=${JSON.stringify(nets)} : no test point`);
+    assert.equal(mine.filter((p) => /^FID/.test(p.local)).length, 3, "three fiducials");
+    const fn = b.functions.find((f) => f.block === id);
+    assert.match(fn.name, /mires/i); assert.match(fn.name, /aucun point de test/);
+    rebuildBlock(b, id); assert.equal(b.parts.filter((p) => p.block === id && /^TP/.test(p.local)).length, 0, "a rebuild keeps the empty choice");
+  }
+  const d = emptyBoard("P"), id = addBlock(d, "test", { fiducials: 3 });
+  assert.deepEqual(d.parts.filter((p) => p.block === id && /^TP/.test(p.local)).map((p) => p.value).sort(), ["+3V3", "+5V", "GND"], "absent : the default nets");
+  assert.equal(d.functions.find((f) => f.block === id).name, "Rendre la carte testable et plaçable en machine");
+  const l = emptyBoard("P"); addBlock(l, "led", { color: "" }); assert.ok(!/\{|DEL $/.test(l.functions[0].name), l.functions[0].name);      // other templates : "" still means the default
+});

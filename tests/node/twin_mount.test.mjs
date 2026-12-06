@@ -1,4 +1,4 @@
-/* v0.331.0 — the bolt pattern of a board's twin is written in the frame of its −Z face (u = X, v = −Y : cad/vec.js). Before, it was written
+/* v0.332.0 — the bolt pattern of a board's twin is written in the frame of its −Z face (u = X, v = −Y : cad/vec.js). Before, it was written
    in the part's XY : a keyed, non-symmetric pattern (ASM-12) gave holes in mirror on the twin. The case that showed it : the Rover's lot WP-01,
    iteration 2 « Couvercle N1 » — holes at (4,4) (96,4) (4,60) (96,68) became (4,64) (96,64) (4,8) (96,0), and PCB-01 saw a hole at −1.7 mm from
    the edge. */

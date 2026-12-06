@@ -35,7 +35,7 @@ test("flow: where a board stands — functions, architecture, layout, reviews", 
 
 test("mechanical twin: the board takes outline and holes from its part and gives back its components", () => {
   const part = DEMO_DRIVE.parts.find((p) => p.id === "DRV-CTRL-PCB"), m = boardFromPart(part);
-  assert.deepEqual(m.size, [60, 90]); assert.equal(m.t, 1.6); assert.deepEqual(m.holes.map((h) => h.at), [[5, 85], [55, 85], [5, 5], [55, 5]], "the pattern read in the frame of its −Z face (v = −Y, v0.331.0)"); assert.equal(m.holes[0].d, 3.4);
+  assert.deepEqual(m.size, [60, 90]); assert.equal(m.t, 1.6); assert.deepEqual(m.holes.map((h) => h.at), [[5, 85], [55, 85], [5, 5], [55, 5]], "the pattern read in the frame of its −Z face (v = −Y, v0.332.0)"); assert.equal(m.holes[0].d, 3.4);
   const b = controlBoard(); assert.equal(inheritFromPart(b, part), true); assert.equal(b.part, "DRV-CTRL-PCB"); assert.equal(inheritFromPart(b, part), false, "nothing changes the second time");
   floorplan(b, LIBRARY); placeParts(b, LIBRARY);
   const twin = twinPart(b, LIBRARY, part);
