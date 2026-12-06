@@ -29,6 +29,7 @@ import { boardChecksGuide } from "../pcba/guide.js";
 import { libraryGuide } from "../pcba/project_library.js";
 import { OUTPUT_STEPS, CLASSIC } from "./pcba_out.js";
 import { importButton } from "./pcba_import.js";
+import { kicadExportButton } from "./pcba_kicad.js";
 
 const STEPS = { ...DESIGN_STEPS, ...OUTPUT_STEPS };
 const ui = { step: null, classic: null, layers: null, ref: null, net: null, fn: null, kind: "PDR", focus: null };
@@ -113,7 +114,7 @@ function render(main, args) {
     head.append(el("div", { class: "pcba-title" }, icon("chip"),
       badge(`rév. ${board.revision || "A"}`), roleSwitch(board, (k) => store.updateBoard(id, (b) => { setRole(b, k); }, `Carte ${id} : ${BOARD_ROLES[k].fr.toLowerCase()}`)), el("span", { class: "grow" }),
       el("a", { class: "btn btn-small", href: `#/elab/${encodeURIComponent(id)}`, "data-lab": "", "data-tip": "Laboratoire : essayer cette carte sur un banc simulé — pistes qui s'allument, oscilloscopes — et sortir son plan de test fonctionnel" }, icon("sensor"), "Labo"),
-      roverButton(true), firstButton(true), rs485Button(true), importButton(true), btn("", () => createFrom(emptyBoard("PCBA-001", "Nouvelle carte")), { small: true, icon: "plus", tip: "Nouvelle carte" }),
+      roverButton(true), firstButton(true), rs485Button(true), importButton(true), kicadExportButton(id), btn("", () => createFrom(emptyBoard("PCBA-001", "Nouvelle carte")), { small: true, icon: "plus", tip: "Nouvelle carte" }),
       board.example ? exampleDrop(board) : null,
       btn("", async () => { if (await confirmBox("Retirer la carte", `Retirer ${board.id} du projet ? Son jumeau mécanique (s'il n'est monté nulle part) et sa place sur la table du labo partent avec elle. (Ctrl + Z pour revenir.)`, "Retirer", true)) { dropBoardStep(id); go("#/pcba"); } }, { small: true, icon: "trash", tip: "Retirer cette carte du projet" })));
     head.append(flowDiagram(ctx, nav));

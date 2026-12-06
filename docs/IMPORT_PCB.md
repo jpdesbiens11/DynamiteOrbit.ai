@@ -13,7 +13,7 @@ Programme (session 🛠 PF « PCBA import », coordonnée par la session 🔀 MI
 | 2 | **ODB++** (`.tgz`, `.tar`, `.zip`, fichiers `.Z` compris) | **fait (v0.302.0)** |
 | 3 | **Dossier de fabrication** : Gerber RS-274X (X2, X3) + perçage (Excellon, XNC) + IPC-D-356 ; avec un CPL et une BOM, les composants | **fait (v0.307.0)** |
 | 4 | **Altium** : IPC-2581 (révisions B et C, de tout outil qui l'exporte) et ODB++ exportés d'Altium ; `.PrjPcb` lu pour la liste des documents | **fait (v0.314.0)** |
-| 5 | Aller-retour KiCad : export du projet, réimport en trois voies (`externe:kicad`, verrou) | à venir |
+| 5 | **Aller-retour KiCad** : export du projet, réimport en trois voies (`externe:KiCad`, verrou) | **fait (v0.317.0)** |
 
 Le `.PcbDoc` binaire d'Altium n'est pas publié : il vient après les formats neutres (décision de la session MIX), et l'écran le dit.
 
@@ -182,6 +182,41 @@ Les fichiers d'essai : la carte « capteur » écrite en IPC-2581 révision C pa
 cas publiés : millimètres, largeurs de trait en pouces, la carte en (10, 5), un condensateur dessous retourné, une DEL à 45°, les plans
 en contours, la nomenclature et l'AVL) — **lue, elle donne la carte du projet KiCad** ; et un `.PrjPcb` fictif
 (`tests/node/pcba_import_ipc2581.test.mjs`).
+
+## 4 quinquies. L'aller-retour avec KiCad
+
+**« KiCad »**, en tête d'une carte du PCBA (`modules/pcba_kicad.js`), écrit son projet en `.zip` (`pcba/kicad_write.js`, d'après la grammaire
+publiée — registre `kicad-format` — et les usages de `kicad-usage`) :
+
+| Fichier | Ce qu'il porte |
+|---|---|
+| `<id>.kicad_pcb` | le contour (rectangle à coins arrondis en arcs, ou polygone), les découpes et les trous ; l'empilage (épaisseur, cuivre, finition, vernis) ; les nets ; un `footprint` par composant, posé au centre de la pièce, ses pastilles là où la plateforme les met, sa zone d'occupation et son corps, référence, valeur, MPN, fabricant, LCSC ; un `segment` par morceau de piste (un arc en `arc`), les vias, les plans et les zones partielles en `zone` ; le cartouche porte la marque |
+| `<id>.kicad_pro` | les classes de nets et leurs motifs |
+| `Orbit.pretty/*.kicad_mod`, `fp-lib-table` | les empreintes de la carte, dans leur repère (`kicadModText`) — la bibliothèque « Orbit » du projet KiCad |
+| `<id>.orbit.json` | **la base de l'aller-retour** : la carte telle qu'elle est partie (`dynamiteorbit/kicad-base@1`), avec les identifiants stables — KiCad laisse ce fichier où il est |
+
+**Chaque élément porte dans KiCad l'uuid de son identifiant stable** (`core/uid.js`) — ou celui que KiCad lui avait donné, quand la carte en
+venait (`ext.kicad`) : une empreinte, un segment, une via. Le schéma n'est pas écrit : la carte porte ses nets, et KiCad ouvre la carte seule.
+
+**Le retour** : le dossier rapporté par « Importer une carte… » (avec son `.orbit.json`) est lu **en trois voies** (`pcba/kicad_merge.js`, sur
+`merge3` / `threeWay` de `core/uid.js` — un seul moteur de fusion pour tous les allers-retours) : la base, la carte de KiCad, la carte du
+projet aujourd'hui. Ce que KiCad peut changer est lu — la place, l'angle et la face d'un composant ; chaque segment, arc et via ; un plan
+entier. **Ce que KiCad a changé et qu'Orbit n'a pas touché est repris, marqué « externe:KiCad » et verrouillé** : Placer, Router et la
+régénération des blocs n'y touchent plus (`isLocked`). Ce qu'Orbit a changé depuis est gardé. **Ce que les deux ont changé est un conflit :
+la version d'Orbit d'office, celle de KiCad si une personne la choisit**, sur la ligne. Un composant ajouté dans KiCad arrive avec son
+empreinte ; un composant retiré part avec ses broches. **Les nets viennent d'Orbit** : une netlist changée dans KiCad, un repère renommé, sont
+dits, pas repris. Tout s'applique en une étape (Ctrl + Z). Sans le `.orbit.json`, le dossier s'importe comme une nouvelle carte.
+
+**Le critère du programme** (`tests/node/pcba_kicad_roundtrip.test.mjs`) : une carte écrite puis relue revient la même (pastilles, nets,
+composants, pistes, vias, plans, zones, contour, trous) ; retouchée « dans KiCad » — sur le texte que KiCad écrirait : une empreinte déplacée,
+un segment glissé (son uuid gardé), un segment effacé, un autre ajouté —, pendant qu'Orbit déplaçait un autre composant, elle revient avec
+les deux, **et la piste et la position changées dans KiCad survivent au Router (tout effacer) et au Placer**. Un fichier enregistré par KiCad
+lui-même n'a pas encore été relu : à faire sur la première carte réelle (registre, `kicad-usage`).
+
+**Pour Altium** : le projet KiCad écrit ici est la voie d'aller-retour (l'assistant d'import d'Altium Designer lit les projets KiCad —
+d'après l'usage, à vérifier) ; le dossier de fabrication de la plateforme (Gerber X2, IPC-D-356, placement, nomenclature) et le STEP de la
+carte (son jumeau mécanique) partent comme avant. Un écrivain IPC-2581 n'est pas fait ; le retour d'Altium se relit par son IPC-2581 ou son
+ODB++, comme une nouvelle carte.
 
 ## 5. Formats refusés, et quoi faire
 

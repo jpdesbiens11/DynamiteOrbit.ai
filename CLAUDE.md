@@ -147,7 +147,12 @@ les mêmes préfixes.
   et un dossier de fabrication (Gerber X2 / X3, perçage Excellon ou XNC, IPC-D-356, placement et nomenclature, ou leur `.zip` : `pcba/gerber_parse.js`,
   `pcba/excellon_parse.js`, `pcba/fab_text_read.js`, `pcba/gerber_import.js` ; sans donnée de composant, la carte est lue nue et ses nets reconstruits
   du cuivre, et c'est dit) et un fichier IPC-2581 (révisions B et C, celui d'Altium compris : `core/xml.js`, `pcba/ipc2581_read.js` ; la norme
-  n'est pas lue, la structure est celle des cas d'essai publiés par le consortium, registre `ipc2581-usage` ; un `.PrjPcb` dit ses documents). **Chaque lecteur écrit la carte
+  n'est pas lue, la structure est celle des cas d'essai publiés par le consortium, registre `ipc2581-usage` ; un `.PrjPcb` dit ses documents).
+  **L'aller-retour avec KiCad** : « KiCad », en tête d'une carte, écrit son projet (`pcba/kicad_write.js` : `.kicad_pcb`, `.kicad_pro`, `Orbit.pretty`,
+  et `<id>.orbit.json`, la base) ; chaque élément y porte l'uuid de son identifiant stable (ou `ext.kicad`) ; le dossier rapporté se lit **en trois
+  voies** (`pcba/kicad_merge.js`, sur `merge3`) — ce que KiCad a changé repris, « externe:KiCad », verrouillé ; ce qu'Orbit a changé gardé ; un
+  conflit, la version d'Orbit d'office ; les nets viennent d'Orbit. **Une empreinte KiCad n'a qu'un lecteur** (`kicadFootprintNode`) et **une
+  conversion vers la bibliothèque** (`libraryFootprint`) dans `pcba/footprint_import.js`, pour un `.kicad_mod` comme pour un `.kicad_pcb`. **Chaque lecteur écrit la carte
   neutre de `web/js/pcba/ecad.js`**, convertie une seule fois (`boardFromEcad`) : contour (Edge.Cuts → `size` ou `outline`, découpes, trous),
   une empreinte par orientation (un angle hors quart de tour : posé à 0°, pastilles à leur place exacte, l'angle gardé), nets (classe et tension
   lues du nom, et c'est dit), pistes, vias, plans ; une zone partielle est gardée telle quelle (`pours`), ni dessinée ni vérifiée. **La carte lue

@@ -15,11 +15,12 @@ import { expandArchive, isCompress, unlzw } from "../core/untar.js";
 import { readOdb } from "./odb_read.js";
 import { readFabSet, fabKind } from "./gerber_import.js";
 import { readIpc2581 } from "./ipc2581_read.js";
+import { readKicadBase } from "./kicad_merge.js";
 
 /** What is read, and what is not — with why and what to export instead. */
 export const IMPORT_FORMATS = {
   read: [
-    { kind: "kicad", what: "Projet KiCad", ext: ["kicad_pcb", "kicad_sch", "kicad_pro"], says: "le .kicad_pcb (contour, empreintes, pastilles, nets, pistes, vias, zones, couches) ; avec lui, les .kicad_sch (valeurs, champs MPN / LCSC, noms des broches) et le .kicad_pro (classes de nets) — ou tout le dossier du projet en .zip" },
+    { kind: "kicad", what: "Projet KiCad", ext: ["kicad_pcb", "kicad_sch", "kicad_pro"], says: "le .kicad_pcb (contour, empreintes, pastilles, nets, pistes, vias, zones, couches) ; avec lui, les .kicad_sch (valeurs, champs MPN / LCSC, noms des broches) et le .kicad_pro (classes de nets) — ou tout le dossier du projet en .zip ; et le retour d'un projet exporté par « KiCad » (en tête d'une carte), lu en trois voies : vos retouches reprises et verrouillées, ce qu'Orbit a changé depuis gardé" },
     { kind: "gerber", what: "Gerber X2 + perçage + IPC-D-356", ext: ["gbr", "gtl", "gbl", "drl", "xln", "ipc", "csv"], says: "un dossier de fabrication (les fichiers, ou leur .zip) : contour, cuivre, trous ; les nets par l'attribut .N ou la netlist IPC-D-356, sinon par la connexité du cuivre ; les composants par les attributs X2 / X3, l'IPC-D-356 ou le fichier de placement, avec la nomenclature" },
     { kind: "odb", what: "ODB++", ext: ["tgz", "tar", "zip"], says: "le modèle ODB++ en .tgz, .tar ou .zip (KiCad 9, Altium, Allegro, Xpedition l'exportent) : profil, couches, composants et leurs toeprints, nets (eda/data), pistes, vias, zones, perçages ; les fichiers compressés « .Z » compris" },
     { kind: "ipc2581", what: "IPC-2581 (Altium, Allegro, KiCad…)", ext: ["xml", "cvg"], says: "le fichier XML des révisions B et C (dans Altium : File » Fabrication Outputs » IPC-2581 Files) : profil et découpes, couches et empilage, composants (leur boîtier, leur hauteur, leur face), nets, pastilles, pistes, vias, zones, perçages, la nomenclature et les numéros de fabricant (AVL)" },
@@ -61,7 +62,8 @@ export function detect(files) {
 }
 const baseName = (name) => String(name).split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
 
-/** Read a set of files into a board document. o : { id, name, date } → { kind, board, notes, stats, used: [names read], left: [{ name, why }] } */
+/** Read a set of files into a board document. o : { id, name, date } → { kind, board, notes, stats, used: [names read], left: [{ name, why }],
+    base (KiCad : the base of a round trip, when the folder brings it back — pcba/kicad_merge.js) } */
 export async function importFiles(files, o = {}) {
   const all = await expand(files), left = [];
   for (const f of all) { const no = notReadBoard(f.name); if (no) left.push({ name: f.name, why: no.why }); }
@@ -85,8 +87,11 @@ export async function importFiles(files, o = {}) {
     for (const f of all.filter((g) => extOf(g.name) === "kicad_sch")) { try { schs.push(readKicadSch(textOf(f), f.name)); used.push(f.name); } catch (e) { left.push({ name: f.name, why: e.message }); } }
     if (schs.length) mergeSchematic(E, schs); else E.notes.approx.push("Aucun schéma (.kicad_sch) : les broches sont nommées comme le .kicad_pcb les nomme (pinfunction), sinon par leur numéro.");
     const name = o.name || baseName(pcb.name), out = boardFromEcad(E, { id: o.id || name.toUpperCase().replace(/[^A-Z0-9_-]/g, "-").slice(0, 24), name, date: o.date });
+    /* the base of a round trip, written with the KiCad project by the platform (pcba/kicad_write.js) : the return is read three ways */
+    let base = null; const bf = all.find((f) => /\.orbit\.json$/i.test(f.name));
+    if (bf) { try { base = readKicadBase(textOf(bf)); used.push(bf.name); } catch (e) { left.push({ name: bf.name, why: e.message }); } }
     for (const f of all) if (!used.includes(f.name) && !left.some((l) => l.name === f.name) && /\.(kicad_|net$|dru$)/i.test(f.name)) left.push({ name: f.name, why: /\.kicad_dru$/i.test(f.name) ? "règles personnalisées de KiCad : non lues (les classes de nets du .kicad_pro le sont)" : "fichier du projet KiCad non lu (le .kicad_pcb fait foi)" });
-    return { kind, ...out, used, left };
+    return { kind, ...out, used, left, base };
   }
   if (kind === "odb") {
     const E = readOdb(all.map((f) => ({ name: f.name, text: textOf(f) })), { file: files.map((f) => f.name).join(", ") }), name = o.name || (E.file.split(/[\\/,]/)[0].replace(/\.(tgz|tar\.gz|tar|zip)$/i, "") || "odb");

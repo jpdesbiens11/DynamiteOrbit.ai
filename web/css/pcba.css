@@ -235,6 +235,11 @@ table.data .kv td:first-child { font-weight: 650; }
 .imp-tile { display: flex; flex-direction: column; align-items: center; padding: .35rem; border: 1px solid var(--line); border-radius: var(--r-small); background: var(--surface); } .imp-tile b { font-size: 1.05rem; } .imp-tile small { color: var(--muted); } .imp-tile .sk-icon { width: 18px; height: 18px; color: var(--acc); }
 .imp-notes { margin-top: .6rem; padding: .4rem .7rem; border-left: 4px solid var(--line); background: var(--surface); border-radius: var(--r-small); } .imp-notes h4 { margin: .1rem 0 .3rem; font-size: .9rem; }
 .imp-notes.unread { border-left-color: var(--danger); } .imp-notes.approx { border-left-color: var(--hl-yellow, #e0b100); } .imp-notes.left { border-left-color: var(--muted); } .imp-notes li { margin: .15rem 0; font-size: .86rem; }
+.imp-merge { margin: .2rem 0 .8rem; padding: .6rem .8rem; border: 1px solid var(--acc); border-left: 5px solid var(--acc); border-radius: var(--r-small); background: var(--surface); }
+.imp-merge h3 { margin: 0 0 .3rem; font-size: 1rem; display: flex; align-items: center; gap: .3rem; } .imp-merge h4 { margin: .6rem 0 .2rem; font-size: .9rem; display: flex; align-items: center; gap: .3rem; }
+.imp-merge .imp-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .imp-merge-rows { margin: 0; padding-left: 1.1rem; } .imp-merge-rows li { font-size: .86rem; margin: .12rem 0; }
+.imp-merge-rows li[data-state="conflict"], .imp-merge-rows li[data-state^="removed-theirs-changed"], .imp-merge-rows li[data-state^="changed-theirs-removed"] { color: var(--danger); }
+.imp-choose { display: inline-flex; align-items: center; gap: .3rem; margin-left: .4rem; color: var(--ink); }
 .imp-error { display: flex; gap: .4rem; align-items: center; color: var(--danger); margin-top: .6rem; }
 .imp-z { width: 4.6rem; } .imp-z.guess { border: 1.5px dashed #d97706; animation: imp-blink 1.2s ease-in-out infinite alternate; } @keyframes imp-blink { from { background: var(--surface); } to { background: color-mix(in srgb, #f59e0b 22%, var(--surface)); } }
 @media (prefers-reduced-motion: reduce) { .imp-z.guess { animation: none; } }

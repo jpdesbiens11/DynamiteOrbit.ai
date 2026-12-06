@@ -15,10 +15,10 @@ import { LIBRARY } from "../pcba/library.js";
 import { erc } from "../pcba/erc.js";
 import { checkBoard } from "../pcba/drc.js";
 import { boardProse } from "../pcba/board_units.js";
+import { kicadReturnPanel, applyReturn } from "./pcba_kicad.js";
 
 /* the formats, as cards : one colour per state — read today, to come — a pictogram per kind of file */
 const COMING = [
-  { what: "Aller-retour avec KiCad", says: "écrire le projet KiCad de la carte, puis le relire en trois voies : ce que vous avez retouché dans KiCad gardé et verrouillé, ce qu'Orbit a changé depuis aussi", icon: "export" },
 ];
 function formatCards() {
   const read = IMPORT_FORMATS.read.map((f) => el("div", { class: "imp-card on", style: { "--g": "var(--ok, #2e8b57)" } }, icon(f.kind === "odb" ? "layers" : f.kind === "gerber" ? "drill" : f.kind === "ipc2581" ? "export" : "pcb"), el("div", null, el("b", null, f.what), badge("lu", "ok"), el("small", null, `.${f.ext.join(", .")} — ${f.says}`))));
@@ -58,8 +58,9 @@ function summary(r) {
 /** The dialog. o : { files } to start with files already dropped. */
 export function openBoardImport(o = {}) {
   const area = el("div", { class: "imp-body" }), input = el("input", { type: "file", multiple: true, hidden: true, accept: ".kicad_pcb,.kicad_sch,.kicad_pro,.zip,.tgz,.tar,.gz,.gbr,.ger,.gtl,.gbl,.gko,.gm1,.gts,.gbs,.gto,.gbo,.gtp,.gbp,.g1,.g2,.g3,.g4,.drl,.xln,.txt,.ipc,.356,.d356,.csv,.xml,.cvg,.PrjPcb,.PcbDoc,.brd", "data-board-import-file": "" });
-  let result = null;
+  let result = null, ret = null;
   const ok = btn("Importer la carte", () => commit(), { primary: true, icon: "check", tip: "Ajoute la carte lue au projet, en une étape annulable (Ctrl + Z)" }); ok.disabled = true;
+  const back = btn("Reprendre le retour de KiCad", () => { applyReturn(ret, result); m.close(); }, { primary: true, icon: "history", tip: "Reprend, en une étape annulable (Ctrl + Z), ce que KiCad a changé depuis l'export — verrouillé — et garde ce qu'Orbit a changé" }); back.hidden = true;
   const drop = el("label", { class: "imp-drop", tabindex: "0", "data-board-import-drop": "" }, icon("upload"), el("b", null, "Déposez les fichiers de la carte ici"), el("small", null, "ou cliquez pour les choisir — un projet KiCad (le .kicad_pcb avec ses .kicad_sch et son .kicad_pro, ou le dossier en .zip), un modèle ODB++ (.tgz, .tar, .zip), un fichier IPC-2581 (.xml : celui d'Altium, avec son .PrjPcb si vous voulez), ou un dossier de fabrication (les Gerber, le perçage, l'IPC-D-356, le placement et la nomenclature — ou leur .zip)"), input);
   const read = async (fileList) => {
     const files = await Promise.all([...fileList].map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
@@ -67,15 +68,18 @@ export function openBoardImport(o = {}) {
     try {
       result = await underVeil(pageVeil(), "Lecture de la carte…", () => importFiles(files), { kernel: false, cancelled: "Lecture annulée : rien n'a été ajouté au projet." });
       if (!result) return;
-      area.append(summary(result)); ok.disabled = false;
-    } catch (e) { result = null; ok.disabled = true; area.append(el("p", { class: "imp-error", role: "alert" }, icon("warning"), e.message)); }
+      ret = result.base ? kicadReturnPanel(result) : null;
+      if (ret) area.append(ret.el);
+      area.append(summary(result)); ok.disabled = false; back.hidden = !ret;
+      ok.querySelector("span").textContent = ret ? "Importer comme une nouvelle carte" : "Importer la carte"; ok.classList.toggle("btn-primary", !ret);
+    } catch (e) { result = null; ret = null; back.hidden = true; ok.disabled = true; area.append(el("p", { class: "imp-error", role: "alert" }, icon("warning"), e.message)); }
   };
   input.addEventListener("change", () => { if (input.files.length) read(input.files); input.value = ""; });
   drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files.length) read(e.dataTransfer.files); });
   drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
-  const m = modal("Importer une carte", [formatCards(), drop, area, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
+  const m = modal("Importer une carte", [formatCards(), drop, area, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok, back)], { wide: true });
   function commit() {
     if (!result) return;
     const id = store.uniqueId(result.board.id || "IMPORT"); let done = null;
