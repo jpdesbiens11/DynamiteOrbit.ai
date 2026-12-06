@@ -10,6 +10,7 @@
    no image enters the repository ; an image the designer brings stays in the project. Pure : no kernel, no DOM. */
 
 import { labelSvg, labelPatch, labelFrame, textEms } from "./labels.js";
+import { FACES } from "../cad/vec.js";
 
 const r2 = (x) => Math.round(x * 100) / 100, fr = (x) => String(r2(x)).replace(".", ","), esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -121,4 +122,16 @@ export function overlayPart(m, id) {
     notes: [`Couches d'impression au verso, dans l'ordre : les couleurs (${[...new Set([m.art.ink, ...m.legends.map((g) => g.ink).filter(Boolean)])].join(", ")}), puis le fond ${m.art.paper && m.art.paper !== "none" ? m.art.paper : "—"}, les fenêtres laissées claires (${m.windows.map((g) => g.id).join(", ") || "aucune"}) ; un adhésif transparent sous les fenêtres.`,
       `Film de polycarbonate de ${String(t).replace(".", ",")} mm, d'usage (aucune page de fabricant de façades n'a pu être lue) : la fiche du fabricant fait foi. Les fenêtres sont des zones claires du film, pas des trous (leurs découpes, à Off, se mettent à On pour une découpe).`,
       `Collée par un adhésif transfert (interface IF1, clé overlay_${m.id}) : la face qui la reçoit porte la même clé, côté B.`] };
+}
+/** The face that RECEIVES an overlay : on the part that carries the marking, the bonded interface of the overlay's back, side B — its key and its
+    parameters —, laid at the place of the marking and turned as its frame. Mated (the same key : the automatic mating takes it), the overlay
+    lands on its marking, its place and its turn kept (v0.335.0 — the overlay made a part came back at the origin : 14 mm off on the Rover). A
+    transfer tape adds no geometry on side B. null when the marking is not laid flat on a face square to an axis. part : the part, for a free id. */
+export function overlaySeat(m, part = null) {
+  const F = m && m.on ? labelFrame(m) : null; if (!F || F.wrap !== "flat") return null;
+  const k = F.n.findIndex((x) => Math.abs(Math.abs(x) - 1) < 1e-9); if (k < 0) return null;
+  const face = `${F.n[k] > 0 ? "+" : "-"}${"XYZ"[k]}`, G = FACES[face], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const rot = r2(Math.atan2(dot(F.u, G.v), dot(F.u, G.u)) * 180 / Math.PI) + 0, I = overlayPart(m, "OVERLAY").interfaces[0];      // the overlay's back : its u along the marking's right
+  const ids = new Set(((part && part.interfaces) || []).map((i) => i.id)); let n = ids.size + 1; while (ids.has(`IF${n}`)) n++;
+  return { id: `IF${n}`, type: "bond", name: `Accueil de la façade ${m.id}`, key: I.key, partner: `${m.name || "Façade"} — overlay`, side: "B", face, at: [r2(F.o[G.plane[0]]) + 0, r2(F.o[G.plane[1]]) + 0], level: r2(F.o[k]) + 0, ...(rot ? { rot } : {}), params: { ...I.params }, opts: {} };
 }

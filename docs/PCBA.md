@@ -635,6 +635,9 @@ Ce qu'un projet réel a montré (5 décembre 2026), refait ici sur des cartes fi
   (`blockProblems`) et le guide d'une carte qui en porterait. Un port que de nouveaux paramètres retirent perd sa liaison à la reconstruction.
 - **Aucun paramètre réinterprété en silence** (`paramProblems`) : un paramètre inconnu, une valeur hors de la plage (`pins=64` sur un gabarit
   de 32 ou 48 broches) ou hors des choix est dit — ce qui a été demandé reste sur le bloc (`asked`), le guide et le bloc le montrent.
+  **Un paramètre laissé vide** (`""`) qui retombe sur sa valeur d'office est dit de même (v0.335.0 : « fiducials est vide : le gabarit
+  retient sa valeur d'office, 3 ») ; un paramètre de texte marqué `empty` (« Nets à sonder » du bloc `test`, v0.331.0) tient la chaîne vide
+  pour « aucun », et la fiche du gabarit le dit (`empty: true` dans `blockSheet`, ce que lit une IA).
 - **`part=` et `footprint=` sur tout bloc** (le premier composant ; `block.pick`) **et tout composant de bloc** (`block.use = { <local>: { part,
   footprint, comp } }`) : une référence écrite sur le composant (le composant de la bibliothèque qui porte ce MPN prend sa place ; une pièce
   du catalogue amène son numéro LCSC et sa classe JLCPCB) ; une empreinte de la bibliothèque, du projet, ou un nom à générer

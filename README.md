@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent trente-quatrième itération (v0.334.0 : le calage d'un motif de vis — un joint vissé compare ses deux motifs là où les trous tombent dans l'assemblage, le côté B miroité et le joint tourné ; le solveur pose la pièce à la rotation qui fait coïncider les trous, et dit quand aucune ne le fait ; un jumeau de carte écrit avant v0.332.0, qui perçait le miroir des trous de sa carte, est remis à l'ouverture du projet).
+> Trois cent trente-cinquième itération (v0.335.0 : la façade d'un marquage faite pièce tombe sur son marquage — la pièce qui la porte reçoit, dans la même étape, la face qui l'accueille (interface collée, même clé), et l'assemblage l'y accouple, posée et tournée comme l'impression ; un paramètre de bloc PCBA laissé vide qui retombe sur sa valeur d'office est dit au bloc et au guide, et la fiche d'un bloc dit quand un texte vide est une valeur ; v0.334.0 : le calage d'un motif de vis — un joint vissé compare ses deux motifs là où les trous tombent dans l'assemblage, le côté B miroité et le joint tourné ; le solveur pose la pièce à la rotation qui fait coïncider les trous, et dit quand aucune ne le fait ; un jumeau de carte écrit avant v0.332.0, qui perçait le miroir des trous de sa carte, est remis à l'ouverture du projet).
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
 

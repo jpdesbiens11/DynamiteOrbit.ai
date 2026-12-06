@@ -6,11 +6,21 @@
 import { el, btn, field, toast, onOff, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { go } from "../core/app.js";
-import { importPart } from "../core/importer.js";
+import { validateSpec } from "../cad/build.js";
 import { surfaceAt, moveLabel } from "../core/labels.js";
-import { MARK_PROCESSES, MARK_ICONS, WINDOW_TINTS, blankMarking, brandMarking, ledOverlay, nextMarkId, tidyMarking, markingChecks, overlayPart } from "../core/marking.js";
+import { MARK_PROCESSES, MARK_ICONS, WINDOW_TINTS, blankMarking, brandMarking, ledOverlay, nextMarkId, tidyMarking, markingChecks, overlayPart, overlaySeat } from "../core/marking.js";
 
 const fr = (x) => String(Math.round(x * 100) / 100).replace(".", ",");
+/** « En faire une pièce » : the overlay as a part of its own AND, on the part that carries the marking, the face that receives it at the place of
+    the marking (overlaySeat) — one step : mated by its key in an assembly, the overlay lands where its marking is, turned as it. */
+function makeOverlay(id, m) {
+  const o = overlayPart(m, store.nextPartId()), v = validateSpec(o); if (v.errors.length) { toast(v.errors.join(" "), "error"); return; }
+  let seat = null;
+  store.commit(`${id} : la façade ${m.id}, une pièce à part (${o.id})`, (p) => { p.parts.push(o); const host = p.parts.find((x) => x.id === id); seat = host ? overlaySeat(m, host) : null; if (!seat) return;
+    const L = host.interfaces || (host.interfaces = []), old = L.find((i) => i.key === seat.key); if (old) Object.assign(old, { ...seat, id: old.id }); else L.push(seat); }, { part: o.id });
+  toast(`${o.id} : la façade, une pièce du commerce à part (film, couches, fenêtres)${seat ? ` ; ${id} porte la face qui la reçoit (clé ${seat.key}) — dans un assemblage, elle tombe sur son marquage` : " ; le marquage n'est pas posé à plat sur une face d'équerre : à placer à la main"}.`, "success", 6000);
+  go(`#/parts/${encodeURIComponent(o.id)}`);
+}
 /** One step that changes the markings of a part. */
 const change = (id, label, fn) => store.updatePart(id, (x) => { const L = (x.marking || []).map((m, k) => tidyMarking(m, k)); fn(L); x.marking = L; if (!L.length) delete x.marking; }, `${id} : ${label}`);
 /** Where a point picked in the view sits on the part : a flat face only (a marking is laid flat). → { p, n } or null */
@@ -49,7 +59,7 @@ export function markingSection(o) {
         el("select", { "aria-label": `Pictogramme pour ${m.id}`, onChange: (e) => { if (e.target.value) set("pictogramme ajouté", (q) => { q.icons.push({ x: -q.w / 2 + 5, y: 0, kind: e.target.value, size: Math.min(6, q.h * 0.6), ink: q.art.ink }); }); } }, el("option", { value: "" }, "+ pictogramme"), Object.entries(MARK_ICONS).map(([k, v]) => el("option", { value: k }, `${v.label} (${v.fr.toLowerCase()})`))),
         P.windows ? btn("Fenêtre", () => set("fenêtre ajoutée", (q) => { q.windows.push({ id: `W${q.windows.length + 1}`, x: 0, y: 0, w: 4, h: 4, r: 2, tint: "clear" }); }), { small: true, icon: "plus", tip: "Une zone claire du film : on voit la DEL dessous" }) : null,
         ...[[-1, 0, "←"], [1, 0, "→"], [0, 1, "↑"], [0, -1, "↓"]].map(([dx, dy, a]) => btn(a, () => set("déplacé", (q) => { if (q.on) moveLabel(q, dx, dy); }), { small: true, tip: "Glisser de 1 mm sur sa face" })),
-        m.process === "overlay" ? btn("En faire une pièce", () => { const r = importPart(overlayPart(m, store.nextPartId()), { replace: false }); if (r.errors && r.errors.length) toast(r.errors.join(" "), "error"); else { toast(`${r.id} : la façade, une pièce du commerce à part (film, couches, fenêtres).`, "success", 5000); go(`#/parts/${encodeURIComponent(r.id)}`); } }, { small: true, icon: "part", tip: "La façade comme pièce achetée : un film de polycarbonate, ses couches d'impression et ses fenêtres dans ses notes" }) : null,
+        m.process === "overlay" ? btn("En faire une pièce", () => makeOverlay(id, m), { small: true, icon: "part", cls: "overlay-part", tip: "La façade comme pièce achetée : un film de polycarbonate, ses couches d'impression et ses fenêtres dans ses notes — et, sur cette pièce, la face qui la reçoit, à la place du marquage : dans un assemblage, elle s'y accouple" }) : null,
         btn("", () => change(id, `${m.id} retiré`, (X) => { const k = X.findIndex((q) => q.id === m.id); if (k >= 0) X.splice(k, 1); }), { small: true, icon: "trash", danger: true, tip: `Retirer ${m.id}` })));
     sec.append(card);
   }

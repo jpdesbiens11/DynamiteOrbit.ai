@@ -31,7 +31,7 @@ export function blockSheet(id, given = {}) {
   const t = BLOCKS[id]; if (!t) return null;
   const built = buildBlock(id, given);
   return { id, name: t.name, category: t.category, function: typeof t.function === "string" ? t.function : blockSentence(t, blockParams(t)), desc: t.desc || "",
-    params: Object.entries(t.params || {}).map(([key, p]) => ({ key, label: p.label, unit: p.unit || "", default: p.default, min: p.min ?? null, max: p.max ?? null, options: p.options || null, labels: p.labels || null, text: !!p.text })),
+    params: Object.entries(t.params || {}).map(([key, p]) => ({ key, label: p.label, unit: p.unit || "", default: p.default, min: p.min ?? null, max: p.max ?? null, options: p.options || null, labels: p.labels || null, text: !!p.text, ...(p.empty ? { empty: true } : {}) })),
     ports: Object.entries(built.ports).map(([name, p]) => ({ name, dir: p.dir, suggest: p.suggest, pool: !!p.pool, lazy: !!p.lazy, spare: !!p.spare, pin: p.lazy ? p.pin : null })),
     parts: built.parts.map((p) => ({ id: p.id, comp: p.comp, value: p.value || "", role: p.role || "" })) };
 }
@@ -45,8 +45,9 @@ export function paramProblems(template, given = {}) {
   const t = BLOCKS[template]; if (!t) return [];
   const out = [], P = t.params || {}, say = (param, asked, used, text) => out.push({ level: "warn", param, asked, used, text });
   for (const [k, v] of Object.entries(given || {})) {
-    if (v === undefined || v === "" || v === null) continue;
+    if (v === undefined || v === null) continue;
     const d = P[k];
+    if (v === "") { if (d && !d.empty && d.default !== "" && d.default !== undefined) say(k, v, d.default, `${k} est vide : le gabarit retient sa valeur d'office, ${d.default}${d.unit ? ` ${d.unit}` : ""}${d.text ? " — donnez la valeur voulue" : ""}`); continue; }      // a parameter not held is said, never the default in silence (an `empty` one holds "" : « none »)
     if (!d && (k === "part" || k === "footprint")) continue;      // universal : the MPN and the land pattern of the block's first part (pcba/synth.js)
     if (d && d.text && d.known && !d.known.includes(String(v).toLowerCase())) { say(k, v, v, `${k}=${v} : le gabarit ne connaît pas cette référence — il pose son composant générique et y écrit la référence ; ses broches sont celles du générique, pas celles de ${v} (créez son composant dans la Bibliothèque pour les siennes)`); continue; }
     if (!d) { say(k, v, null, `paramètre « ${k} » inconnu du gabarit ${template}, laissé de côté (connus : ${Object.keys(P).join(", ") || "aucun"})`); continue; }
