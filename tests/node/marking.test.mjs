@@ -58,3 +58,19 @@ test("it goes on the drawing, it reads back exactly from its .dwiz, the overlay 
   const o = overlayPart(markingsOf(p)[1], "OVL-1"); assert.equal(o.process, "purchased"); assert.equal(o.marking.length, 1); assert.equal(o.features.filter((f) => /^fenetre_/.test(f.id)).length, 4); assert.match(o.notes[0], /fenêtres laissées claires \(W1, W2, W3, W4\)/);
   const g = glossary(); assert.ok(g.some((r) => r.en === "Graphic overlay" && /verso/.test(r.fr))); assert.ok(g.some((r) => r.en === "Wire harness"));
 });
+
+test("the overlay as a part follows the turn of its marking : the print on the film, the windows under their windows, a bonded face −Z", async () => {
+  const K = await kernel();
+  for (const turn of [0, 90, 180, 270]) {
+    const m = tidyMarking(ledOverlay("M2", { turn, on: { p: [60, 20, 3], n: [0, 0, 1] } })), o = overlayPart(m, "OVL-1"), L = o.params.L.value, W = o.params.W.value, t = o.params.t.value;
+    assert.deepEqual([L, W], turn % 180 ? [16, 44] : [44, 16], `turn ${turn} : the film turns with the print`);
+    const c = markingCorners(tidyMarking(o.marking[0]));
+    for (const p of c) assert.ok(p[0] >= -1e-6 && p[0] <= L + 1e-6 && p[1] >= -1e-6 && p[1] <= W + 1e-6 && Math.abs(p[2] - t) < 1e-6, `turn ${turn} : corner ${p} on the film`);
+    const at = (g) => { const a = turn * Math.PI / 180; return [L / 2 + g.x * Math.cos(a) - g.y * Math.sin(a), W / 2 + g.x * Math.sin(a) + g.y * Math.cos(a)]; };
+    for (const g of m.windows) { const f = o.features.find((x) => x.id === `fenetre_${g.id}`), [cx, cy] = at(g);
+      assert.ok(Math.abs(f.at[0] + f.size[0] / 2 - cx) < 0.01 && Math.abs(f.at[1] + f.size[1] / 2 - cy) < 0.01, `turn ${turn} : the cut of ${g.id} under its window`);
+      assert.ok(f.at[0] >= 0 && f.at[1] >= 0 && f.at[0] + f.size[0] <= L && f.at[1] + f.size[1] <= W, `turn ${turn} : the cut of ${g.id} in the film`); }
+    const I = o.interfaces[0]; assert.equal(I.type, "bond"); assert.equal(I.face, "-Z"); assert.equal(I.key, "overlay_M2"); assert.deepEqual([I.params.w, I.params.h, ...I.at], [L, W, L / 2, W / 2]);
+    if (turn === 90) { const b = buildPart(K, o); assert.ok(!(b.errors || []).length, (b.errors || []).join(" ")); const B = b.bbox || b.box; if (B) assert.deepEqual([B[3] - B[0], B[4] - B[1]].map((x) => Math.round(x * 100) / 100), [16, 44]); }
+  }
+});
