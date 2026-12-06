@@ -1,4 +1,43 @@
-# Deux pièces moulées, pour apprendre
+# Moulage et fonderie : un projet par procédé
+
+Demande de JP (5 décembre 2026) : « refaire l'exemple demo des pièces moulées injectées plastiques et high pressure die cast
+métalliques… dimensionner comme tu veux le tout selon l'application visée. L'important est que le feature respecte le DFM » ;
+puis « sépare les demo de pièce et fais un projet pour chaque type, la pièce seulement et les analyses clés FEA / analytique
+pour commencer sa validation ». Le registre : `web/js/demo/demo_cast.js` (`CAST_DEMOS`, une ligne par procédé, une carte de
+l'accueil chacune), tenu par `tests/node/cast_demos.test.mjs` : chaque pièce se construit, passe ses règles DFx **sur son
+maillage** sans erreur ni avertissement, son moule a un gate choisi et rien « à corriger » ni « à vérifier », sa gamme se joue
+dans l'Atelier de fab, ses notes citent des règles du livre de son procédé, son dessin a l'anglais de chaque texte, ses cas de
+la Simulation nomment des endroits que la pièce a, ses calculs gardés ont le verdict « ok » et une matière de la base des médias.
+
+Pièces **originales**, inspirées des principes des pièces de l'industrie : aucune image, aucun dessin, aucune marque repris.
+Les cas de charge sont des **charges statiques équivalentes**, et chaque cas le dit. Le mouliste et la fonderie ont le dernier mot.
+
+## 1. Injection plastique — le châssis porteur (`EDU-IM`, v0.310.0)
+
+Le châssis intérieur d'un enregistreur de données portatif (produit fictif) : il porte deux cellules 18650 dans un berceau
+et la carte électronique, qu'il tient par deux crochets élastiques, sans vis. PC-ABS, 150 × 90 × 26 mm, environ 62 g
+(`web/js/demo/demo_cast_im.js`).
+
+| Ce que la pièce montre | Comment | Règle de l'outil |
+|---|---|---|
+| Paroi unique | 2 mm partout ; cloison 1,6 mm (80 %) ; nervures 1,2 mm (60 %) | MLD-01, MLD-08 |
+| Dépouilles | 1° sur les parois (`tub`), 0,5° sur la cloison et les nervures | MLD-02 |
+| Aucun tiroir | Les sorties de câble et du connecteur sont des encoches ouvertes au plan de joint : le noyau les forme | MLD-07 |
+| Crochets élastiques sans lifter | Bras 1,4 × 10 mm libre sur 14,2 mm, lèvre de 1,2 mm vers la carte : 1,25 % de déformation pour 2 % ; la lèvre est formée par une broche de l'empreinte qui passe par une fenêtre du fond (shut-off) | MLD-11 |
+| Bossages | Ø8 pour inserts M2,5 posés à chaud (trou Ø4), détachés des parois | MLD-03 |
+| Rayons | Rayon intérieur du fond 1 mm, la moitié de la paroi | MLD-04 |
+| Point d'injection | Edge gate au plan de joint, côté −X, vestige ≤ 1 mm | — (plan du moule) |
+
+Analyses gardées dans le projet : deux cas de la Simulation sur la pièce — « Chute de 1,2 m — la carte sur ses quatre
+bossages » (les quatre bossages de fixation tenus, 353 N sur ceux de la carte : 60 g arrêtés sur 2 mm, environ 600 g) et
+« Chute sur le bout — les cellules poussent la paroi −X » (553 N) — et le calcul du crochet (poutre encastrée, PC-ABS de la
+base des médias : l'effort qui écarte le bras de la profondeur de la lèvre, la contrainte, la flèche). Les masses de la carte
+et des cellules et la distance d'arrêt sont des **exemples**, pas des mesures.
+
+Les ids des règles des skills par procédé (session E du programme du 5 décembre) remplaceront ceux de l'outil dans les notes
+quand ils seront publiés. Les deux pièces de l'ancienne démonstration (ci-dessous) restent jusqu'à la publication du HPDC.
+
+# Deux pièces moulées, pour apprendre (ancienne démonstration)
 
 Demande de JP (point 14 du plan, 20 novembre 2026 : « c'est vraiment important ») : une pièce plastique moulée par injection
 — ribs, parting line, points d'injection (gates), dépouilles — et une pièce die cast haute pression ; « on doit voir le flux

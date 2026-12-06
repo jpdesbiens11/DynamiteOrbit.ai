@@ -10,8 +10,9 @@ import { DEMO_ROCKET } from "../../web/js/demo/demo_rocket.js";
 import { DEMO_DRIVE } from "../../web/js/demo/demo_drive.js";
 import { inverterProject } from "../../web/js/demo/demo_inverter.js";
 import { moldedProject } from "../../web/js/demo/demo_molded.js";
+import { imProject } from "../../web/js/demo/demo_cast_im.js";
 
-const demos = () => [DEMO_ROVER, DEMO_ROCKET, DEMO_DRIVE, inverterProject(), moldedProject()];
+const demos = () => [DEMO_ROVER, DEMO_ROCKET, DEMO_DRIVE, inverterProject(), moldedProject(), imProject()];
 const blank = { dw: "project/1", id: "x", name: "", description: "", created: "", updated: "", author: "", parts: [], assemblies: [], log: [] };      // core/store.js : blank()
 
 test("every key of every demonstration, of a blank project and of the .dwiz project schema is declared", () => {
