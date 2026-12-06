@@ -13,7 +13,8 @@ import { asmGroups } from "../core/artefact_groups.js";
 import { buildAssembly } from "../core/asm_scene.js";
 import { flatAsm } from "../core/asm_levels.js";
 import { RenderStage } from "../core/render_stage.js";
-import { rasterLabel } from "../core/label_raster.js";
+import { rasterLabel, rasterMarking } from "../core/label_raster.js";
+import { markingPatch } from "../core/marking.js";
 import { labelPatch } from "../core/labels.js";
 import { toDwiz } from "../core/dwiz.js";
 import { aiRead, aiDiff } from "../core/ai_loop.js";
@@ -85,6 +86,7 @@ function render(main, args) {
     const token = ++st.token, ctx = st.ctx, r = R(); if (!ctx) return;
     const items = [];
     for (const inst of ctx.asm.instances) { if (inst.hidden) continue; const b = ctx.built[inst.part]; for (const body of b.bodies) items.push({ id: `${inst.id}/${body.name}`, mesh: body.mesh, matrix: ctx.sol.placements[inst.id], look: bodyLook(body, r.looks[inst.part], b.main, inst.look), data: { inst: inst.id, part: inst.part, body: body.name } }); }
+    for (const inst of ctx.asm.instances) { if (inst.hidden) continue; for (const m of (ctx.built[inst.part] || {}).marking || []) { const mesh = m.on && markingPatch(m), map = mesh && await rasterMarking(m); if (token !== st.token || !st.alive) return; if (map) items.push({ id: `${inst.id}/mark/${m.id}`, mesh, map, matrix: ctx.sol.placements[inst.id], data: { inst: inst.id, mark: m.id } }); } }      // the markings of the parts : a finish of the product (core/marking.js)
     if (r.labels) for (const l of asm().labels || []) { const m = l.on && l.inst && ctx.sol.placements[l.inst], mesh = m && labelPatch(l), map = mesh && await rasterLabel(l); if (token !== st.token || !st.alive) return; if (map) items.push({ id: `label/${l.id}`, mesh, map, matrix: m, data: { label: l.id } }); }
     const view0 = stage.viewNow(), target0 = stage.view.target.clone(), L = renderLights(r);
     stage.setScene(r.scene, r.ground, r.scale); stage.setContent(items, ctx.bbox); stage.setLights(L.lights, L.ambient, st.light); stage.setSamples(QUALITY[r.quality].n); stage.setExposure(r.exposure); stage.showLamps(st.lamps && st.tab === "lights");

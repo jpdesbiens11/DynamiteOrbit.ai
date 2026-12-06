@@ -15,6 +15,7 @@ import { compilePcb } from "./family_pcb.js";
 import { compileFolded } from "./family_folded.js";
 import { expandSpec } from "./shop.js";
 import { stockFacts, foldedStock } from "./stock.js";
+import { markingsOf } from "../core/marking.js";
 
 export const PART_VERSION = "part/1";
 
@@ -99,7 +100,7 @@ export function buildPart(K, source, opts = {}) {
   if (st.facts.stock && st.facts.stock.rawVolume && bodies.length) st.facts.stock.utilisation = bodies[0].volume / st.facts.stock.rawVolume;
   if (!bodies.length && !st.log.some((l) => l.level === "error")) st.log.push({ level: "error", msg: "La pièce n'a aucun volume. Correctif : donnez la matière première (« stock »), ou au moins un « box », « extrude » ou un bloc « extrusion » / « pcb »." });
   return { id: spec.id, name: spec.name, bodies, interfaces: ifaces, params: { defs, scope }, facts: st.facts, log: st.log, main: st.main,
-    bbox: bbox || [0, 0, 0, 0, 0, 0], volume, mass, cog: mass > 0 ? cogAcc.map((x) => x / mass) : [0, 0, 0], ms: Date.now() - t0 };
+    marking: markingsOf(source), bbox: bbox || [0, 0, 0, 0, 0, 0], volume, mass, cog: mass > 0 ? cogAcc.map((x) => x / mass) : [0, 0, 0], ms: Date.now() - t0 };
 }
 
 /** Cheap structural validation of a spec before building (clear messages for pasted interview results). */

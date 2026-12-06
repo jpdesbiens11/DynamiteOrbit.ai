@@ -17,7 +17,8 @@ import { hatch } from "./hatch.js";
 import { interfaceType, patternPoints } from "../cad/interfaces.js";
 import { materialOrDefault, PROCESSES, processName } from "../cad/materials.js";
 import { FACES } from "../cad/vec.js";
-import { dimensionList, holeRows, dimText, classNotes, len, massOf, drawingUnit, inDrawingUnits, inDrawingWords, say } from "./dim_model.js";
+import { dimensionList, holeRows, dimText, classNotes, len, massOf, drawingUnit, inDrawingUnits, inDrawingWords, say } from "./dim_model.js";import { markingRows, markingsOf, markingCorners } from "../core/marking.js";
+
 
 export const VIEW_DEFS = {
   front: { dir: [0, 1, 0], xdir: [1, 0, 0], ax: [0, 2], label: "FRONT" },
@@ -101,7 +102,8 @@ export function noteList(spec, sem, dims, o = {}) {
   return [{ key: "standard", text: uosNote(u, drawingUnit() === "in") },
     { key: "material", text: `Material: ${mat.name}.${spec.finish ? ` Finish: ${say(spec.finish)}.` : ""} Process: ${processName(spec.process) || "to be defined"}. Break sharp edges ${len(0.2)} to ${len(0.5)} ${drawingUnit()}; deburr.` },
     { key: "marks", text: "Each dimension carries a numbered round balloon, on the view that shows it or in the table (sheet 2 when there is one). Each geometric tolerance is a feature control frame with a leader to the feature it controls; above it, the number of features and their tags in the hole table. Boxed dimensions (in brackets in the table) are basic dimensions: they locate a pattern toleranced in position relative to datums A, B and C." },
-    ...classNotes(dims).map((text, i) => ({ key: `class${i + 1}`, text })), ...[...rules].map(([rule, names], i) => ({ key: `rule${i + 1}`, text: `Position tolerances calculated (${rule}): ${names.map(say).join("; ")}.` }))];
+    ...classNotes(dims).map((text, i) => ({ key: `class${i + 1}`, text })), ...[...rules].map(([rule, names], i) => ({ key: `rule${i + 1}`, text: `Position tolerances calculated (${rule}): ${names.map(say).join("; ")}.` })),
+    ...markingRows(spec).map((m, i) => ({ key: `marking${i + 1}`, text: `Marking ${m.id}${m.name ? ` (${say(m.name)})` : ""}: ${m.process}, ${len(m.w)} x ${len(m.h)} ${drawingUnit()}${m.at ? `, centred at ${m.at.map((v) => len(v)).join(", ")} on the face of normal (${m.face.join(", ")})` : ", position to be given"}; colours ${m.colors.join(", ") || "per artwork"}${m.legends.length ? `; legends: ${m.legends.map(say).join(", ")}` : ""}${m.windows ? `; ${m.windows} clear window(s)` : ""}. Artwork: the SVG of the marking, at scale (outlined on the view, chain line).` }))];
 }
 /** The notes every part drawing carries — those the project keeps On — then those of the part. */
 export function drawingNotes(spec, sem, dims, o = {}) {
@@ -213,6 +215,10 @@ function composeSheet(sheet0, data, minIdx = 0) {
   /* holes : centre marks and tags in the view that faces them */
   const viewOf = { "+Z": "top", "-Z": "top", "-Y": "front", "+Y": "front", "+X": "right", "-X": "right" }, pos = new Map();
   for (const h of holes) { const v = viewOf[h.face]; if (!v) continue; const c = T[v]([h.x, h.y]), r = Math.max(h.d / 2 * s, 0.8); pos.set(h.tag, c); centerMark(sheet, c, r, { over: 1.5 }); if (holes.length <= 40) sheet.text(c[0] + r + 0.8, c[1] - r - 0.5, h.tag, { size: 2.2, font: "italic", color: "#333333" }); }
+  /* markings : their outline on the view that faces them, a chain line and their tag (core/marking.js) */
+  for (const m of markingsOf(spec)) { const c = markingCorners(m); if (!c || !m.on) continue; const n = m.on.n, k = n.findIndex((x) => Math.abs(Math.abs(x) - 1) < 1e-6); if (k < 0) continue;
+    const face = `${n[k] > 0 ? "+" : "-"}${"XYZ"[k]}`, v = viewOf[face]; if (!v || !T[v]) continue; const ax = VIEW_DEFS[v].ax, pts = c.map((p) => T[v]([p[ax[0]], p[ax[1]]]));
+    sheet.polyline(pts, { close: true, w: 0.25, dash: "phantom" }); sheet.text(pts[2][0] + 1, pts[2][1] - 1, m.id, { size: 2.2, font: "italic" }); }
   /* datums */
   const dA = sem.datums[0], FA = FACES[dA.face];
   if (FA && FA.axis === 2) { const zA = dA.level ?? (FA.n[2] > 0 ? bb[5] : bb[2]); const p = T.front([B.front.x0 + B.front.w * 0.78, zA]); datumFeature(sheet, p[0], p[1], "A", { dir: FA.n[2] > 0 ? "up" : "down" }); }

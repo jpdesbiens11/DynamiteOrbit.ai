@@ -95,7 +95,7 @@ export class Viewer {
     const opacity = def.opacity ?? 1, map = def.map && def.mesh.uv ? new THREE.CanvasTexture(def.map) : null;       // a picture laid on the mesh (a label) : drawn just above what carries it
     if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; }
     const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(map ? "#ffffff" : def.color || token(this.el, "--view-part", "#a8b0b8")), map, metalness: 0.08, roughness: 0.62, side: THREE.DoubleSide,
-      polygonOffset: true, polygonOffsetFactor: map ? -3 : 1, polygonOffsetUnits: map ? -3 : 1, transparent: opacity < 1 || !!map, opacity, depthWrite: opacity >= 1 });
+      polygonOffset: true, polygonOffsetFactor: map ? -3 : 1, polygonOffsetUnits: map ? -3 : 1, transparent: opacity < 1 || !!map, opacity, depthWrite: opacity >= 1, ...(map ? { alphaTest: 0.02 } : {}) });
     const mesh = new THREE.Mesh(g, mat);
     if (def.look && !map) paintLook(mesh, def.mesh, def.look);      // the pattern laid on the part (a camouflage) and its sheen
     const eg = new THREE.BufferGeometry();

@@ -12,3 +12,7 @@
 .hr-line select, .hr-line input[type="text"] { min-width: 0; max-width: 9rem; }
 .hr-via { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
 .hr-swatch { display: inline-block; width: .9rem; height: .9rem; border-radius: 50%; border: 3px solid; box-sizing: border-box; flex: none; }
+/* Pièces › Marquage (modules/part_marking.js) : one card per marking, the colour of its process on its left */
+.mk-card { padding: .35rem .5rem .45rem; margin-bottom: .5rem; border-radius: 6px; background: var(--bg-soft, #f6f8fa); display: grid; gap: .2rem; }
+.mk-card.on { outline: 2px solid var(--accent, #ffd23f); }
+.mk-card .hr-line input[type="text"] { flex: 1 1 6rem; }

@@ -26,6 +26,8 @@ import { partGestures, PART_KEYS } from "./part_gestures.js";
 import { partPicker, partsSection } from "./part_list.js";
 import { featureRows } from "./part_tree.js";
 import { flatToggle } from "./flat_view.js";
+import { markingSection, markingMenu } from "./part_marking.js";
+
 
 const OP_ICON = { box: "part", cylinder: "part", extrude: "extrusion", revolve: "refresh", hole: "bolt", pocket: "section", pad: "layers", slot: "minus", boss: "bolt", shell: "layers", fillet: "edit", chamfer: "edit", interfaces: "interfaces",
   drill: "drill", tap: "tap", cbore: "drill", csink: "drill", ream: "drill", mill: "mill", groove: "mill", face: "mill", step: "mill", outline: "laser", turn: "lathe", bore: "lathe", break_edges: "deburr", deburr: "deburr", finish: "palette" };
@@ -141,7 +143,7 @@ export function partStudio(main, args, cfg) {
     return { face, at: [r(hit.local[plane[0]]), r(hit.local[plane[1]])], level: Math.abs(lvl - ext) > 0.01 ? lvl : undefined };
   }
   const showKeys = () => modal("La pièce à la souris et au clavier", el("table", { class: "data" }, el("tbody", null, PART_KEYS.map(([k, t]) => el("tr", null, el("td", { class: "nowrap" }, el("kbd", null, k)), el("td", null, t))))));
-  gest = partGestures({ st, id, vp, view, chip: picked, faceOfHit, editFeature: (i) => editFeature(i), editIface: (iid) => editIface(iid), showKeys, menuExtra: (h) => pins.menu(h) });
+  gest = partGestures({ st, id, vp, view, chip: picked, faceOfHit, editFeature: (i) => editFeature(i), editIface: (iid) => editIface(iid), showKeys, menuExtra: (h) => [...pins.menu(h), ...(st.spec && !st.spec.step && !st.spec.harness ? markingMenu(st.spec.id, h, st.mark) : [])] });
   function onHover(hit) {
     if (!hit || !hit.face) { hover.classList.add("hidden"); return; }
     const f = hit.face, p = hit.local.map((x) => fmt(x, 1)).join(" ; ");
@@ -167,6 +169,7 @@ export function partStudio(main, args, cfg) {
     tree.append(...featureRows({ id, spec: s, st, built: st.built, icons: OP_ICON, edit: editFeature, redraw: renderLeft, iconBtn }));      // one line per operation ; Ctrl + click chooses several, a folder ranges a run of them (modules/part_tree.js)
     scroll.append(tree);
     if (!s.step) scroll.append(variantsSection({ spec: s, id }));      // the cousins of the part, each under its name
+    if (!s.step && !s.harness) scroll.append(markingSection({ spec: s, id: s.id, chosen: st.mark, choose: (m) => { st.mark = st.mark === m ? null : m; renderLeft(); } }));      // its marking : a finish of the product (modules/part_marking.js)
     scroll.append(el("div", { class: "side-section" }, el("h3", null, "Pièce"),
       btn("Dupliquer", () => { const c = JSON.parse(JSON.stringify(s)); c.id = store.uniqueId(s.id); c.name = `${s.name || s.id} (copie)`; const nid = store.addPart(c, `Pièce dupliquée : ${s.id}`); go(`#/${cfg.key}/${encodeURIComponent(nid)}`); }, { small: true, icon: "copy" }), " ",
       btn("STEP", async () => { try { const bytes = await underVeil({ set: (t, o) => vp.setBusy(t, o) }, `Écriture du STEP de ${s.id}…`, async () => { await kernel.build(s); return kernel.step([{ key: s.id, name: `${s.id} ${s.name || ""}`.trim() }], s.id); }, { after: () => rebuild(), cancelled: "Export annulé : aucun fichier n'a été écrit." });

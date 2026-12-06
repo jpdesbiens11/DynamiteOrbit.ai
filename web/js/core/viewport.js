@@ -5,6 +5,7 @@ import { loupeButton } from "./loupe.js";
 import { el, btn, icon, download, toast, copyText, modal } from "./dom.js";
 import { busyVeil } from "./busy.js";
 import { Viewer } from "./viewer.js";
+import { showMarkings } from "./label_raster.js";
 import { popupMenu, createSelection } from "./view_select.js";
 import { snapPrefs, snapMenu } from "./view_place.js";
 
@@ -135,6 +136,7 @@ export function showBuilt(viewer, built, o = {}) {
       explodeDir: o.explodeDir || null, pickable: o.pickable, data: { part: built.id, body: b.name, inst: o.inst || null, ...(o.data || {}) } });
     ids.push(id);
   }
+  if (o.marking !== false) ids.push(...showMarkings(viewer, built, { prefix: o.prefix, matrix: o.matrix, explodeDir: o.explodeDir, inst: o.inst }));      // the markings of the part : a finish of the product, shown wherever the part is (core/marking.js)
   return ids;
 }
 export function dataUrlBlob(url) {
