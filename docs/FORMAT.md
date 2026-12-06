@@ -314,11 +314,20 @@ clé qu'aucune ligne ne déclare (`autres/<clé>.dwiz`).
 écrite et relue telle quelle (« Autres données » ; « autres » dans un paquet d'échange) ; un fichier d'une version plus
 récente ou plus ancienne ; un STEP (AP203, AP214, AP242) pour une pièce faite ailleurs ; un .zip de .dwiz / .json ; un
 paquet d'échange entier, un dossier ou ses seuls fichiers changés avec leur manifeste ; l'export .csv de DynamiteAgile.
+**Une seule lecture de la réponse d'une IA** pour toutes les portes (`core/ai_answer.js`) — le bouton « IA » de chaque
+studio, la porte « Avec l'IA » de l'Atelier, « Rapporter un paquet » : le texte collé, un .dwiz ou un .json, un .zip de
+plusieurs artéfacts (un .dwiz chacun, nommés `<id>.part.dwiz`, `<id>.board.dwiz`… ; ses notes .md dites, pas appliquées),
+choisis ou déposés sur la fenêtre ; un paquet d'échange complet (son `manifest.json` dit `exchange@1`) va à la lecture en
+trois voies, jamais lu comme une simple réponse. Un élément verrouillé n'est pas écrasé, ce qu'une réponse apporte porte
+`origin: "ia"`, les relevés, les révisions, l'historique et le journal d'un projet ne sont jamais réécrits
+(`core/ai_guard.js`). La consigne demande un fichier en retour (`answerAsFile`, `core/ai_return.js`).
 
 **Il refuse, et dit pourquoi** — une pièce qui ne se valide pas ; un assemblage qui nomme une pièce absente ; une carte
 dont un bloc n'est pas un gabarit de la bibliothèque ; IGES, STL, OBJ, 3MF, Parasolid et formats natifs pour une pièce
 (exportez-la en STEP) ; dans un paquet d'échange, un genre inconnu, un artéfact sans id ou donné deux fois, un changement
-d'un artéfact en lecture seule ; une valeur qu'une réponse d'IA dit confirmée revient à confirmer.
+d'un artéfact en lecture seule ; une valeur qu'une réponse d'IA dit confirmée revient à confirmer ; dans une réponse
+d'IA, un fichier qui n'est ni .dwiz, ni .json, ni .zip, ni texte, et un STEP (il s'importe par l'Assemblage) — une
+réponse illisible ne change rien.
 
 **Il met à jour** — à l'ouverture, les chargeurs du store (`store.loaders`) mettent un document d'une version plus
 ancienne à ce qu'une plus récente attend (la variante en cours suit son arbre ; une carte reçoit la copie des composants

@@ -7,6 +7,7 @@
 import { el, btn, badge, toast, modal, copyText } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { tidyWords, wordsLeft, wordsBrief, readWords, wordsUnused } from "../core/drawing_words.js";
+import { fileIntoField } from "./answer_drop.js";      // the answer as a file too : .dwiz, .json, .zip, dropped or chosen
 
 const words = () => tidyWords(store.project && store.project.drawing && store.project.drawing.words);
 
@@ -37,7 +38,7 @@ export function wordsDialog(texts, sheetName) {
   const dlg = modal(`Anglais du dessin — ${sheetName}`, [
     el("p", { class: "muted", style: { fontSize: ".86rem", marginTop: 0 } }, "Chaque texte que le projet écrit sur cette feuille, et son anglais de dessin. Un texte laissé vide s'écrit tel quel."), el("div", { class: "form-actions", style: { justifyContent: "space-between" } }, count, sweep), list,
     el("details", { class: "dw-words-ai" }, el("summary", null, "Confier la liste à une IA"), el("p", { class: "muted", style: { fontSize: ".84rem" } }, "Copiez la consigne et la liste, collez-les dans l'IA de votre choix, puis collez sa réponse ici : les lignes se remplissent, vous relisez avant d'enregistrer."),
-      el("div", { class: "form-actions" }, btn("Copier pour une IA", async () => { const ok = await copyText(wordsBrief(texts, values())); toast(ok ? "Consigne et liste copiées." : "Copie impossible : sélectionnez le texte à la main.", ok ? "success" : "error"); }, { small: true, icon: "sparkle" })), paste, el("div", { class: "form-actions" }, btn("Lire la réponse", read, { small: true }))),
+      el("div", { class: "form-actions" }, btn("Copier pour une IA", async () => { const ok = await copyText(wordsBrief(texts, values())); toast(ok ? "Consigne et liste copiées." : "Copie impossible : sélectionnez le texte à la main.", ok ? "success" : "error"); }, { small: true, icon: "sparkle" })), paste, fileIntoField(paste), el("div", { class: "form-actions" }, btn("Lire la réponse", read, { small: true }))),
     el("div", { class: "form-actions" }, btn("Annuler", () => dlg.close(), { small: true }), btn("Enregistrer l'anglais", save, { primary: true, small: true, icon: "check" }))], { wide: true });
   tally(); return dlg;
 }

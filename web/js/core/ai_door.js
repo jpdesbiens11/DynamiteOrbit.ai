@@ -21,6 +21,7 @@ import { validateSpec } from "../cad/build.js";
 import { LANGUAGE_REFERENCE } from "../cad/language_doc.js";
 import { BLOCKS } from "../pcba/blocks.js";
 import { moreKey, moreCheck, moreApply } from "./ai_more.js";
+import { guardAnswer, stampIa } from "./ai_guard.js";
 
 /** What one may ask for. */
 export const SCOPES = [
@@ -49,7 +50,7 @@ export function doorPrompt(project, o = {}) {
     "- Pour MODIFIER une pièce du projet, renvoie-la ENTIÈRE avec le même \"id\" ; ne renvoie pas ce que tu ne changes pas.",
     "- Une pièce NOUVELLE porte un \"id\" nouveau, différent de ceux du projet.",
     "- Deux pièces qui se raccordent portent la MÊME interface (même \"type\", même \"key\", mêmes \"params\"), l'une côté A, l'autre côté B : la plateforme les accouple seule.");
-  L.push("", "RÉPONSE ATTENDUE — à la fin de l'entrevue, UN SEUL objet JSON dans un bloc de code, puis la liste courte de ce qui reste à vérifier par un humain :", "```json",
+  L.push("", "RÉPONSE ATTENDUE — à la fin de l'entrevue, UN FICHIER : un .zip de fichiers .dwiz, un par pièce et par assemblage (<id>.part.dwiz, <id>.assembly.dwiz), ou un fichier .json qui porte UN SEUL objet de cette forme — et, si ton interface ne rend pas de fichier, ce même objet dans un bloc de code. Puis la liste courte de ce qui reste à vérifier par un humain :", "```json",
     S.key === "assembly" ? `{ "parts": [ { …pièce complète… }, … ],\n  "assemblies": [ { "dw": "assembly/1", "id": "ASM-…", "name": "…", "instances": [ { "id": "i1", "part": "<id d'une pièce>", "fixed": true }, { "id": "i2", "part": "…" } ] } ] }`
       : S.key === "parts" ? `{ "parts": [ { …pièce complète… }, { …pièce complète… } ] }` : `{ "parts": [ { …pièce complète… } ] }`, "```",
     "", "Si je t'ai aussi confié une carte électronique (« dw »: \"board/1\") ou la feuille d'un dessin (« dw »: \"drawing/1\"), renvoie-la ENTIÈRE, avec son \"id\", dans \"boards\" ou \"drawings\" du même objet : la plateforme les relit comme les pièces.",
@@ -101,8 +102,8 @@ export function planAnswer(project, docs) {
     coming.add(doc.id);
     const old = (P.parts || []).find((p) => p.id === doc.id), nI = (doc.interfaces || []).length, detail = `${nI} interface${nI > 1 ? "s" : ""}${doc.material ? ` · ${doc.material}` : ""}${v.warnings.length ? ` · ${v.warnings.length} point${v.warnings.length > 1 ? "s" : ""} à vérifier` : ""}`;
     if (!old) { rows.push({ kind: "part", id: doc.id, name, action: "create", where, detail: `Pièce nouvelle · ${detail}`, doc, nature: nat, warnings: v.warnings }); continue; }
-    const diff = aiDiff(old, doc).length;
-    rows.push({ kind: "part", id: doc.id, name, action: diff ? "modify" : "same", where, detail: diff ? `Modifiée : ${diff} changement${diff > 1 ? "s" : ""} · ${detail}` : "Identique à la pièce du projet", changes: diff, doc: diff ? doc : null, nature: nat, warnings: v.warnings });
+    const g = guardAnswer("part", old, doc), diff = aiDiff(old, g.doc).length;      // a locked element stays as it is (core/ai_guard.js)
+    rows.push({ kind: "part", id: doc.id, name, action: diff ? "modify" : "same", where, detail: diff ? `Modifiée : ${diff} changement${diff > 1 ? "s" : ""} · ${detail}` : "Identique à la pièce du projet", changes: diff, doc: diff ? g.doc : null, nature: nat, warnings: v.warnings, locked: g.conflicts });
   }
   const known = (id) => have.has(id) || coming.has(id), asmIds = new Set((P.assemblies || []).map((a) => a.id));
   for (const d of (docs || []).filter((x) => x.kind === "assembly")) {
@@ -111,8 +112,8 @@ export function planAnswer(project, docs) {
     if (!inst.length || lost.length) { rows.push({ kind: "assembly", id: doc.id, name, action: "skip", where: "écarté", detail: "", why: !inst.length ? "aucune pièce dedans" : `nomme ${lost.length > 1 ? "des pièces absentes" : "une pièce absente"} : ${lost.join(", ")}${set.length ? " (écartée plus haut)" : ""}`, doc: null }); continue; }
     const old = (P.assemblies || []).find((a) => a.id === doc.id), detail = `${inst.length} pièce${inst.length > 1 ? "s" : ""}${(doc.mates || []).length ? ` · ${doc.mates.length} accouplement${doc.mates.length > 1 ? "s" : ""}` : " · accouplée par ses interfaces à l'ouverture"}`;
     if (!old) { rows.push({ kind: "assembly", id: doc.id, name, action: "create", where: "Mécanique ▸ Assemblage", detail: `Assemblage nouveau · ${detail}`, doc: (doc.mates || []).length ? doc : { ...doc, pendingAutoMate: true } }); continue; }
-    const diff = aiDiff(old, doc).length;
-    rows.push({ kind: "assembly", id: doc.id, name, action: diff ? "modify" : "same", where: "Mécanique ▸ Assemblage", detail: diff ? `Modifié : ${diff} changement${diff > 1 ? "s" : ""} · ${detail}` : "Identique à l'assemblage du projet", changes: diff, doc: diff ? doc : null });
+    const g = guardAnswer("assembly", old, doc), diff = aiDiff(old, g.doc).length;
+    rows.push({ kind: "assembly", id: doc.id, name, action: diff ? "modify" : "same", where: "Mécanique ▸ Assemblage", detail: diff ? `Modifié : ${diff} changement${diff > 1 ? "s" : ""} · ${detail}` : "Identique à l'assemblage du projet", changes: diff, doc: diff ? g.doc : null, locked: g.conflicts });
   }
   /* boards : a PCBA whole, by its id — its blocks must be templates of the library */
   const boardIds = new Set();
@@ -124,8 +125,8 @@ export function planAnswer(project, docs) {
     boardIds.add(doc.id);
     const old = (P.boards || []).find((b) => b.id === doc.id), detail = `${doc.blocks.length} bloc${doc.blocks.length > 1 ? "s" : ""} · ${doc.parts.length} composant${doc.parts.length > 1 ? "s" : ""} · ${doc.nets.length} net${doc.nets.length > 1 ? "s" : ""}`;
     if (!old) { rows.push({ kind: "board", id: doc.id, name, action: "create", where: "Électronique ▸ PCBA", detail: `Carte nouvelle · ${detail}`, doc }); continue; }
-    const diff = aiDiff(old, doc).length;
-    rows.push({ kind: "board", id: doc.id, name, action: diff ? "modify" : "same", where: "Électronique ▸ PCBA", detail: diff ? `Modifiée : ${diff} changement${diff > 1 ? "s" : ""} · ${detail}` : "Identique à la carte du projet", changes: diff, doc: diff ? doc : null });
+    const g = guardAnswer("board", old, doc), diff = aiDiff(old, g.doc).length;
+    rows.push({ kind: "board", id: doc.id, name, action: diff ? "modify" : "same", where: "Électronique ▸ PCBA", detail: diff ? `Modifiée : ${diff} changement${diff > 1 ? "s" : ""} · ${detail}` : "Identique à la carte du projet", changes: diff, doc: diff ? g.doc : null, locked: g.conflicts });
   }
   /* drawing sheets : the sheet of a part or an assembly — of the project, or created by this same answer — checked as the common loop checks it */
   const ahead = { ...P, parts: [...(P.parts || []), ...rows.filter((r) => r.kind === "part" && r.action === "create").map((r) => r.doc)], assemblies: [...(P.assemblies || []), ...rows.filter((r) => r.kind === "assembly" && r.action === "create").map((r) => r.doc)] };
@@ -175,7 +176,7 @@ export function applyPlan(project, rows, o = {}) {
   const before = snapshotLists(project), go = (rows || []).filter((r) => r.doc && (r.action === "create" || r.action === "modify")), order = ["part", "assembly", "board", "drawing"];
   for (const r of [...go].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
     if (r.kind === "drawing") { moreApply(project, `drawing:${r.of}:${r.target}`, JSON.parse(JSON.stringify(r.doc))); continue; }
-    const list = (project[LIST[r.kind]] = project[LIST[r.kind]] || []), i = list.findIndex((x) => x.id === r.id), doc = JSON.parse(JSON.stringify(r.doc));
+    const list = (project[LIST[r.kind]] = project[LIST[r.kind]] || []), i = list.findIndex((x) => x.id === r.id), doc = stampIa(r.kind, i >= 0 ? list[i] : null, JSON.parse(JSON.stringify(r.doc)));      // what the answer brings carries origin « ia »
     if (i >= 0) list[i] = doc; else list.push(doc);
   }
   return journalChange(before, project, o) || { id: `ai-${Date.now().toString(36)}`, when: o.when || new Date().toISOString(), ask: String(o.ask || "").slice(0, 300), created: [], modified: [], removed: [] };

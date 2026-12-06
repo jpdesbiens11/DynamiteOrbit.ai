@@ -38,6 +38,7 @@ import { demoBoard } from "../demo/demo_pcba.js";
 import { rs485Board } from "../demo/demo_rs485.js";
 import { firstBoard } from "../demo/demo_first.js";
 import { roverBoard, ROVER_BOARD_ID } from "../demo/demo_rover_board.js";
+import { fileIntoField } from "./answer_drop.js";      // the answer as a file too : .dwiz, .json, .zip, dropped or chosen
 
 const CAT = { Raccorder: ["#64748b", "link"], "Protéger": ["#b45309", "lock"], Alimenter: ["#d6453d", "power"], Calculer: ["#7c3aed", "chip"], Mesurer: ["#2563eb", "sensor"], Commander: ["#ea580c", "bolt"], Communiquer: ["#0891b2", "cloud"], Signaler: ["#16a34a", "star"], Tester: ["#475569", "check"] };
 const pic = (...kids) => svg("svg", { viewBox: "0 0 30 30", width: 30, height: 30, class: "cf-icon", "aria-hidden": "true" }, ...kids.flat(Infinity));
@@ -181,7 +182,7 @@ function render(main, args) {
       try { const doc = aiRead(area.value); if (!doc || !doc.lab) throw new Error("La réponse ne contient pas de bloc « lab »."); const mine = labOf(board()), theirs = labOf(doc), d = { ...theirs, gears: mine.gears, moves: mine.moves, readings: mine.readings, ticks: mine.ticks, passes: mine.passes, notes: [...theirs.notes.filter((n) => !n.step), ...mine.notes.filter((n) => n.step)] }, diff = aiDiff(mine, d);      // what was read, ticked, let pass and noted at the bench is the lab's : an answer cannot rewrite it
         out.append(el("p", null, diff.length ? `${diff.length} changement(s) :` : "Aucun changement."), el("ul", { class: "decisions" }, diff.slice(0, 30).map((x) => el("li", null, `${x.path} — ${x.text}`)))); if (diff.length) { next = d; ok.disabled = false; }
       } catch (e) { out.append(el("p", { class: "form-error" }, e.message)); } });
-    const m = modal("Réimporter les notes du laboratoire depuis une IA", [field("Réponse de l'assistant", area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
+    const m = modal("Réimporter les notes du laboratoire depuis une IA", [field("Réponse de l'assistant", area), fileIntoField(area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
   }
   function renderLeft() {
     clear(left); const b = cur(), all = blocks();

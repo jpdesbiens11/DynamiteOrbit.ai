@@ -9,6 +9,7 @@ import { memoryPrompt, readMemoryAnswer, answerPlan } from "../core/memory_ai.js
 import { memoryOf } from "../core/memory.js";
 import { snapshotLists, journalChange } from "../core/ai_door.js";
 import { entryRow } from "../core/memory_bits.js";
+import { fileIntoField } from "./answer_drop.js";      // the answer as a file too : .dwiz, .json, .zip, dropped or chosen
 
 /** The window of the round trip. */
 export function openMemoryAi() {
@@ -39,7 +40,7 @@ export function openMemoryAi() {
     el("p", { class: "small" }, `La mémoire du projet (${memoryOf(p).length} entrée${memoryOf(p).length > 1 ? "s" : ""}), ce qui a été écarté et les questions ouvertes partent avec la consigne. L'outil n'appelle aucune IA : copiez, collez dans l'assistant de votre choix, rapportez la réponse.`),
     field("La demande", ask),
     el("div", { class: "form-actions" }, btn("Copier pour l'IA", async () => { const ok = await copyText(memoryPrompt(store.project, ask.value.trim())); toast(ok ? "Copié : collez-le dans l'assistant de votre choix." : "La copie n'a pas pu se faire.", ok ? "success" : "error"); }, { primary: true, icon: "copy" })),
-    field("La réponse", answer), el("div", { class: "form-actions" }, btn("Lire la réponse", read, { icon: "search" })), preview,
+    field("La réponse", answer), fileIntoField(answer), el("div", { class: "form-actions" }, btn("Lire la réponse", read, { icon: "search" })), preview,
     el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), btn("Ajouter à la mémoire", apply, { primary: true, icon: "check" })),
   ], { wide: true });
 }

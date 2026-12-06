@@ -16,7 +16,11 @@ import { markAiDraft } from "../core/ai_draft.js";
 import { markDrafts, changedKeys } from "../core/review.js";
 import { adoptIteration } from "../core/first_design.js";
 import { isSub, holds } from "../core/asm_levels.js";
-import { snapshotLists, journalChange } from "../core/ai_door.js";
+import { snapshotLists, journalChange, planAnswer, planWords, planApplies, applyPlan } from "../core/ai_door.js";
+import { routeAnswer, guardAnswer, stampIa, targetKind, KEPT_KEYS } from "../core/ai_answer.js";
+import { planDisturbs } from "../core/ai_disturb.js";
+import { planView, acceptOne } from "./ai_plan_view.js";
+import { answerPicker, openExchange, dropOn } from "./answer_drop.js";
 import { aiTargetOf, addressOf } from "../core/stairs.js";
 import { journalBox } from "./ai_journal.js";
 import { disturbs } from "../core/ai_disturb.js";
@@ -88,33 +92,63 @@ export function moreTarget(key) {
 /** Key of the artefact the current screen shows. */
 export function currentAiTarget() { const { key, args } = addressOf(location.hash), t = aiTargetOf(key, args, store.project); return t ? t.key : "project"; }      // one rule for every screen : core/stairs.js
 
+/** Several artefacts of one answer, applied as at the door of the Shop : ONE step of the store, written in the journal (core/ai_door.js applyPlan),
+    what it touches back to « Brouillon IA » in the review ledger. */
+function applyRows(rows, ask) {
+  const n = rows.filter((r) => r.action === "create" || r.action === "modify").length, board = (rows.find((r) => r.kind === "board" && r.doc) || {}).id;      // a board that changes names itself : its twin follows (main.js)
+  applying = rows.filter((r) => ["part", "assembly", "board"].includes(r.kind)).map((r) => `${r.kind}:${r.id}`);
+  try { store.commit(`Réponse d'IA appliquée : ${planWords(rows)}`, (x) => { applyPlan(x, rows, { ask }); }, board ? { board } : {}); } finally { applying = null; }
+  toast(`${n} artéfact${n > 1 ? "s" : ""} appliqué${n > 1 ? "s" : ""} — une seule étape : Ctrl + Z, ou « Revenir à avant » dans le journal.`, "success", 7000);
+}
+
 /** opts : { doc, title, help: [lines], check(newDoc) → [{ severity, text }] (may be async), draft(newDoc) → { drafts, norms }
-    (tags what the answer adds or changes as « Brouillon IA »), apply(newDoc), targets, target }. */
+    (tags what the answer adds or changes as « Brouillon IA »), apply(newDoc), targets, target }.
+    The answer comes back pasted, or as a file — a .dwiz, a .json, a .zip of several artefacts — chosen or dropped on the window ; one reading for
+    every door (core/ai_answer.js) : one document for this artefact is read here, several artefacts (or another one) are shown and applied as at the
+    door of the Shop (the plan, artefact by artefact), a whole exchange package goes to its three-way reading. */
 export function openAiLoop(opts) {
   const ask = el("textarea", { rows: 3, placeholder: "Ce que vous demanderiez à un technicien : « passe le régulateur à 2 A », « ajoute quatre trous M4 aux coins », « renomme les nets du bus CAN »…", style: { width: "100%" } });
-  const answer = el("textarea", { rows: 7, placeholder: "Collez ici la réponse de l'IA (l'artéfact complet, commençant par « dwiz … »).", spellcheck: false, style: { width: "100%", fontFamily: "var(--mono, monospace)", fontSize: ".78rem" } });
+  const answer = el("textarea", { rows: 7, placeholder: "Collez ici la réponse de l'IA (l'artéfact complet, commençant par « dwiz … ») — ou importez-la en fichier : .dwiz, .json, .zip.", spellcheck: false, "data-ai-answer": "", style: { width: "100%", fontFamily: "var(--mono, monospace)", fontSize: ".78rem" } });
   const out = el("div", { class: "ai-diff" }), go = btn("Importer les changements", null, { primary: true, icon: "check", disabled: true });
-  let next = null, turn = 0, m = null;
-  const read = async () => {
-    const mine = ++turn; out.replaceChildren(); next = null; go.disabled = true;
-    if (!answer.value.trim()) return;
+  const kind = targetKind(opts.target || "other");
+  let next = null, turn = 0, m = null, plan = null, files = null, last = null;      // plan : the rows when the answer brings several artefacts ; files : the names of what was dropped or chosen ; last : what was read, to read it again
+  const said = (skipped) => (skipped || []).map((x) => el("p", { class: "muted small" }, `Laissé de côté — ${x.name} : ${x.why}.`));
+  const drawPlan = () => { out.replaceChildren(...(files ? [el("p", { class: "muted small", "data-ai-files": "" }, icon("upload"), ` Lu : ${files.join(", ")}`)] : []), ...said(plan.skipped), ...plan.errors.map((e) => el("p", { class: "form-error" }, `${e.from} : ${e.message}`)), el("p", { class: "atelier-hint" }, "La réponse porte plusieurs artéfacts, ou un autre que celui de l'écran : chacun est montré à la place où il se range, accepté ou refusé ligne par ligne, et appliqué en une étape."), ...planView(plan.rows, plan.dist, (r, on) => { plan.rows = acceptOne(plan.rows, r, on); drawPlan(); })); go.disabled = !planApplies(plan.rows.filter((r) => !r.off)); };
+  /** One document for the artefact of the screen : the loop's own reading, its check, its list of changes. */
+  const readOne = async (text, mine, skipped = []) => {
+    const doc = aiRead(text);
+    if (doc.id !== opts.doc.id) out.append(el("p", { class: "atelier-hint warn" }, `La réponse porte le numéro « ${doc.id} » : il est ramené à « ${opts.doc.id} ».`));
+    doc.id = opts.doc.id; if (opts.doc.dw && !doc.dw) doc.dw = opts.doc.dw;
+    const guard = kind === "other" ? { doc, conflicts: [] } : guardAnswer(kind, opts.doc, doc), safe = guard.doc;      // a locked element stays as it is ; a record is never rewritten (core/ai_guard.js)
+    const notes = opts.check ? await opts.check(safe) : [], diff = aiDiff(opts.doc, safe);     // check() may complete the answer (a block built again) : the list shows the whole consequence
+    if (mine !== turn) return;
+    out.append(...said(skipped));
+    out.append(el("p", null, el("b", null, diff.length ? `${diff.length} changement(s)` : "Aucun changement"), " ", ...["added", "changed", "removed"].map((k) => { const n = diff.filter((d) => d.kind === k).length; return n ? badge(`${n} ${{ added: "ajout(s)", changed: "modification(s)", removed: "retrait(s)" }[k]}`, { added: "ok", changed: "warn", removed: "danger" }[k]) : null; })));
+    out.append(el("ul", { class: "small" }, diff.slice(0, 60).map((d) => el("li", { class: `ai-${d.kind}` }, d.text)), diff.length > 60 ? el("li", { class: "muted" }, `… et ${diff.length - 60} autres`) : null));
+    for (const c of guard.conflicts) out.append(el("p", { class: "atelier-hint warn", "data-ai-locked": "" }, icon("lock"), ` ${c.why}`));
+    for (const n of notes) out.append(el("p", { class: `atelier-hint ${n.severity === "info" ? "" : "warn"}` }, n.text, n.act ? el("span", null, " ", btn(n.act.label, async () => { await n.act.run(); if (last) route(last.texts, last.skipped); }, { small: true, icon: "plus", tip: "Fait ce qui manque, puis relit la réponse" })) : null));      // act : what the preview can make right here (a land pattern a board names, pcba_out.js)
+    if (opts.disturb && diff.length) out.append(disturbBox(opts.disturb(safe)));      // what the change does to the rest of the product (core/ai_disturb.js)
+    const dr = opts.draft ? opts.draft(JSON.parse(JSON.stringify(safe))) : null;      // an essai à blanc : what would arrive as a draft, which standards the answer names
+    if (dr && dr.drafts.length) out.append(el("p", { class: "atelier-hint" }, `${dr.drafts.length} élément(s) de l'arbre fonctionnel arriveront en « Brouillon IA » (${dr.drafts.slice(0, 8).map((x) => x.key).join(", ")}${dr.drafts.length > 8 ? "…" : ""}) : à confirmer par un humain avant la revue.`));
+    if (dr && dr.norms.length) out.append(el("p", { class: "atelier-hint warn" }, `Normes citées par l'IA : ${dr.norms.join(", ")}. Aucune n'est tenue pour référence tant que vous n'avez pas confirmé son édition et sa clause.`));
+    if (diff.length && !notes.some((n) => n.severity === "block")) { next = safe; go.disabled = false; }
+    else if (notes.some((n) => n.severity === "block")) out.append(el("p", { class: "form-error" }, "La réponse ne peut pas être appliquée telle quelle : corrigez-la ou redemandez-la."));
+  };
+  /** Whatever came back — pasted or files — read once (core/ai_answer.js). */
+  const route = async (texts, skipped = []) => {
+    const mine = ++turn; out.replaceChildren(); next = null; plan = null; go.disabled = true; last = { texts, skipped };
+    if (!texts.length && !skipped.length) return;
+    if (files) out.append(el("p", { class: "muted small", "data-ai-files": "" }, icon("upload"), ` Lu : ${files.join(", ")}`));
     try {
-      const doc = aiRead(answer.value);
-      if (doc.id !== opts.doc.id) out.append(el("p", { class: "atelier-hint warn" }, `La réponse porte le numéro « ${doc.id} » : il est ramené à « ${opts.doc.id} ».`));
-      doc.id = opts.doc.id; if (opts.doc.dw && !doc.dw) doc.dw = opts.doc.dw;
-      const notes = opts.check ? await opts.check(doc) : [], diff = aiDiff(opts.doc, doc);     // check() may complete the answer (a block built again) : the list shows the whole consequence
-      if (mine !== turn) return;
-      out.append(el("p", null, el("b", null, diff.length ? `${diff.length} changement(s)` : "Aucun changement"), " ", ...["added", "changed", "removed"].map((k) => { const n = diff.filter((d) => d.kind === k).length; return n ? badge(`${n} ${{ added: "ajout(s)", changed: "modification(s)", removed: "retrait(s)" }[k]}`, { added: "ok", changed: "warn", removed: "danger" }[k]) : null; })));
-      out.append(el("ul", { class: "small" }, diff.slice(0, 60).map((d) => el("li", { class: `ai-${d.kind}` }, d.text)), diff.length > 60 ? el("li", { class: "muted" }, `… et ${diff.length - 60} autres`) : null));
-      for (const n of notes) out.append(el("p", { class: `atelier-hint ${n.severity === "info" ? "" : "warn"}` }, n.text, n.act ? el("span", null, " ", btn(n.act.label, async () => { await n.act.run(); read(); }, { small: true, icon: "plus", tip: "Fait ce qui manque, puis relit la réponse" })) : null));      // act : what the preview can make right here (a land pattern a board names, pcba_out.js)
-      if (opts.disturb && diff.length) out.append(disturbBox(opts.disturb(doc)));      // what the change does to the rest of the product (core/ai_disturb.js)
-      const dr = opts.draft ? opts.draft(JSON.parse(JSON.stringify(doc))) : null;      // an essai à blanc : what would arrive as a draft, which standards the answer names
-      if (dr && dr.drafts.length) out.append(el("p", { class: "atelier-hint" }, `${dr.drafts.length} élément(s) de l'arbre fonctionnel arriveront en « Brouillon IA » (${dr.drafts.slice(0, 8).map((x) => x.key).join(", ")}${dr.drafts.length > 8 ? "…" : ""}) : à confirmer par un humain avant la revue.`));
-      if (dr && dr.norms.length) out.append(el("p", { class: "atelier-hint warn" }, `Normes citées par l'IA : ${dr.norms.join(", ")}. Aucune n'est tenue pour référence tant que vous n'avez pas confirmé son édition et sa clause.`));
-      if (diff.length && !notes.some((n) => n.severity === "block")) { next = doc; go.disabled = false; }
-      else if (notes.some((n) => n.severity === "block")) out.append(el("p", { class: "form-error" }, "La réponse ne peut pas être appliquée telle quelle : corrigez-la ou redemandez-la."));
+      const r = routeAnswer(texts, opts.target || "other", skipped);
+      if (r.way === "exchange") { out.append(el("p", { class: "atelier-hint" }, "Paquet d'échange complet : il s'ouvre dans « Rapporter un paquet », lu en trois voies.")); openExchange(r.texts); return; }
+      if (r.way === "none") { out.append(...said(r.skipped), ...r.errors.map((e) => el("p", { class: "form-error" }, `${e.from} : ${e.message}`))); return; }
+      if (r.way === "one") { await readOne(r.text, mine, r.skipped); return; }
+      const rows = planAnswer(store.project, r.docs); plan = { rows, dist: planDisturbs(store.project, rows), errors: r.errors, skipped: r.skipped }; drawPlan();
     } catch (e) { if (mine === turn) out.append(el("p", { class: "form-error" }, e.message)); }
   };
+  const read = () => { files = null; return route(answer.value.trim() ? [{ name: "texte collé", text: answer.value }] : []); };
+  const pickFile = answerPicker({ zones: [answer], onFiles: (r) => { files = r.names; answer.value = ""; route(r.texts, r.skipped); } });
   answer.addEventListener("input", read);
   const pick = opts.targets && opts.targets.length > 1 ? el("label", { class: "field" }, el("span", { class: "field-label" }, "Artéfact"), el("select", { onChange: async (e) => { const t = opts.targets.find((x) => x.key === e.target.value); if (!t) return; const text = ask.value; m.close(); const again = await openAiLoopFor(t.key); if (again && text) again.ask.value = text; } }, opts.targets.map((t) => el("option", { value: t.key, selected: t.key === opts.target }, t.label)))) : null;
   m = modal(opts.title || "Confier à l'IA", el("div", { class: "ai-loop" },
@@ -125,9 +159,10 @@ export function openAiLoop(opts) {
     el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, btn("Copier pour l'IA", async () => { await copyText(aiBrief(opts.doc, ask.value, opts.help || [], opts.context, aiBlock(store.project), opts.skills || "")); toast("Copié : collez-le dans votre assistant IA.", "success"); }, { primary: true, icon: "copy" }),
       btn("Télécharger l'artéfact (.dwiz)", () => download(dwizFileName(opts.doc), toDwiz(opts.doc), "text/plain"), { icon: "download" }),
       opts.ecoKey ? btn("Tout le contexte (.zip)", () => { m.close(); location.hash = `#/eco/${encodeURIComponent(opts.ecoKey)}${opts.from ? `/${encodeURIComponent(opts.from)}` : ""}`; }, { icon: "branch", tip: "Le paquet d'écosystème : tout le produit, ce qui dépend de quoi, les vérifications, le cadre de conception et une entrevue — pour que l'IA voie les compromis" }) : null),
-    el("h3", null, "2. Importer d'une IA"), answer, out,
+    el("h3", null, "2. Importer d'une IA"), answer, pickFile, out,
     el("div", { class: "form-actions" }, go), journalBox({ title: "Journal des réponses d'IA appliquées à ce projet" })), { wide: true });
-  go.addEventListener("click", () => { if (!next) return; try { const dr = opts.draft ? opts.draft(next) : null; opts.apply(next); toast(dr && dr.drafts.length ? `Importé : ${dr.drafts.length} élément(s) en « Brouillon IA » à confirmer dans l'arbre fonctionnel${dr.norms.length ? `, ${dr.norms.length} norme(s) à confirmer` : ""}. Ctrl+Z pour revenir en arrière.` : "Changements importés (Ctrl+Z pour revenir en arrière).", "success", 7000); m.close(); } catch (e) { toast(e.message, "error"); } });
+  dropOn(m.box, pickFile.take);                                                  // a file dropped anywhere on the window
+  go.addEventListener("click", () => { if (plan) { applyRows(plan.rows.filter((r) => !r.off), ask.value); m.close(); return; } if (!next) return; try { const dr = opts.draft ? opts.draft(next) : null; opts.apply(next); toast(dr && dr.drafts.length ? `Importé : ${dr.drafts.length} élément(s) en « Brouillon IA » à confirmer dans l'arbre fonctionnel${dr.norms.length ? `, ${dr.norms.length} norme(s) à confirmer` : ""}. Ctrl+Z pour revenir en arrière.` : "Changements importés (Ctrl+Z pour revenir en arrière).", "success", 7000); m.close(); } catch (e) { toast(e.message, "error"); } });
   return { ...m, ask, answer };
 }
 
@@ -139,8 +174,12 @@ export async function openAiLoopFor(key, more = {}) {
   const apply = o.apply, own = t.key === "project" ? null : [t.key];           // the project marks its own changes, artefact by artefact
   let dlg = null;
   const art = /^(part|assembly|board):(.+)$/.exec(t.key), disturb = art ? (d) => disturbs(store.project, art[1], art[2], d) : null;
+  /* what the answer brings carries origin « ia » ; the whole project keeps its records, its history and its journal (core/ai_guard.js) */
+  const kind = targetKind(t.key), stamp = (d) => { if (kind === "other") return d; const now = kind === "project" ? store.project : art && (art[1] === "part" ? store.part(art[2]) : art[1] === "assembly" ? store.assembly(art[2]) : store.board(art[2]));
+    if (kind === "project") for (const k of KEPT_KEYS) { if (now && now[k] !== undefined) d[k] = JSON.parse(JSON.stringify(now[k])); }
+    return stampIa(kind, now || null, d); };
   const books = await loadSkills(skillsOfTarget(t.key, store.project)).catch(() => []), skillIds = books.map((sk) => [sk.id, sk.fr]), skills = books.map((sk) => skillBrief(sk, store.project)).join("\n\n");      // the rules of the trade the artefact follows, house rules first (core/skills.js)
-  dlg = openAiLoop({ ...o, skills, skillIds, disturb, ecoKey: t.host || t.key, from: addressOf(location.hash).key, apply: (d) => { applying = own; journaling = { before: snapshotLists(store.project), ask: dlg ? dlg.ask.value : "" }; try { return apply(d); } finally { applying = null; journaling = null; } }, help: [...(o.help || []), ...(more.help || [])], context: more.context || "", targets, target: t.key });
+  dlg = openAiLoop({ ...o, skills, skillIds, disturb, ecoKey: t.host || t.key, from: addressOf(location.hash).key, apply: (d) => { applying = own; journaling = { before: snapshotLists(store.project), ask: dlg ? dlg.ask.value : "" }; try { return apply(stamp(d)); } finally { applying = null; journaling = null; } }, help: [...(o.help || []), ...(more.help || [])], context: more.context || "", targets, target: t.key });
   if (more.ask && dlg) dlg.ask.value = more.ask;                                // the note of the review becomes the request
   return dlg;
 }

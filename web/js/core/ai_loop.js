@@ -4,7 +4,8 @@
    lists the differences in plain words. Nothing here touches the project : applying is the caller's one undoable step. */
 
 import { toDwiz, fromDwiz, findDwiz } from "./dwiz.js";
-import { KINDS, kindOfDoc } from "./dwiz_names.js";
+import { KINDS, kindOfDoc, dwizFileName } from "./dwiz_names.js";
+import { answerAsFile } from "./ai_return.js";
 
 /** The text to give to the AI. help = extra lines about what may be used (library, block templates…) ; context = what
     the tool computes from the artefact, given for reference (a routing sheet…). */
@@ -13,7 +14,7 @@ export function aiBrief(doc, request, help = [], context = "", memory = "", skil
   return [`Tu assistes un bureau d'études. Voici un artéfact DynamiteOrbit.ai — ${K.fr.toLowerCase()} « ${doc.id || ""} » — au format .dwiz : une instruction par ligne, les lignes en retrait précisent la ligne du dessus, « # » commente.`,
     "", `DEMANDE : ${String(request || "").trim() || "(décrire la modification, comme à un technicien)"}`, "",
     "RÈGLES :", "- Ne change que ce que la demande exige ; garde les numéros, les repères et les noms existants.", "- Garde le format .dwiz, la première ligne « dwiz … » comprise.",
-    "- Réponds par l'artéfact COMPLET modifié, dans un seul bloc de code, puis par la liste courte de ce que tu as changé et de ce qui reste à vérifier par un humain.", ...help.map((h) => `- ${h}`),
+    "- Réponds par l'artéfact COMPLET modifié, puis par la liste courte de ce que tu as changé et de ce qui reste à vérifier par un humain.", ...answerAsFile({ file: dwizFileName(doc) }), ...help.map((h) => `- ${h}`),
     ...(memory ? ["", String(memory).trimEnd()] : []),
     ...(skills ? ["", String(skills).trimEnd()] : []),
     "", "ARTÉFACT :", "```dwiz", toDwiz(doc).trimEnd(), "```", "",
@@ -31,7 +32,7 @@ export function aiRead(text) {
 
 const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
 const keyOf = (x) => (x && typeof x === "object" ? x.id ?? x.ref ?? x.name ?? x.key ?? null : null);
-const show = (v) => { const s = typeof v === "string" ? v : JSON.stringify(v); return s.length > 70 ? `${s.slice(0, 67)}…` : s; };
+const show = (v) => { const s = typeof v === "string" ? v : JSON.stringify(v) ?? String(v); return s.length > 70 ? `${s.slice(0, 67)}…` : s; };
 /** Differences between two versions of an artefact. → [{ kind: "added" | "removed" | "changed", path, text }] */
 export function aiDiff(before, after, path = "", out = [], depth = 0) {
   if (JSON.stringify(sorted(before)) === JSON.stringify(sorted(after))) return out;                 // the order of the keys is not a change

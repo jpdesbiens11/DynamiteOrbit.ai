@@ -11,6 +11,7 @@ import { mvpOf, canOpen, openIteration, freeze, thaw, trend, criteria, recordRev
   TRL, GATES, DECISIONS, REVIEW_MODES, TREND_FR } from "../core/mvp.js";
 import { trlFocus } from "../core/trl.js";
 import { trlScale, trlReferences } from "./mvp_trl.js";
+import { fileIntoField } from "./answer_drop.js";      // the answer as a file too : .dwiz, .json, .zip, dropped or chosen
 
 const pct = (x) => `${Math.round(x * 100)} %`, day = (s) => String(s || "").slice(0, 10);
 const STATE_TONE = { open: "info", frozen: "warn", reviewed: "warn", closed: "ok" };
@@ -31,7 +32,7 @@ function pasteAnswer(n) {
       el("p", { class: "muted small" }, "En consignant : les constats bloquants et majeurs deviennent des actions de l'itération, et les artéfacts qu'ils nomment passent « À réviser » avec leur note. Une seule étape, annulable."));
   };
   area.addEventListener("input", read);
-  const m = modal(`Réponse de la revue IA — MVP ${n}`, [field("Réponse de l'assistant", area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), apply)], { wide: true });
+  const m = modal(`Réponse de la revue IA — MVP ${n}`, [field("Réponse de l'assistant", area), fileIntoField(area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), apply)], { wide: true });
 }
 function humanReview(n, it) {
   const who = el("input", { type: "text", placeholder: "Ex. : 6 personnes — mécanique, électronique, essais, qualité (des rôles, pas de noms)" }), notes = el("textarea", { rows: 4, placeholder: "Ce qui a été dit, ce qui a été décidé." });

@@ -15,6 +15,7 @@ import { PROCESSES, materialMenu, materialLabel } from "../cad/materials.js";
 import { Viewer } from "../core/viewer.js";
 import { showBuilt } from "../core/viewport.js";
 import { autoMate } from "../core/assembly_logic.js";
+import { fileIntoField } from "./answer_drop.js";      // the answer as a file too : .dwiz, .json, .zip, dropped or chosen
 
 const draft = { name: "", fn: "", neighbours: [], extras: [], family: "", process: "", material: "", constraints: "", mode: "interview", answer: "", revise: "", request: "" };
 
@@ -79,7 +80,7 @@ function interview(page) {
   holder.classList.add("hidden");
   const create = btn("Créer la pièce", () => createPart(), { primary: true, icon: "check", disabled: true });
   const mateBox = el("input", { type: "checkbox", checked: true });
-  right.append(el("div", { class: "card taped" }, el("h2", null, "3. La réponse de l'entrevue"), answer,
+  right.append(el("div", { class: "card taped" }, el("h2", null, "3. La réponse de l'entrevue"), answer, fileIntoField(answer),
     el("div", { class: "form-actions" }, btn("Coller", async () => { try { answer.value = await navigator.clipboard.readText(); check(); } catch (e) { toast("Presse-papiers inaccessible : collez avec Ctrl+V dans la zone.", "warn"); } }, { icon: "paste" }),
       btn("Vérifier et prévisualiser", () => check(), { icon: "play" })),
     verdict, holder,

@@ -15,6 +15,7 @@ import { shows } from "../sw/sw_levels.js";
 import { PHYS, shownUnit, toShown, toInside, shownStep } from "../sw/sw_units.js";
 import { store } from "../core/store.js";
 import { hostBoard, mcuNets, hwTag, sourceOf, VALUE_SOURCES } from "../sw/sw_blocks.js";
+import { fileIntoField } from "./answer_drop.js";      // the answer as a file too : .dwiz, .json, .zip, dropped or chosen
 
 const fr = (n) => (n === null || n === undefined ? "—" : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ").replace("-", "−"));
 /** The inputs and outputs of an object, as two small tables. values : { ref: value } or null. */
@@ -77,5 +78,5 @@ export function reimport(design, change) {
       const old = new Map(now.objects.map((o) => [o.id, o])); doc.objects = doc.objects.map((o) => { const p = old.get(o.id), c0 = p ? cfgOf(p) : {}, c1 = cfgOf(o); return { ...o, sure: (p ? p.sure || [] : []).filter((k) => c0[k] === c1[k]) }; });
       const ps = problems(doc, cpuOf(doc)).filter((p) => p.level === "error"); out.append(el("p", null, lines.length ? `${lines.length} changement(s) :` : "Aucun changement."), el("ul", { class: "decisions" }, lines.slice(0, 30).map((t) => el("li", null, t))), ...(ps.length ? [el("p", { class: "form-error" }, `Ce que cela dérange : ${ps.map((p) => p.text).join(" ")}`)] : []));
       if (lines.length) { next = doc; ok.disabled = false; } } catch (e) { out.append(el("p", { class: "form-error" }, e.message)); } });
-  const m = modal("Réimporter le logiciel depuis une IA", [field("Réponse de l'assistant", area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
+  const m = modal("Réimporter le logiciel depuis une IA", [field("Réponse de l'assistant", area), fileIntoField(area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
 }

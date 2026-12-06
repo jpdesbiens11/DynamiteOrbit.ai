@@ -20,6 +20,7 @@ import { applyAnswer } from "./ai_loop.js";
 import { guideBox, needField, nudge } from "../core/guide.js";
 import { matInvRigid, matDir, matPoint } from "../cad/vec.js";
 import { LABEL_KINDS, LABEL_ARTS, LABEL_SHAPES, IMAGE_LIMIT, blankLabel, brandSticker, nextLabelId, isWrapped, surfaceAt, labelFrame, moveLabel, labelSvg, labelGuide, labelRows, labelsCsv, tidyLabel } from "../core/labels.js";
+import { fileIntoField } from "./answer_drop.js";      // the answer as a file too : .dwiz, .json, .zip, dropped or chosen
 
 const KEYS = [["Clic sur une face", "Y poser l'étiquette choisie — à plat sur un plan, enroulée sur un cylindre"], ["Clic sur une étiquette", "La choisir"], ["← → ↑ ↓", "La glisser de 1 mm (Maj : 10 mm · Alt : 0,1 mm)"], ["R", "La tourner de 15° (Maj : dans l'autre sens)"], ["Tab · Suppr", "Étiquette suivante · retirer l'étiquette choisie"]];
 const ART_COLOR = { logo: "#0c66e4", text: "#8a7df0", image: "#2f9e5b" }, fr = (x, d = 1) => fmt(x, d);
@@ -100,7 +101,7 @@ function render(main, args) {
         out.append(el("p", null, diff.length ? `${diff.length} changement(s) :` : "Aucun changement dans les étiquettes."), el("ul", { class: "decisions" }, diff.slice(0, 30).map((x) => el("li", null, `${x.path} — ${x.text}`))), guideBox(labelGuide(L, asm().instances.map((i) => i.id)), { title: "Ce que les étiquettes revenues demandent" }) || el("span"));
         if (diff.length) { next = L; ok.disabled = false; }
       } catch (e) { out.append(el("p", { class: "form-error" }, e.message)); } });
-    const m = modal("Réimporter les étiquettes depuis une IA", [field("Réponse de l'assistant", area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
+    const m = modal("Réimporter les étiquettes depuis une IA", [field("Réponse de l'assistant", area), fileIntoField(area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
   }
   function card(l) {
     const a = l.art || {}, slow = debounce((label, fn) => edit(label, fn), 350), set = (label, fn) => edit(`${l.id} : ${label}`, fn);

@@ -50,5 +50,5 @@ test("applied in one step — parts first, then the sheets that need them — jo
 test("wired : the screens with their own round trip put their answer in the journal ; the door shows boards and sheets", () => {
   assert.match(read("modules/ai_loop.js"), /export function applyAnswer\(own, ask, fn\)/);
   for (const [f, key] of [["modules/flex.js", "part"], ["modules/flex_tree.js", "part"], ["modules/labels.js", "assembly"], ["modules/render.js", "assembly"], ["modules/elab.js", "board"]]) assert.match(read(f), new RegExp(`applyAnswer\\(\\[\`${key}:\\$\\{id\\}\`\\]`), f);
-  assert.match(read("modules/shop_ai.js"), /r\.kind === "board" \? "chip"/); assert.match(read("modules/shop_ai.js"), /d\.kind === "sheet"/);
+  assert.match(read("modules/ai_plan_view.js"), /r\.kind === "board" \? "chip"/); assert.match(read("modules/shop_ai.js"), /d\.kind === "sheet"/);
 });

@@ -18,6 +18,7 @@ import { guideBox, needField, nudge } from "../core/guide.js";
 import { WELD_PROCESSES } from "../cad/interfaces_elec.js";
 import { BEND_RATIO } from "../core/flex.js";
 import { EDGES, ENDS, FOLDS, isTree, tracksOf, widthNeeded, tipSpot, treeChecks, treeGuide, whereOn, centerLine, treePart, tidyTree, addBranch } from "../core/flex_tree.js";
+import { fileIntoField } from "./answer_drop.js";      // the answer as a file too : .dwiz, .json, .zip, dropped or chosen
 
 export const END_COLOR = { temp: "#25ad9f", volt: "#ee8a32", slot: "#8a7df0", free: "#5b7fa6" }, EDGE_COLOR = { "+X": "#d6453d", "-X": "#e08a55", "+Y": "#2f9e5b", "-Y": "#7fae3a" };
 const KEYS = [["Clic sur une branche", "La choisir"], ["Clic droit sur le cœur", "Une branche vers le bord le plus proche, à cet endroit"], ["← →", "Glisser la branche choisie le long de son bord (Maj : 5 mm · Alt : 0,1 mm)"], ["↑ ↓", "Allonger ou raccourcir sa dernière partie"], ["Tab · Suppr", "Branche suivante · retirer la branche choisie"]];
@@ -127,7 +128,7 @@ export function renderTree(ctx) {
         out.append(el("p", null, diff.length ? `${diff.length} changement(s) :` : "Aucun changement dans la définition."), el("ul", { class: "decisions" }, diff.slice(0, 30).map((x) => el("li", null, `${x.path} — ${x.text}`))), guideBox(treeGuide(d), { title: "Ce que le circuit revenu demande" }) || el("p", { class: "guide-ok small" }, icon("check"), " Le circuit revenu est dans les règles."));
         if (diff.length) { next = d; ok.disabled = false; }
       } catch (e) { out.append(el("p", { class: "form-error" }, e.message)); } });
-    const m = modal(`Réimporter ${id} depuis une IA`, [field("Réponse de l'assistant", area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
+    const m = modal(`Réimporter ${id} depuis une IA`, [field("Réponse de l'assistant", area), fileIntoField(area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
   }
   function renderLeft() {
     clear(left); const d = def(), slow = debounce((label, fn) => change(label, fn), 350);

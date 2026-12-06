@@ -22,6 +22,7 @@ import { locate } from "../core/busbar.js";
 import { blankFlex, flexPart, flexChecks, addSensor, fitSensor, SENSOR_KINDS, TAIL_MATES, BEND_RATIO } from "../core/flex.js";
 import { blankTree, exampleTree, treePart, isTree } from "../core/flex_tree.js";
 import { renderTree, kindTiles } from "./flex_tree.js";
+import { fileIntoField } from "./answer_drop.js";      // the answer as a file too : .dwiz, .json, .zip, dropped or chosen
 
 const KEYS = [["Clic droit sur une face", "Poser une sonde de température ou une prise de tension"], ["Clic sur une face", "Y déplacer le capteur choisi"], ["← → ↑ ↓", "Pousser le capteur de 1 mm (Maj : 5 mm · Alt : 0,1 mm)"], ["V", "L'envoyer sur l'autre face (verso)"], ["Tab · Suppr", "Capteur suivant · retirer le capteur choisi"]];
 const fr = (x, d = 2) => fmt(x, d);
@@ -97,7 +98,7 @@ function render(main, args) {
         out.append(el("p", null, diff.length ? `${diff.length} changement(s) :` : "Aucun changement dans la définition."), el("ul", { class: "decisions" }, diff.slice(0, 30).map((x) => el("li", null, `${x.path} — ${x.text}`))), ...c.notes.map((n) => el("p", { class: n.level === "bad" ? "form-error" : "atelier-hint", style: { fontSize: ".82rem" } }, n.text)));
         if (diff.length) { next = d; ok.disabled = false; }
       } catch (e) { out.append(el("p", { class: "form-error" }, e.message)); } });
-    const m = modal(`Réimporter ${id} depuis une IA`, [field("Réponse de l'assistant", area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
+    const m = modal(`Réimporter ${id} depuis une IA`, [field("Réponse de l'assistant", area), fileIntoField(area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
   }
   function renderLeft() {
     clear(left); const d = def(), slow = debounce((label, fn) => change(label, fn), 350);

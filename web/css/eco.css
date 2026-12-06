@@ -70,3 +70,6 @@
 .lots-icd { display: flex; flex-direction: column; gap: .1rem; max-height: 12rem; overflow: auto; } .lots-owner { display: flex; gap: .3rem; } .lots-owner input { flex: 1; }
 .lots-accept input { min-width: 3rem; } .chip.proposed { border-style: dashed; } .chip-x { border: 0; background: transparent; cursor: pointer; color: inherit; padding: 0 .15rem; }
 @media (max-width: 900px) { .lots-board { grid-template-columns: repeat(5, 220px); } }
+/* the answer of an AI brought back as a file, on every AI window (modules/answer_drop.js) */
+.answer-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .35rem 0; }
+.answer-over { outline: 2px dashed var(--graphite, #475569); outline-offset: 2px; background: color-mix(in srgb, var(--acc, #fbbf24) 10%, transparent); }

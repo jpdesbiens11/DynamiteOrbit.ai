@@ -25,6 +25,7 @@ import { setGroups, setColors, SETS } from "../core/photo_sets.js";
 import { LIGHT_SETUPS, LIGHT_KINDS, addLight, copyLight, tidyLights } from "../core/photo_lights.js";
 import { lightsPanel } from "./render_lights.js";
 import { FINISH_GROUPS, FINISHES, SHOTS, SIZES, QUALITY, renderOf, renderLights, bodyLook, lookRows, renderGuide, tidyRender } from "../core/render_looks.js";
+import { fileIntoField } from "./answer_drop.js";      // the answer as a file too : .dwiz, .json, .zip, dropped or chosen
 
 const pic = (...kids) => svg("svg", { viewBox: "0 0 48 30", width: 64, height: 40, class: "cf-icon", "aria-hidden": "true" }, ...kids.flat(Infinity));
 /* a set : its sky as a small sheet, what its ground is made of, what says where one is, and the product as a pebble with its shadow */
@@ -114,7 +115,7 @@ function render(main, args) {
         out.append(el("p", null, diff.length ? `${diff.length} changement(s) :` : "Aucun changement dans la séance photo."), el("ul", { class: "decisions" }, diff.slice(0, 30).map((x) => el("li", null, `${x.path} — ${x.text}`))), guideBox(renderGuide({ render: d }, [...new Set(asm().instances.map((i) => i.part))]).filter((x) => x.level !== "tip"), { title: "Ce que cette réponse laisse à régler" }) || "");
         if (diff.length) { next = d; ok.disabled = false; }
       } catch (e) { out.append(el("p", { class: "form-error" }, e.message)); } });
-    const m = modal("Réimporter la séance photo depuis une IA", [field("Réponse de l'assistant", area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
+    const m = modal("Réimporter la séance photo depuis une IA", [field("Réponse de l'assistant", area), fileIntoField(area), out, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), ok)], { wide: true });
   }
   function renderLeft() {
     clear(left); const r = R(), S = SETS[r.scene], take = btn("Faire l'image (.png)", shoot, { primary: true, icon: "camera", tip: "L'image au format choisi, affinée, avec la marque de la plateforme dans le coin" }); take.dataset.shoot = "";

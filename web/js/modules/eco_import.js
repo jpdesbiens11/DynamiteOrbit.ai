@@ -9,7 +9,7 @@
 
 import { el, clear, btn, toast, modal, badge, icon, onOff } from "../core/dom.js";
 import { store } from "../core/store.js";
-import { unzip } from "../core/unzip.js";
+import { answerFiles } from "../core/ai_answer.js";
 import { toDwiz } from "../core/dwiz.js";
 import { EXCHANGE_KINDS } from "../core/exchange_kinds.js";
 import { artefactFile } from "../core/exchange.js";
@@ -18,17 +18,8 @@ import { artefactsOf } from "../core/exchange_kinds.js";
 import { ORIGINS, originKind, asOrigin } from "../core/uid.js";
 import { disturbBox } from "./ai_disturb_ui.js";
 
-const dec = new TextDecoder("utf-8");
-/** The files a person brings : a .zip is unpacked ; a folder keeps its paths. → Promise<[{ name, text }]> */
-async function filesOf(list) {
-  const out = [];
-  for (const f of list) {
-    const name = f.webkitRelativePath || f.name, bytes = new Uint8Array(await f.arrayBuffer());
-    if (/\.zip$/i.test(name)) { const z = await unzip(bytes, { maxFiles: 4000, maxBytes: 64 * 1024 * 1024 }); for (const x of z.files) out.push({ name: x.name, text: dec.decode(x.bytes) }); }
-    else out.push({ name, text: dec.decode(bytes) });
-  }
-  return out;
-}
+/** The files a person brings : a .zip is unpacked, a folder keeps its paths — the one reading of every door (core/ai_answer.js). → Promise<[{ name, text }]> */
+async function filesOf(list) { const r = await answerFiles(list); for (const s of r.skipped) toast(`Laissé de côté — ${s.name} : ${s.why}`, "info", 5000); return r.texts; }
 /** The .dwiz of mine and of theirs, side by side, the lines that differ marked — under the line of the artefact (a second dialogue would close
     with the first one on Échap). */
 function sideBySide(r) {
@@ -39,7 +30,7 @@ function sideBySide(r) {
   return el("div", { class: "xside", "data-xside": r.key }, col("Ici, dans le projet", mine, B), col("Leur version", theirs, A));
 }
 
-/** Open the dialogue. o.after : what the screen does once applied. */
+/** Open the dialogue. o.after : what the screen does once applied ; o.texts : the files already read (a package dropped on an AI window : modules/answer_drop.js). */
 export function importDialog(o = {}) {
   if (!store.project) { toast("Ouvrez d'abord le projet d'où le paquet est parti.", "warn"); return; }
   const st = { pkg: null, plan: null, choices: {}, off: new Set(), origin: "ia", tool: "", side: null };
@@ -93,5 +84,6 @@ export function importDialog(o = {}) {
     }
     body.append(el("div", { class: "form-actions" }, btn("Un autre paquet…", () => { st.plan = null; st.pkg = null; draw(); }, { icon: "undo" }), btn(`Appliquer (${n})`, apply, { primary: true, icon: "check", disabled: !n, cls: "xin-apply" })));
   }
+  if (o.texts && o.texts.length) { try { st.pkg = readPackage(o.texts); st.origin = originKind(st.pkg.manifest && st.pkg.manifest.returned_by) || "ia"; st.tool = String((st.pkg.manifest && st.pkg.manifest.returned_by) || "").replace(/^externe:/, ""); replan(); return; } catch (e) { toast(`Paquet illisible : ${e.message}`, "error", 8000); } }
   draw();
 }

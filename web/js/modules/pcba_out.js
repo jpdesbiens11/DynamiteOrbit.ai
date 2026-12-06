@@ -81,7 +81,7 @@ export function boardAiCheck(board, doc) {
     const held = blockProblems(doc).filter((x) => x.level === "warn").map((x) => ({ severity: "warn", text: x.text }));      // a parameter not held as asked : said
     /* what the answer names and nobody knows — a land pattern, a component — does not refuse the board whole (JP, 5 décembre 2026) : each one is
        said, with a way to make it (generate it from its name, import it) ; the rest of the board applies, and its ERC says what is still missing */
-    const P = store.project || {}, done = completeBoardLibrary(P, doc); doc.library = done.doc.library;
+    const P = store.project || {}, done = completeBoardLibrary(P, doc); if (done.doc.library !== undefined) doc.library = done.doc.library;      // nothing to copy : no « library ajouté : undefined » in the list of changes
     const miss = missingIn(P, doc), lost = new Set([...miss.parts.map((x) => x.ref), ...(doc.parts || []).filter((q) => miss.packages.some((m) => m.comp === q.comp)).map((q) => q.ref)]);
     const probe = { ...doc, parts: (doc.parts || []).filter((q) => !lost.has(q.ref)) }, R = resolveBoard(probe, projectLibrary(P)), hard = R.problems.filter((t) => ![...lost].some((ref) => t.startsWith(`${ref} :`) || t.includes(`« ${ref} »`) || t.includes(` ${ref} n'a pas`)));
     if (hard.length) return hard.map((t) => ({ severity: "block", text: t }));

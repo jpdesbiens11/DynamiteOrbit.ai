@@ -3,25 +3,25 @@
    set aside, and where each thing goes (core/ai_door.js). One click applies the plan as ONE undoable step ; the journal goes
    back to before an answer. The tool calls no AI : the person carries the instruction, and brings the answer back. */
 
-import { el, icon, btn, toast, copyText, download, onOff } from "../core/dom.js";
+import { el, icon, btn, toast, copyText, download } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { setGuide } from "../core/app.js";
 import { toDwiz } from "../core/dwiz.js";
 import { zip } from "../core/zip.js";
-import { unzipTexts } from "../core/unzip.js";
+import { answerFiles, routeAnswer, ANSWER_ACCEPT } from "../core/ai_answer.js";
+import { planView, acceptOne } from "./ai_plan_view.js";
+import { openExchange, dropOn } from "./answer_drop.js";
 import { stampText } from "../core/brand.js";
 import { dwizFileName } from "../core/dwiz_names.js";
-import { SCOPES, doorPrompt, readAnswer, planAnswer, planWords, planApplies, applyPlan } from "../core/ai_door.js";
+import { SCOPES, doorPrompt, planAnswer, planWords, planApplies, applyPlan } from "../core/ai_door.js";
 import { journalBox } from "./ai_journal.js";
-import { planDisturbs, acceptRows } from "../core/ai_disturb.js";
-import { disturbBox } from "./ai_disturb_ui.js";
+import { planDisturbs } from "../core/ai_disturb.js";
 import { partHash, asmHash } from "../core/shop_levels.js";
 import { withoutHistory } from "../core/history.js";
 import { loadSkills } from "../skills/catalog.js";
 import { promptSkillIds, skillFilesOf } from "../core/skills_prompt.js";
 
 const st = { ask: "", scope: "assembly", context: true, questions: true, pasted: "", files: [], rows: null, errors: [], skipped: [], done: null };
-const MARK = { create: "+", modify: "~", same: "=", skip: "!" }, COLOR = { create: null, modify: "#0f766e", same: "#64748b", skip: "#b91c1c" };
 /** What the page lacks, for the guide. Pure. */
 export function doorIssues(s) {
   const out = [];
@@ -65,17 +65,11 @@ export function aiDoor(main) {
         btn("Le dossier (.zip)", folder, { icon: "download", disabled: !st.ask.trim(), tip: "La consigne, le projet entier (.dwiz) et les skills entiers (skill-<id>.md), pour un assistant à qui l'on donne des fichiers" })));
   }
   /* 3 — the answer, and what it would do */
-  const take = (texts, skipped = []) => { const r = readAnswer(texts); st.done = null; st.errors = r.errors; st.skipped = skipped; st.rows = r.docs.length ? planAnswer(store.project, r.docs) : null; st.dist = st.rows ? planDisturbs(store.project, st.rows) : null; draw3(); advise(); };      // what each modified artefact disturbs elsewhere (core/ai_disturb.js)
-  /* accepted artefact by artefact : a refusal takes with it what needs the refused creation ; taking one back gives back what it had taken */
-  const accept = (r, on) => { st.rows = acceptRows(st.rows.map((x) => (x === r ? { ...x, off: !on, offBy: undefined } : x.offBy ? { ...x, off: false, offBy: undefined } : x))); draw3(); advise(); };
-  async function read(files) {
-    const texts = [], skipped = [];
-    for (const f of files) {
-      try { if (/\.zip$/i.test(f.name)) { const z = await unzipTexts(new Uint8Array(await f.arrayBuffer())); texts.push(...z.texts); skipped.push(...z.skipped); } else texts.push({ name: f.name, text: await f.text() }); }
-      catch (e) { skipped.push({ name: f.name, why: e.message }); }
-    }
-    st.files = [...files].map((f) => f.name); take(texts, skipped);
-  }
+  /* one reading for every door (core/ai_answer.js) : a pasted text, .dwiz, .json, a .zip of several artefacts — a whole exchange package goes to its three-way reading */
+  const take = (texts, skipped = []) => { const r = routeAnswer(texts, null, skipped); st.done = null; if (r.way === "exchange") { openExchange(r.texts); return; }
+    st.errors = r.errors || []; st.skipped = r.skipped; st.rows = r.way === "many" ? planAnswer(store.project, r.docs) : null; st.dist = st.rows ? planDisturbs(store.project, st.rows) : null; draw3(); advise(); };      // what each modified artefact disturbs elsewhere (core/ai_disturb.js)
+  const accept = (r, on) => { st.rows = acceptOne(st.rows, r, on); draw3(); advise(); };
+  async function read(files) { const r = await answerFiles([...files]); st.files = [...files].map((f) => f.name); take(r.texts, r.skipped); }
   function apply() {
     const rows = st.rows.filter((r) => !r.off), n = rows.filter((r) => r.action === "create" || r.action === "modify").length; let entry = null;      // only what is accepted is applied
     store.commit(`Réponse d'IA appliquée : ${planWords(rows)}`, (x) => { entry = applyPlan(x, rows, { ask: st.ask }); });
@@ -90,10 +84,10 @@ export function aiDoor(main) {
       const doc = d.kind === "assembly" ? store.assembly(d.id) : store.part(d.id); return doc ? el("a", { class: "ai-open", href: d.kind === "assembly" ? asmHash(doc) : partHash(doc) }, icon(d.kind === "assembly" ? "assembly" : "part"), doc.name || doc.id, el("small", null, `${d.id} · ${d.what}`)) : null; }),
     el("small", { class: "muted" }, "Ctrl + Z défait toute la réponse tant que rien d'autre n'a changé ; le journal, plus bas, y revient même après."));
   function draw3() {
-    const input = el("input", { type: "file", multiple: true, accept: ".dwiz,.json,.zip,.txt,.md", hidden: true, onChange: (e) => { if (e.target.files.length) read(e.target.files); } });
-    const drop = el("button", { class: "ai-drop", type: "button", "data-door": "answer", onClick: () => input.click(),
-      onDragover: (e) => { e.preventDefault(); drop.classList.add("over"); }, onDragleave: () => drop.classList.remove("over"), onDrop: (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.remove("over"); if (e.dataTransfer.files.length) read(e.dataTransfer.files); } },
-      icon("upload"), st.files.length ? el("b", null, st.files.join(", ")) : el("b", null, "Déposez la réponse ici, ou cliquez pour la choisir"), el("small", null, ".dwiz · .json · .zip — plusieurs fichiers à la fois"));
+    const input = el("input", { type: "file", multiple: true, accept: ANSWER_ACCEPT, hidden: true, onChange: (e) => { if (e.target.files.length) read(e.target.files); } });
+    const drop = el("button", { class: "ai-drop", type: "button", "data-door": "answer", onClick: () => input.click() },
+      icon("upload"), st.files.length ? el("b", null, st.files.join(", ")) : el("b", null, "Déposez la réponse ici, ou cliquez pour la choisir"), el("small", null, ".dwiz · .json · .zip — plusieurs fichiers à la fois ; un paquet d'échange complet se lit en trois voies"));
+    dropOn(drop, read);
     const paste = el("textarea", { rows: 3, class: "ai-paste", "aria-label": "Ou collez la réponse de l'IA", placeholder: "… ou collez ici la réponse de l'IA, puis « Lire »." }); paste.value = st.pasted; paste.addEventListener("input", () => { st.pasted = paste.value; });
     const kids = [el("h2", null, el("span", { class: "step-no" }, "3"), "Rapportez la réponse", el("small", { class: "floor-sub" }, "rien n'entre avant votre accord")), input, drop,
       el("div", { class: "ai-paste-row" }, paste, btn("Lire", () => { st.files = []; take([{ name: "texte collé", text: st.pasted }]); }, { small: true, icon: "play", tip: "Lire le texte collé : l'aperçu de ce qui serait créé apparaît dessous" }))];
@@ -101,14 +95,8 @@ export function aiDoor(main) {
     for (const e of st.errors) kids.push(el("p", { class: "form-error" }, `${e.from} : ${e.message}`));
     for (const s of st.skipped) kids.push(el("p", { class: "muted small" }, `Laissé de côté — ${s.name} : ${s.why}.`));
     if (st.rows) {
-      const kept = st.rows.filter((r) => !r.off), nOff = st.rows.length - kept.length, can = (r) => r.action === "create" || r.action === "modify";
-      kids.push(el("p", { class: "ai-label", "data-door": "plan" }, `Ce que la réponse ferait — ${planWords(kept)}${nOff ? ` · ${nOff} refusé${nOff > 1 ? "s" : ""}` : ""}`),
-        ...st.rows.map((r) => { const D = st.dist ? st.dist.get(`${r.kind}:${r.id}`) || [] : [];
-          return el("div", { class: `ai-art ${r.action}${r.off ? " off" : ""}`, style: { "--g": COLOR[r.action] || (r.nature ? r.nature.color : "#475569") }, "data-art": r.id },
-            can(r) ? onOff(!r.off, (on) => accept(r, on), r.name, r.off ? (r.offBy ? `Refusé avec ${r.offBy}, dont il dépend — remettez ${r.offBy} pour le reprendre` : "Refusé : il ne sera pas appliqué — cliquer pour l'accepter") : "Accepté : il sera appliqué — cliquer pour le refuser") : el("span", { class: "s", "aria-hidden": "true" }, MARK[r.action]),
-            el("span", { class: "n" }, icon(r.kind === "assembly" ? "assembly" : r.kind === "board" ? "chip" : r.kind === "drawing" ? "drawing" : r.nature ? r.nature.icon : "part"), r.name, el("small", null, r.id)), el("span", { class: "w" }, r.where),
-            el("small", { class: "d" }, r.action === "skip" ? `Écarté${r.kind === "assembly" ? "" : "e"} — ${r.why}` : r.off ? (r.offBy ? `Refusé avec ${r.offBy}, dont il dépend.` : "Refusé : le projet garde ce qu'il a.") : r.detail),
-            r.action === "modify" && !r.off ? disturbBox(D, { compact: true, links: true, project: store.project }) : null); }),
+      const kept = st.rows.filter((r) => !r.off);
+      kids.push(...planView(st.rows, st.dist, accept),
         el("div", { class: "form-actions ai-apply" }, btn("Tout refuser", () => { st.rows = null; st.dist = null; st.files = []; st.errors = []; st.skipped = []; draw3(); advise(); }, { tip: "Ne rien appliquer : le projet reste tel qu'il est" }),
           el("span", { class: "grow" }), btn("Appliquer — une étape annulable", apply, { primary: true, icon: "check", disabled: !planApplies(kept), tip: planApplies(kept) ? "Créer et modifier ce que l'aperçu accepte, d'un seul coup" : "Rien d'accepté à appliquer" })));
     }

@@ -65,7 +65,7 @@ test("accepted artefact by artefact : a creation refused takes with it what need
 });
 
 test("wired : the door shows each row's disturbances and an On / Off per artefact ; the common loop shows them too", () => {
-  const door = read("web/js/modules/shop_ai.js"), loop = read("web/js/modules/ai_loop.js");
-  assert.match(door, /planDisturbs\(/); assert.match(door, /acceptRows\(/); assert.match(door, /onOff\(/); assert.match(door, /\.filter\(\(r\) => !r\.off\)/, "only what is accepted is applied");
+  const door = read("web/js/modules/shop_ai.js"), loop = read("web/js/modules/ai_loop.js"), view = read("web/js/modules/ai_plan_view.js");      // the preview row by row is shared by the door and the loop
+  assert.match(door, /planDisturbs\(/); assert.match(view, /acceptRows\(/); assert.match(view, /onOff\(/); assert.match(door, /acceptOne\(/); assert.match(loop, /planDisturbs\(/); assert.match(loop, /acceptOne\(/); assert.match(door, /\.filter\(\(r\) => !r\.off\)/, "only what is accepted is applied");
   assert.match(loop, /disturbBox\(/); assert.match(read("web/js/modules/ai_disturb_ui.js"), /DISTURB_LEVELS/);
 });
