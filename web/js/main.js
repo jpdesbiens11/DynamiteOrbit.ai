@@ -3,7 +3,7 @@
 import { app, start, go } from "./core/app.js";
 import { store } from "./core/store.js";
 import { linkHook } from "./core/links.js";
-import { syncTwins, fixMountFrame } from "./pcba/twin.js";
+import { syncTwins, fixMountFrame, refreshTwinComponents } from "./pcba/twin.js";
 import { syncModuleConnectors } from "./core/board_mating.js";
 import { syncBoardLibraries } from "./pcba/project_library.js";
 import { syncBoardBlocks, registerDataBlocks, dataBlocksOf } from "./pcba/data_blocks.js";
@@ -80,6 +80,7 @@ store.hooks.push(syncBoardBlocks); store.loaders.push(syncBoardBlocks);      // 
 const regBlocks = () => registerDataBlocks(dataBlocksOf(store.project)); store.on("project", regBlocks); store.on("change", regBlocks);      // and every screen sees them in the catalogue      // a board keeps a copy of the project components it uses, equal to the project library, in the step that changes either (pcba/project_library.js)
 store.hooks.push((p, extra) => { if (extra && extra.board) syncTwins(p, LIBRARY, extra.board); });
 store.loaders.push((p) => { for (const part of p.parts || []) if (part.family === "pcb") fixMountFrame(part); });      // a twin written before v0.332.0 drilled the mirror of its board's holes : put back in the frame of its interface when opened      // the mechanical twin of a board follows it, in the step that changes it (pcba/twin.js)
+store.loaders.push((p) => { refreshTwinComponents(p, LIBRARY); });      // a twin written before v0.335.0 kept its connectors as boxes : its components given back from its board at the opening (pcba/twin.js)
 app.openPalette = openPalette;
 app.onImported = (r) => {
   if (!r || r.placed) return;      // placed : the screen that took it (the Assembly) keeps it where it is

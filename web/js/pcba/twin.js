@@ -103,6 +103,19 @@ export function fixMountFrame(part) {
   }
   return changed;
 }
+/** At the opening of a project (a loader of the store, main.js) : each twin gets back the components its board gives today — a twin written before
+    v0.335.0 kept its connectors as boxes until its board changed, since `model` is only written by syncTwins. Only `pcb.components` : the
+    interfaces, the parameters, the nets and a locked twin are left as they are. Mutates. → [part id] of the twins given their components */
+export function refreshTwinComponents(project, lib = {}) {
+  const out = [], parts = (project && project.parts) || [];
+  for (const b of (project && project.boards) || []) {
+    const part = b.part && parts.find((p) => p.id === b.part);
+    if (!part || part.family !== "pcb" || !part.pcb || isLocked(part)) continue;
+    const { components } = twinBlocks(b, lib);
+    if (JSON.stringify(part.pcb.components || []) !== JSON.stringify(components)) { part.pcb = { ...part.pcb, components }; out.push(part.id); }
+  }
+  return out;
+}
 /** The part that stands for the board in the assembly : updates `existing` (keeps its parameters, interfaces and zones — a twin that owns no
     interface receives the one of its holes) or makes a new one. */
 export function twinPart(board, lib = {}, existing = null) {

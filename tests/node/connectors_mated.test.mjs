@@ -175,3 +175,16 @@ test("the guide of a board : a connector the twin cannot draw by a series is sai
   const g = boardChecksGuide(B, {}).filter((x) => x.field === "connectors"); assert.equal(g.length, 1); assert.equal(g[0].level, "warn"); assert.match(g[0].text, /J2/); assert.doesNotMatch(g[0].text, /J1,/, "the USB receptacle is a tool's, said on its line, not a box to check");
   assert.deepEqual(boardChecksGuide(roverBoard(), {}).filter((x) => x.field === "connectors"), [], "the Rover : J1 a screw terminal (ferrules), J12 a programming header — known, not to check");
 });
+
+import { refreshTwinComponents } from "../../web/js/pcba/twin.js";
+test("a twin written before v0.335.0 : its connectors given back by their series at the opening — interfaces, parameters, a locked twin untouched", () => {
+  const B = { ...roverBoard(), part: "RVR-PCBA-PCB" }, tw = twinPart(B, LIBRARY), old = JSON.parse(JSON.stringify(tw));
+  for (const c of old.pcb.components) delete c.model;      // as written before
+  old.params = { X: { expr: "1" } }; old.interfaces.push({ id: "MINE", type: "planar" });
+  const P = { boards: [B], parts: [old] };
+  assert.deepEqual(refreshTwinComponents(P, LIBRARY), ["RVR-PCBA-PCB"]);
+  assert.equal(old.pcb.components.filter((c) => c.model).length, 10); assert.deepEqual(old.interfaces.map((i) => i.id), ["IF1", "MINE"]); assert.deepEqual(old.params, { X: { expr: "1" } });
+  assert.deepEqual(refreshTwinComponents(P, LIBRARY), [], "the second time : nothing");
+  const locked = { ...JSON.parse(JSON.stringify(tw)), locked: true }; for (const c of locked.pcb.components) delete c.model;
+  assert.deepEqual(refreshTwinComponents({ boards: [B], parts: [locked] }, LIBRARY), [], "a locked twin is left as it is"); assert.ok(locked.pcb.components.every((c) => !c.model));
+});
