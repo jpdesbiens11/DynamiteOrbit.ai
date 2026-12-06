@@ -98,6 +98,11 @@ tout ce qui est tracé sur la feuille est noté sur une grille fine, les vues en
 moins de traits possible. Si aucun blanc n'est trouvé, le cadre est posé quand même et le guide le dit, à vérifier.
 ASME Y14.5 n'a pas été relue ligne à ligne : l'endroit où un cadre est posé est un choix de la plateforme.
 
+Le **plan à plat d'un harnais** (`draw/formboard.js`) passe par la même grille (v0.341.0) : un texte y pèse plus qu'un trait
+(`new Room(w, h, { text })`), une ligne de repère et l'axe d'un toron aussi (`seg(…, v)`), pour qu'aucune cote ne traverse un nom et
+qu'aucune ligne de repère n'en croise une autre ; une cote se pèse avant d'être tracée (`traced`, `textQuad`, `inkQuad`), un nom se pose
+à côté de ce qu'il nomme (`firstWhite`) ou au bout d'une ligne de repère (`placeLabel`, option `cross`). Voir `docs/HARNAIS.md` § 5.
+
 ## Les vues de détail
 
 Comme dans un modeleur : « **Choisir une zone** » (marge de droite), puis sur une vue de la feuille, appuyez au centre de

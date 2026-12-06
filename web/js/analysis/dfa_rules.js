@@ -111,15 +111,18 @@ export function checkAssembly(asm, ctx = {}) {
     }
   });
   run("DFA-01", () => {
-    if (!instances.length) return;
-    const adj = new Map(instances.map((i) => [i.id, []]));
+    /* a routed harness (core/harness_attach.js) is written in the frame of the assembly : neither the ground nor floating — the solver says
+       the same (core/assembly_logic.js solve), at every level (« plateau~hrn »). A harness none of whose ends is plugged is said by its own rule (HRN-16). */
+    const solid = instances.filter((i) => !i.routed);
+    if (!solid.length) return;
+    const adj = new Map(solid.map((i) => [i.id, []]));
     for (const m of [...mates, ...(asm.geomates || []).filter((g) => !g.off)]) if (m.a && m.b && adj.has(m.a.inst) && adj.has(m.b.inst)) { adj.get(m.a.inst).push(m.b.inst); adj.get(m.b.inst).push(m.a.inst); }      // a geometric mate ties its parts too (core/geo_mates.js)
     const groups = asm.groups || {};      // a sub-assembly fixed in its parent is one rigid whole : every part of it is fixed (core/asm_levels.js flatAsm — v0.287.0, the audit of the Rover)
-    let roots = instances.filter((i) => i.fixed || (i.group && groups[i.group] && groups[i.group].fixed)).map((i) => i.id);
-    if (!roots.length) { roots = [instances[0].id]; add("DFA-01", { value: 0, limit: 1, unit: "instance fixe", message: `Aucune instance fixe dans l'assemblage (limite : au moins 1) : ${nameOf(instances[0].id)} est prise comme base. Correctif : marquer la pièce de base « fixed ».` }); }
+    let roots = solid.filter((i) => i.fixed || (i.group && groups[i.group] && groups[i.group].fixed)).map((i) => i.id);
+    if (!roots.length) { roots = [solid[0].id]; add("DFA-01", { value: 0, limit: 1, unit: "instance fixe", message: `Aucune instance fixe dans l'assemblage (limite : au moins 1) : ${nameOf(solid[0].id)} est prise comme base. Correctif : marquer la pièce de base « fixed ».` }); }
     const seen = new Set(roots), todo = roots.slice();
     while (todo.length) for (const n of adj.get(todo.pop()) || []) if (!seen.has(n)) { seen.add(n); todo.push(n); }
-    for (const i of instances) if (!seen.has(i.id)) add("DFA-01", { value: (adj.get(i.id) || []).length, limit: 1, unit: "liaison vers la base", feature: i.id, where: matPoint(matrix(i.id), [0, 0, 0]),
+    for (const i of solid) if (!seen.has(i.id)) add("DFA-01", { value: (adj.get(i.id) || []).length, limit: 1, unit: "liaison vers la base", feature: i.id, where: matPoint(matrix(i.id), [0, 0, 0]),
       message: `L'instance ${nameOf(i.id)} est flottante : ${(adj.get(i.id) || []).length} liaison(s), aucune chaîne de liaisons ne la relie à une pièce fixe (limite : au moins une). Correctif : lier une de ses interfaces à une pièce déjà fixée, ou la marquer « fixed ».` });
   });
   run("DFA-02", () => {

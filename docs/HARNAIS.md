@@ -27,7 +27,8 @@ fichier ou une réponse d'IA qui ne change que le bloc suffit.
 ## 2. Le routage attaché
 
 Le chemin s'écrit dans le repère de l'assemblage `asm` ; l'occurrence du harnais y reste à l'origine (`routed` : ni le sol ni une pièce
-flottante pour le solveur, ni une pièce à accoupler pour le guide de l'assemblage — v0.338.0). Les « Raccordement » `CN_<repère>` du jumeau
+flottante pour le solveur, ni une pièce à accoupler pour le guide de l'assemblage — v0.338.0 ; ni la base ni une instance flottante pour DFA-01,
+à tous les niveaux, « plateau~hr » compris — v0.341.0 : un harnais dont aucun bout n'est branché, c'est HRN-16 qui le dit, pas DFA-01). Les « Raccordement » `CN_<repère>` du jumeau
 d'une carte naissent à sa construction : le guide les connaît (`builtInterfaceIds` de `core/guide_checks.js`). `core/harness_attach.js` relit l'assemblage résolu :
 
 - un bout attaché part de la **sortie des fils du boîtier** (le dessus du corps « wires » d'un boîtier d'en face, `core/elec_mating.js`),
@@ -114,7 +115,14 @@ connecteur de la carte et le connecteur du câble, **chacun un composant, accoup
 
 - **Le plan à plat** (formboard) : Dessins, ou l'onglet « Plan à plat » du studio — chaque branche à sa vraie longueur, cotée, la face de
   chaque connecteur côté fils avec ses broches numérotées, la couleur et le numéro du fil sur chacune, les gaines, la liste des fils et la
-  nomenclature sur la feuille ; en anglais, comme tout dessin (`web/js/draw/formboard.js`).
+  nomenclature sur la feuille ; en anglais, comme tout dessin (`web/js/draw/formboard.js`). **Le nom de chaque connecteur et de chaque
+  embranchement, de chaque segment et de chaque gaine, et chaque cote vont où la feuille est blanche** (la grille de `draw/sheet_room.js`,
+  v0.341.0) : le nom d'un connecteur juste à côté de son boîtier quand il y a la place, hors des couloirs des lignes d'attache de ses cotes ;
+  puis les cotes, la plus courte d'abord, chacune repesée contre toutes les autres jusqu'à ce qu'aucune ne bouge — son texte sur du blanc,
+  aucune de ses lignes à travers un texte ; puis les autres noms à côté de ce qu'ils nomment, sinon sur du blanc avec une ligne de repère
+  qui ne croise ni une autre ligne de repère ni un toron. La rangée des faces se resserre quand elles ne tiennent pas toutes ; ce qui ne
+  tient toujours pas est dit (la liste des fils le donne). Un essai le tient sur un harnais fictif de 7 connecteurs et 9 segments de 20 à
+  104 mm à 1:2 : aucun texte sur un autre, aucun sur un trait (`tests/node/formboard_labels.test.mjs`).
 - **La liste des fils** : CSV, Word, PDF (au gabarit des documents) — `core/harness_doc.js`.
 - **La nomenclature du harnais** : boîtiers, contacts, fil par section et couleur (longueurs coupées sommées), gaines, colliers (espacés selon
   le tableau 9-1), repères ; CSV.
