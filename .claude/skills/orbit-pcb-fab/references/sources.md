@@ -19,6 +19,9 @@ How each source was read (the register of DynamiteOrbit.ai): `read` the document
 - **jjs-ict** — Design guidelines for in-circuit testability, JJS Manufacturing, 2020. *read* — Whole paper: probe pitch table, test pad size/edge/body distances, tooling holes, one-side probing, summary list, tolerance stack. <https://www.smtnet.com/library/files/upload/Design_guidelines_for_in-circuit_testability.pdf>
 - **ipc-d-356** — IPC-D-356A Bare Substrate Electrical Test Data Format, IPC, rev. A. *excerpt* — Role of the netlist in the fabrication data set seen via ucamco-fabdata.
 - **ipc-4761** — IPC-4761 Design Guide for Protection of Printed Board Via Structures, IPC, 2006. *unread* — Cited by designation for via protection types (tented, plugged, filled, filled and capped).
+- **gerber-spec** — The Gerber Layer Format Specification, revision 2026.05, Ucamco, read 2026-12. *read* — Coordinates, apertures and macros, arcs, regions, polarity, step and repeat, X2 attributes (.FileFunction, .AperFunction, .N net, .P pin, .C component) and X3 component layers. <https://www.ucamco.com/en/gerber>
+- **xnc-spec** — XNC Format Specification, revision 2021.11, Ucamco, read 2026-12. *read* — The Excellon subset written by CAD tools: header, units, tools, drill and rout modes, X2 attributes in comments. IPC-NC-349 itself not read. <https://www.ucamco.com/en/gerber>
+- **ti-slma002** — PowerPAD Thermally Enhanced Package (SLMA002H), Texas Instruments, rev. Jul 2018. *read* — Sections 2.3–2.4: thermal land, thermal via count and 0.33 mm drill, tenting from component side, no thermal-relief spokes. <https://www.ti.com/lit/an/slma002h/slma002h.pdf>
 
 ---
 

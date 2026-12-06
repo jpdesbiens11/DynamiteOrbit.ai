@@ -104,7 +104,7 @@ export function checkBoard(board, lib = {}, opts = {}) {
     if (h.land !== null) { const ring = (h.land - h.d) / 2; minRing = Math.min(minRing, ring); if (ring < fab.ring - 1e-6) add("PCBA-11", `${h.what} : couronne de ${fr(ring, 3)} mm ; minimum ${fr(fab.ring, 3)} mm.`, { at: [h.x, h.y], measured: ring, limit: fab.ring }); }
   }
   for (let i = 0; i < drills.length; i++) for (let j = i + 1; j < drills.length; j++) { const a = drills[i], c = drills[j]; if (a.ref && a.ref === c.ref) continue; const wall = dist([a.x, a.y], [c.x, c.y]) - (a.d + c.d) / 2; if (wall < fab.holeGap - 1e-6) add("PCBA-12", `${a.what} et ${c.what} : ${fr(Math.max(wall, 0), 3)} mm de paroi à paroi ; minimum ${fr(fab.holeGap)} mm.`, { at: [a.x, a.y], measured: wall, limit: fab.holeGap }); }
-  for (const v of R.vias) { const p = R.pads.find((q) => !q.drill && Math.abs(v.x - q.x) < q.w / 2 && Math.abs(v.y - q.y) < q.h / 2); if (p) add("PCBA-13", `Un via ${v.net} est posé dans la pastille ${p.pin}.`, { at: [v.x, v.y], refs: [p.ref], nets: [v.net] }); }
+  for (const v of R.vias) { const p = R.pads.find((q) => !q.drill && Math.abs(v.x - q.x) < q.w / 2 && Math.abs(v.y - q.y) < q.h / 2); if (p && !viaInPadOk(v, p)) add("PCBA-13", `Un via ${v.net} est posé dans la pastille ${p.pin}.`, { at: [v.x, v.y], refs: [p.ref], nets: [v.net] }); }
   const conn = connectivity(R), rats = ratsnest(R, conn);
   for (const n of conn.nets) if (n.open) { const l = rats.find((r) => r.net === n.name); add("PCBA-04", `${n.name} : ${n.open} liaison(s) à router.`, { at: l ? [(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2] : null, nets: [n.name], measured: n.open, limit: 0 }); }
 
@@ -164,3 +164,12 @@ export function checkBoard(board, lib = {}, opts = {}) {
   return { findings, summary, stats, ok: summary.error === 0 };
 }
 export { trackForCurrent };
+
+/** A via inside an SMD pad that the trade accepts (skill pcb-fab PCB-19 ; TI SLMA002, the fab's via-in-pad service) : a thermal via in the exposed
+    pad (« EP ») of its own net, or a via the board says is filled and capped (fill : "filled" / "plugged", for a fine BGA or a small QFN).
+    Any other via in a pad wicks the solder away : PCBA-13. Pure. → true when accepted */
+export function viaInPadOk(v, p) {
+  if (!v || !p) return false;
+  if (v.fill === "filled" || v.fill === "plugged") return true;
+  return String(p.n) === "EP" && !!p.net && p.net === v.net;
+}

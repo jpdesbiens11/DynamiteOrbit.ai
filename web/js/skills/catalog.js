@@ -101,7 +101,8 @@ export const ARTEFACT_SCREENS = { parts: "part", fab: "part", process: "part", e
     skill that takes it. Read by core/skills.js : a house rule of a project that bonifies an old id, an old id put Off, a house rule written in a
     section that left — each finds its rule in the new skill. Filled as the process skills are written. */
 export const RULE_MOVES = {
-  /* v0.319.0 : fabrication and assembly leave pcba-layout for pcb-fab and pcba-assembly */
+  /* v0.319.0 : fabrication and assembly leave pcba-layout for pcb-fab and pcba-assembly (PCL-117 the day after) */
+  "PCL-117": ["pcb-fab", "PCB-28"],
   "PCL-05": ["pcb-fab", "PCB-01"],
   "PCL-06": ["pcb-fab", "PCB-02"],
   "PCL-07": ["pcb-fab", "PCB-03"],

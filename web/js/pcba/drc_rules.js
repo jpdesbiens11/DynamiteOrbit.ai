@@ -19,7 +19,7 @@ const R = [
   rule("PCBA-10", "Perçage trop petit", "Perçage ≥ 0,3 mm (0,2 mm en classe fine)", "error", "Foret trop fin : casse, surcoût, délai.", S.fab, { group: "Perçage" }),
   rule("PCBA-11", "Couronne insuffisante", "(Pastille − perçage) / 2 ≥ 0,15 mm (0,125 mm en classe fine)", "error", "Le perçage décentré coupe la pastille.", S.fab, { group: "Perçage" }),
   rule("PCBA-12", "Trous trop proches", "Paroi à paroi ≥ 0,5 mm (0,4 mm en classe fine)", "error", "La matière casse entre deux perçages.", S.fab, { group: "Perçage" }),
-  rule("PCBA-13", "Via dans une pastille", "Aucun via dans une pastille de composant monté en surface", "warn", "La brasure s'écoule dans le via : joint maigre.", S.asm, { group: "Perçage" }),
+  rule("PCBA-13", "Via dans une pastille", "Aucun via dans une pastille de composant monté en surface — sauf les vias thermiques d'une pastille exposée (EP) de leur net, et un via rempli et bouché (fill)", "warn", "La brasure s'écoule dans le via : joint maigre.", S.asm, { group: "Perçage" }),
   rule("PCBA-20", "Composants superposés", "Les zones de garde de deux composants du même côté ne se recouvrent pas", "error", "Collision au placement, brasage impossible.", S.asm, { group: "Placement" }),
   rule("PCBA-21", "Composant hors de la carte", "Chaque composant tient sur la carte ; seul un connecteur de bord peut affleurer", "error", "Le composant ne peut pas être posé.", S.asm, { group: "Placement" }),
   rule("PCBA-22", "Composant près du bord", "Composant à ≥ 1 mm du bord, hors connecteurs", "warn", "Manutention, rails du convoyeur, dépanélisation.", S.asm, { group: "Placement" }),

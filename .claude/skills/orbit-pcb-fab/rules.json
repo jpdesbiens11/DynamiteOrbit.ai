@@ -264,13 +264,14 @@
       "level": "must",
       "origin": "industry",
       "on": true,
-      "text": "Keep open vias out of SMD pads; where via-in-pad is needed (fine BGA, small QFN), specify filled and capped vias (JLCPCB 0.15–0.55 mm; IPC-4761 type VII).",
+      "text": "Keep open vias out of SMD pads; where via-in-pad is needed (fine BGA, small QFN), specify filled and capped vias (JLCPCB 0.15–0.55 mm; IPC-4761 type VII); thermal vias of an exposed pad on its own net are expected (drill ≤0.33 mm, tented or plugged).",
       "why": "Open vias in pads steal solder and give weak joints; JLCPCB builds as is.",
       "src": [
         "jlc-pcb-cap",
         "jlc-pcba-faq2",
         "ipc-4761",
-        "altium-class3"
+        "altium-class3",
+        "ti-slma002"
       ],
       "check": "PCBA-13"
     },
@@ -384,6 +385,20 @@
         "ucamco-fabdata"
       ],
       "at": "ch. 20"
+    },
+    {
+      "id": "PCB-28",
+      "section": "files",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "When a board comes only as fabrication files, ask for Gerber X2 with net and pin attributes (.N, .P) and an X3 component layer, or the IPC-D-356 netlist with the placement and BOM files; then compare the nets read with the schematic before changing anything.",
+      "why": "Without them, nets are rebuilt from copper — a link through an unread plane or pour is lost — and parts are guessed from the nearest centre.",
+      "src": [
+        "gerber-spec",
+        "xnc-spec",
+        "practice"
+      ]
     }
   ]
 }

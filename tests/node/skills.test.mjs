@@ -238,3 +238,12 @@ test("sand, low pressure and gravity : three process skills, separate, each foll
   assert.deepEqual(["S", "L", "G"].map((id) => skillsOfTarget(`part:${id}`, proj)[0]), ["sand-casting", "lpdc", "permanent-mold"]);
   for (const id of ["sand-casting", "lpdc", "permanent-mold"]) { const c = mustChecks(byId[id]); assert.equal(c.checked + c.reasoned, c.must, `${id} : every MUST checked or said why`); assert.ok(c.checked >= 5, `${id} : the DFx engine holds most of its MUST`); }
 });
+
+test("PCBA-13 accepts what the trade accepts : thermal vias in an exposed pad of their net, a filled and capped via-in-pad (pcb-fab PCB-19)", async () => {
+  const { viaInPadOk } = await import("../../web/js/pcba/drc.js");
+  assert.equal(viaInPadOk({ net: "GND" }, { n: "EP", net: "GND" }), true, "a thermal via in the exposed pad");
+  assert.equal(viaInPadOk({ net: "VIN" }, { n: "EP", net: "GND" }), false, "another net in the exposed pad");
+  assert.equal(viaInPadOk({ net: "D1" }, { n: "3", net: "D1" }), false, "an open via in a signal pad");
+  assert.equal(viaInPadOk({ net: "D1", fill: "filled" }, { n: "3", net: "D1" }), true, "filled and capped");
+  assert.equal(byId["pcb-fab"].sections.flatMap((x) => x.rules).find((r) => r.id === "PCB-19").check, "PCBA-13");
+});

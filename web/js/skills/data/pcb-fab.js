@@ -24,6 +24,9 @@ export default {
     S("jjs-ict", "Design guidelines for in-circuit testability", "JJS Manufacturing", "https://www.smtnet.com/library/files/upload/Design_guidelines_for_in-circuit_testability.pdf", "2020", "read", "Whole paper: probe pitch table, test pad size/edge/body distances, tooling holes, one-side probing, summary list, tolerance stack."),
     S("ipc-d-356", "IPC-D-356A Bare Substrate Electrical Test Data Format", "IPC", "", "rev. A", "excerpt", "Role of the netlist in the fabrication data set seen via ucamco-fabdata."),
     S("ipc-4761", "IPC-4761 Design Guide for Protection of Printed Board Via Structures", "IPC", "", "2006", "unread", "Cited by designation for via protection types (tented, plugged, filled, filled and capped)."),
+    S("gerber-spec", "The Gerber Layer Format Specification, revision 2026.05", "Ucamco", "https://www.ucamco.com/en/gerber", "read 2026-12", "read", "Coordinates, apertures and macros, arcs, regions, polarity, step and repeat, X2 attributes (.FileFunction, .AperFunction, .N net, .P pin, .C component) and X3 component layers."),
+    S("xnc-spec", "XNC Format Specification, revision 2021.11", "Ucamco", "https://www.ucamco.com/en/gerber", "read 2026-12", "read", "The Excellon subset written by CAD tools: header, units, tools, drill and rout modes, X2 attributes in comments. IPC-NC-349 itself not read."),
+    S("ti-slma002", "PowerPAD Thermally Enhanced Package (SLMA002H)", "Texas Instruments", "https://www.ti.com/lit/an/slma002h/slma002h.pdf", "rev. Jul 2018", "read", "Sections 2.3–2.4: thermal land, thermal via count and 0.33 mm drill, tenting from component side, no thermal-relief spokes."),
   ],
   sections: [
     { id: "board", title: "Outline, thickness and stack-up", rules: [
@@ -47,7 +50,7 @@ export default {
       R("PCB-16", "should", "Use 1:1 mask openings (or the fab's expansion) and tent vias except those used as test points.", "Open vias near pads wick solder; masked test vias cannot be probed.", ["jlc-pcb-cap","jjs-ict"]),
       R("PCB-17", "should", "On inner layers keep copper ≥0.2 mm from via holes and ≥0.3 mm from PTH holes (Eurocircuits IPI = IAR + 0.075 mm, min 0.2 mm).", "Inner-layer shorts to holes after drill wander.", ["jlc-pcb-cap","ec-class"]),
       R("PCB-18", "should", "Keep the aspect ratio (board thickness / smallest drill) ≤8:1, i.e. ≥0.2 mm drill on 1.6 mm.", "Thin barrels plate poorly and crack.", ["ec-class","pcbway-cap"]),
-      R("PCB-19", "must", "Keep open vias out of SMD pads; where via-in-pad is needed (fine BGA, small QFN), specify filled and capped vias (JLCPCB 0.15–0.55 mm; IPC-4761 type VII).", "Open vias in pads steal solder and give weak joints; JLCPCB builds as is.", ["jlc-pcb-cap","jlc-pcba-faq2","ipc-4761","altium-class3"], { check: "PCBA-13" }),
+      R("PCB-19", "must", "Keep open vias out of SMD pads; where via-in-pad is needed (fine BGA, small QFN), specify filled and capped vias (JLCPCB 0.15–0.55 mm; IPC-4761 type VII); thermal vias of an exposed pad on its own net are expected (drill ≤0.33 mm, tented or plugged).", "Open vias in pads steal solder and give weak joints; JLCPCB builds as is.", ["jlc-pcb-cap","jlc-pcba-faq2","ipc-4761","altium-class3","ti-slma002"], { check: "PCBA-13" }),
       R("PCB-20", "must", "Silkscreen line ≥0.15 mm, text height ≥1.0 mm (JLCPCB; PCBWay 0.8 mm), ≥0.15 mm from pads, never on pads or exposed copper.", "Unreadable or clipped legend; ink on pads spoils solder joints.", ["jlc-pcb-cap","pcbway-cap"], { nocheck: "Silkscreen widths, heights and clearances are not judged by the DRC; the fab clips silkscreen off pads." }),
     ] },
     { id: "files", title: "Fabrication files and notes", rules: [
@@ -58,6 +61,7 @@ export default {
       R("PCB-25", "should", "Choose ENIG (IPC-4552) for fine pitch ≤0.5 mm, QFN, BGA or flat pads; lead-free HASL is acceptable for coarse-pitch prototypes.", "HASL unevenness causes opens and bridges on fine pitch.", ["practice","ipc-pcba-guidance","jlc-pcb-cap"]),
       R("PCB-26", "should", "Specify Tg ≥150 °C for multilayer boards going through lead-free reflow, especially on both sides; standard Tg is fine for simple 2-layer boards.", "Low-Tg laminate expands and cracks barrels in lead-free reflow.", ["practice"]),
       R("PCB-27", "should", "Review all outputs in an independent Gerber viewer: closed outline, layer alignment, drills, mask and paste openings, viewer warnings.", "Export errors reach the fab unseen.", ["ucamco-fabdata"], { at: "ch. 20" }),
+      R("PCB-28", "should", "When a board comes only as fabrication files, ask for Gerber X2 with net and pin attributes (.N, .P) and an X3 component layer, or the IPC-D-356 netlist with the placement and BOM files; then compare the nets read with the schematic before changing anything.", "Without them, nets are rebuilt from copper — a link through an unread plane or pour is lost — and parts are guessed from the nearest centre.", ["gerber-spec", "xnc-spec", "practice"]),
     ] },
   ],
   review: [

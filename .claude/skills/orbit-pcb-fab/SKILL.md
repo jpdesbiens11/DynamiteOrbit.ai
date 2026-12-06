@@ -5,7 +5,7 @@ description: Bare PCB fabrication: stack-up, finish, impedance, panel. When the 
 
 # Bare PCB fabrication: stack-up, finish, impedance, panel
 
-> DynamiteOrbit.ai skill `pcb-fab` — 27 rules applied (16 MUST, 11 SHOULD, 0 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
+> DynamiteOrbit.ai skill `pcb-fab` — 28 rules applied (16 MUST, 12 SHOULD, 0 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
 
 ## When to use
 
@@ -44,7 +44,7 @@ When the AI sets the bare board a fab will make: outline and thickness, stack-up
 - **PCB-16** [SHOULD] Use 1:1 mask openings (or the fab's expansion) and tent vias except those used as test points. — Why: Open vias near pads wick solder; masked test vias cannot be probed. · Sources: jlc-pcb-cap, jjs-ict
 - **PCB-17** [SHOULD] On inner layers keep copper ≥0.2 mm from via holes and ≥0.3 mm from PTH holes (Eurocircuits IPI = IAR + 0.075 mm, min 0.2 mm). — Why: Inner-layer shorts to holes after drill wander. · Sources: jlc-pcb-cap, ec-class
 - **PCB-18** [SHOULD] Keep the aspect ratio (board thickness / smallest drill) ≤8:1, i.e. ≥0.2 mm drill on 1.6 mm. — Why: Thin barrels plate poorly and crack. · Sources: ec-class, pcbway-cap
-- **PCB-19** [MUST] Keep open vias out of SMD pads; where via-in-pad is needed (fine BGA, small QFN), specify filled and capped vias (JLCPCB 0.15–0.55 mm; IPC-4761 type VII). — Why: Open vias in pads steal solder and give weak joints; JLCPCB builds as is. · Sources: jlc-pcb-cap, jlc-pcba-faq2, ipc-4761, altium-class3 · Tool check: PCBA-13
+- **PCB-19** [MUST] Keep open vias out of SMD pads; where via-in-pad is needed (fine BGA, small QFN), specify filled and capped vias (JLCPCB 0.15–0.55 mm; IPC-4761 type VII); thermal vias of an exposed pad on its own net are expected (drill ≤0.33 mm, tented or plugged). — Why: Open vias in pads steal solder and give weak joints; JLCPCB builds as is. · Sources: jlc-pcb-cap, jlc-pcba-faq2, ipc-4761, altium-class3, ti-slma002 · Tool check: PCBA-13
 - **PCB-20** [MUST] Silkscreen line ≥0.15 mm, text height ≥1.0 mm (JLCPCB; PCBWay 0.8 mm), ≥0.15 mm from pads, never on pads or exposed copper. — Why: Unreadable or clipped legend; ink on pads spoils solder joints. · Sources: jlc-pcb-cap, pcbway-cap · Not checked by the tool: Silkscreen widths, heights and clearances are not judged by the DRC; the fab clips silkscreen off pads.
 
 ### Fabrication files and notes
@@ -56,6 +56,7 @@ When the AI sets the bare board a fab will make: outline and thickness, stack-up
 - **PCB-25** [SHOULD] Choose ENIG (IPC-4552) for fine pitch ≤0.5 mm, QFN, BGA or flat pads; lead-free HASL is acceptable for coarse-pitch prototypes. — Why: HASL unevenness causes opens and bridges on fine pitch. · Sources: practice, ipc-pcba-guidance, jlc-pcb-cap
 - **PCB-26** [SHOULD] Specify Tg ≥150 °C for multilayer boards going through lead-free reflow, especially on both sides; standard Tg is fine for simple 2-layer boards. — Why: Low-Tg laminate expands and cracks barrels in lead-free reflow. · Sources: practice
 - **PCB-27** [SHOULD] Review all outputs in an independent Gerber viewer: closed outline, layer alignment, drills, mask and paste openings, viewer warnings. — Why: Export errors reach the fab unseen. · Sources: ucamco-fabdata (ch. 20)
+- **PCB-28** [SHOULD] When a board comes only as fabrication files, ask for Gerber X2 with net and pin attributes (.N, .P) and an X3 component layer, or the IPC-D-356 netlist with the placement and BOM files; then compare the nets read with the schematic before changing anything. — Why: Without them, nets are rebuilt from copper — a link through an unread plane or pour is lost — and parts are guessed from the nearest centre. · Sources: gerber-spec, xnc-spec, practice
 
 ## More
 
