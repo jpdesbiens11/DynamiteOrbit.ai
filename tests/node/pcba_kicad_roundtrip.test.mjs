@@ -15,6 +15,10 @@ import { LIBRARY } from "../../web/js/pcba/library.js";
 import { placeParts } from "../../web/js/pcba/place.js";
 import { clearRoutes } from "../../web/js/pcba/route.js";
 import { ensureUids, isLocked } from "../../web/js/core/uid.js";
+import { takeKicadReturn, beforeNeeded, pointBeforeReturn, returnPoint } from "../../web/js/pcba/kicad_return.js";
+import { addPoint, historyOf, pointOf, sinceThen, changeCount } from "../../web/js/core/history.js";
+import { memoryOf } from "../../web/js/core/memory.js";
+import { readFileSync } from "node:fs";
 import { SAMPLES } from "../../tools/ecad_samples.mjs";
 
 const near = (a, b, t = 1e-3) => Math.abs(a - b) <= t;
@@ -91,4 +95,38 @@ test("both moved the same part : a conflict, Orbit's version unless a person cho
   const b1 = JSON.parse(JSON.stringify(board)); applyKicadMerge(b1, plan, theirs); assert.deepEqual(b1.parts.find((p) => p.ref === "R2").at, mine, "Orbit's version by default");
   const b2 = JSON.parse(JSON.stringify(board)); applyKicadMerge(b2, plan, theirs, { [row.uid]: "theirs" }); assert.notDeepEqual(b2.parts.find((p) => p.ref === "R2").at, mine, "KiCad's when chosen");
   assert.ok(isLocked(b2.parts.find((p) => p.ref === "R2")));
+});
+
+test("the return is a point of the Historique : « Avant le retour » when the product changed, then « Retour de KiCad » with its note, and Orbit's memory entry", async () => {
+  const P = await project(), board = P.boards[0], out = kicadProject(board, LIBRARY, D), base = readKicadBase(out.files.find((f) => f.name.endsWith(".orbit.json")).text);
+  const theirs = (await importFiles(withoutBase(out.files).map((f) => (f.name.endsWith(".kicad_pcb") ? { ...f, text: editInKicad(f.text) } : f)), D)).board;
+  const p0 = addPoint(P, { kind: "manual", label: "Carte partie vers KiCad", when: "2026-12-05T10:00:00.000Z" }).point;
+  assert.equal(beforeNeeded(P), false); assert.equal(pointBeforeReturn(P, board.id), null, "nothing changed since the last point : no point before");
+  const u1 = board.parts.find((p) => p.ref === "U1"); u1.at = [u1.at[0] - 1, u1.at[1]];      // meanwhile, in Orbit : kept by no point
+  assert.equal(beforeNeeded(P), true);
+  const before = pointBeforeReturn(P, board.id, { now: "2026-12-05T11:00:00.000Z" });
+  assert.equal(before.kind, "before"); assert.equal(before.parent, p0.id); assert.match(before.label, /Avant le retour de KiCad : CAPTEUR/);
+  /* the step : the board merged, the memory entry signed « Orbit » */
+  const r2 = board.parts.find((p) => p.ref === "R2"), mine = [r2.at[0], r2.at[1] - 3]; r2.at = [...mine];      // a conflict too : R2 moved on both sides
+  const done = takeKicadReturn(P, { board: theirs, base }, {}, { file: "CAPTEUR.kicad_pcb", now: "2026-12-05T11:05:00.000Z" });
+  assert.equal(done.plan.conflicts, 1); assert.deepEqual(done.summary.conflicts.map((c) => [c.label, c.take]), [["R2", "mine"]]);
+  const mem = memoryOf(P); assert.equal(mem.length, 1);
+  assert.equal(mem[0].by, "Orbit"); assert.equal(mem[0].kind, "decided"); assert.match(mem[0].title, /^Retour de KiCad repris : CAPTEUR/); assert.deepEqual(mem[0].links, ["board:CAPTEUR"]);
+  assert.match(mem[0].how, /retour de KiCad repris CAPTEUR\.kicad_pcb$/); assert.match(mem[0].why, /R2 → version d'Orbit/);
+  /* after the step : the point « Retour de KiCad », its note */
+  const { point, same } = returnPoint(P, done.summary, { now: "2026-12-05T11:05:00.000Z" });
+  assert.equal(same, false); assert.equal(point.kind, "ecad"); assert.equal(point.parent, before.id); assert.equal(point.label, "Retour de KiCad : CAPTEUR");
+  for (const re of [/^Fichier : CAPTEUR\.kicad_pcb — base de l'aller-retour du 2026-12-05\./, /Repris de KiCad, marqué « externe:KiCad » et verrouillé : 0 composant déplacé, 0 ajouté, 0 retiré, 3 segments/, /Gardé d'Orbit \(changé depuis l'export\) : 1 \(U1\)/, /1 conflit : R2 → version d'Orbit\./])
+    assert.match(point.note, re);
+  assert.equal(changeCount(sinceThen(P, point.id)), 0, "the point keeps the product as the return left it"); assert.equal(beforeNeeded(P), false);
+  assert.equal(pointOf(historyOf(P), historyOf(P).head), point);
+  /* the choice made is said : KiCad's version of R2 */
+  const Q = await project(), q2 = Q.boards[0].parts.find((p) => p.ref === "R2"); q2.at = [q2.at[0], q2.at[1] - 3];
+  const plan = (await import("../../web/js/pcba/kicad_merge.js")).kicadMergePlan(Q.boards[0], theirs, base.base), row = plan.parts.rows.find((r) => r.state === "conflict");
+  const d2 = takeKicadReturn(Q, { board: theirs, base }, { [row.uid]: "theirs" }, { file: "CAPTEUR.kicad_pcb" });
+  assert.match(d2.summary.note, /1 composant déplacé, 0 ajouté, 0 retiré, 3 segments, 0 via, 0 plan \(R2\)/); assert.match(d2.summary.note, /R2 → version de KiCad/);
+  /* on the screen : the point before, ONE step, then the point — and never the journal of the AI answers */
+  const ui = readFileSync("web/js/modules/pcba_kicad.js", "utf8");
+  assert.match(ui, /if \(beforeNeeded\(store\.project\)\) store\.writeHistory\([^;]+pointBeforeReturn[\s\S]*store\.commit\(`Retour de KiCad[^;]+takeKicadReturn[\s\S]*store\.writeHistory\([^;]+returnPoint/);
+  assert.doesNotMatch(ui, /journalChange|aiJournal/);
 });

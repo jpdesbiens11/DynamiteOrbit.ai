@@ -97,5 +97,11 @@ export function applyKicadMerge(board, plan, theirs, choices = {}) {
   return out;
 }
 
+/** The name of a row of the plan, for the screen and the note of the return : a part by its reference, a plane by its net and layer, a segment
+    or a via by its net. kind : parts | tracks | vias | planes */
+export function rowLabel(kind, r) {
+  const x = r.src.mine || r.src.theirs || r.src.base, s = x && x.src;
+  return kind === "parts" ? (s && s.ref) || "?" : kind === "planes" ? `${x.net} · ${x.layer}` : kind === "vias" ? `via ${s && s.net ? s.net : ""}`.trim() : `${s && s.net ? s.net : "sans net"} · ${x.layer}`;
+}
 /** The words of a state of the plan, for the screen. */
 export const stateWords = (state) => (WAYS[state] ? WAYS[state].fr : state);

@@ -93,6 +93,11 @@ Quelle que soit la porte — le bouton « IA » d'un studio (`modules/ai_loop.js
 cette ligne apparaît, un point « Après l'IA : … » se pose (`core/history_auto.js`, installé une fois par `main.js`). Une
 annulation, ou l'ouverture d'un projet, ne fait que noter ce qui est connu.
 
+**Le retour d'une carte de KiCad** pose lui aussi ses points (v0.321.0, `pcba/kicad_return.js`) : « Avant le retour de KiCad » quand le produit
+a changé depuis le dernier point (ou n'en a aucun), puis « Retour de KiCad : <carte> » — genre `ecad`, « Retour d'un outil du métier », vert,
+une flèche qui entre —, sa note disant le fichier, ce qui a été repris et verrouillé, ce qui a été gardé d'Orbit, les conflits et le choix fait
+(voir `docs/IMPORT_PCB.md` § 4 quinquies).
+
 ## 5. Où il vit, ce qui en sort
 
 L'historique est dans le projet : `project.history = { v: 1, head, objects, points }` (voir `docs/FORMAT.md`). Il voyage

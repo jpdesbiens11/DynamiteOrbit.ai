@@ -60,7 +60,7 @@ test("a project switches it off, and keeps that in its .dwiz", () => {
 
 test("every moment of AUTO_EVENTS is called by a screen or the journal", () => {
   const src = [];
-  for (const dir of ["web/js/core", "web/js/modules"]) for (const f of readdirSync(dir)) if (f.endsWith(".js") && f !== "memory_auto.js") src.push(readFileSync(`${dir}/${f}`, "utf8"));
+  for (const dir of ["web/js/core", "web/js/modules", "web/js/pcba"]) for (const f of readdirSync(dir)) if (f.endsWith(".js") && f !== "memory_auto.js") src.push(readFileSync(`${dir}/${f}`, "utf8"));
   const all = src.join("\n");
   for (const t of Object.keys(AUTO_EVENTS)) assert.ok(all.includes(`type: "${t}"`) || (t === "drop" || t === "resume") && all.includes('type: on ? "drop" : "resume"'), `the moment « ${t} » is written somewhere`);
   assert.match(readFileSync("web/js/core/ai_door.js", "utf8"), /autoNote\(project, \{ type: "ai", ask: entry\.ask, journal: entry \}/);

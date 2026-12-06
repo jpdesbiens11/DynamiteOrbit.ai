@@ -93,7 +93,8 @@ export function historyTree(host, o = {}) {
         p.kind === "ai" ? S("path", { class: "hist-glyph", d: `M${x} ${y - 4.5}L${x + 1.4} ${y - 1.4}L${x + 4.5} ${y}L${x + 1.4} ${y + 1.4}L${x} ${y + 4.5}L${x - 1.4} ${y + 1.4}L${x - 4.5} ${y}L${x - 1.4} ${y - 1.4}Z` })
           : p.kind === "before" ? S("path", { class: "hist-glyph line", d: `M${x + 3.5} ${y + 2}A4 4 0 1 0 ${x - 3.5} ${y + 2}M${x - 3.5} ${y + 2}l-1.5 -3M${x - 3.5} ${y + 2}l3 -1` })
           : p.kind === "merge" ? S("path", { class: "hist-glyph line", d: `M${x - 4} ${y - 4}L${x} ${y}L${x + 4} ${y - 4}M${x} ${y}V${y + 4.5}` })
-          : p.kind === "import" ? S("path", { class: "hist-glyph line", d: `M${x} ${y - 4.5}V${y + 2}M${x - 3} ${y - 1}L${x} ${y + 2}L${x + 3} ${y - 1}M${x - 4} ${y + 4.5}H${x + 4}` }) : null,
+          : p.kind === "import" ? S("path", { class: "hist-glyph line", d: `M${x} ${y - 4.5}V${y + 2}M${x - 3} ${y - 1}L${x} ${y + 2}L${x + 3} ${y - 1}M${x - 4} ${y + 4.5}H${x + 4}` })
+          : p.kind === "ecad" ? S("path", { class: "hist-glyph line", d: `M${x + 4.5} ${y}H${x - 2}M${x + 1} ${y - 3}L${x - 2} ${y}L${x + 1} ${y + 3}M${x - 4.5} ${y - 4}V${y + 4}` }) : null,
         r.head ? tag(r.branch, tx, Y(r.pillY), "start", true) : null,      // the name of the branch, once, at the head of its run of rows
         ...r.lines.map((line, i) => S("text", { class: "hist-label", x: i ? tx + idw : tx, y: Y(r.lineY[i]) }, i ? null : S("tspan", { class: "hist-id" }, `${p.id}  `), line,
           here && i === r.lines.length - 1 ? S("tspan", { class: "hist-here" }, "  ◀ vous êtes ici") : null)),

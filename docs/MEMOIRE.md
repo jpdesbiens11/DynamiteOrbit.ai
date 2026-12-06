@@ -111,6 +111,7 @@ moment dans `AUTO_EVENTS` :
 | Une branche abandonnée / reprise | Écarté / l'entrée se ferme | `modules/history.js` |
 | Une révision gelée, libérée, refusée | Décidé — l'auteur, l'approbateur, la raison, les points ouverts | `modules/plm.js`, `modules/plm_review.js` |
 | Une proposition d'Orbit appliquée / écartée sur une exigence | Décidé (avant, après, pourquoi) / Écarté | `modules/reqs_align_ui.js` |
+| Le retour d'une carte de KiCad, repris en trois voies | Décidé — le fichier, ce qui est repris et verrouillé, ce qui est gardé, les conflits et le choix ; liée à la carte | `takeKicadReturn` (`pcba/kicad_return.js`) |
 
 Une réponse d'IA qui n'écrit que la mémoire n'ajoute rien. Le pourquoi qu'Orbit écrit est ce que l'outil sait ; une personne ajoute le reste sur
 l'entrée. L'interrupteur **« Orbit écrit seul »** de Produit › Mémoire coupe l'écriture pour un projet (`project.memoryAuto = false`, gardé dans le

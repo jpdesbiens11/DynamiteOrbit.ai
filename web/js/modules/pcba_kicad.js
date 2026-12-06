@@ -10,7 +10,8 @@ import { zip } from "../core/zip.js";
 import { ensureUids, missingUids, WAYS } from "../core/uid.js";
 import { LIBRARY } from "../pcba/library.js";
 import { kicadProject } from "../pcba/kicad_write.js";
-import { kicadMergePlan, applyKicadMerge, stateWords } from "../pcba/kicad_merge.js";
+import { kicadMergePlan, stateWords, rowLabel } from "../pcba/kicad_merge.js";
+import { takeKicadReturn, beforeNeeded, pointBeforeReturn, returnPoint } from "../pcba/kicad_return.js";
 
 /** « KiCad » : the board written as a KiCad project, in a .zip. */
 export function kicadExportButton(id) {
@@ -27,7 +28,6 @@ async function exportKicad(id) {
 }
 
 const KIND = { parts: ["chip", "Composants"], tracks: ["pcb", "Pistes (segments)"], vias: ["drill", "Vias"], planes: ["layers", "Plans"] };
-const label = (kind, r) => { const x = r.src.mine || r.src.theirs || r.src.base, s = x && x.src; return kind === "parts" ? (s && s.ref) || "?" : kind === "planes" ? `${x.net} · ${x.layer}` : kind === "vias" ? `via ${s && s.net ? s.net : ""}` : `${s && s.net ? s.net : "sans net"} · ${x.layer}`; };
 
 /** The return from KiCad, before it enters : what KiCad changed, what Orbit changed meanwhile, the conflicts to choose. → { el, plan, choices, board } | null */
 export function kicadReturnPanel(result) {
@@ -39,7 +39,7 @@ export function kicadReturnPanel(result) {
   for (const [kind, [ic, title]] of Object.entries(KIND)) {
     const R = plan[kind].rows.filter((r) => r.state !== "same"); if (!R.length) continue;
     rows.push(el("h4", null, icon(ic), ` ${title}`), el("ul", { class: "imp-merge-rows" }, R.map((r) => el("li", { "data-state": r.state },
-      el("b", null, label(kind, r)), ` — ${stateWords(r.state)}`,
+      el("b", null, rowLabel(kind, r)), ` — ${stateWords(r.state)}`,
       WAYS[r.state].take === "ask" ? choose(r) : null))));
   }
   const box = el("div", { class: "imp-merge", "data-kicad-return": "" },
@@ -49,9 +49,14 @@ export function kicadReturnPanel(result) {
     ...rows, plan.notes.length ? el("ul", { class: "imp-notes unread" }, plan.notes.map((t) => el("li", null, t))) : null);
   return { el: box, plan, choices, board: mine };
 }
-/** Apply the return, in one step of the store. */
+/** Apply the return : a point « Avant le retour de KiCad » when the product has changed since the last point, then ONE step of the store (the
+    board merged three ways, Orbit's memory entry — Ctrl + Z takes both back), then the point « Retour de KiCad » with its note. */
 export function applyReturn(ret, result) {
+  const id = ret.board.id, file = (result.used || []).find((n) => /\.kicad_pcb$/i.test(n)) || "";
+  if (beforeNeeded(store.project)) store.writeHistory("Point avant le retour de KiCad", (x) => pointBeforeReturn(x, id));
   let done = null;
-  store.commit(`Retour de KiCad : ${ret.board.id} (trois voies)`, (p) => { const b = p.boards.find((x) => x.id === ret.board.id); done = applyKicadMerge(b, kicadMergePlan(b, result.board, result.base.base), result.board, ret.choices); }, { board: ret.board.id });
-  toast(`Retour de KiCad repris : ${done.moved} composant(s) déplacé(s), ${done.added} ajouté(s), ${done.removed} retiré(s), ${done.tracks} segment(s), ${done.vias} via(s), ${done.planes} plan(s) — verrouillés. (Ctrl + Z pour revenir.)`, "success", 9000);
+  store.commit(`Retour de KiCad : ${id} (trois voies)`, (p) => { done = takeKicadReturn(p, result, ret.choices, { file }); }, { board: id });
+  let pt = null; store.writeHistory("Point : retour de KiCad", (x) => { pt = returnPoint(x, done.summary, { by: (x.team && x.team.owner) || "" }); });
+  const o = done.out;
+  toast(`Retour de KiCad repris : ${o.moved} composant(s) déplacé(s), ${o.added} ajouté(s), ${o.removed} retiré(s), ${o.tracks} segment(s), ${o.vias} via(s), ${o.planes} plan(s) — verrouillés.${pt && !pt.same ? ` Point ${pt.point.id} « Retour de KiCad » posé dans l'Historique.` : ""} (Ctrl + Z pour revenir.)`, "success", 9000);
 }

@@ -207,6 +207,13 @@ la version d'Orbit d'office, celle de KiCad si une personne la choisit**, sur la
 empreinte ; un composant retiré part avec ses broches. **Les nets viennent d'Orbit** : une netlist changée dans KiCad, un repère renommé, sont
 dits, pas repris. Tout s'applique en une étape (Ctrl + Z). Sans le `.orbit.json`, le dossier s'importe comme une nouvelle carte.
 
+**Le retour est un point de l'Historique** (JP, 29 novembre 2026 : « une fois des tune up faits, on le réinjecte comme un nouveau point
+d'historique » ; v0.321.0, `pcba/kicad_return.js`) : ce que le produit a et qu'aucun point ne garde est d'abord gardé par un point « Avant le
+retour de KiCad » (la règle d'« Avant la fusion ») ; le retour s'applique en une étape, avec l'entrée de mémoire signée « Orbit » (moment
+`kicad` de `AUTO_EVENTS`) ; puis un point « Retour de KiCad » (genre `ecad`, « Retour d'un outil du métier ») se pose, sa note dit le fichier,
+ce qui a été repris, ce qui a été gardé, les conflits et le choix fait. Un retour n'est pas une réponse d'IA : il ne va pas au journal des
+réponses d'IA, et « Revenir à avant » ne le défait pas — Ctrl + Z, ou un retour au point d'avant dans l'Historique.
+
 **Le critère du programme** (`tests/node/pcba_kicad_roundtrip.test.mjs`) : une carte écrite puis relue revient la même (pastilles, nets,
 composants, pistes, vias, plans, zones, contour, trous) ; retouchée « dans KiCad » — sur le texte que KiCad écrirait : une empreinte déplacée,
 un segment glissé (son uuid gardé), un segment effacé, un autre ajouté —, pendant qu'Orbit déplaçait un autre composant, elle revient avec

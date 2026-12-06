@@ -34,6 +34,7 @@ export const POINT_KINDS = {
   import: { label: "Branche importée", fr: "le travail d'un coéquipier, lu dans son fichier", icon: "download", color: "#c2410c" },
   export: { label: "Paquet d'échange", fr: "automatique, quand le paquet d'échange de tout le projet part : la base de son retour en trois voies", icon: "download", color: "#0f766e" },
   fea: { label: "Après la Simulation", fr: "automatique, quand les paramètres d'un surrogate de la Simulation reviennent à leur pièce en variante", icon: "physics", color: "#0891b2" },
+  ecad: { label: "Retour d'un outil du métier", fr: "automatique, quand une carte revient de KiCad, lue en trois voies : ce que l'expert y a changé, repris et verrouillé", icon: "history", color: "#16a34a" },
 };
 /** The branch that is always there, in the centre : where the product is when the branches come back. */
 export const MAIN = "MAIN";
