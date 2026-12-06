@@ -160,8 +160,12 @@ const lots = { fr: "Lots de travail", en: "Work packages", module: "Lots", brick
   sections: [["Les lots — un par ligne : son but, son responsable, son état, ses artéfacts, ses skills, sa tranche de l'ICD et des exigences, ses critères chiffrés, sa part des budgets", ["rows", "example"]], ["Les jalons cochés par une personne", ["gates"]]],
   kids: { rows: { word: "lot", head: ["id", "state"], first: ["title", "goal", "owner", "artefacts", "skills", "icd", "reqs", "budgets", "branch", "off"], kids: { accept: { word: "criterion", head: ["id", "op", "value", "unit"], first: ["text"] } } } } };
 
+const experience = { fr: "Expérience d'équipe", en: "Team experience", module: "Expérience", brick: "B18",
+  sections: [["À qui — le membre qui tient ce fichier, quand il l'a écrit", ["owner", "at"]], ["Les leçons confirmées — une par ligne : son domaine, où elle se range, ce qu'on fait maintenant, qui l'a confirmée, de quel projet", ["lessons"]], ["Les règles maison partagées, skill par skill", ["skills"]]],
+  kids: { lessons: { word: "lesson", head: ["id", "domain", "to"], first: ["now", "context", "happened", "by", "at", "from", "retired"] }, skills: { word: "skill", keyed: true, kids: { own: { word: "rule", head: ["id", "level"], first: ["section", "on", "replaces", "text", "why", "by", "when"] } } } } };
+
 /** Kinds of document the platform reads and writes today. */
-export const KINDS = { part, assembly, project, board, software, reqs, case: loadcase, physics, memory, skills, icd, program, sources, lots };
+export const KINDS = { part, assembly, project, board, software, reqs, case: loadcase, physics, memory, skills, icd, program, sources, lots, experience };
 
 /** Names reserved for the modules to come, so every part of a mechatronic product ends up in the same format. */
 export const RESERVED_KINDS = [

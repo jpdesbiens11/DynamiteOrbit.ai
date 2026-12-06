@@ -87,6 +87,26 @@ rig, la boucle du Logiciel et la consigne d'un lot en héritent.
 **Une nouvelle leçon de base** : son identifiant, son domaine, son rangement, ses trois phrases en français, son exemple fictif,
 sa source et sa lecture ; une vérification de l'outil dit sa version. L'essai `tests/node/experience.test.mjs` la tient.
 
+## 1 ter. L'expérience d'équipe (v0.343.0)
+
+*JP, par menu : « Confirmée = partagée ».* **L'usage suivi est celui du miroir d'équipe** (`docs/EQUIPE.md`) : aucune copie centrale.
+**Chaque membre garde SON fichier dans son Drive** — `DynamiteOrbit.ai › Expérience d'équipe — @nom.dwiz` (genre `experience/1`, rôle
+`experience`) — et le donne à lire aux autres ; chacun désigne **une fois** le fichier d'un coéquipier par le sélecteur de Google
+(la permission reste `drive.file` : on n'écrit jamais le fichier d'un autre), puis le relit seul à chaque synchronisation.
+
+- **Ce qui part** (`publishInto` de `web/js/core/team_experience.js`) : les leçons **confirmées** du projet ouvert, On, rangées
+  ailleurs que « Ce projet seulement » — chacune sous un identifiant stable `T-…` (le projet et l'entrée, plié : `teamId`) —, et
+  les règles maison du projet (`mergeSkills`). Une leçon que le projet reprend (remise à relire, à Off, retirée, rangée « Ce projet
+  seulement ») est **retirée** de l'équipe : gardée, marquée `retired`, pour que chaque copie suive ; rien ne s'efface.
+- **Ce qui revient** : les fichiers des coéquipiers, **fusionnés par identifiant**, la date la plus récente l'emporte
+  (`mergeExperience`, `teamOf`). Le navigateur garde ce qu'il a lu (`dw.experience.*`) : **tous les projets** de ce navigateur
+  le lisent (`setTeamExperience`), et chaque consigne d'IA qui porte des skills en porte les leçons (`experienceBlock`, origine
+  « l'équipe »). Une leçon du projet ouvert, revenue de l'équipe, ne se montre qu'une fois, comme celle du projet.
+- **Les règles maison partagées entre projets** (la bibliothèque de skills maison mise de côté le 1er décembre) : « Prendre les
+  règles maison de l'équipe » les fusionne dans le projet, en une étape annulable (`takeTeamRules`).
+- **Sans Drive** : « Télécharger mon expérience » et « Lire un fichier… ».
+- **Hors de ce dépôt** : l'expérience d'une équipe vit chez elle ; la plateforme ne porte que la mémoire de base.
+
 ## 2. Où on la voit
 
 - **Produit › Mémoire**, une entrée choisie : la section « Leçon — au-delà de ce projet » (`modules/lesson_card.js`) — les

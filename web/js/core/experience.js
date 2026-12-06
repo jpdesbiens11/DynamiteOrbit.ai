@@ -9,6 +9,7 @@ import { memoryOf, addEntry } from "./memory.js";
 import { LESSON_TO, tidyLesson } from "./lesson_bits.js";
 import { skillMeta } from "../skills/catalog.js";
 import { METHOD_HOW } from "./methods.js";
+import { teamId } from "./team_experience.js";
 
 export { BASE_LESSONS, BASE_WHEN };
 /** Where a lesson comes from. */
@@ -49,10 +50,11 @@ const norm = (x, origin) => ({ id: x.id, origin, domain: x.domain || "", to: LES
 export function allLessons(project, o = {}) {
   const off = new Set(experienceOf(project).off), mine = memoryOf(project).filter((e) => e.lesson && e.lesson.state === "confirmed");
   for (const e of memoryOf(project).filter((x) => x.lesson && x.lesson.replaces)) off.add(e.lesson.replaces);
-  const team = (o.team === undefined ? TEAM : o.team) || { lessons: [] };
+  const team = (o.team === undefined ? TEAM : o.team) || { lessons: [] }, pid = (project && (project.id || project.name)) || "projet";
+  const ownIds = new Set(memoryOf(project).filter((e) => e.lesson).map((e) => teamId(pid, e.id)));      // this project's own lessons, back from the team : shown once, as the project's
   const out = [
     ...mine.map((e) => ({ ...norm({ ...e.lesson, id: e.id }, "project"), title: e.title, live: !e.lesson.off })),
-    ...(team.lessons || []).filter((t) => t && t.id && !t.retired).map((t) => ({ ...norm(t, "team"), live: !off.has(t.id) && !t.off })),
+    ...(team.lessons || []).filter((t) => t && t.id && !t.retired && !ownIds.has(t.id)).map((t) => ({ ...norm(t, "team"), live: !off.has(t.id) && !t.off })),
     ...BASE_LESSONS.map((b) => ({ ...norm(b, "base"), live: !off.has(b.id) })),
   ];
   return o.all ? out : out.filter((x) => x.live);

@@ -17,6 +17,7 @@ import { kindBadge } from "../core/memory_bits.js";
 import { LESSON_TO, LESSON_STATES, lessonsOf, lessonGuide, lessonCandidates, proposeLesson, lessonHint } from "../core/lessons.js";
 import { SKILL_GROUPS, skillMeta, groupOf } from "../skills/catalog.js";
 import { lessonSection } from "./lesson_card.js";
+import { teamSection } from "./team_experience_ui.js";
 import { ORIGINS, allLessons, setLessonOnHere, bonifyLesson, experienceGuide, howText, BASE_WHEN } from "../core/experience.js";
 
 const memo = { sel: null, show: { proposed: true, confirmed: true, off: false, team: true, base: true } };
@@ -64,6 +65,7 @@ function render(main, args) {
       C.length ? el("ul", { class: "xp-cands" }, C.slice(0, 12).map((e) => el("li", null, kindBadge(e.kind), el("span", { class: "grow small" }, `${e.id} ${e.title}`),
         btn("Leçon", () => { store.commit(`Leçon : ${e.id} — proposée`, (x) => proposeLesson(x, e.id, lessonHint(e, x, "cite") || { context: e.title, happened: e.why })); pick(e.id); }, { small: true, icon: "sparkle", tip: "Proposer la leçon de cette entrée" }))))
         : el("p", { class: "muted small" }, "Les décisions et les idées écartées qui disent pourquoi apparaissent ici : chacune peut devenir une leçon.")));
+    body.append(teamSection(p, () => draw()));
     const g = [...lessonGuide(p), ...experienceGuide(p)]; body.append(el("div", { class: "side-section", "data-fold-note": g.length ? String(g.length) : "rien" }, el("h3", null, "À régler — le guide"), guideBox(g, { go: (x) => { if (x.id) pick(x.id); }, quiet: "Les leçons sont en ordre." })));
   }
   function drawView(p) {
