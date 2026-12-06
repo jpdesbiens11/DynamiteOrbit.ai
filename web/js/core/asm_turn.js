@@ -11,7 +11,6 @@ import { matMul, matPoint, matDir, matRotAxis, matTranslate, matInvRigid, matFro
 import { placementOf } from "./asm_form.js";
 import { solveLevels, ifaceOf } from "./assembly_logic.js";
 import { SEP } from "./asm_levels.js";
-import { freeAngle } from "./geo_mates.js";
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 /** A turn of `deg` degrees about the axis through the point c, as a matrix (right-handed about the axis). */
@@ -35,8 +34,6 @@ export function turnOf(asm, id, o) {
   let box = null; for (const l of leaves) box = bboxUnion(box, bboxTransform(o.built[l.part].bbox, sol.placements[l.id]));
   const mid = [(box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2], radius = Math.hypot(box[3] - box[0], box[4] - box[1], box[5] - box[2]) / 2, by = sol.placedBy[id];
   if (!by) return { kind: "free", inst: id, axis: [0, 0, 1], centre: mid, radius, angle: wrapTurn(placementOf(sol.placements[id]).r[2]), matrix: sol.placements[id].slice() };
-  const g = sol.geo && sol.geo.units && sol.geo.units[id];      // held by geometric mates (core/geo_mates.js) : it turns about the axis they leave free, if they leave one
-  if (g) return g.dof && g.dof.rot && g.dof.axis ? { kind: "geo", inst: id, mates: g.mates, axis: v3.unit(g.dof.axis.d), centre: g.dof.axis.o, radius, angle: freeAngle(sol.placements[id], g.dof.axis), matrix: sol.placements[id].slice(), dof: g.dof } : null;
   const m = (asm.mates || []).find((k) => k.id === by), mine = m && [m.a, m.b].find((e) => e.inst === id || String(e.inst).startsWith(id + SEP));
   const leaf = mine && opened.instances.find((i) => i.id === mine.inst), f = leaf && ifaceOf(o.built, leaf.part, mine.iface); if (!f) return null;
   const P = sol.placements[leaf.id], axis = v3.unit(matDir(P, f.frame.n)), at = matPoint(P, f.frame.o);
@@ -50,7 +47,7 @@ export function turnOf(asm, id, o) {
 export function withTurn(asm, t, delta) {
   const next = clone(asm);
   if (t.kind === "mate") { const m = next.mates.find((k) => k.id === t.mate), a = wrapTurn((m.angle || 0) + t.sign * delta); if (a) m.angle = a; else delete m.angle; return next; }
-  const i = next.instances.find((x) => x.id === t.inst); i.placement = placementOf(matMul(turnAbout(t.centre, t.axis, delta), matFromPlacement(i.placement)));      // from the placement the document has NOW : a second notch asked before the view is rebuilt adds to the first ; a part held by geometric mates the same — its place is kept where they hold
+  const i = next.instances.find((x) => x.id === t.inst); i.placement = placementOf(matMul(turnAbout(t.centre, t.axis, delta), matFromPlacement(i.placement)));      // from the placement the document has NOW : a second notch asked before the view is rebuilt adds to the first
   return next;
 }
 /** What changed, to write into the document in one step : the placement of the instance, or the angle of the joint. */

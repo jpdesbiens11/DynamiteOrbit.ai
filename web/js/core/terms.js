@@ -27,7 +27,6 @@ import { NATURES as PART_NATURES } from "./shop_levels.js";
 import { KINDS as SW_KINDS } from "../sw/sw_objects.js";
 import { FAB_TOOLS } from "./fab_path.js";
 import { STEP_WORDS } from "./step_interfaces.js";
-import { GEO_KINDS, ALIGN } from "./geo_mates.js";
 import { LCA_TERMS, STAGES as LCA_STAGES } from "./lca.js";
 import { FIELD } from "../pcba/lab_field.js";
 import { ECAD_TERMS } from "../pcba/ecad.js";
@@ -124,7 +123,6 @@ export function glossary() {
   all("operation", FAB_TOOLS, "outil d'un parcours, atelier de fab"); add("operation", "Tool path", "parcours d'outil", "les positions du bout de l'outil, dans le repère de la pièce"); add("operation", "Canned cycle (G81–G85)", "cycle de perçage", "au-dessus du trou, plongée au plan R, travail jusqu'à Z, retour"); add("operation", "Rapid move (G0)", "déplacement rapide", "hors de la matière"); add("operation", "Feed move (G1)", "déplacement de travail", "l'outil coupe"); add("operation", "Live tooling", "outil motorisé", "un outil qui tourne sur un tour : perçage radial, méplat");
   all("stock", STOCK_FORMS); all("stock", LASER_FAMILIES, "matière en feuille, au laser");
   for (const w of STEP_WORDS) add("interface", w.label, w.fr, w.note);      // a part made elsewhere, read from its file
-  all("interface", GEO_KINDS, "mate géométrique"); all("interface", ALIGN, "sens d'un mate"); add("interface", "Degree of freedom (DOF)", "degré de liberté", "ce qu'un mate laisse à une pièce : un tour autour d'un axe, un glissement le long d'une direction");      // the geometric mates (core/geo_mates.js)
   all("interface", INTERFACE_TYPES, "type d'interface"); all("interface", ADHESIVES, "colle"); all("interface", WELD_PROCESSES, "soudage"); add("interface", "Mate", "accouplement"); add("interface", "Dowel pin", "goupille de positionnement"); add("interface", "Heat-set insert", "insert posé à chaud"); add("interface", "Clearance hole", "trou de passage"); add("interface", "Tapped hole", "trou taraudé"); add("interface", "Counterbore", "lamage"); add("interface", "Countersink", "fraisure"); add("interface", "Slip fit / press fit", "ajustement glissant / serré");
   add("interface", "Cable gland", "presse-étoupe", "le passage étanche d'un câble à travers une paroi"); add("interface", "Light pipe", "guide de lumière", "conduit la lumière d'une DEL de la carte à travers le boîtier"); add("interface", "Spacer (hex standoff)", "entretoise hexagonale", "tient une carte au-dessus d'une autre, vissée des deux bouts");      // the Rover v2 (v0.287.0)
   all("electrical", MODEL_WORDS, "modèle de connecteur"); all("electrical", PLATINGS, "revêtement"); all("electrical", CONTACT_FORMS, "forme de contact"); all("electrical", CONTACT_BASES, "matière de contact"); all("electrical", ENDS, "circuit flexible"); all("electrical", INSULATIONS, "isolant de busbar");

@@ -34,7 +34,7 @@ export function looseIn(asm, chosen) {
     that go inside), across (joints kept between the block and the rest), loose, variants (names of those that let go of a part), ground }. */
 export function formPlan(asm, chosen) {
   const ids = (asm.instances || []).filter((i) => (chosen || []).includes(i.id)).map((i) => i.id), set = new Set(ids), inSet = (e) => set.has(topOf(e.inst));
-  const all = [...(asm.mates || []), ...(asm.geomates || [])], inner = all.filter((m) => inSet(m.a) && inSet(m.b)).map((m) => m.id), across = all.filter((m) => inSet(m.a) !== inSet(m.b)).map((m) => m.id);      // a geometric mate goes in or stays like a joint
+  const inner = (asm.mates || []).filter((m) => inSet(m.a) && inSet(m.b)).map((m) => m.id), across = (asm.mates || []).filter((m) => inSet(m.a) !== inSet(m.b)).map((m) => m.id);
   return { ids, inner, across, loose: looseIn(asm, ids), variants: (asm.variants || []).filter((v) => (v.off || []).some((x) => set.has(x))).map((v) => v.name), ground: (asm.instances || []).some((i) => set.has(i.id) && i.fixed) };
 }
 
@@ -50,9 +50,7 @@ export function formSub(project, parentId, chosen, o = {}) {
   const sid = o.inst && !parent.instances.some((i) => i.id === o.inst) ? o.inst : freshInstance(parent), path = (e) => (inSet(e) ? { ...e, inst: `${sid}${SEP}${e.inst}` } : e), follow = (id) => (id && set.has(topOf(id)) ? `${sid}${SEP}${id}` : id);
   const moved = parent.instances.filter((i) => set.has(i.id)).map((i) => { const c = clone(i), M = (o.placements || {})[i.id]; if (M) c.placement = placementOf(M); return c; });
   if (!plan.ground) moved[0].fixed = true;      // a sub-assembly has its ground : the first part chosen, unless one of them was the ground of the parent
-  const sub = { dw: "assembly/1", id: o.id, name: o.name || o.id, instances: moved, mates: (parent.mates || []).filter((m) => inSet(m.a) && inSet(m.b)) }, geoIn = (parent.geomates || []).filter((m) => inSet(m.a) && inSet(m.b));
-  if (geoIn.length) sub.geomates = clone(geoIn);
-  if (parent.geomates) parent.geomates = parent.geomates.filter((m) => !(inSet(m.a) && inSet(m.b))).map((m) => ({ ...m, a: path(m.a), b: path(m.b) }));
+  const sub = { dw: "assembly/1", id: o.id, name: o.name || o.id, instances: moved, mates: (parent.mates || []).filter((m) => inSet(m.a) && inSet(m.b)) };
   const at = parent.instances.findIndex((i) => set.has(i.id)), block = { id: sid, asm: o.id, ...(plan.ground ? { fixed: true } : {}), placement: { t: [0, 0, 0], r: [0, 0, 0] } };      // it is built in the frame of the parent : it sits where the parent starts
   parent.mates = (parent.mates || []).filter((m) => !(inSet(m.a) && inSet(m.b))).map((m) => ({ ...m, a: path(m.a), b: path(m.b) }));
   parent.instances = parent.instances.flatMap((i, k) => (k === at ? [block] : set.has(i.id) ? [] : [i]));
@@ -80,13 +78,11 @@ export function dissolveSub(project, parentId, instId, o = {}) {
     if (!(inst.fixed && i.fixed)) delete c.fixed; if (inst.off) c.off = true; if (inst.hidden) c.hidden = true; return c; });      // the ground of the sub-assembly is the ground here only if the block was
   const mateIds = new Set((parent.mates || []).map((m) => m.id)), came = (sub.mates || []).map((m) => { const c = clone(m); let mid = m.id, k = 1; while (mateIds.has(mid)) mid = `${instId}_${m.id}${k++ > 1 ? `_${k - 1}` : ""}`; mateIds.add(mid); return { ...c, id: mid, a: { ...c.a, inst: up(c.a.inst) }, b: { ...c.b, inst: up(c.b.inst) } }; });
   parent.mates = [...(parent.mates || []).map((m) => ({ ...m, a: { ...m.a, inst: through(m.a.inst) }, b: { ...m.b, inst: through(m.b.inst) } })), ...came];
-  const geoIds = new Set([...(parent.mates || []), ...(parent.geomates || [])].map((m) => m.id)), geoCame = (sub.geomates || []).map((m) => { let mid = m.id, k = 1; while (geoIds.has(mid)) mid = `${instId}_${m.id}${k++ > 1 ? `_${k - 1}` : ""}`; geoIds.add(mid); const c = clone(m); return { ...c, id: mid, a: { ...c.a, inst: up(c.a.inst) }, b: { ...c.b, inst: up(c.b.inst) } }; });
-  if (parent.geomates || geoCame.length) parent.geomates = [...(parent.geomates || []).map((m) => ({ ...m, a: { ...m.a, inst: through(m.a.inst) }, b: { ...m.b, inst: through(m.b.inst) } })), ...geoCame];      // the geometric mates come up and go through like the joints
   parent.instances = parent.instances.flatMap((i) => (i.id === instId ? copies : [i]));
   const inOrder = ((sub.plan && sub.plan.order) || []).filter((x) => rename.has(x)), all = [...inOrder, ...(sub.instances || []).map((i) => i.id).filter((x) => !inOrder.includes(x))].map((x) => rename.get(x));
   if (parent.plan && Array.isArray(parent.plan.order)) parent.plan = { ...parent.plan, order: parent.plan.order.flatMap((x) => (x === instId ? all : [x])) };
   for (const l of parent.labels || []) if (l.inst) l.inst = through(l.inst);
   for (const v of parent.variants || []) if (v.off && v.off.includes(instId)) v.off = v.off.flatMap((x) => (x === instId ? copies.map((c) => c.id) : [x]));
   for (const m of project.talk || []) if (m.on === `assembly:${parentId}` && m.pin && m.pin.inst) m.pin.inst = through(m.pin.inst);
-  return { added: copies.map((c) => c.id), mates: came.length + geoCame.length, asm: sub.id };
+  return { added: copies.map((c) => c.id), mates: came.length, asm: sub.id };
 }

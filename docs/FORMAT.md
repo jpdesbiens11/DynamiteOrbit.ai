@@ -97,6 +97,11 @@ Le genre est le premier mot après `dwiz`. Il donne l'ordre de lecture du docume
 | `part` | `PN-0042.part.dwiz` | une pièce : intention, interfaces, matière, opérations | `interface`, `param`, `do`, `note`, `assume`, `asked`, `component`, `zone`, `net`, `inside`, `outside`, `body` |
 | `assembly` | `DRV-ASM.assembly.dwiz` | pièces posées, interfaces accouplées, isolation | `place`, `mate`, `net` |
 | `project` | `variateur.project.dwiz` | le produit ; ses pièces et assemblages suivent, un document après l'autre | `physics`, `log` |
+| `software` | `RVR-SW.software.dwiz` | un logiciel embarqué : ses objets, ses liaisons, ses exigences, ses essais, son banc | `object`, `wire`, `requirement`, `test` |
+| `reqs` | `exigences.dwiz` | les exigences du produit, toutes les colonnes de DynamiteAgile | `req`, `alloc`, `load` |
+| `icd` | `icd.dwiz` | l'interface avec l'OEM, gelée en révision ([ICD.md](ICD.md)) | `line`, `pin`, `revision` |
+| `case` | `RVR-2200-04.case.dwiz` | les cas de charge d'une pièce ou d'un assemblage | `load`, `source`, `held_t`, `sensor`, `cut`, `zone`, `other_case` |
+| `physics`, `memory`, `skills` | `calculs.dwiz`, `memoire.dwiz`, `skills.dwiz` | les calculs gardés, la mémoire, les règles maison — fichiers du paquet d'échange | `run`, `entry`, `skill`, `rule` |
 
 ### Carte électronique (`board`)
 
@@ -130,7 +135,7 @@ via GND at=[16, 70.25] d=0.8 drill=0.4
 | `lab` | ce que le Labo garde ([LABO.md](LABO.md)) : `reading` (un relevé mesuré : essai `bloc/essai`, `what`, `value` en SI), `skip` (un essai mis de côté), `note` (une remarque sur un essai) |
 | `component` | un composant ajouté à la bibliothèque du métier, avec ses `pin` et ses `pad` |
 
-Noms réservés aux modules à venir — le format s'étend, la notation ne change pas :
+Noms réservés aux modules à venir — le format s'étend, la notation ne change pas (`reqs/1` est la liste des exigences d'un produit ; `requirement` reste réservé au document d'une seule exigence, `review` au document d'une décision de revue) :
 
 | Genre | Module | Contenu prévu |
 |---|---|---|
@@ -244,3 +249,70 @@ const again = fromDwiz(text);     // l'objet d'origine, à l'identique
 
 Les deux fonctions sont pures (aucune dépendance, aucun accès réseau) et fonctionnent dans le navigateur comme dans
 Node.
+
+## 8. Tous les genres de document
+
+Une seule référence, la même que la page de l'Aide « Les formats » (`#/help/format`, lue de `web/js/core/format_ref.js`) ; un
+essai tient ce document et elle ensemble (`tests/node/format_ref.test.mjs`).
+
+**Les documents de la conception**
+
+| Genre | Fichier | Ce qu'il porte | Où on le lit |
+|---|---|---|---|
+| `project/1` | `<Projet>.project.dwiz` | le produit entier : ses clés (`core/exchange_kinds.js`), puis ses pièces, ses assemblages et ses cartes, un document après l'autre ; son historique et sa mémoire compris | la sauvegarde, Google Drive, un coéquipier, Claude en coéquipier (`tools/mate.mjs`) |
+| `part/1` | `<id>.part.dwiz` | une pièce : intention, interfaces, matière, procédé, matière première, paramètres, opérations, notes, apparence, gamme annotée ([PART_LANGUAGE.md](PART_LANGUAGE.md)) | Pièces, Atelier, la porte « Avec l'IA », le paquet d'échange |
+| `assembly/1` | `<id>.assembly.dwiz` | un assemblage : instances (pièce ou sous-assemblage, `placement`), accouplements sur les interfaces, isolation, étiquettes, photo, gamme | Assemblage, la porte « Avec l'IA », le paquet d'échange |
+| `board/1` | `<id>.board.dwiz` | une carte (PCBA) : fonctions, blocs, composants, nets, carte nue, règles, cuivre, carnet du Labo | PCBA, le bouton « IA », le paquet d'échange, l'import KiCad |
+| `software/1` | `<id>.software.dwiz` | un logiciel embarqué : CPU, période, objets (`object`, un bloc par ligne) et liaisons (`wire`), exigences, essais, missions, le banc | Logiciel, le paquet d'échange |
+| `reqs/1` | `exigences.dwiz` | les exigences du produit, toutes les colonnes de DynamiteAgile (`req`, une par ligne), leurs disciplines (`alloc`), oracles et décisions | Exigences, le paquet d'échange ; vers DynamiteAgile en .csv |
+| `icd/1` | `icd.dwiz` | l'ICD, l'interface avec l'OEM : une `line` par valeur convenue, ses broches `pin`, ses révisions gelées `revision` ([ICD.md](ICD.md)) | Produit › ICD, le bouton « IA », le paquet d'échange |
+| `case/1` | `<id>.case.dwiz` | les cas de charge de la Simulation d'une pièce ou d'un assemblage : `load`, `source`, `held_t`, `sensor`, les autres cas `other_case` | le paquet d'échange |
+
+**Les documents d'un aller-retour avec une IA**
+
+| Genre | Fichier | Ce qu'il porte | Où on le lit |
+|---|---|---|---|
+| `drawing/1` | JSON ou .dwiz | la feuille d'un dessin : le cartouche du projet, l'anglais des textes, les notes, la coupe, les classes de cotes, les vues de détail (`core/ai_more.js`) | le bouton « IA » des Dessins |
+| `loadcase/1` | JSON ou .dwiz | les cas de charge d'une pièce ou d'un assemblage, tels que la Simulation les confie | le bouton « IA » de la Simulation |
+| `isolation/1` | JSON ou .dwiz | les réglages d'isolation d'un assemblage ou d'une carte | le bouton « IA » de l'Isolation |
+| `dynamiteorbit/exchange@1` | `manifest.json` + un .dwiz par artéfact | le paquet d'échange de tout le projet ([ECHANGE.md](ECHANGE.md)) | Produit › Écosystème |
+
+**Les autres fichiers du paquet d'échange** — chacun porte une seule clé du projet, écrite mot à mot : `product/1`
+(`produit.dwiz` : nom, auteur, description), `drawings/1` (`dessins/dessins.dwiz` : cartouche, bloc de tolérances, anglais
+des dessins), `lca/1` (`dfe/<id>.lca.dwiz`), `labtable/1` et `hilrig/1` (`labo/`), `pcba-library/1` (`bibliotheque/`),
+`skills/1` (`skills/skills.dwiz`, une `rule` par règle maison), `frame/1` (`cadre/cadre.dwiz`), `memory/1`
+(`memoire/memoire.dwiz`, une `entry` par entrée), `brief/1` (`contexte/entrevue.dwiz`), et en lecture seule `physics/1`
+(`lecture-seule/calculs.dwiz`, un `run` par calcul gardé), `review/1`, `mvp/1`, `plm/1`, `swlab/1` ; `other/1` pour une
+clé qu'aucune ligne ne déclare (`autres/<clé>.dwiz`).
+
+## 9. Les conventions
+
+| Sujet | Convention |
+|---|---|
+| Unités | Millimètres, degrés et grammes dans une pièce et un assemblage ; SI dans les calculs ; une carte en millimètres, ses fichiers de fabrication aussi. Un fichier ne contient jamais de pouces : les écrans convertissent. |
+| Axes | Une pièce : X à droite, Y vers l'arrière, Z vers le haut. Une carte : origine au coin bas-gauche, X à droite, Y vers le haut, vue de dessus (`pcba/model.js`). |
+| rot — un composant d'une carte | Degrés, sens antihoraire vu de dessus, multiples de 90. Un composant dessous (`side: bottom`) est d'abord mis en miroir autour de son axe Y local, puis tourné, puis posé à `at`. Dans un fichier de carte importé (KiCad), l'angle d'une pastille est son orientation absolue ([IMPORT_PCB.md](IMPORT_PCB.md)). |
+| rot — une interface | La rotation du motif autour de la normale de sa face, en degrés (`cad/interfaces.js` : `rotateFrame`). |
+| placement — une instance d'assemblage | `placement: { t: [x, y, z] (mm), r: [rx, ry, rz] (degrés) }` : le vecteur tourne d'abord autour de X, puis de Y, puis de Z (axes fixes, sens direct), puis se translate de `t` (`cad/vec.js` : `matFromPlacement`). Une instance accouplée prend sa place de ses accouplements ; `fixed` garde la sienne. |
+| holes | Une carte : `board.holes: [{ at: [x, y], d, plated, land, kind: mount \| tooling }]` (land : 2 × d d'office). Le jumeau d'une carte : `pcb.holes: [{ at, d }]` ; un contour dessiné : `pcb.outline` et ses découpes en `holes`. Une pièce : les trous sont des opérations (`do drill`, `do tap`, `do hole`) ou viennent de ses interfaces (`do interfaces`). |
+| Où vivent les blocs | Un bloc d'une carte nomme un gabarit (`template`) de la bibliothèque du métier (`pcba/blocks*.js`), avec ses paramètres et sa zone ; les composants que le projet ajoute vivent dans la bibliothèque du projet (`project.library`), chaque carte en garde une copie ; un bloc du logiciel est un objet d'un genre (`sw/sw_objects.js`). Un gabarit inconnu est refusé à l'import. |
+| Identifiants | `id` : lisible, choisi ; `uid` : un UUID de version 8, dérivé de l'endroit tant qu'il n'est pas écrit, gardé ensuite à travers les renommages ; `origin` : `auto` · `ia` · `humain` · `externe:<outil>` ; `locked` : ce qu'une régénération ne touche pas — d'office pour `humain` et `externe` ([ECHANGE.md](ECHANGE.md) § 2). |
+| Exemples et confirmations | Une valeur que l'outil ou une IA propose est un exemple (`sure: false`, `example`) jusqu'à ce qu'une personne l'entre ou la confirme ; une réponse d'IA ne confirme jamais. Un relevé du Labo ou du HIL rig n'est jamais écrit par une IA. |
+
+## 10. Ce que l'import accepte, refuse, met à jour
+
+**Il accepte** — le .dwiz et son jumeau JSON, partout (collage, dépôt, import, réponse d'une IA) ; une clé inconnue,
+écrite et relue telle quelle (« Autres données » ; « autres » dans un paquet d'échange) ; un fichier d'une version plus
+récente ou plus ancienne ; un STEP (AP203, AP214, AP242) pour une pièce faite ailleurs ; un .zip de .dwiz / .json ; un
+paquet d'échange entier, un dossier ou ses seuls fichiers changés avec leur manifeste ; l'export .csv de DynamiteAgile.
+
+**Il refuse, et dit pourquoi** — une pièce qui ne se valide pas ; un assemblage qui nomme une pièce absente ; une carte
+dont un bloc n'est pas un gabarit de la bibliothèque ; IGES, STL, OBJ, 3MF, Parasolid et formats natifs pour une pièce
+(exportez-la en STEP) ; dans un paquet d'échange, un genre inconnu, un artéfact sans id ou donné deux fois, un changement
+d'un artéfact en lecture seule ; une valeur qu'une réponse d'IA dit confirmée revient à confirmer.
+
+**Il met à jour** — à l'ouverture, les chargeurs du store (`store.loaders`) mettent un document d'une version plus
+ancienne à ce qu'une plus récente attend (la variante en cours suit son arbre ; une carte reçoit la copie des composants
+de la bibliothèque du projet) ; les uid manquants sont dérivés de l'endroit (un ancien .dwiz se lit sans changement) et
+écrits au premier paquet d'échange ; un relevé du banc HIL d'un ancien en-tête se relit ; une copie gardée d'une
+démonstration reçoit, aperçu d'abord, les points que la démonstration a gagnés.

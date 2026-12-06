@@ -91,7 +91,7 @@ export function dropInstances(assemblies, gone) {
   for (const a of assemblies || []) { const out = [...lost.get(a.id)]; if (!out.length) continue;
     const hit = (id) => out.some((g) => id === g || String(id).startsWith(g + SEP));
     const keep = (a.instances || []).filter((i) => !out.includes(i.id)); n += (a.instances || []).length - keep.length; a.instances = keep;
-    a.mates = (a.mates || []).filter((m) => !hit(m.a.inst) && !hit(m.b.inst)); if (a.geomates) a.geomates = a.geomates.filter((m) => !hit(m.a.inst) && !hit(m.b.inst)); }
+    a.mates = (a.mates || []).filter((m) => !hit(m.a.inst) && !hit(m.b.inst)); }
   return n;
 }
 /** How deep the assembly goes : 0 without a sub-assembly. */

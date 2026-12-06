@@ -3,9 +3,6 @@
    view. The labels of a state show when its eye is open (what is wrong shows by default, what is sound stays quiet) ; the
    selected mate always shows. Pure : the Assembly screen draws the tree, the view takes the same colours. */
 
-import { GEO_KINDS } from "./geo_mates.js";
-import { refWords } from "./geo_ref.js";
-
 export const MATE_COLORS = { broken: "#e5484d", check: "#f59e0b", ok: "#2ec27e" };
 export const MATE_GROUPS = [
   { key: "broken", fr: "Rompus", one: "rompu", tip: "L'accouplement ne tient plus : une interface a disparu, ou les deux pièces s'interpénètrent" },
@@ -21,9 +18,6 @@ export function mateTree(asm, rows, nameOf = (i) => i) {
   const by = new Map((rows || []).map((r) => [r.id, r]));
   const items = ((asm && asm.mates) || []).map((m) => { const h = by.get(m.id) || { state: "ok", notes: [] }, state = MATE_COLORS[h.state] ? h.state : "ok";
     return { id: m.id, state, color: MATE_COLORS[state], text: `${nameOf(m.a.inst)} ↔ ${nameOf(m.b.inst)}`, where: `${m.a.iface} ↔ ${m.b.iface}`, notes: h.notes || [], a: m.a, b: m.b, linked: m.linked !== false }; });
-  /* the geometric mates (core/geo_mates.js), in the same tree : their kind and what they hold to */
-  for (const m of ((asm && asm.geomates) || []).filter((x) => !x.off)) { const h = by.get(m.id) || { state: "ok", notes: [] }, state = MATE_COLORS[h.state] ? h.state : "ok";
-    items.push({ id: m.id, state, color: MATE_COLORS[state], text: `${nameOf(m.a.inst)} ↔ ${nameOf(m.b.inst)}`, where: `${(GEO_KINDS[m.kind] || {}).label || m.kind} · ${refWords(m.a.ref)} ↔ ${refWords(m.b.ref)}`, notes: h.notes || [], a: m.a, b: m.b, linked: true, geo: true }); }
   return MATE_GROUPS.map((g) => ({ ...g, color: MATE_COLORS[g.key], items: items.filter((x) => x.state === g.key) }));
 }
 /** The mate a number names, or null. */

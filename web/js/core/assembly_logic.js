@@ -8,7 +8,6 @@ import { frameMatrix, matMul, matInvRigid, matFromPlacement, matRotAxis, matTran
 import { compatible, interfaceType, interfaceSignature, patternPoints } from "../cad/interfaces.js";
 import { flatAsm } from "./asm_levels.js";
 import { liveAsm } from "./asm_live.js";
-import { geoStage } from "./geo_mates.js";
 
 const FLIP = [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1];      // half turn about u: faces meet, normals opposed
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -44,7 +43,7 @@ export function solve(asm, built) {
   if (!seeds.length && asm.instances.length) seeds = [asm.instances[0]];          // nothing fixed: the first instance is the ground
   for (const i of seeds) if (!placements[i.id]) home(i);
   const mates = asm.mates || [];
-  const propagate = () => { while (queue.length) {
+  while (queue.length) {
     const cur = queue.shift();
     for (const m of mates) {
       const fwd = m.a.inst === cur, back = m.b.inst === cur;
@@ -65,17 +64,10 @@ export function solve(asm, built) {
       }
       put(iTo, T, m.id, v3.add(explode[cur], matDir(placements[cur], fa.frame.n)));
     }
-  } };
-  propagate();
-  /* then the geometric mates (core/geo_mates.js) : a part held by a face, an edge or a point of a part already placed — and from it, its joints again */
-  const unitOf = (id) => { const i = instOf(asm, id); return i && i.group && groups[i.group] ? i.group : id; };
-  const geo = (asm.geomates || []).length ? geoStage({ asm, built, placements, unitOf, explodeOf: (u) => explode[u] || [0, 0, 0], propagate,
-    leavesOf: (u) => (groups[u] ? inGroup(u).map((j) => ({ id: j.id, part: j.part, local: j.local || IDENTITY })) : [{ id: u, part: (instOf(asm, u) || {}).part, local: IDENTITY }]),
-    homeOf: (u) => matFromPlacement(groups[u] ? groups[u].placement : (instOf(asm, u) || {}).placement),
-    place: (u, T, by, push) => { if (groups[u]) seat(u, T, by, push); else put(instOf(asm, u), T, by, push); } }) : { units: {}, rows: [] };
+  }
   const floating = [];      // what no joint reaches stays where it was put by hand : a part, or a whole sub-assembly (counted once)
   for (const i of asm.instances) if (!placements[i.id]) { floating.push(i.group && groups[i.group] ? i.group : i.id); home(i); queue.length = 0; }
-  return { placements, explode, placedBy, floating, problems, geo };
+  return { placements, explode, placedBy, floating, problems };
 }
 /** The assembly opened and solved through its levels : each sub-assembly is solved on its own first, and its parts keep in the
     parent the places they have in it. Parts that could not be built are left out. find(id) → assembly.
@@ -165,7 +157,7 @@ export function autoMate(asm, built, opened) {
 }
 /** The number the next joint takes : a joint keeps its number for ever, a joint removed does not give it back (asm.mseq). */
 export function nextJoint(asm) {
-  return Math.max(asm.mseq || 0, [...(asm.mates || []), ...(asm.geomates || [])].reduce((mx, m) => Math.max(mx, parseInt(String(m.id).replace(/\D/g, ""), 10) || 0), 0)) + 1;      // a geometric mate takes its number in the same sequence
+  return Math.max(asm.mseq || 0, (asm.mates || []).reduce((mx, m) => Math.max(mx, parseInt(String(m.id).replace(/\D/g, ""), 10) || 0), 0)) + 1;
 }
 const JOINT_KIND = { bolt_pattern: "Bolted", bond: "Bonded", fit: "Fitted", planar: "Seated", pins: "Pinned", cutout: "Panel mount", rail: "Guided", weld: "Welded", contact: "Pressure contact" };      // the kind of a joint, as the trade says it
 /** The joint register of an assembly : one row per mated pair of interfaces, with what holds it. specs : part id → spec (to tell a snapped joint).

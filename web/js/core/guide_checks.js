@@ -72,10 +72,6 @@ export function assemblyIssues(asm, parts = new Map(), find = () => null) {
       if (p && !(p.interfaces || []).some((x) => x.id === end.iface)) add("error", `l'accouplement ${m.id} vise l'interface ${end.iface} de ${i.part}, qui n'existe plus : il est rompu. Correctif : « Mates automatiques », ou retirez-le.`);
     }
   }
-  for (const m of live.geomates || []) for (const end of [m.a, m.b]) {      // a geometric mate holds its parts too (core/geo_mates.js) ; what it holds to on them is checked on the screen, where the parts are built
-    const i = end && byId.get(end.inst); if (!i) { add("error", `le mate géométrique ${m.id} vise l'instance « ${end && end.inst} », qui n'existe plus. Correctif : supprimez-le.`); continue; }
-    mated.add(i.id); if (i.group) mated.add(i.group);
-  }
   for (const i of inst) if (!i.group && !i.fixed && !mated.has(i.id) && parts.has(i.part)) add("warn", `${i.part} (${i.id}) n'est accouplée à rien : elle reste où elle a été posée. Correctif : « Mates automatiques », ou vérifiez les clés de ses interfaces.`);
   for (const [g, def] of Object.entries(groups)) if (!def.fixed && !mated.has(g)) add("warn", `le sous-assemblage ${def.name} (${g}) n'est accouplé à rien : il reste où il a été posé. Correctif : « Mates automatiques », ou laissez-lui une interface libre.`);
   return out;

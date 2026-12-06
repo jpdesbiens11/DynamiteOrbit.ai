@@ -12,6 +12,7 @@ import { validationCard } from "./validation_view.js";
 import { newsCard } from "../core/whats_new_ui.js";
 import { batteryCard } from "./battery_view.js";
 import { feaRefsCard } from "./fea_refs_ui.js";
+import { formatCard } from "./help_format.js";
 
 const REPO = "https://github.com/jpdesbiens11/DynamiteOrbit.ai";
 const KEYS = [["Ctrl + K", "La baguette : aller partout, lancer une commande, modifier la pièce en langage courant"], ["Guide", "Le bouton « Guide » de la barre du haut : ce qui manque ou cloche sur l'écran et dans le projet ; un clic sur une ligne mène à l'endroit. Un champ qui clignote attend votre valeur"], ["Ctrl + B", "Cacher ou montrer le volet de gauche d'un studio (le bouton est aussi sur sa bordure) ; sa largeur est la même sur tous les écrans"], ["Clic sur le titre d'un groupe", "Replier ou déplier ce groupe d'un volet, pour faire remonter les suivants ; Alt + clic n'en garde qu'un ouvert ; le bouton à double chevron en tête du volet replie tout"], ["Ctrl + molette sur un dessin", "Zoomer la feuille autour du pointeur (ou les boutons − et +) ; glisser pour la déplacer ; un clic sur le pourcentage la ramène à la largeur"],
@@ -83,6 +84,7 @@ function render(main, args = []) {
   page.append(feaRefsCard(args[0] === "fea" ? args[1] || "fea" : ""));
   page.append(glossaryCard(args[0] === "terms"));
   page.append(batteryCard(args[0] === "batteries"));
+  page.append(formatCard(args[0] === "format"));      // one reference of the formats (core/format_ref.js, docs/FORMAT.md)
   page.append(card("Raccourcis", el("table", { class: "data" }, el("tbody", null, KEYS.map(([k, t]) => el("tr", null, el("td", { class: "nowrap" }, k.split(" · ").map((x, i) => [i ? " · " : "", el("kbd", null, x)])), el("td", null, t)))))));
   page.append(el("div", { class: "two-col" },
     card("La baguette comprend", el("p", { class: "muted" }, "Dans une pièce, ouvrez la baguette (Ctrl + K) et écrivez ce que vous voulez. Elle annonce ce qu'elle va faire avant de le faire ; Ctrl + Z l'annule."), el("ul", { style: { paddingLeft: "1.1rem" } }, NL_EXAMPLES.map((x) => el("li", null, el("code", null, x))))),

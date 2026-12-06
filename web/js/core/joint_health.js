@@ -59,23 +59,14 @@ export function jointHealth(asm, built, specs = {}, sol = null, clashes = []) {
   });
 }
 
-/** The health of the geometric mates (core/geo_mates.js) : what the solver said of each — a face lost, a contradiction, a mate that adds nothing —
-    and the two parts that go through each other. */
-function geoRows(asm, sol, clashes) {
-  const by = new Map((asm.geomates || []).map((m) => [m.id, m]));
-  return (((sol && sol.geo) || { rows: [] }).rows || []).map((r) => { const m = by.get(r.id), row = { ...r, notes: [...r.notes], geo: true };
-    for (const c of clashes || []) if (m && ((c.a === m.a.inst && c.b === m.b.inst) || (c.a === m.b.inst && c.b === m.a.inst))) { row.state = "broken"; row.notes.push(`Les deux pièces se traversent : ${fr(c.volume)} mm³ en commun.`); }
-    return row; });
-}
-
 /** The assembly as a whole : its joints, the internal interfaces still waiting for their twin, the parts no joint holds.
     → { rows, counts: { ok, check, broken }, free, floating, state, text } */
 export function assemblyHealth(asm, built, specs = {}, sol = null, clashes = []) {
-  const rows = [...jointHealth(asm, built, specs, sol, clashes), ...geoRows(asm, sol, clashes)], counts = { ok: 0, check: 0, broken: 0 };
+  const rows = jointHealth(asm, built, specs, sol, clashes), counts = { ok: 0, check: 0, broken: 0 };
   for (const r of rows) counts[r.state]++;
   const free = freeInterfaces(asm, built).filter((f) => !f.external).length, floating = sol ? (sol.floating || []).length : 0;
   const state = counts.broken ? "broken" : counts.check || free || floating ? "check" : "ok", parts = [];
-  if (rows.length) parts.push(`${rows.length} ${rows.some((r) => r.geo) ? "accouplement" : "joint"}${rows.length > 1 ? "s" : ""} : ${[[counts.ok, counts.ok > 1 ? "sains" : "sain"], [counts.check, "à vérifier"], [counts.broken, counts.broken > 1 ? "rompus" : "rompu"]].filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(", ")}`); else parts.push("aucun joint");
+  if (rows.length) parts.push(`${rows.length} joint${rows.length > 1 ? "s" : ""} : ${[[counts.ok, counts.ok > 1 ? "sains" : "sain"], [counts.check, "à vérifier"], [counts.broken, counts.broken > 1 ? "rompus" : "rompu"]].filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(", ")}`); else parts.push("aucun joint");
   if (free) parts.push(`${free} interface${free > 1 ? "s" : ""} interne${free > 1 ? "s" : ""} sans jumelle`);
   if (floating) parts.push(`${floating} pièce${floating > 1 ? "s" : ""} non accouplée${floating > 1 ? "s" : ""}`);
   return { rows, counts, free, floating, state, text: parts.join(" · ") };

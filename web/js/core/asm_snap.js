@@ -18,8 +18,6 @@ import { compatible } from "../cad/interfaces.js";
 import { freeInterfaces, mateMatrix, nextJoint, pairKey } from "./assembly_logic.js";
 import { topOf } from "./asm_levels.js";
 import { placementOf } from "./asm_form.js";
-import { entitiesOf, refOfEntity, refWords } from "./geo_ref.js";
-import { worldPrim, GEO_KINDS } from "./geo_mates.js";
 
 /** On the screen, in pixels : how near an interface must come to another to snap, and how far a held part must be pulled to let go. */
 export const REACH = 36;
@@ -35,17 +33,16 @@ export function dragPlan(doc, opened, sol, built, id) {
   const inst = ((doc && doc.instances) || []).find((i) => i.id === id); if (!inst || inst.off || !opened || !sol) return null;
   const leaves = (opened.instances || []).filter((i) => topOf(i.id) === id);
   if (!leaves.length || leaves.some((l) => !sol.placements[l.id] || !built[l.part]) || !sol.placements[id]) return null;
-  const floating = new Set(sol.floating || []), by = sol.placedBy || {}, mates = doc.mates || [], hold = by[id] || null, geo = (sol.geo && sol.geo.units) || {};
-  /* the block : this instance, and every instance a joint — or a geometric mate — places from it, from them, … */
-  const parent = {}, all = [...mates, ...(doc.geomates || [])];
-  for (const t of doc.instances) { const m = by[t.id] && all.find((k) => k.id === by[t.id]); if (!m) continue; const ends = [topOf(m.a.inst), topOf(m.b.inst)]; parent[t.id] = ends[0] === t.id ? ends[1] : ends[0]; }
+  const floating = new Set(sol.floating || []), by = sol.placedBy || {}, mates = doc.mates || [], hold = by[id] || null;
+  /* the block : this instance, and every instance a joint places from it, from them, … */
+  const parent = {};
+  for (const t of doc.instances) { const m = by[t.id] && mates.find((k) => k.id === by[t.id]); if (!m) continue; const ends = [topOf(m.a.inst), topOf(m.b.inst)]; parent[t.id] = ends[0] === t.id ? ends[1] : ends[0]; }
   const block = new Set([id]); for (let grew = true; grew;) { grew = false; for (const [c, p] of Object.entries(parent)) if (block.has(p) && !block.has(c)) { block.add(c); grew = true; } }
-  const held = geo[id] ? { mates: geo[id].mates, dof: geo[id].dof } : null;      // held by geometric mates : it slides along what they leave free, it does not let go
-  const detach = hold && !held ? mates.filter((m) => block.has(topOf(m.a.inst)) !== block.has(topOf(m.b.inst))).map((m) => m.id) : [];
+  const detach = hold ? mates.filter((m) => block.has(topOf(m.a.inst)) !== block.has(topOf(m.b.inst))).map((m) => m.id) : [];
   let box = null; for (const l of leaves) box = bboxUnion(box, bboxTransform(built[l.part].bbox, sol.placements[l.id]));
   const plan = { inst: id, ground: !hold && !floating.has(id), hold, block: [...block], moving: (opened.instances || []).filter((i) => block.has(topOf(i.id))).map((i) => i.id), detach,
-    top: sol.placements[id].slice(), centre: [(box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2], targets: [], ...(held ? { geo: held } : {}) };
-  if (plan.ground || held) return plan;
+    top: sol.placements[id].slice(), centre: [(box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2], targets: [] };
+  if (plan.ground) return plan;
   /* the interfaces free once the block has let go, on each side */
   const free = freeInterfaces({ ...opened, mates: (opened.mates || []).filter((m) => m.of || !detach.includes(m.id)) }, built);
   const mine = free.filter((f) => topOf(f.inst) === id), theirs = free.filter((f) => !block.has(topOf(f.inst)) && !floating.has(topOf(f.inst)));
@@ -58,30 +55,8 @@ export function dragPlan(doc, opened, sol, built, id) {
       label: `${x.iface.name || x.iface.id} ↔ ${y.iface.name || y.iface.id}`, other: y.inst, otherPart: y.part, from: matPoint(Mm, x.iface.frame.o), at: matPoint(Mo, y.iface.frame.o),
       delta: matMul(T, matInvRigid(Mm)), linked: !(x.iface.found || y.iface.found) });      // a geometry read in a file is not driven by its neighbour
   }
-  if (!hold) plan.targets.push(...faceTargets(opened, sol, built, id, block, floating));      // a free part : the faces it can sit on too (SmartMates : a cylinder in a hole, a rim on a rim, a face on a face)
   return plan;
 }
-/* the geometric targets of a free part : its cylinders and its circles in front of those of the same size on the parts placed, and its larger plane
-   faces in front of the faces they can sit on — each a mate the drop writes (core/geo_mates.js), the part moved by a translation only */
-function faceTargets(opened, sol, built, id, block, floating) {
-  const out = [], leaves = (opened.instances || []).filter((i) => topOf(i.id) === id), others = (opened.instances || []).filter((i) => !block.has(topOf(i.id)) && !floating.has(topOf(i.id)) && sol.placements[i.id] && built[i.part]);
-  const ents = (i) => entitiesOf(built[i.part]).filter((e) => e.geo === "cylinder" || e.geo === "circle" || e.geo === "plane").map((e) => ({ ...e, w: worldPrim(e.geo, e.prim, sol.placements[i.id]), inst: i.id }));
-  const theirs = others.flatMap(ents), maxA = (list) => Math.max(1, ...list.filter((e) => e.geo === "plane").map((e) => e.sig.area));
-  for (const l of leaves) {
-    const mine = ents(l), big = mine.filter((e) => e.geo === "plane").sort((p, q) => q.sig.area - p.sig.area).slice(0, 3);
-    for (const x of mine) for (const y of theirs) {
-      if (x.geo !== y.geo || (x.geo === "plane" && !big.includes(x))) continue;
-      let delta = null, from = x.w.o, at = y.w.o, kind = "concentric", extra = {};
-      if (x.geo === "plane") { if (v3.dot(x.w.n, y.w.n) > -0.999 || y.sig.area < x.sig.area / 4 || y.sig.area < maxA(theirs) / 50) continue; delta = v3.sub(y.w.o, x.w.o); kind = "coincident"; extra = { aligned: false }; }
-      else { if (Math.abs(Math.abs(v3.dot(x.w.d, y.w.d)) - 1) > 1e-3 || Math.abs(x.prim.r - y.prim.r) > 0.5 || (x.geo === "cylinder" && !x.sig.inner && !y.sig.inner)) continue;      // a pin in a hole, or two holes in line — two pins side by side are not a mate
-        const w = v3.sub(y.w.o, x.w.o); delta = x.geo === "circle" ? w : v3.sub(w, v3.mul(y.w.d, v3.dot(w, y.w.d))); at = v3.add(x.w.o, delta); extra = { aligned: v3.dot(x.w.d, y.w.d) > 0, ...(x.geo === "circle" ? { seat: true } : {}) }; }
-      const a = refOfEntity(x, built[l.part]), b = refOfEntity(y, built[others.find((i) => i.id === y.inst).part]);
-      out.push({ geo: { kind, a: { inst: l.id, ref: a }, b: { inst: y.inst, ref: b }, ...extra }, type: x.geo, label: `${GEO_KINDS[kind].label} — ${refWords(a)} ↔ ${refWords(b)}`, other: y.inst, from, at, delta: matTranslate(delta) });
-    }
-  }
-  return out;
-}
-
 
 /** The target in reach : the one whose interface is nearest, on the screen, to where the moved interface now is. D : the move of the hand
     (a matrix) ; toScreen(p) → [x, y]. → { target, dist } | null */
@@ -109,8 +84,6 @@ function letGo(doc, plan, keep = null) {
     and the place the joint gives the instance, kept in case the joint goes. Dropped back on the joint that held it : nothing changes.
     → the new joint, or null */
 export function applySnap(doc, plan, t) {
-  if (t.geo) { const n = nextJoint(doc), mate = { id: `M${n}`, ...JSON.parse(JSON.stringify(t.geo)), snapped: true };      // a face on a face : a geometric mate, the part where the drop put it
-    doc.geomates = [...(doc.geomates || []), mate]; doc.mseq = n; doc.instances.find((i) => i.id === plan.inst).placement = placementOf(matMul(t.delta, plan.top)); return mate; }
   const k = pairKey(t.a, t.b);
   if (plan.hold && (doc.mates || []).some((m) => m.id === plan.hold && pairKey(m.a, m.b) === k)) return null;
   const n = nextJoint(doc); letGo(doc, plan, k);
