@@ -53,6 +53,7 @@ import "./modules/memory.js";
 import "./modules/eco.js";
 import "./modules/icd.js";
 import "./modules/program.js";
+import "./modules/sources.js";
 import "./modules/skills.js";
 import "./modules/backup.js";
 import "./modules/report.js";

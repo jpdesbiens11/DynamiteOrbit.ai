@@ -75,7 +75,7 @@ test("the ICD in the exchange package : one line per line, one per pin, a uid ea
 test("wiring : the tile 5 of Produit, after the report, a step up, the « IA » target, its skill, the report, the glossary, the format, the example button", () => {
   assert.match(read("web/js/core/app.js"), /keys: \["dfx", "dfe", "review", "report", "icd", "program", "history"/); assert.match(read("web/js/main.js"), /import "\.\/modules\/icd\.js";/);
   assert.ok(skillsFor("icd").some((s) => s.id === "requirements")); assert.match(read("web/js/modules/report.js"), /icdRows\(store\.project\)/);
-  assert.match(read("web/js/core/terms.js"), /ICD_KINDS/); assert.match(read("web/js/core/dwiz_names.js"), /icd: \{ fr|, icd(, program)? \};/);
+  assert.match(read("web/js/core/terms.js"), /ICD_KINDS/); assert.match(read("web/js/core/dwiz_names.js"), /icd: \{ fr|, icd(, [a-z]+)* \};/);
   const m = read("web/js/modules/icd.js"); assert.match(m, /class: "studio" \}, left/); assert.match(m, /asExample\(roverIcd\(\), "roverIcd"\)/); assert.match(m, /freezeIcd/);
   assert.match(m, /stepSpec\(text, f\.name\)/); assert.match(m, /setRow\(x, r\.id, \{ link: \{ \.\.\.L, part: spec\.id \} \}\)/, "the envelope of the OEM : imported and tied to its line in one step");
 });

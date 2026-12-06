@@ -44,3 +44,29 @@ de huit natures, chacune avec son pictogramme et sa couleur :
 
 Pur : `web/js/core/program.js` ; écran : `web/js/modules/program.js` ; exemple : `web/js/demo/demo_rover_program.js` ; essai :
 `tests/node/program.test.mjs`.
+
+## 2. La bibliothèque de sources du projet (`#/sources`)
+
+**L'usage suivi** : la liste de références d'un projet — chaque document avec sa désignation, sa révision, jusqu'où il a été lu, par qui
+et quand. La plateforme a son propre registre des sources (`core/methods.js` : ce sur quoi l'OUTIL s'appuie) ; celle-ci est celle du
+PROJET : ce sur quoi sa conception repose.
+
+- **Six natures** : Datasheet, Standard, OEM document, Design guide, Test report, Other — chacune son pictogramme et sa couleur.
+- **Sa lecture, dans les mots du registre** : lu, page lue, extrait, à vérifier, non lu (`SOURCE_HOW`, `METHOD_HOW`) ; « lu » demande
+  par qui et quand (au guide) ; « extrait » et « à vérifier » sont à relire avant de s'y fier ; une norme que le projet possède et que
+  personne n'a lue est dite.
+- **Confidentielle, au projet** : elle vit dans le `.dwiz` du projet et son Drive, jamais dans la plateforme. **Un fichier est cité, jamais
+  recopié** : « Citer le fichier… » calcule son nom, sa taille et son SHA-256 dans le navigateur ; son contenu n'entre pas dans le projet.
+  Le lien du Drive du projet se colle à côté.
+- **Ce qui la cite est trouvé** : une ligne de l'ICD, du cadre, une exigence, une règle maison, une pièce, une carte, un logiciel, un lot,
+  une entrée de la mémoire — par son id (`SRC-004`) ou par sa référence (« ICD-RVR-001 », cinq caractères au moins) ; un `SRC-…` cité
+  que la bibliothèque n'a pas est « à corriger » (`danglingCites`).
+- **Toute consigne d'IA dit ce que le projet a lu** : le bloc que chaque consigne porte déjà (`aiBlock` de `core/memory.js`) ajoute
+  les sources et leur lecture (`sourcesBlock`). **Une réponse d'IA ne dit jamais qu'une source a été lue** : sa lecture, qui, quand,
+  la copie possédée et le fichier restent ceux qu'une personne a écrits ; une source qu'elle ajoute naît « non lue ».
+- Au guide, au rapport, au bouton « IA » (`sources:all`), dans le paquet d'échange (`programme/sources.dwiz`, genre `sources/1`).
+- **Exemple : le Rover** (fictif) : la fiche publique de son microcontrôleur, l'ICD de l'intégrateur fictif, le plan de cours fictif,
+  la norme d'émissions (page lue seulement).
+
+Pur : `web/js/core/project_sources.js` ; écran : `web/js/modules/sources.js` ; exemple : `web/js/demo/demo_rover_sources.js` ; essai :
+`tests/node/project_sources.test.mjs`.

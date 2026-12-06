@@ -34,6 +34,7 @@ import { memoryOf, scrumOf, isOpen, MEM_KINDS } from "../core/memory.js";
 import { cardImg } from "../core/memory_bits.js";
 import { ecoRows, ecoMap } from "../core/eco.js";
 import { icdRows, icdOf, icdState, ICD_STATES } from "../core/icd.js";
+import { sourceRows } from "../core/project_sources.js";
 import { programRows, programOf, programState, programMargins, productMass, productCost, PROGRAM_STATES, MARGIN_STATES, fmt as fmtP } from "../core/program.js";
 import { lcaInventory, massOfBuilt, studyOf } from "../core/lca.js";
 import { lcaReport, synthHead, synthRows, num, shortOf } from "../core/lca_doc.js";
@@ -255,6 +256,10 @@ function render(main) {
         el("p", { class: "muted" }, `${I.title || "Cadre de programme"} — coût cible, volumes, procédés, normes, délai et budgets, chaque ligne avec sa source ; une valeur que personne n'a confirmée est un exemple. Tenu dans Produit › Programme ; voyage dans le .dwiz et dans le paquet d'échange.`),
         table(["Ligne", "Nature", "Titre", "Valeur", "Source", "État", "Exigences"], prr),
         mg.length ? table(["Budget", "Limite", "Mesuré", "Marge", "État", "Comment"], mg.map((m) => [m.label, `${fmtP(m.limit)} ${m.unit}`, m.measured === null ? "—" : `${fmtP(m.measured)} ${m.unit}`, m.margin === null ? "—" : `${fmtP(m.margin)} ${m.unit}`, MARGIN_STATES[m.state].fr, m.how])) : null)); }
+    const srr = sourceRows(store.project);      // the library of sources of the project (core/project_sources.js) : what the design rests on, and how far each was read
+    if (srr.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Sources du projet"),
+      el("p", { class: "muted" }, "Les documents sur lesquels la conception repose : comment chacun a été lu, par qui, quand, et ce qui le cite. Confidentielle : tenue dans Produit › Programme › Sources, elle voyage dans le .dwiz ; un fichier y est cité par son nom et son empreinte, jamais recopié."),
+      table(["Source", "Nature", "Titre", "Référence", "Lecture", "Citée par"], srr)));
     const own = ecoRows(store.project), eco = ecoMap(store.project);
     if (own.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Cadre de conception — règles du projet"),
       el("p", { class: "muted" }, `Ce que le projet impose et que l'outil ne vérifie pas ; une règle à Off est gardée mais ne part pas vers une IA. Le produit compte ${eco.nodes.length} artéfacts reliés par ${eco.edges.length} liens de dépendance. Tenu dans l'écran Écosystème.`),

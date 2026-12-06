@@ -267,6 +267,7 @@ essai tient ce document et elle ensemble (`tests/node/format_ref.test.mjs`).
 | `reqs/1` | `exigences.dwiz` | les exigences du produit, toutes les colonnes de DynamiteAgile (`req`, une par ligne), leurs disciplines (`alloc`), oracles et décisions | Exigences, le paquet d'échange ; vers DynamiteAgile en .csv |
 | `icd/1` | `icd.dwiz` | l'ICD, l'interface avec l'OEM : une `line` par valeur convenue, ses broches `pin`, ses révisions gelées `revision` ([ICD.md](ICD.md)) | Produit › ICD, le bouton « IA », le paquet d'échange |
 | `program/1` | `programme/cadre.dwiz` | le cadre de programme : une `line` par valeur — coût cible, volumes, procédés, normes, délai, budgets (`limit`) —, ses révisions gelées `revision` ([PROGRAMME.md](PROGRAMME.md)) | Produit › Programme, le bouton « IA », le paquet d'échange |
+| `sources/1` | `programme/sources.dwiz` | la bibliothèque de sources du projet : une `source` par document — référence, lecture `how`, par qui, quand, ce qu'il couvre, son fichier cité par son nom et son SHA-256 ([PROGRAMME.md](PROGRAMME.md)) | Produit › Programme › Sources, le bouton « IA », le paquet d'échange |
 | `case/1` | `<id>.case.dwiz` | les cas de charge de la Simulation d'une pièce ou d'un assemblage : `load`, `source`, `held_t`, `sensor`, les autres cas `other_case` | le paquet d'échange |
 
 **Les documents d'un aller-retour avec une IA**

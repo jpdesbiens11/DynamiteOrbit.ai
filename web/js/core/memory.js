@@ -14,6 +14,8 @@
    reopen), gauge? { have, need, unit, haveText, needText }, closed? { at, by, how, note }, edited?, was? (its id in the file it came from) }.
    Pure : no page, no store. */
 
+import { sourcesBlock } from "./project_sources.js";
+
 /** The kinds of entry, in the order the screen groups them. gtd : the word of the method ; close : what closing one means. */
 export const MEM_KINDS = {
   next: { label: "À faire", group: "File de travail · Next", gtd: "Next", icon: "play", color: "#ea580c", close: "Fait", closeHow: "done" },
@@ -287,6 +289,10 @@ export function memoryGuide(project, o = {}) {
 /** What every AI reads before it proposes anything (the prompts of the AI doors) : where one stands, what is decided, what was rejected —
     never to be proposed again — and the open questions. → text, empty without memory */
 export function aiBlock(project) {
+  const src = sourcesBlock(project), mem = memoryBlock(project);      // what the project has read rides with its memory : every AI request carries both (core/project_sources.js)
+  return [mem, src].filter(Boolean).join("\n\n");
+}
+function memoryBlock(project) {
   const list = memoryOf(project); if (!list.length) return "";
   const open = list.filter(isOpen), line = (e) => `- ${e.id} ${e.title}${e.why ? ` — ${e.why.replace(/\s+/g, " ").slice(0, 240)}` : ""}${e.branch ? ` [${e.branch}]` : ""}`;
   const part = (title, l) => (l.length ? [title, ...l.map(line)] : []);

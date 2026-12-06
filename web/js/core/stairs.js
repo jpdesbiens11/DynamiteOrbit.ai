@@ -62,7 +62,7 @@ export function stairOf(key, args, project, o = {}) {
     case "render": return toAsm(asm(a[0]) || asms[0], "Le produit photographié");
     case "labels": return toAsm(asm(a[0]) || asms[0], "Le produit étiqueté");
     case "skills": { const f = String(a[1] || ""), k = f.split("/")[0]; return f && k !== "skills" ? { hash: `#/${f}`, icon: SCREEN_ICON[k] || "undo", color: null, label: "Retour", tip: "Monter d'un niveau : l'écran d'où vous venez, qui suit ce skill" } : null; }      // the button « Skill » of a screen leads here (core/skill_ui.js)
-    case "icd": case "program": case "mvp": case "team": case "plm": case "history": case "eco": case "backup": return { hash: "#/review", icon: "check", color: null, label: "Revue", tip: "Monter d'un niveau : la revue du produit" };
+    case "icd": case "program": case "sources": case "mvp": case "team": case "plm": case "history": case "eco": case "backup": return { hash: "#/review", icon: "check", color: null, label: "Revue", tip: "Monter d'un niveau : la revue du produit" };
     default: return null;
   }
 }
@@ -120,7 +120,8 @@ export function aiTargetOf(key, args, project) {
     case "dfx": return (a[0] === "points" ? P(part(a[1])) : null) || all;
     case "dfe": return { key: "dfe:lca", label: "l'analyse du cycle de vie (DFE)" };
     case "icd": return { key: "icd:all", label: "l'ICD (interface avec l'OEM)" };      // the ICD of the project (core/icd.js, core/ai_more.js)
-    case "program": return { key: "program:all", label: "le cadre de programme" };      // the program charter (core/program.js, core/ai_more.js)      // the ICD of the project (core/icd.js, core/ai_more.js)
+    case "program": return { key: "program:all", label: "le cadre de programme" };      // the program charter (core/program.js, core/ai_more.js)
+    case "sources": return { key: "sources:all", label: "la bibliothèque de sources du projet" };      // core/project_sources.js      // the program charter (core/program.js, core/ai_more.js)      // the ICD of the project (core/icd.js, core/ai_more.js)
     case "memory": return { key: "memory:all", label: "la mémoire du projet" };      // its own round trip : the memory, the format of its entries, the answer previewed (modules/memory_ai.js)      // its own round trip : the package of the analysis, the answer brought back (modules/dfe_out.js)
     case "hilrig": return { key: "hil:rig", label: "le HIL rig" };
     case "skills": return { key: `skill:${a[0] || "mech-parts"}`, label: `le skill « ${a[0] || "mech-parts"} »` };      // its own round trip : the skill and the request, the answer previewed rule by rule (modules/skills_io.js)      // its own round trip : the rig and its settings (modules/hil_rig_ai.js)      // its own round trip : the package of the analysis, the answer brought back (modules/dfe_out.js)

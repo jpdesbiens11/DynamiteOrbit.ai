@@ -148,9 +148,12 @@ const PROGRAM_ROW = { word: "line", head: ["id", "kind"], first: ["title", "valu
 const program = { fr: "Cadre de programme", en: "Program charter", module: "Programme", brick: "B15",
   sections: [["Le cadre — son titre, sa révision en travail", ["title", "rev", "state", "frozen", "example"]], ["Les lignes — coût cible, volumes, procédés, normes, délai, budgets (limit : un nombre dans son unité)", ["rows"]], ["Les révisions gelées — elles ne changent plus", ["revisions"]]],
   kids: { rows: PROGRAM_ROW, revisions: { word: "revision", head: ["rev"], first: ["at", "by", "note"], kids: { rows: PROGRAM_ROW } } } };
+const sources = { fr: "Sources du projet", en: "Project sources", module: "Sources", brick: "B16",
+  sections: [["Les sources — un document par ligne : sa référence, comment il a été lu, par qui, quand, ce qu'il couvre ; un fichier cité par son nom et son empreinte, jamais recopié", ["rows", "example"]]],
+  kids: { rows: { word: "source", head: ["id", "kind"], first: ["title", "ref", "how", "by", "at", "covers", "owned", "off"] } } };
 
 /** Kinds of document the platform reads and writes today. */
-export const KINDS = { part, assembly, project, board, software, reqs, case: loadcase, physics, memory, skills, icd, program };
+export const KINDS = { part, assembly, project, board, software, reqs, case: loadcase, physics, memory, skills, icd, program, sources };
 
 /** Names reserved for the modules to come, so every part of a mechatronic product ends up in the same format. */
 export const RESERVED_KINDS = [
