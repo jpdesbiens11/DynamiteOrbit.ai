@@ -10,6 +10,7 @@ import { tidyHarness } from "./harness.js";
 import { boardConnectors, connectorKey } from "../pcba/board_connectors.js";
 import { moduleKey } from "./board_mating.js";
 import { SERIES } from "../cad/connector_series.js";
+import { flatAsm, finder } from "./asm_levels.js";
 
 const live = (xs) => (xs || []).filter((x) => x && !x.off);
 /** The room to unplug a housing, of usage (no standard read gives it) : the stroke past its engagement, the room for the fingers around it. */
@@ -23,14 +24,16 @@ export function connectorKeys(project, lib = {}) {
   return m;
 }
 /* the part of the housing an end names : `part`, else the part of its instance in the assembly of the harness */
+/* the assembly of the harness OPENED : every part through every level (core/asm_levels.js) — a board in a sub-assembly (« plateau~carte ») is there */
+const openAsm = (def, project) => { const a = def.asm && ((project && project.assemblies) || []).find((x) => x.id === def.asm); return a ? flatAsm(a, finder(project)) || a : null; };
 const housingOf = (def, e, project) => {
-  const parts = (project && project.parts) || [], a = def.asm && ((project && project.assemblies) || []).find((x) => x.id === def.asm), i = e.inst && a && (a.instances || []).find((x) => x.id === e.inst);
+  const parts = (project && project.parts) || [], a = openAsm(def, project), i = e.inst && a && (a.instances || []).find((x) => x.id === e.inst);
   const id = (i && i.part) || e.part; return id ? parts.find((p) => p.id === id) || null : null;
 };
-/** The state of each end : « mated » (its housing in the assembly, and the connector it is made for there too : they mate by their key),
+/** The state of each end : « mated » (its housing in the assembly, and the connector it is made for there too, at any level : they mate by their key),
     « free » (a housing, nothing to plug into in the assembly), « none » (no housing). → [{ end, state, to, housing }] */
 export function pluggedState(rawDef, project, lib = {}) {
-  const def = tidyHarness(rawDef), a = def.asm && ((project && project.assemblies) || []).find((x) => x.id === def.asm), keys = connectorKeys(project, lib), parts = (project && project.parts) || [];
+  const def = tidyHarness(rawDef), a = openAsm(def, project), keys = connectorKeys(project, lib);
   const inAsm = new Set(((a && a.instances) || []).filter((i) => !i.off).map((i) => i.part)), boards = (project && project.boards) || [];
   const holds = (k) => { const t = keys.get(k); if (!t) return false; if (t.part) return inAsm.has(t.part); const b = boards.find((x) => x.id === t.board); return !!(b && b.part && inAsm.has(b.part)); };
   return live(def.ends).map((e) => { const h = housingOf(def, e, project), k = h && h.library && h.library.mates, t = k && keys.get(k);

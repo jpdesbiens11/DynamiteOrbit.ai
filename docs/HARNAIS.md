@@ -27,7 +27,8 @@ fichier ou une réponse d'IA qui ne change que le bloc suffit.
 ## 2. Le routage attaché
 
 Le chemin s'écrit dans le repère de l'assemblage `asm` ; l'occurrence du harnais y reste à l'origine (`routed` : ni le sol ni une pièce
-flottante pour le solveur). `core/harness_attach.js` relit l'assemblage résolu :
+flottante pour le solveur, ni une pièce à accoupler pour le guide de l'assemblage — v0.338.0). Les « Raccordement » `CN_<repère>` du jumeau
+d'une carte naissent à sa construction : le guide les connaît (`builtInterfaceIds` de `core/guide_checks.js`). `core/harness_attach.js` relit l'assemblage résolu :
 
 - un bout attaché part de la **sortie des fils du boîtier** (le dessus du corps « wires » d'un boîtier d'en face, `core/elec_mating.js`),
   dans l'axe du boîtier, tout droit sur 2 × le diamètre du toron avant le premier coude (soulagement : NASA-STD-8739.4A 7.2.20, 7.2.28) ;
@@ -72,7 +73,7 @@ pas lue : les lettres sont celles que la page « Electronic color code » donne 
 | HRN-13 | Détrompage et broche 1 : tenus par construction pour un boîtier fait par l'outil ; « à vérifier » pour tout autre. |
 | HRN-14 | Chaque connecteur de la carte prévu pour un harnais a son bout ; chaque bout arrive sur un connecteur qui existe et qui reçoit un harnais. |
 | HRN-15 | Accès pour débrancher : la course de la prise plus 5 mm dans son axe, 8 mm autour pour les doigts — d'usage, sur les boîtes englobantes. |
-| HRN-16 | Le boîtier de chaque bout est branché (accouplé) sur son connecteur dans l'assemblage du harnais. |
+| HRN-16 | Le boîtier de chaque bout est branché (accouplé) sur son connecteur dans l'assemblage du harnais, à n'importe quel niveau : un connecteur dans un sous-assemblage (« plateau~carte ») compte (`flatAsm`, v0.338.0). |
 
 Le skill de procédé **`wire-harness`** (Produit › Skills) porte ces règles, chaque MUST tenue par une vérification HRN- ou disant pourquoi
 pas.
