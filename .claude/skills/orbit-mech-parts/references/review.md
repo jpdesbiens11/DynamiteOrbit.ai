@@ -15,9 +15,7 @@
 - [ ] Sheet: one gauge, standard radius on all bends, flange ≥ 4 t, holes ≥ 2.5 t + R from bends?
 - [ ] Sheet: reliefs present, nothing critical across bends, clinch hardware suited to sheet hardness?
 - [ ] Cut parts: through-profiles only, hole and web minimums, clean DXF, banned plastics excluded?
-- [ ] Molded: wall range, uniform walls, draft, ribs ≤ 60 %, cored bosses, undercuts justified?
-- [ ] Molded: gate, parting line and ejector marks off A-surfaces; snap-fit strain checked?
-- [ ] Die cast: uniform walls, inside draft ≥ outside, radii, minimal machining stock, porosity zones?
+- [ ] Molded or cast: has the review of its process skill (injection-molding, hpdc…) been done?
 - [ ] Extruded: alloy fits use, walls vs CCD, tongue ratio ≤ 3:1, hollows minimised, symmetric?
 - [ ] Printed: walls, holes, overhangs, escape holes, clearances, orientation and post-machining?
 - [ ] Anodized: thickness given, growth allowed in machine-to dims, radii, masking and rack points?
@@ -49,8 +47,6 @@
 - PEM datasheets (hole size, min sheet thickness, centreline-to-edge by size) blocked; only sheet-hardness limits read on the catalog page.
 - ISO 2768, ISO 286, ASTM A967, EN 755-9 and AS9102 pages refused access or were not opened; ISO 2768 use seen only via Protolabs/Hubs.
 - MIL-A-8625F (1993) read; current MIL-PRF-8625F with Amendment 2 not opened — check for changes before quoting it.
-- NADCA Section 4A read from a die caster's hosted copy; per-alloy wall min/max table and draft formula of older editions not read.
-- Injection-molding gate, parting line, text and resin-family rules from practice; resin supplier design guides (Stratasys PDF) blocked.
 - AM values are machine- and resin-specific (Formlabs data is Form 2; newer printers differ); FDM anisotropy not quantified.
 - Laser kerf, HAZ and waterjet taper values not found in the pages read; rules kept qualitative.
 - Routing, fixturing, inspection-point and FAI rules from practice; no free primary source on process planning was read.

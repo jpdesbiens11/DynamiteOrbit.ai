@@ -5,7 +5,7 @@ description: Mechanical part design for manufacturing (DFM) and process plan. Wh
 
 # Mechanical part design for manufacturing (DFM) and process plan
 
-> DynamiteOrbit.ai skill `mech-parts` — 110 rules applied (46 MUST, 62 SHOULD, 2 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
+> DynamiteOrbit.ai skill `mech-parts` — 89 rules applied (37 MUST, 51 SHOULD, 1 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
 
 ## When to use
 
@@ -98,33 +98,9 @@ When the AI designs or modifies a manufactured mechanical part (machined, sheet,
 - **MP-52** [SHOULD] Allow for the oxidised, heat-affected laser edge on steel (nitrogen cut or edge removal before welding, painting or fatigue loading); use waterjet where no HAZ is allowed. — Why: Oxide scale spoils paint and welds; a hardened edge cracks under fatigue. · Sources: practice · Tool check: LAS-06
 - **MP-53** [SHOULD] For waterjet, keep holes ≥ 1.8 mm and inside corner radii ≥ 0.8 mm (stream diameter), and expect edge taper on thick plate. — Why: Smaller features are below the stream size; taper spoils fits on thick parts. · Sources: sendcutsend-waterjet, practice (Waterjet minimums)
 
-### Injection molding
+### Molded and cast parts
 
-- **MP-54** [MUST] Keep nominal wall within the resin's range (e.g. ABS 1.1–3.6 mm, PC 1.0–3.8 mm, PA 0.8–2.9 mm, PP 0.9–3.8 mm). — Why: Too thin short-shots; too thick sinks, voids and lengthens cycle time. · Sources: protolabs-im (Wall thickness table) · Tool check: MLD-01
-- **MP-55** [MUST] Keep walls uniform (≤ 1.5:1) and taper any change over about 3 × the step in thickness. — Why: Uneven walls cool unevenly and cause sink, voids and warp. · Sources: xometry-ribs, practice · Tool check: MLD-08
-- **MP-56** [MUST] Draft all faces in the pull direction: ≥ 0.5° minimum, 2° in most cases, ≥ 3° at shut-offs and PM-T1 texture, ≥ 5° for PM-T2 texture. — Why: Undrafted faces drag, scuff and stick in the tool and slow ejection. · Sources: protolabs-im (Draft table) · Tool check: MLD-02
-- **MP-57** [SHOULD] Make ribs ≤ 60 % of the wall (≈ 40 % on glossy resins), ≤ 3 × their thickness tall, ≥ 2.5–3 × wall apart, with 0.5–1.5° draft and a base radius. — Why: Thick ribs sink on the cosmetic face; tall thin ribs short-shot and stick. · Sources: xometry-ribs
-- **MP-58** [SHOULD] Core bosses with a wall of 40–60 % of the base wall, outside Ø about 2 × the hole, draft 0.5–3°, and tie them to walls with ribs or gussets. — Why: Solid or thick bosses sink and void; isolated tall bosses crack under screw torque. · Sources: protolabs-boss, practice · Tool check: MLD-03
-- **MP-59** [SHOULD] Radius inside corners ≥ 0.5 × wall and make the outside radius = inside radius + wall. — Why: Sharp corners concentrate stress, block flow and cause cracking at the corner. · Sources: practice, xometry-ribs · Tool check: MLD-04
-- **MP-60** [SHOULD] Avoid undercuts; otherwise use pass-through cores with ≥ 3° shut-off draft, side actions or lifters within the molder's size limits. — Why: Each slide or lifter adds tool cost, maintenance and cycle time. · Sources: protolabs-im (Draft table; side core limits) · Tool check: MLD-07
-- **MP-61** [SHOULD] Mark A-surfaces and where gate, parting line, ejector pin marks and vestige are acceptable; have the molder confirm them in DFM. — Why: Gate and ejector marks on a cosmetic face are a common rejection. · Sources: practice
-- **MP-62** [TIP] Put molded text on faces parallel to the parting plane, raised 0.25–0.5 mm on the part (cut into the tool), sans-serif with stroke ≥ 0.5 mm. — Why: Text on drafted side walls drags; recessed part text needs raised tool detail that is costly to machine or edit. · Sources: practice
-- **MP-63** [SHOULD] Allow resin tolerance of at least ±0.002 mm/mm plus about ±0.08 mm tool tolerance; keep critical dimensions few and in one tool half. — Why: Shrink varies with resin, flow and section; tight dims everywhere need costly tool tuning. · Sources: protolabs-im ('Tolerances')
-- **MP-64** [MUST] Keep snap-fit strain within the resin's permissible short-term strain (e.g. PC 4 %, PC/ABS 2.5 %, 10–20 % GF PC 2.0–2.2 %); use 60 % of it for repeated assembly. — Why: Over-strained snaps crack at the root on first assembly or after a few cycles. · Sources: bayer-snapfit (Table 1 and Table 2) · Tool check: MLD-11
-- **MP-65** [SHOULD] Choose the resin family for the function (PC or PC/ABS for impact housings, PA-GF for stiffness, POM for sliding, PP for living hinges) and state UL94 and colour. — Why: A resin chosen by habit fails impact, creep, chemical or flame requirements. · Sources: practice
-- **MP-66** [MUST] Apply a UL94 flame class only at walls ≥ the thickness the resin was rated at. — Why: A V-0 rating at 1.5 mm does not hold on a 1.0 mm wall; certification fails. · Sources: practice · Tool check: MLD-05
-
-### High-pressure die casting
-
-- **MP-67** [MUST] Keep HPDC walls thin and uniform, typically 1.0–5.0 mm (≈ 1.5–4.5 mm for A380), with the thickness range within 2 × the thinnest wall. — Why: Thick or uneven sections trap shrink porosity and lengthen solidification and cycle time. · Sources: nadca-4a-2021, practice (4A-5; 4A-36 §1.1) · Tool check: CST-01
-- **MP-68** [MUST] Draft cast walls about 1–2° and give inside walls (cores) about twice the draft of outside walls. — Why: Metal shrinks onto cores; too little draft drags, solders and damages the die. · Sources: nadca-4a-2021, cwm-diecast (NADCA 4A-21 'Draft requirements') · Tool check: CST-02
-- **MP-69** [MUST] Radius every corner: fillets typically 3.5 mm (≥ 1.5 mm) and corner radii 1.5 mm (≥ 0.5 mm) on large castings. — Why: Sharp corners hinder flow, crack the die and concentrate stress in the casting. · Sources: nadca-4a-2021, cwm-diecast (NADCA 4A-36 §2) · Tool check: CST-03
-- **MP-70** [MUST] Machine only datums, bores, threads and sealing faces; keep machining stock minimal (≥ 0.25 mm, ≤ 1.5 mm on large castings) to stay in the dense skin. — Why: Deep cuts open sub-surface porosity on sealing faces and threads. · Sources: nadca-4a-2021, cwm-diecast (NADCA 4A-34; 4A-37 §5) · Tool check: CST-05
-- **MP-71** [SHOULD] Place casting datums in the same die half as the features to be machined, and show both the cast and the machined dimension. — Why: Datums across the parting line add parting-line shift to every machined feature. · Sources: nadca-4a-2021, cwm-diecast (NADCA 4A-34)
-- **MP-72** [MUST] Mark zones where porosity is unacceptable (seal faces, tapped holes) and specify X-ray level, vacuum assist or impregnation for pressure-tight parts. — Why: Zero porosity is not achievable; unmarked critical zones are found leaking at test. · Sources: cwm-diecast, nadca-4a-2021 (CWM §3 'Minimizing part porosity')
-- **MP-73** [SHOULD] Show where gate, overflow, parting-line trim and ejector-pin marks (≈ +1.5 to −0.8 mm) are allowed; keep cosmetic faces in the cover half. — Why: Trim and ejector marks on functional or cosmetic faces are rejected at inspection. · Sources: nadca-4a-2021, cwm-diecast (NADCA 4A-37 §6–7; CWM §2)
-- **MP-74** [SHOULD] Use NADCA standard linear tolerances by default (Al: ±0.25 mm up to 25 mm, plus ±0.025 mm per extra 25 mm) and add parting-line and moving-component allowances. — Why: Precision tolerances everywhere raise die cost and shorten die life. · Sources: nadca-4a-2021, cwm-diecast (NADCA Table S-4A-1)
-- **MP-75** [SHOULD] Core holes parallel to the die draw; on large castings keep cored holes ≥ 6 mm Ø and L/D ≤ 4 below 12.5 mm Ø (≤ 10 above). — Why: Slender core pins bend or break; cored holes reduce machining and porosity. · Sources: nadca-4a-2021 (4A-36 §3)
+- **MP-111** [MUST] For a molded or cast part, follow the skill of its process as well as this one: injection-molding for plastic injection, hpdc for high pressure die casting (and sand-casting, lpdc, permanent-mold once written); their rules prevail on the process. — Why: The process sets the walls, draft, radii, holes and tolerances; generic part rules alone miss them. · Sources: practice
 
 ### Aluminium extrusion
 

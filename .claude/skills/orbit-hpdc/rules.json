@@ -1,0 +1,286 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "hpdc",
+  "title": "High pressure die casting (HPDC)",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "HPDC-01",
+      "section": "walls",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep walls thin and in the alloy's range: aluminium about 2 mm typical (≈ 1.5–4.5 mm for A380-type alloys), magnesium 1–4 mm, zinc 0.5–2 mm by flow distance and area.",
+      "why": "A thick wall traps shrink porosity and lengthens the cycle; too thin does not fill.",
+      "src": [
+        "dynacast-faq",
+        "hu-mg-course",
+        "zinc-design-rules",
+        "nadca-4a-2021"
+      ],
+      "at": "Dynacast FAQ; Hu slide 25; zinc 'Wall thickness'",
+      "check": "CST-01"
+    },
+    {
+      "id": "HPDC-02",
+      "section": "walls",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep walls uniform: within ±10 % of the typical wall around cored holes and metal savers, the range within 2 × the thinnest wall, no isolated mass thicker than 2 × the wall — core it out.",
+      "why": "A heavy section freezes last and holds the porosity exactly where it is drilled and tapped.",
+      "src": [
+        "nadca-4a-2021",
+        "nadca-6-2021",
+        "zinc-design-rules"
+      ],
+      "at": "4A-25 (±10 %); 4A-36 (2 ×); G-6-1",
+      "check": "CST-07"
+    },
+    {
+      "id": "HPDC-03",
+      "section": "walls",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Fillet every inside corner: equal walls R = 1 to 1.25 × the wall, walls of different thickness R = 2/3 of their sum, never under 0.5 mm on a small part (1.5 mm typical on a large one); external corners sharp only at the parting line.",
+      "why": "A sharp corner hinders flow, cracks the die steel and concentrates stress in the casting.",
+      "src": [
+        "nadca-6-2021",
+        "nadca-4a-2021",
+        "zinc-design-rules"
+      ],
+      "at": "G-6-2 (p. 6-4); 4A-36; G-6-3",
+      "check": "CST-03"
+    },
+    {
+      "id": "HPDC-04",
+      "section": "draft",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Draft every wall in the die draw: 1–2° by default for aluminium and magnesium (inside walls and cores twice the outside, e.g. 2° inside and 1° outside for features ≥ 25 mm deep), about 0.5° outside and 1° inside for zinc.",
+      "why": "The alloy shrinks onto cores: without draft it drags, solders to the steel and damages the die.",
+      "src": [
+        "nadca-4a-2021",
+        "zinc-design-rules",
+        "cwm-diecast"
+      ],
+      "at": "4A-21 and 4A-22 'Draft requirements'; zinc 'Draft'",
+      "check": "CST-02"
+    },
+    {
+      "id": "HPDC-05",
+      "section": "features",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Make a rib no taller than about the wall it stands on unless it is cored out underneath, and use ribs rather than mass to stiffen; give a boss whose height exceeds its diameter a rib, and leave ≥ 6.5 mm between bosses on a large casting.",
+      "why": "A tall solid rib or a lone boss is a hot spot; ribs feed and stiffen without mass.",
+      "src": [
+        "nadca-6-2021",
+        "nadca-4a-2021"
+      ],
+      "at": "G-6-3 Figs. 1–2; 4A-36"
+    },
+    {
+      "id": "HPDC-06",
+      "section": "features",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give a boss around a tapped hole an outside diameter ≥ 2 × the hole.",
+      "why": "A thin ring around a thread splits when the screw is tightened.",
+      "src": [
+        "practice"
+      ],
+      "check": "CST-04"
+    },
+    {
+      "id": "HPDC-07",
+      "section": "features",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Core holes parallel to the die draw, Ø ≥ 3 mm, blind depth within the NADCA table (aluminium: Ø3.2 → 7.9 mm, Ø6.35 → 25 mm, Ø12.7 → 51 mm); on a large casting Ø ≥ 6 mm and L/D ≤ 4 below Ø12.5.",
+      "why": "A slender core pin bends, overheats and breaks; a cored hole saves machining and porosity.",
+      "src": [
+        "nadca-4a-2021"
+      ],
+      "at": "4A-26 'Hole depths'; 4A-36. The tool flags under Ø3 and beyond 3 × Ø blind, 6 × Ø through",
+      "check": "CST-06"
+    },
+    {
+      "id": "HPDC-08",
+      "section": "features",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Core a hole that will be tapped to the NADCA cored-hole size for its thread, tap it without removing the draft, and add a countersink at its mouth; cast a thread only in zinc (≥ M8, pitch ≥ 1).",
+      "why": "A cored then tapped hole keeps the dense skin; a cast aluminium thread does not come out of the die.",
+      "src": [
+        "nadca-4a-2021",
+        "zinc-design-rules"
+      ],
+      "at": "S-4A-9 (p. 4A-28); zinc 'Threads'"
+    },
+    {
+      "id": "HPDC-09",
+      "section": "features",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Open every feature you can toward the parting line; each side opening needs a slide (moving die component) that adds cost, wear and its own tolerance.",
+      "why": "A slide adds a moving-component tolerance and die maintenance.",
+      "src": [
+        "nadca-4a-2021"
+      ],
+      "at": "MDC pages 4A-11 and 4A-12",
+      "check": "CST-08"
+    },
+    {
+      "id": "HPDC-10",
+      "section": "porosity",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Machine only datums, bores, threads and sealing faces, with stock ≥ 0.25 mm and as little as possible (≤ 1.5 mm on a large casting), so the cut stays in the dense skin.",
+      "why": "Deep cuts open the porosity of the core of the wall on seal faces and threads.",
+      "src": [
+        "nadca-4a-2021",
+        "cwm-diecast"
+      ],
+      "at": "S/P-4A-13 (p. 4A-34); 4A-37; CWM Fig. 3",
+      "check": "CST-05"
+    },
+    {
+      "id": "HPDC-11",
+      "section": "porosity",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Mark the zones where porosity is not acceptable (seal faces, tapped holes, pressure walls) and, for a pressure-tight part, core rather than machine, avoid machining both sides of one wall, and specify vacuum assist or impregnation and the leak test.",
+      "why": "Zero porosity does not exist in HPDC; an unmarked critical zone is found leaking at the test.",
+      "src": [
+        "nadca-6-2021",
+        "cwm-diecast",
+        "nadca-3-2021"
+      ],
+      "at": "G-6-1 (p. 6-3); NADCA 3 p. 3-8",
+      "nocheck": "Porosity zones and the leak test are on the drawing; the part model does not carry them."
+    },
+    {
+      "id": "HPDC-12",
+      "section": "tolerances",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Put the datums and the features machined from them in the same die half as far as possible, and show both the as-cast and the machined dimension.",
+      "why": "A datum across the parting line adds the parting-line tolerance and the die shift to every machined feature.",
+      "src": [
+        "nadca-4a-2021",
+        "cwm-diecast"
+      ],
+      "at": "4A-19; 4A-34",
+      "nocheck": "Datums are on the drawing; the DFx engine does not read the datum scheme."
+    },
+    {
+      "id": "HPDC-13",
+      "section": "tolerances",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use NADCA standard tolerances by default (aluminium, zinc, magnesium: ±0.25 mm up to 25 mm, plus ±0.025 mm per extra 25 mm, in one die half), add the parting-line allowance across it (aluminium +0.14 mm up to 65 cm² projected), and ask precision values only where needed.",
+      "why": "Precision tolerances everywhere raise die cost and shorten die life.",
+      "src": [
+        "nadca-4a-2021"
+      ],
+      "at": "Tables S-4A-1 and S-4A-2"
+    },
+    {
+      "id": "HPDC-14",
+      "section": "tolerances",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Allow standard flatness of 0.20 mm up to 75 mm plus 0.08 mm per extra 25 mm, keep standard draft on walls under a flat face and no large boss beneath it.",
+      "why": "A large flat face distorts on ejection and cooling.",
+      "src": [
+        "nadca-4a-2021"
+      ],
+      "at": "S-4A-8 (p. 4A-23)"
+    },
+    {
+      "id": "HPDC-15",
+      "section": "tolerances",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep the cosmetic face in the cover half, ejector pins and cast lettering in the ejector half, pins on ribs, bosses or near walls, and allow their marks (±0.38 mm, raised preferred) and parting-line flash (≤ 0.38 mm after trim).",
+      "why": "Ejector and trim marks on a cosmetic or functional face are rejected at inspection.",
+      "src": [
+        "cwm-diecast",
+        "nadca-6-2021"
+      ],
+      "at": "CWM p. 6 and Table 4; G-6-4"
+    },
+    {
+      "id": "HPDC-16",
+      "section": "tolerances",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Raise cast lettering, strokes ≥ 0.25 mm wide, no taller than wide, flanks drafted > 10°.",
+      "why": "Fine or sunken lettering does not fill and wears the die.",
+      "src": [
+        "nadca-6-2021"
+      ],
+      "at": "G-6-7 (p. 6-10)"
+    },
+    {
+      "id": "HPDC-17",
+      "section": "material",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not ask for a full T6 on a conventional HPDC part: specify as-cast, T5 or a stabilising treatment, or a vacuum or structural process and alloy when T6 strength is needed.",
+      "why": "Gas trapped in the casting expands in the solution treatment and blisters or distorts the part.",
+      "src": [
+        "nadca-3-2021",
+        "doglione-t6"
+      ],
+      "at": "NADCA 3 p. 3-9; Doglione pp. 64–65",
+      "nocheck": "The heat treatment is a note of the drawing; the DFx engine does not read it."
+    },
+    {
+      "id": "HPDC-18",
+      "section": "material",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose the alloy for the job: A380-type aluminium for general housings, zinc for small precise parts and cast threads, magnesium for the lightest thin walls; state the alloy and temper.",
+      "why": "Each alloy fills, wears the die and corrodes differently; die life is about 150 000 shots in aluminium and over a million in zinc.",
+      "src": [
+        "dynacast-faq",
+        "practice"
+      ]
+    },
+    {
+      "id": "HPDC-19",
+      "section": "package",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give the die caster the 3D model with the die draw and the cosmetic side, the alloy, the annual volume, the porosity-critical zones, the as-cast and machined dimensions with their datums, and answer their DFM review (gating, overflows, vents, slides) before the die is cut.",
+      "why": "Gates, overflows and vents are the die caster's design; a part drawn without them forces late changes to the die.",
+      "src": [
+        "cwm-diecast",
+        "practice"
+      ],
+      "nocheck": "A judgement on the package, made by the reviewer and the die caster."
+    }
+  ]
+}

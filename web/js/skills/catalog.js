@@ -56,8 +56,8 @@ export const PROCESS_PLAN = [
   P("sheet-metal", "forming", "SM", "bend", "Sheet metal: cutting, bending, hardware", "Tôlerie pliée", ["sheet_metal"]),
   P("laser-cutting", "forming", "LC", "laser", "Precision laser and waterjet cutting", "Découpe laser", ["laser_cut"]),
   P("extrusion", "forming", "EXT", "extrusion", "Extrusion: aluminium and plastic profiles", "Extrusion", ["extrusion_al", "extrusion_plastic"]),
-  P("injection-molding", "casting", "IM", "cast", "Plastic injection molding", "Injection plastique", ["injection_molding"]),
-  P("hpdc", "casting", "HPDC", "cast", "High pressure die casting (HPDC)", "Fonderie sous pression (HPDC)", ["die_casting"]),
+  P("injection-molding", "casting", "IM", "cast", "Plastic injection molding", "Injection plastique", ["injection_molding"], true),
+  P("hpdc", "casting", "HPDC", "cast", "High pressure die casting (HPDC)", "Fonderie sous pression (HPDC)", ["die_casting"], true),
   P("sand-casting", "casting", "SC", "cast", "Sand casting", "Moulage au sable", ["sand_casting"]),
   P("lpdc", "casting", "LPDC", "cast", "Low pressure die casting (LPDC)", "Fonderie basse pression (LPDC)", ["lp_die_casting"]),
   P("permanent-mold", "casting", "PMC", "cast", "Gravity permanent mold casting", "Coquille par gravité", ["permanent_mold"]),
@@ -100,8 +100,32 @@ export const ARTEFACT_SCREENS = { parts: "part", fab: "part", process: "part", e
     elles changent de skill, avec leur id ancien dans la table »). old rule id → [skill, new rule id] ; and a section of the old skill → the
     skill that takes it. Read by core/skills.js : a house rule of a project that bonifies an old id, an old id put Off, a house rule written in a
     section that left — each finds its rule in the new skill. Filled as the process skills are written. */
-export const RULE_MOVES = {};
-export const SECTION_MOVES = {};
+export const RULE_MOVES = {
+  /* v0.314.0 : injection molding and HPDC leave mech-parts for their process skill */
+  "MP-54": ["injection-molding", "IM-01"],
+  "MP-55": ["injection-molding", "IM-02"],
+  "MP-56": ["injection-molding", "IM-04"],
+  "MP-57": ["injection-molding", "IM-07"],
+  "MP-58": ["injection-molding", "IM-09"],
+  "MP-59": ["injection-molding", "IM-03"],
+  "MP-60": ["injection-molding", "IM-14"],
+  "MP-61": ["injection-molding", "IM-19"],
+  "MP-62": ["injection-molding", "IM-20"],
+  "MP-63": ["injection-molding", "IM-21"],
+  "MP-64": ["injection-molding", "IM-11"],
+  "MP-65": ["injection-molding", "IM-23"],
+  "MP-66": ["injection-molding", "IM-24"],
+  "MP-67": ["hpdc", "HPDC-01"],
+  "MP-68": ["hpdc", "HPDC-04"],
+  "MP-69": ["hpdc", "HPDC-03"],
+  "MP-70": ["hpdc", "HPDC-10"],
+  "MP-71": ["hpdc", "HPDC-12"],
+  "MP-72": ["hpdc", "HPDC-11"],
+  "MP-73": ["hpdc", "HPDC-15"],
+  "MP-74": ["hpdc", "HPDC-13"],
+  "MP-75": ["hpdc", "HPDC-07"],
+};
+export const SECTION_MOVES = { "mech-parts/injection-molding": "injection-molding", "mech-parts/die-casting": "hpdc" };
 
 const cache = new Map();
 /** The whole skill — its sources, sections, rules, review checklist, deliverables and gaps — with its place from the catalogue. → Promise<skill> */

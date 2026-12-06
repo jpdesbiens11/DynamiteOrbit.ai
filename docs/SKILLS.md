@@ -176,6 +176,19 @@ chaque lecture du projet (`layerOf`, la fusion d'un coéquipier, le rapport) et 
 rules.json exporté avant le déplacement se réimporte dans le nouveau skill. Un essai tient la table : chaque ancien id nomme une règle
 d'un skill écrit, et n'existe plus dans celui qu'il a quitté.
 
+## 6 quinquies. Les skills de procédé écrits (v0.315.0)
+
+| Skill | Préfixe | Règles | MUST vérifiés par l'outil | Sources lues | Ce qu'il a repris |
+|---|---|---|---|---|---|
+| `injection-molding` — Injection plastique | IM | 25 | 10 / 13 (MLD-01 à MLD-12) | Protolabs (8 pages), Xometry, Bayer, DuPont, Fictiv, Fathom, SPIROL, RJC | MP-54 à MP-66 de `mech-parts` |
+| `hpdc` — Fonderie sous pression | HPDC | 19 | 7 / 11 (CST-01 à CST-08) | NADCA 4A, 6 et 3 (2021), CWM, IZA (zinc), Dynacast, Hu (magnésium), Doglione (T6) | MP-67 à MP-75 de `mech-parts` |
+
+Un MUST sans vérification dit pourquoi (`nocheck`) : l'emplacement du gate, les tolérances, les datums, la porosité acceptée,
+le traitement thermique et le dossier du fournisseur sont sur le dessin ou dans le jugement du fournisseur, pas dans le modèle de la
+pièce que lit le moteur DFx. **MLD-12** (nouvelle) juge la paroi d'un bossage contre la paroi qui le porte (40 à 60 %, Protolabs), sans
+contredire MLD-03 (Ø ext ≥ 2 × trou) ni la table d'un fabricant d'inserts (`bossWalls` de `analysis/dfx_rules_plastic.js`).
+`mech-parts` garde la section « Molded and cast parts » (MP-111), qui renvoie au skill du procédé.
+
 ## 7. Ce que ce n'est pas
 
 Les règles d'un skill sont des **consignes** pour l'IA et pour la revue humaine. Seules celles qui portent un `check` sont tenues

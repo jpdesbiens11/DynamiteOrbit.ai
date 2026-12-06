@@ -200,3 +200,35 @@ test("the MUST rules held by a check of the tool, counted skill by skill", () =>
   const c = mustChecks({ sections: [{ id: "a", rules: [{ id: "X-1", level: "must", check: "MLD-01" }, { id: "X-2", level: "must", nocheck: "geometry not read" }, { id: "X-3", level: "should" }] }] });
   assert.deepEqual(c, { must: 2, checked: 1, reasoned: 1 });
 });
+
+/* The process skills of molding and casting (v0.314.0) : the rules of mech-parts that moved keep their old ids in RULE_MOVES ; a house rule of a
+   project written against MP-56 bonifies IM-04 now ; the part follows the skill of its process ; IM-09 has its check, MLD-12. */
+test("injection molding and HPDC : the moved rules are found again by a project's house rules, and a molded part follows its skill", async () => {
+  assert.ok(skillMeta("injection-molding") && skillMeta("hpdc"), "both written");
+  const im = byId["injection-molding"], mp = byId["mech-parts"], p = P();
+  p.skills = { "mech-parts": { own: [{ id: "MP-H1", section: "injection-molding", level: "must", text: "Our walls stay at 2.2 mm in PC/ABS", why: "Our molder's tools", replaces: "MP-54", on: true }], off: ["MP-54", "MP-68"] } };
+  const v = skillView(im, p), rows = v.sections.flatMap((x) => x.rules), at = rows.findIndex((r) => r.id === "IM-01");
+  assert.equal(rows[at].on, false, "IM-01 is replaced"); assert.equal(rows[at + 1].replaces, "IM-01"); assert.equal(rows[at + 1].origin, "house");
+  assert.ok(!skillView(mp, p).sections.flatMap((x) => x.rules).some((r) => r.origin === "house"), "nothing left in mech-parts");
+  assert.ok(layerOf(p, "hpdc").off.includes("HPDC-04"));
+  addOwn(p, im, { text: "A second house rule", why: "w" }); assert.ok(!hasMoves(p.skills), "a change writes the move into the project");
+  assert.deepEqual(p.skills["injection-molding"].own.map((r) => r.id), ["IM-H1", "IM-H2"]);
+  /* an old SKILL.md of mech-parts, exported before the move, comes back into the new skill */
+  const old = { skill: "mech-parts", rules: [{ id: "MP-56", level: "must", text: "Draft every face 2° in our tools", why: "w", house: false }], off: ["MP-66"] }, plan = importPlan(im, P(), old);
+  assert.equal(plan.bonify.length, 1); assert.equal(plan.bonify[0].of, "IM-04"); assert.deepEqual(plan.off, ["IM-24"]);
+  const proj = { parts: [{ id: "C", process: "injection_molding" }, { id: "D", process: "die_casting" }] };
+  assert.deepEqual(skillsOfTarget("part:C", proj), ["injection-molding", "mech-parts"]); assert.deepEqual(skillsOfTarget("part:D", proj), ["hpdc", "mech-parts"]);
+  for (const s of [im, byId.hpdc]) { const c = mustChecks(s); assert.equal(c.checked + c.reasoned, c.must, `${s.id} : every MUST checked or said why`); }
+});
+
+test("MLD-12 : the wall of a bored boss against the wall it stands on", async () => {
+  const { bossWalls } = await import("../../web/js/analysis/dfx_rules_plastic.js");
+  const facts = (d, hd) => ({ bosses: [{ d, h: 8, source: "B1", at: [0, 0, 0] }], holes: [{ d: hd, source: "B1", inBoss: d }] });
+  assert.deepEqual(bossWalls(facts(5, 2.5), 2.5), [], "1.25 mm in a 2.5 mm wall : 50 %");
+  const info = bossWalls(facts(7, 2.5), 3); assert.equal(info.length, 1); assert.equal(info[0].severity, "info"); assert.equal(info[0].limit, 1.8);
+  const warn = bossWalls(facts(10, 3), 2.5); assert.equal(warn[0].severity, "warn"); assert.match(warn[0].message, /plus épaisse que la paroi/);
+  assert.deepEqual(bossWalls(facts(6, 3), 1.2), [], "the 2 × hole of MLD-03 forces a 1.5 mm wall : not a fault");
+  const ins = { bosses: [{ d: 11.5, h: 8, source: "I", at: [0, 0, 0] }], holes: [{ d: 5.6, source: "I", inBoss: 11.5, insert: true }] };
+  assert.deepEqual(bossWalls(ins, 2.5), [], "a heat-set insert boss at 2 × the insert, as its maker asks");
+  assert.deepEqual(bossWalls(facts(10, 3), null), [], "no wall : nothing said"); assert.deepEqual(bossWalls({ bosses: [{ d: 10, h: 3, source: "A", arch: true }], holes: [] }, 2), []);
+});

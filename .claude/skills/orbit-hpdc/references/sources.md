@@ -1,0 +1,17 @@
+# Sources
+
+How each source was read (the register of DynamiteOrbit.ai): `read` the document was opened and read · `page` only its presentation page · `excerpt` seen through a secondary page · `unread` cited by its designation · `usual` common practice.
+
+- **practice** — Common industry practice (rule of thumb). *usual* — Written from general practice; the die caster's DFM review prevails.
+- **nadca-4a-2021** — NADCA Product Specification Standards for Die Castings, Section 4A Tolerancing, North American Die Casting Association, 2021. *read* — Copy hosted in a die caster's catalog. S-4A-1 linear, S-4A-2 parting line, S-4A-6 shift, S-4A-8 flatness, 4A-21 draft, 4A-25/26 cored holes, S-4A-9 tapped holes, 4A-34 machining stock, 4A-36/37 large castings. <https://industry.plantautomation-technology.com/suppliers/a-b-die-casting-company/catalog/1780046535-Section-04a-Tolerancing.pdf>
+- **nadca-6-2021** — NADCA Product Specification Standards for Die Castings, Section 6 Additional Specification Guidelines, North American Die Casting Association, 2021. *read* — G-6-1 pressure tightness, G-6-2 fillets, G-6-3 ribs and corners, G-6-4 ejector pins, G-6-6 finish classes, G-6-7 lettering. <https://industry.plantautomation-technology.com/suppliers/a-b-die-casting-company/catalog/1780046677-Section-06-Additional-Specification-Guidelines.pdf>
+- **nadca-3-2021** — NADCA Product Specification Standards for Die Castings, Section 3 Alloy Data, North American Die Casting Association, 2021. *read* — Only the notes on heat treatment (p. 3-9), structural alloys and impregnation (pp. 3-7, 3-8) were read. <https://industry.plantautomation-technology.com/suppliers/a-b-die-casting-company/catalog/1780046493-Section-03-Alloy-Data.pdf>
+- **cwm-diecast** — The CWM Die Casting Design and Specification Guide, Chicago White Metal Casting, 2008. *read* — Parting line and cosmetic side (p. 6), dense skin and porosity (Fig. 3, p. 7), precision tolerances (Table 3b), trim allowances (Table 4). <https://www.globalspec.com/ChicagoWhiteMetalCasting/REF/CWMDieCastingDesignandSpecificationGuide.pdf>
+- **zinc-design-rules** — Design Rules (zinc die casting), International Zinc Association, Zinc Die Casting site, ©2019. *read* — Zinc walls by flow distance and area, section ratio, draft, cored-hole depth, as-cast threads, fillets, ejector pins, lettering. <https://diecasting.zinc.org/properties/en/design/eng_prop_d_design-rules/>
+- **dynacast-faq** — Die casting design FAQ, Dynacast, ©2024. *read* — Aluminium wall about 2 mm; die life zinc over a million shots, aluminium about 150,000. <https://www.dynacast.com/en-gb/resources/article/die-casting-design-faq>
+- **hu-mg-course** — Magnesium in Metallurgy: Casting (short course slides), H. Hu, University of Windsor, hosted by TMS, 2006. *read* — Cold-chamber magnesium part design (slide 25): sections 1–4 mm, draft 2–5°. <https://www.tms.org/Communities/FTAttachments/Mg%20Casting.pdf>
+- **doglione-t6** — Application of T6 Heat Treatment on the AlSi9Cu3(Fe) Casting Alloy and the Effect of Copper Content, Doglione, Di Geronimo, Morano — American Journal of Applied Sciences 12(1), 2021. *read* — Conventional HPDC blisters in a full T6 solution; a short, cooler solution limits it (pp. 64–66). <https://iris.polito.it/bitstream/11583/2938433/1/8.pdf>
+
+---
+
+_DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence._

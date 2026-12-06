@@ -23,6 +23,7 @@ const M = {
   m07: rule("MLD-07", "Undercuts (side actions)", "Aucune ouverture sur les faces latérales si possible", "info", "Chaque ouverture latérale demande un slide : coût et entretien du mold.", S.bd),
   m08: rule("MLD-08", "Parois uniformes", "Épaisseurs dans un rapport ≤ 1,5:1 (transition progressive, ≤ 1,25 entre parois voisines)", "warn", "Retassures, vides et gauchissement aux changements d'épaisseur.", S.wall),
   m10: rule("MLD-10", "Core pins", "Trou borgne : profondeur ≤ 3 × Ø ; trou débouchant : ≤ 6 × Ø", "warn", "Un core pin long et fin fléchit sous la pression d'injection.", S.thumb),
+  m12: rule("MLD-12", "Paroi des bossages", "Paroi du bossage (Ø ext − Ø trou) / 2 ≤ 0,6 × paroi de base ; au-dessus de la paroi de base, retassure sûre", "warn", "Un bossage plus épais que la paroi qui le porte est une masse : sink mark (retassure) en face, vides dedans. Protolabs : 40 à 60 % de la paroi.", "Protolabs — Plastic boss design on molded parts"),
   m11: rule("MLD-11", "Clips élastiques", "Déformation de la lame ε = 1,5 × épaisseur × flèche / longueur² ≤ 2 % (1 % pour une matière chargée de fibres)", "warn", "Au-delà la lame blanchit, se déforme pour de bon ou casse au premier encliquetage.", S.thumb),
 };
 const H = {
@@ -40,7 +41,7 @@ const H = {
 };
 export const BOOK_PLASTIC = [
   { process: "injection_molding", category: "DFM", steps: ["Parois uniformes dans la plage de la matière", "Draft sur toutes les parois parallèles au pull", "Nervures et bossages : 40 à 60 % de la paroi, bossage Ø ≥ 2 × trou",
-    "Rayons intérieurs ≥ 0,5 × paroi", "Pas d'ouverture latérale (slides) si possible", "Classe de flamme à l'épaisseur réelle"], rules: [M.m01, M.m08, M.m02, M.m03, M.m04, M.m05, M.m06, M.m07, M.m10, M.m11] },
+    "Rayons intérieurs ≥ 0,5 × paroi", "Pas d'ouverture latérale (slides) si possible", "Classe de flamme à l'épaisseur réelle"], rules: [M.m01, M.m08, M.m02, M.m03, M.m12, M.m04, M.m05, M.m06, M.m07, M.m10, M.m11] },
   { process: "fdm", category: "DFM", steps: ["Blocs de ce qui entre dans la pièce, du bas vers le haut", "Paroi ≥ minimum du process (≥ 1,5 mm pour la tenue au feu)", "Orienter pour limiter les supports", "Bossages hors de la cavité, inserts à chaud",
     "Jeux d'assemblage ≥ 0,3 mm par côté"], rules: [H.h01, H.h02, H.h04, H.h05, H.h07, H.h08, H.h10, H.h12, H.h13, H.h14] },
   { process: "mjf", category: "DFM", steps: ["Paroi ≥ 0,9 mm, sections ≤ 10 mm (évider)", "Trous ≥ Ø1, prévoir le dépoudrage des cavités", "Jeux d'assemblage ≥ 0,2 mm par côté", "Rayons intérieurs ≥ 0,5 × paroi", "PA12 : UL94 HB seulement"],
@@ -74,6 +75,26 @@ export function insideRadii(ctx, id, errBelow) {
   }
 }
 
+/** The wall of each bored boss against the wall it stands on (skill injection-molding IM-09 : 40–60 % of the base wall, Protolabs boss tip) :
+    above 0.6 × the wall it is said (info), above the wall itself it is a mass that sinks (warn) — unless the boss OD that MLD-03 asks (2 × the
+    hole) or the insert maker's (up to 3 × the insert, SPIROL) forces that wall. Pure : the facts of the part and its wall.
+    → [finding] */
+export function bossWalls(facts, t) {
+  if (!(t > 0)) return [];
+  const out = [];
+  for (const g of groupBy((facts.bosses || []).filter((b) => !b.arch), (b) => `${b.source}|${b.d}`)) {
+    const b = g[0], h = (facts.holes || []).find((x) => x.source === b.source && x.inBoss), hd = b.hole || (h && h.d);
+    if (!(hd > 0) || !(b.d > hd)) continue;
+    /* the boss OD that MLD-03 asks (2 × hole), or the insert maker's (2–3 × the insert) : a wall they force is not a fault of the design */
+    const insert = !!(h && h.insert), floor = insert ? hd : hd / 2, lim = Math.max(0.6 * t, floor), w = (b.d - hd) / 2;
+    if (w <= lim + 1e-6) continue;
+    const thick = w > Math.max(t, floor) + 1e-6, core = Math.round((hd + 2 * lim) * 10) / 10;
+    out.push({ severity: thick ? "warn" : "info", value: round(w), limit: round(lim), unit: "mm", feature: b.source, iface: b.iface, where: b.at,
+      message: `Bossage Ø${num(b.d)} « ${b.source} »${g.length > 1 ? ` (× ${g.length})` : ""} autour d'un trou Ø${num(hd)} : paroi de ${num(w)} mm pour une paroi de base de ${num(t)} mm${thick ? " — plus épaisse que la paroi qui le porte : sink mark en face et vides" : ""}. Limite : 40 à 60 % de la paroi (${num(0.6 * t)} mm)${lim > 0.6 * t + 1e-9 ? `, ou ce que demande ${insert ? "l'insert (Ø ext jusqu'à 3 × l'insert)" : "Ø ext ≥ 2 × trou"} : ${num(lim)} mm` : ""}. Correctif : ramener le Ø extérieur à ${num(core)} mm, ou évider le pied du bossage.` });
+  }
+  return out;
+}
+
 export function checkMolding(ctx) {
   const { facts, dims } = ctx, lim = (ctx.mat && ctx.mat.wall) || [1.0, 4.0], name = (ctx.mat && ctx.mat.name) || "plastique (plage générique)", t = minShell(ctx);
   ctx.run("MLD-01", () => {
@@ -103,6 +124,7 @@ export function checkMolding(ctx) {
   });
   ctx.run("MLD-03", () => checkBossRatio(ctx, "MLD-03"));
   ctx.run("MLD-04", () => insideRadii(ctx, "MLD-04", null));
+  ctx.run("MLD-12", () => { for (const f of bossWalls(facts, t)) ctx.add("MLD-12", f); });
   ctx.run("MLD-05", () => {
     if (!isElectrical(ctx)) return;
     const w = ctx.wall(), thin = Math.min(t ?? Infinity, w ? w.min : Infinity);
