@@ -9,8 +9,11 @@ import { buildPart } from "../../web/js/cad/build.js";
 import { checkPart, RULEBOOK } from "../../web/js/analysis/dfx_rules.js";
 import { moldPlan, moldGuide } from "../../web/js/core/mold_plan.js";
 import { fabPlayable } from "../../web/js/core/fab_path.js";
+import { sceneOf, solidBox } from "../../web/js/core/fab_scene.js";
+import { processPlan, stateSpec } from "../../web/js/cad/process_plan.js";
 import { partTexts, wordsLeft, wordsUnused } from "../../web/js/core/drawing_words.js";
 import { model } from "../../web/js/analysis/physics/index.js";
+import { processSkillOf, skillMeta } from "../../web/js/skills/catalog.js";
 import { kernel } from "./kernel_helper.mjs";
 
 const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
@@ -38,10 +41,13 @@ test("each part builds, passes its DFx rules on its mesh — no error, no warnin
   K.flush();
 });
 
-test("the notes cite rules of the book of their process ; the drawing has the English of every text", () => {
-  for (const d of CAST_DEMOS) { const p = d.make(), book = RULEBOOK.find((b) => b.process === d.process), ids = new Set(book.rules.map((r) => r.id));
+test("the notes cite the rules they follow — of the skill of their process when it is written, of the checks of the tool — and the drawing has the English of every text", async () => {
+  for (const d of CAST_DEMOS) { const p = d.make(), book = RULEBOOK.find((b) => b.process === d.process), sk = processSkillOf(d.process), ready = sk && skillMeta(sk.id);
+    const skillIds = ready ? new Set((await import(`../../web/js/skills/data/${sk.id}.js`)).default.sections.flatMap((x) => x.rules.map((r) => r.id))) : new Set();
+    const ids = new Set([...book.rules.map((r) => r.id), ...skillIds]);
     for (const s of p.parts) { const cited = s.notes.join(" ").match(/\b[A-Z]{2,4}-\d{2}\b/g) || [];
-      assert.ok(cited.length >= 3, `${s.id} : its notes cite the rules they follow`); for (const id of cited) assert.ok(ids.has(id), `${s.id} : ${id} is a rule of ${d.process}`); }
+      assert.ok(cited.length >= 3, `${s.id} : its notes cite the rules they follow`); for (const id of cited) assert.ok(ids.has(id), `${s.id} : ${id} is a rule of ${d.process}`);
+      if (ready) assert.ok(cited.filter((id) => skillIds.has(id)).length >= 3, `${s.id} : its notes cite the skill « ${sk.id} »`); }
     assert.deepEqual(wordsLeft(p.drawing.words, [...new Set(p.parts.flatMap((s) => partTexts(s, p)))]), [], p.id); assert.deepEqual(wordsUnused(p), [], p.id); }
 });
 
@@ -54,4 +60,16 @@ test("the analyses that start the validation : load cases on places the part has
           assert.match(r, /^(face:[+-][XYZ]|iface:[\w.-]+)$/, r); if (r.startsWith("iface:")) assert.ok(ifs.has(r.slice(6)), `${c.id} : ${r} is an interface of the part`); } } }
     for (const x of p.physics) { assert.ok(ids.has(x.part) && model(x.model), x.id); assert.equal(x.verdict, "ok", `${x.id} : ${x.name}`); assert.ok(x.inputs.mat, `${x.id} : a medium, not a typed value`); assert.ok(/statique équivalente|calculé/.test(x.why) || x.why.length > 80, x.id); }
   }
+});
+
+test("in the shop, the mould is THEIR mould : it parts where the plan says, the runner reaches their gate, the overflows face the ingate — and nothing of it enters the part", async () => {
+  const K = await kernel(), inter = (a, b) => [0, 1, 2].reduce((v, k) => v * Math.max(0, Math.min(a[k + 3], b[k + 3]) - Math.max(a[k], b[k])), 1);
+  for (const d of CAST_DEMOS) for (const s of d.make().parts) {
+    const b = buildPart(K, s), plan = processPlan(s, b), i = plan.phases.findIndex((p) => p.key === "stock"), st = stateSpec(s, plan, i), bb = st ? buildPart(K, st).bbox : b.bbox;
+    const sc = sceneOf(plan.phases[i], s.process, bb, moldPlan(s, b)), byId = (id) => sc.solids.find((x) => x.id === id);
+    assert.equal(sc.kind, "mould", s.id); assert.ok(byId("half-fixed") && byId("half-moving"), `${s.id} : two halves`);
+    for (const x of sc.solids.filter((q) => !q.around)) assert.ok(inter(solidBox(x), sc.place.box) < 1e-3, `${s.id} : ${x.id} stays out of the part`);
+    if (s.process === "die_casting") { const ing = byId("ingate"), ov = sc.solids.filter((x) => /^overflow/.test(x.id)); assert.ok(ing && ov.length >= 1, `${s.id} : an ingate and its overflows`); }
+  }
+  K.flush();
 });

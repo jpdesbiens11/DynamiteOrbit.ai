@@ -13,14 +13,13 @@ import { loadSkills } from "../../web/js/skills/catalog.js";
 import { DEMO_ROCKET } from "../../web/js/demo/demo_rocket.js";
 import { DEMO_DRIVE } from "../../web/js/demo/demo_drive.js";
 import { inverterProject } from "../../web/js/demo/demo_inverter.js";
-import { moldedProject } from "../../web/js/demo/demo_molded.js";
-import { imProject } from "../../web/js/demo/demo_cast_im.js";
+import { CAST_DEMOS } from "../../web/js/demo/demo_cast.js";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const clean = (v) => JSON.parse(JSON.stringify(v, (k, x) => (k === "uid" ? undefined : x)));
 
 test("every artefact of every demonstration is written and read back exactly — its value, its fingerprint", () => {
-  for (const p of [rover(), DEMO_ROCKET, DEMO_DRIVE, inverterProject(), moldedProject(), imProject()]) {
+  for (const p of [rover(), DEMO_ROCKET, DEMO_DRIVE, inverterProject(), ...CAST_DEMOS.map((d) => d.make())]) {
     const { manifest, files } = exchangeFiles(p, { when: "2026-12-05T12:00:00.000Z" }), byName = new Map(files.map((f) => [f.name, f.text])), A = new Map(artefactsOf(p).map((a) => [a.key, a]));
     assert.equal(manifest.format, EXCHANGE_FORMAT); assert.equal(new Set(manifest.artefacts.map((l) => l.file)).size, manifest.artefacts.length, `${p.id} : un fichier par artéfact`);
     for (const l of manifest.artefacts) {

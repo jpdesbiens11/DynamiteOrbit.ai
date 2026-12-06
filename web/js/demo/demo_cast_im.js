@@ -57,13 +57,14 @@ export function imChassis() {
 
 /* the notes of the drawing : each one says the rule it follows — the id of the DFx check of the tool (dfx_rules_plastic.js) */
 const NOTES_IM = [
-  "MLD-01, MLD-08 : paroi 2 mm partout ; cloison 1,6 mm (80 % de la paroi) ; nervures 1,2 mm (60 %), dépouille 0,5° par face.",
-  "MLD-02 : dépouille 1° sur les parois, plan de joint au bord supérieur ; pull +Z, moule à deux plaques.",
-  "MLD-07 : aucune ouverture sur une face latérale — les sorties de câble sont des encoches ouvertes au plan de joint : aucun tiroir (slide).",
-  "MLD-11 : crochets élastiques, bras de 1,4 × 10 mm libre sur 14,2 mm, lèvre de 1,2 mm → 1,25 % de déformation (2 % admis pour le PC-ABS).",
-  "Lèvre de chaque crochet formée à travers une fenêtre du fond (shut-off) : aucun lifter.",
-  "MLD-03 : bossages Ø8 pour inserts M2,5 posés à chaud (trou Ø4), détachés des parois.",
-  "MLD-04 : rayon intérieur du fond 1 mm (la moitié de la paroi).",
+  "IM-01 (MLD-01), IM-02 (MLD-08) : paroi 2 mm partout ; cloison 1,6 mm (80 % de la paroi) ; nervures 1,2 mm (60 %), dépouille 0,5° par face.",
+  "IM-04 (MLD-02) : dépouille 1° sur les parois, plan de joint au bord supérieur ; pull +Z, moule à deux plaques.",
+  "IM-14 (MLD-07) : aucune ouverture sur une face latérale — les sorties de câble sont des encoches ouvertes au plan de joint : aucun tiroir (slide).",
+  "IM-11 (MLD-11) : crochets élastiques, bras de 1,4 × 10 mm libre sur 14,2 mm, lèvre de 1,2 mm → 1,25 % de déformation (2 % admis pour le PC-ABS).",
+  "IM-14 (MLD-07) : lèvre de chaque crochet formée par un noyau qui traverse une fenêtre du fond (pass-through core) : aucun lifter.",
+  "IM-04 (MLD-02) : les faces de fermeture (shut-off) de ces fenêtres prennent 3° de dépouille au moule — non modélisés.",
+  "IM-08 (MLD-03) : bossages Ø8 pour inserts M2,5 posés à chaud (trou Ø4), détachés des parois.",
+  "IM-03 (MLD-04) : rayon intérieur du fond 1 mm (la moitié de la paroi).",
   "Point d'injection en bord (edge gate) au plan de joint, côté −X ; vestige coupé et ébavuré ≤ 1 mm.",
 ];
 
@@ -81,7 +82,7 @@ const calc = (k, name, model, partId, why, given) => { const r = run(model, { ..
 const hookF = Math.round(10 * 3 * 2500 * (HOOK.w * HOOK.t ** 3 / 12) * HOOK.y / HOOK.lb ** 3) / 10;      // the force that bends the arm by the depth of the lip (E of PC-ABS : 2,5 GPa)
 const IM_PHYSICS = [
   calc(1, "Crochet élastique — la pose de la carte", "beam_cantilever_point", "EDU-IM-CHASSIS",
-    `À la pose, le bord de la carte écarte le bras de la profondeur de la lèvre (${HOOK.y} mm). Le bras (${HOOK.w} × ${HOOK.t} mm, libre sur ${HOOK.lb} mm) est une poutre encastrée dans le fond : l'effort qui donne cette flèche, ${hookF} N, est calculé ici d'après E du PC-ABS. La règle de l'outil (MLD-11) donne la déformation : 1,25 % pour 2 % admis. Le modèle linéaire suffit à cette déformation ; la relaxation du plastique dans le temps n'est pas comptée.`,
+    `À la pose, le bord de la carte écarte le bras de la profondeur de la lèvre (${HOOK.y} mm). Le bras (${HOOK.w} × ${HOOK.t} mm, libre sur ${HOOK.lb} mm) est une poutre encastrée dans le fond : l'effort qui donne cette flèche, ${hookF} N, est calculé ici d'après E du PC-ABS. La règle de l'outil (IM-11 (MLD-11)) donne la déformation : 1,25 % pour 2 % admis. Le modèle linéaire suffit à cette déformation ; la relaxation du plastique dans le temps n'est pas comptée.`,
     { mat: "PC-ABS", L: HOOK.lb, section: "rect", b: HOOK.w, h: HOOK.t, F: hookF, dlim: 1.5, sf: 1.5 }),
 ];
 
@@ -89,16 +90,10 @@ const IM_PHYSICS = [
 const WORDS_IM = {
   "Châssis porteur injecté": "Injection-moulded load-bearing chassis", "Poli SPI B-2 (mat), pièce intérieure : aucune face d'aspect": "SPI B-2 polish (matt), inner part: no cosmetic face",
   "Fixation de la carte": "Board mounting", "Fixation du châssis dans le boîtier": "Chassis mounting in the housing",
-  [NOTES_IM[0]]: "MLD-01, MLD-08: wall 2 mm throughout; partition 1.6 mm (80 % of the wall); ribs 1.2 mm (60 %), 0.5° draft per side.",
-  [NOTES_IM[1]]: "MLD-02: 1° draft on the walls, parting line at the top rim; pull +Z, two-plate mould.",
-  [NOTES_IM[2]]: "MLD-07: no opening on a side face — the cable exits are notches open to the parting line: no slide.",
-  [NOTES_IM[3]]: "MLD-11: snap hooks, arm 1.4 × 10 mm free over 14.2 mm, 1.2 mm lip → 1.25 % strain (2 % allowed for PC-ABS).",
-  [NOTES_IM[4]]: "Lip of each hook formed through a window in the floor (shut-off): no lifter.",
-  [NOTES_IM[5]]: "MLD-03: Ø8 bosses for M2.5 heat-set inserts (Ø4 hole), standing off the walls.",
-  [NOTES_IM[6]]: "MLD-04: inside floor radius 1 mm (half the wall).",
-  [NOTES_IM[7]]: "Edge gate at the parting line, −X side; vestige cut and deburred ≤ 1 mm.",
   "Injection plastique — châssis porteur": "Plastic injection moulding — load-bearing chassis",
 };
+const NOTES_IM_EN = ["IM-01 (MLD-01), IM-02 (MLD-08): wall 2 mm throughout; partition 1.6 mm (80 % of the wall); ribs 1.2 mm (60 %), 0.5° draft per side.", "IM-04 (MLD-02): 1° draft on the walls, parting line at the top rim; pull +Z, two-plate mould.", "IM-14 (MLD-07): no opening on a side face — the cable exits are notches open to the parting line: no slide.", "IM-11 (MLD-11): snap hooks, arm 1.4 × 10 mm free over 14.2 mm, 1.2 mm lip → 1.25 % strain (2 % allowed for PC-ABS).", "IM-14 (MLD-07): lip of each hook formed by a core passing through a window in the floor (pass-through core): no lifter.", "IM-04 (MLD-02): the shut-off faces of these windows take 3° of draft in the mould — not modelled.", "IM-08 (MLD-03): Ø8 bosses for M2.5 heat-set inserts (Ø4 hole), standing off the walls.", "IM-03 (MLD-04): inside floor radius 1 mm (half the wall).", "Edge gate at the parting line, −X side; vestige cut and deburred ≤ 1 mm."];
+NOTES_IM.forEach((fr, i) => { WORDS_IM[fr] = NOTES_IM_EN[i]; });
 /** The project : the part alone, its load cases, its calculation, the English of its drawing. */
 export function imProject() {
   return { dw: "project/1", id: "EDU-IM", name: "Injection plastique — châssis porteur", description: "Exemple de la plateforme pour l'injection plastique : le châssis porteur intérieur d'un enregistreur de données portatif (produit fictif), en PC-ABS — paroi unique, dépouilles, nervures, bossages à inserts, encoches ouvertes au plan de joint, crochets élastiques démoulés par des fenêtres du fond. La pièce seule, sa gamme jouée, son dessin, et les analyses qui commencent sa validation : deux cas de chute dans la Simulation, le calcul du crochet.",
