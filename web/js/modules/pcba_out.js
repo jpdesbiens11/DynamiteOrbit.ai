@@ -40,6 +40,7 @@ import { findingTree, treeFind } from "../core/trees.js";
 import { stateTree } from "./state_tree.js";
 import { libraryView } from "./pcba_library.js";
 import { blockProblems, sheetsForAi } from "../pcba/block_sheet.js";
+import { addDataBlocks } from "../pcba/data_blocks.js";
 import { buySection, jlcBadge, jlcOf } from "./pcba_buy_ui.js";
 import { missingIn, completeBoardLibrary, projectLibrary, projectFootprints, putFootprint, putComponent, footprintFor } from "../pcba/project_library.js";
 import { generate, parseName } from "../pcba/footprint_gen.js";
@@ -71,6 +72,7 @@ export const boardAiHelp = () => [`Blocs disponibles (block <repère> <gabarit>,
 export function boardAiCheck(board, doc) {
   try {
     /* the blocks as they come : a port they do not have is an error (with the nearest name), a parameter not held a warning (pcba/block_sheet.js) */
+    addDataBlocks([...Object.values(((store.project || {}).library || {}).blocks || {}), ...Object.values(doc.blockTemplates || {})]);      // the blocks written as data that the answer uses (pcba/data_blocks.js)
     const bp = blockProblems(doc), bpErr = bp.filter((x) => x.level === "error");
     if (bpErr.length) return bpErr.map((x) => ({ severity: "block", text: x.text }));
     const before = new Map(board.blocks.map((b) => [b.id, JSON.stringify(b.params)]));

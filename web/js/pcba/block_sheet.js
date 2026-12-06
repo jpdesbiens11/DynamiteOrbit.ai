@@ -64,7 +64,7 @@ export function paramProblems(template, given = {}) {
 export function blockProblems(board) {
   const out = [];
   for (const b of (board && board.blocks) || []) {
-    if (!BLOCKS[b.template]) { if (!b.data) out.push({ level: "error", block: b.id, text: `${b.id} : gabarit « ${b.template} » inconnu.` }); continue; }
+    if (!BLOCKS[b.template]) { out.push({ level: "error", block: b.id, text: `${b.id} : gabarit « ${b.template} » inconnu${(board.blockTemplates || {})[b.template] ? " — il est dans la carte mais ne s'est pas lu (Bibliothèque › Blocs)" : ""}.` }); continue; }
     const names = portNames(b.template, b.params);
     for (const k of Object.keys(b.connect || {})) if (!names.includes(k)) { const n = nearest(k, names); out.push({ level: "error", block: b.id, port: k, nearest: n, text: `${b.id} (${b.template}) : port « ${k} » inconnu${n ? ` — « ${n} » ?` : ""} (ports : ${names.join(", ")}).` }); }
     for (const p of paramProblems(b.template, b.asked || {})) out.push({ level: "warn", block: b.id, text: `${b.id} (${b.template}) : ${p.text}.` });

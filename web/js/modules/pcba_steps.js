@@ -2,13 +2,15 @@
    layout (placement and routing). Each step fills the left panel (what to decide), the centre (what it looks like)
    and the right panel (what the choice implies). */
 
-import { el, icon, btn, badge, field, table, toast, svg, fmt } from "../core/dom.js";
+import { el, icon, btn, badge, field, table, toast, svg, fmt, promptBox } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { BLOCKS, BLOCK_CATEGORIES, buildBlock } from "../pcba/blocks.js";
 import { addBlock, removeBlock, rebuildBlock, connectPort, renameNet, addFunction, removeFunction } from "../pcba/synth.js";
 import { projectFootprints, projectLibrary } from "../pcba/project_library.js";
 import { paramProblems } from "../pcba/block_sheet.js";
 import { pinReport } from "../pcba/mcu_pins.js";
+import { captureBlock, blockSpecProblems } from "../pcba/data_blocks.js";
+import { putBlock } from "../pcba/project_library.js";
 import { NET_CONVENTION, checkNetName } from "../pcba/netnames.js";
 import { CLASSES, COATINGS, FAB, copperLayers, boardBom, LAYER_COUNTS, layerCount, defaultPlanes } from "../pcba/model.js";
 import { connectivity, ratsnest } from "../pcba/connect.js";
@@ -106,6 +108,10 @@ function fonctions(ctx, { left, view, right }) {
       table(["Broche", "Signal", "Classe", "Comment"], pr.rows.map((r) => [r.pin, r.net, el("span", { style: { color: CC[r.cls] || "inherit", fontWeight: 600 } }, r.cls.toUpperCase()), r.how === "allocated" ? badge("attribuée", "ok") : el("span", { class: "muted small" }, "gabarit")])),
       ...pr.missing.map((m) => hint(`${m.net} (${m.cls.toUpperCase()}) : aucune broche — ${m.cls === "gpio" ? "plus aucune broche libre" : "aucune table de broches lue pour cette fonction sur ce microcontrôleur au-delà de celles du gabarit"}.`, "warn")),
       pr.mcu && pr.mcu.caps ? el("p", { class: "muted small" }, "Tables de broches des périphériques du générique : celles de l'usage de sa famille, écrites de mémoire — la fiche du composant monté fait foi.") : null))); }
+  if (!t.data) side.append(el("div", { class: "form-actions", style: { justifyContent: "flex-start" }, "data-block-capture": "" }, btn("Mettre ce bloc dans la bibliothèque du projet", async () => {
+    const nid = await promptBox("Un bloc du projet", "Son identifiant (minuscules, chiffres, « _ »)", `${blk.template}_${board.id.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`.slice(0, 40)); if (!nid) return;
+    try { const spec = captureBlock(board, blk.id, nid.trim()), probs = blockSpecProblems(spec); if (probs.length) { toast(probs.join(" "), "error", 8000); return; } store.commit(`Bibliothèque du projet : bloc ${nid} repris de ${blk.id}`, (p) => { putBlock(p, spec, { how: "board" }); }, { library: true }); toast(`${nid} est dans la bibliothèque du projet, avec ses composants et leurs références : toutes les cartes du projet peuvent le poser.`, "success", 7000); } catch (e) { toast(e.message, "error", 8000); }
+  }, { small: true, icon: "library", tip: "Le circuit de ce bloc, tel qu'il est sur la carte (valeurs et références), devient un bloc du projet" })));
   if (blk.asked) side.append(section("Ce qui n'est pas tenu tel quel", ...paramProblems(blk.template, blk.asked).map((p) => hint(p.text, "warn"))));
   if (built.calc.length) side.append(section("Dimensionnement", el("ol", { class: "calc-steps" }, built.calc.map((c) => el("li", null, el("b", null, `${c.label} : `), c.text)))));
   const ports = Object.entries(built.ports).filter(([, p]) => !p.lazy);

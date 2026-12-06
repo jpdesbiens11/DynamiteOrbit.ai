@@ -111,13 +111,14 @@ function ensureComp(board, id, lib, fps) {
   board.library = { ...(board.library || {}), [id]: c }; return c;
 }
 /** What a block asks of one of its parts : block.use[local] ({ part: MPN, footprint, comp }), and for its FIRST part, the block-level part= and footprint=. */
-const useOf = (block, built, p) => ({ ...(p === built.parts[0] ? { ...(block.pick || {}) } : {}), ...((block.use || {})[p.id] || {}) });
+const useOf = (block, built, p) => ({ ...(p.part ? { part: p.part } : {}), ...(p.footprint ? { footprint: p.footprint } : {}), ...(p === built.parts[0] ? { ...(block.pick || {}) } : {}), ...((block.use || {})[p.id] || {}) });      // p.part / p.footprint : a block written as data (pcba/data_blocks.js)
 /** The component a part ends on, and its purchase : a component of the library carrying that MPN, else the class (on its asked land pattern), the MPN written. */
 function steer(board, p, use, lib, fps) {
   let comp = use.comp || p.comp, buy = {};
   if (use.part) {
     const byMpn = Object.values(lib).find((c) => c.mpn && c.mpn.toUpperCase() === String(use.part).toUpperCase()), line = BUY_PARTS.find((c) => c.mpn.toUpperCase() === String(use.part).toUpperCase());
-    if (byMpn && !use.footprint) comp = byMpn.id;
+    if (String(comp).startsWith("mpn:") && !byMpn) throw new Error(`${p.id} : aucun composant de la bibliothèque ne porte la référence « ${use.part} » — ajoutez-le (PCBA › Bibliothèque), ou nommez sa classe (comp)`);
+    if (byMpn && (!use.footprint || String(comp).startsWith("mpn:"))) comp = byMpn.id;
     buy = { mpn: use.part, ...(line ? { maker: line.maker, lcsc: line.lcsc, jlc: line.jlc } : {}) };
   }
   const base = lib[comp] || ensureComp(board, comp, lib, fps);

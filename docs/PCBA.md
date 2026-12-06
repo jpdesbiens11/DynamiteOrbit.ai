@@ -541,6 +541,34 @@ J4 sur la carte, en une étape annulable ; « Placer » lui trouve sa place.
   reste de la carte s'applique. Un composant de la carte qui ne nommait que son boîtier reçoit ses pastilles dès que le projet connaît
   l'empreinte (`syncBoardLibraries`) ; d'ici là, son contrôle électrique le signale (ERC-11).
 
+## Des blocs nés du projet (v0.306.0)
+
+Un circuit que le projet a éprouvé devient un **bloc écrit en données** dans sa bibliothèque (`project.library.blocks`,
+`pcba/data_blocks.js`) :
+
+```
+{ id, name, category, function, desc,
+  params: { <clé>: { label, unit, default, min, max, options, text } },     // « {clé} » se remplace dans une valeur, un rôle, une tension
+  parts:  [{ id, comp | part (une référence de fabricant), footprint, value, role, near, edge, nc }],
+  nets:   [{ name, pins: ["U.1", "C1.2"], class, voltage, current }],
+  ports:  { <PORT>: { net, dir, suggest, pool } },
+  notes, calc, tests: [{ id, title, supply: [{ port, V, ilim }], load: [{ port, ohm }], measure: [{ label, at, unit, design, tol }] }] }
+```
+
+- **Vérifié avant d'entrer** (`blockSpecProblems`) : un identifiant qui n'est pas celui d'un gabarit du métier, une catégorie connue, des
+  composants nommés une fois, chaque broche d'un net sur un composant du bloc, chaque port sur un net du bloc, son sens et son net d'office.
+- **Compilé en gabarit** (`compileBlock`) et **mis au catalogue** (`registerDataBlocks`, à l'ouverture du projet et à chaque changement) :
+  tout écran le voit — le choix des blocs d'une fonction, la fiche des gabarits, l'aperçu d'une réponse d'IA, le Labo (la première mise
+  sous tension, et ses essais écrits en données : `dataTest` de `pcba/lab_bench.js`).
+- **Un composant par sa référence** (`part`) : le composant de la bibliothèque (du projet ou du métier) qui porte ce MPN ; aucun : la
+  construction le dit. Une pièce du catalogue d'achat amène son numéro LCSC et sa classe JLCPCB.
+- **Une carte garde une copie** des blocs écrits en données qu'elle porte (`board.blockTemplates`, `syncBoardBlocks`) : lue seule, elle
+  se construit encore.
+- **Un bloc d'une carte se met dans la bibliothèque** (`captureBlock`) : son circuit tel que son gabarit l'a construit avec ses paramètres
+  d'alors, les références de fabricant de ses composants comprises.
+- Importer, exporter, poser, retirer : PCBA › Bibliothèque › « Blocs du projet ». Un essai le tient sur des blocs fictifs
+  (`tests/node/pcba_data_blocks.test.mjs`).
+
 ## Chaque signal du microcontrôleur a sa broche (v0.304.0)
 
 Ce qu'un projet réel a montré : l'UART, l'I²C et la DEL avaient leurs broches ; le CAN, les commandes des relais et les GPIO n'en avaient

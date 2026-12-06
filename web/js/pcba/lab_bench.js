@@ -366,6 +366,17 @@ T.push_led = [{ id: "press", nature: "static", title: "Appui : la DEL s'allume",
       meas: [{ label: "Courant de la DEL, bouton appuyé", unit: "A", read: (R) => R.im("D", 0.6).mean, design: (B.calc(/Courant de la DEL/) || { value: (B.P.i || 2) * 1e-3 }).value, tol: 0.15 },
         mean("Tension aux bornes de la DEL", "A", "V"), { label: "Tension aux bornes de la résistance", unit: "V", read: (R) => R.md("LIT", "A", 0.6).mean }] }; } }];
 
+/** A test written as DATA (a block of a project, pcba/data_blocks.js) : supplies on ports, loads, the DC levels to read, each with its design
+    value and its tolerance. { id, title, nature, why, expect, learn, supply: [{ port, V, ilim }], load: [{ port, ohm }], measure: [{ label, at, unit, design, tol }] } */
+export function dataTest(spec) {
+  const s = spec || {};
+  return { id: String(s.id || "data"), nature: s.nature || "static", title: s.title || "Niveaux statiques", gear: ["supply", "dmm"], why: s.why || "Essai écrit avec le bloc, dans la bibliothèque du projet.", expect: s.expect || "Les valeurs du tableau, à leur tolérance.", learn: s.learn || "",
+    wire(B) { const sup = s.supply || []; for (const x of sup) B.supply(x.port, +x.V || 0, { ilim: +x.ilim || 0.1 }); for (const l of s.load || []) B.load(l.port, +l.ohm || 1000);
+      const ms = s.measure || [], first = (sup[0] || {}).port || (ms[0] || {}).at;
+      return { run: steady, ch1: B.probe(1, first, { label: first }), ch2: B.probe(2, (ms[0] || {}).at || first, { label: (ms[0] || {}).at || first }), meas: ms.map((m) => mean(m.label || `Tension sur ${m.at}`, m.at, m.unit || "V", { ...(m.design !== undefined ? { design: +m.design } : {}), ...(m.tol ? { tol: +m.tol } : {}) })) }; } };
+}
+/** The tests of a block written as data, registered with it (pcba/data_blocks.js) ; null removes them. */
+export function setDataTests(tpl, specs) { if (specs && specs.length) T[tpl] = specs.map(dataTest); else delete T[tpl]; }
 /** The tests of a block. → [{ id, nature, title, gear, why, expect, learn, noSim }] — the ones written for it, and the first power-up when it takes a supply. */
 export function blockTests(tpl) {
   const t = BLOCKS[tpl]; if (!t) return []; const mine = T[tpl] || []; if (mine.some((x) => x.nature === "power" || x.noSim)) return mine;

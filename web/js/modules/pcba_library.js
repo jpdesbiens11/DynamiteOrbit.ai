@@ -4,11 +4,14 @@
    the land pattern of the entry chosen, drawn to scale (pads, holes, courtyard, body, pin 1). Right : its card — what it is, how it is bought, where
    it is used, where it comes from — and « Poser sur la carte ». The land patterns are made in pcba_footprint_ui.js. Pure part : pcba/project_library.js. */
 
-import { el, icon, btn, badge, toast, svg, download, modal, confirmBox, fmt } from "../core/dom.js";
+import { el, icon, btn, badge, toast, svg, download, modal, confirmBox, fmt, table } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { LIBRARY, PREFIX } from "../pcba/library.js";
 import { nextRef } from "../pcba/model.js";
-import { libraryOf, footprintFor, projectComponents, libraryUses, promoteComponent, dropEntry, mergeLibrary, footprintProblems, sourceWords, libraryCounts } from "../pcba/project_library.js";
+import { libraryOf, footprintFor, projectComponents, libraryUses, promoteComponent, dropEntry, mergeLibrary, footprintProblems, sourceWords, libraryCounts, putBlock, projectFootprints, projectLibrary } from "../pcba/project_library.js";
+import { blockSpecProblems } from "../pcba/data_blocks.js";
+import { blockSheet } from "../pcba/block_sheet.js";
+import { addBlock } from "../pcba/synth.js";
 import { svgView } from "./svg_view.js";
 import { ui$ } from "./pcba_steps.js";
 import { boardDims } from "../pcba/board_units.js";
@@ -57,7 +60,7 @@ function lists(ctx, redraw) {
       P.problems.some((p) => p.id === id) ? badge("à corriger", "danger") : !c.lcsc ? badge("LCSC ?", "warn") : null)) : [el("p", { class: "muted small" }, "Aucun pour l'instant : un composant propre à la carte s'y met d'un clic (plus bas), ou il naît d'une empreinte du projet.")])),
     section(`Empreintes du projet (${fps.length})`, ...(fps.length ? fps.map(([name, fp]) => row(`footprints:${name}`, name, `${fp.mount === "tht" ? "Traversante" : "CMS"} · ${(fp.pads || []).length} pastilles · ${sourceWords(fp.source)}`, fp.mount === "tht" ? "#b45309" : "#d97706", "pcb", on("footprints", name), pick("footprints", name),
       footprintProblems(fp).some((p) => p.level === "error") ? badge("à corriger", "danger") : null)) : [el("p", { class: "muted small" }, "Aucune pour l'instant.")])),
-    section(`Blocs du projet (${Object.keys(L.blocks).length})`, ...(Object.keys(L.blocks).length ? Object.entries(L.blocks).map(([id, b]) => row(`blocks:${id}`, `${id} — ${b.name || ""}`, `${(b.parts || []).length} composants`, "#7c3aed", "flow", on("blocks", id), pick("blocks", id))) : [el("p", { class: "muted small" }, "Un bloc écrit en données (ses ports, ses composants par MPN, ses nets) vivra ici."), el("a", { href: "#/help/blocs", class: "small", "data-block-sheets-link": "" }, "La fiche de chaque gabarit du métier : ses ports et ses paramètres")])),
+    section(`Blocs du projet (${Object.keys(L.blocks).length})`, blockImport(), ...(Object.keys(L.blocks).length ? Object.entries(L.blocks).map(([id, b]) => row(`blocks:${id}`, `${id} — ${b.name || ""}`, `${b.category || ""} · ${(b.parts || []).length} composants · ${Object.keys(b.ports || {}).length} ports`, "#7c3aed", "flow", on("blocks", id), pick("blocks", id), blockSpecProblems(b).length ? badge("à corriger", "danger") : null)) : [el("p", { class: "muted small" }, "Un bloc écrit en données (ses ports, ses composants par MPN, ses nets) vivra ici."), el("a", { href: "#/help/blocs", class: "small", "data-block-sheets-link": "" }, "La fiche de chaque gabarit du métier : ses ports et ses paramètres")])),
     section(`Propres à cette carte (${own.length})`, ...(own.length ? own.map(([id, c]) => row(`board:${id}`, `${id} — ${c.name || ""}`, `${c.package || ""} · seulement sur ${board.id}`, kindColor(c.kind), "chip", on("board", id), pick("board", id),
       btn("", (e) => { e.stopPropagation(); promote(ctx, id); }, { small: true, icon: "library", tip: "Mettre dans la bibliothèque du projet : toutes les cartes du projet pourront s'en servir, avec son empreinte" }))) : [el("p", { class: "muted small" }, "Aucun : cette carte ne prend que dans la bibliothèque du métier et dans celle du projet.")])),
   ];
@@ -96,7 +99,7 @@ function card(ctx, right, redraw) {
   }
   const isBoard = s.section === "board", spec = isBoard ? (board.library || {})[s.key] : L.components[s.key], def = isBoard ? spec : P[s.key];
   if (!spec) { libUi.pick = null; return; }
-  if (s.section === "blocks") { r.append(el("div", { class: "side-head" }, el("h2", null, s.key)), el("p", { class: "muted small" }, spec.desc || "")); return; }
+  if (s.section === "blocks") { blockCard(ctx, r, s.key, spec); return; }
   const set = (k, v) => store.commit(`Bibliothèque du projet : ${s.key}, ${k}`, (p) => { const c = p.library.components[s.key]; if (v) c[k] = v; else delete c[k]; c.source = { ...(c.source || {}), at: new Date().toISOString() }; }, { library: true });
   r.append(el("div", { class: "side-head" }, el("h2", null, s.key), badge(KIND_FR[spec.kind] || spec.kind || "composant")), el("p", { class: "muted small" }, `${spec.name || ""}${spec.desc ? ` — ${spec.desc}` : ""}`));
   r.append(section("Boîtier", el("p", { class: "small" }, `${spec.package || "pastilles propres"} · ${(def && def.pads ? def.pads.length : 0)} pastilles · ${(spec.pins || []).length} broches${footprintFor(store.project, spec.package) && footprintFor(store.project, spec.package).own ? " · empreinte du projet" : ""}`)));
@@ -111,6 +114,31 @@ function card(ctx, right, redraw) {
   r.append(el("div", { class: "form-actions", style: { justifyContent: "flex-start", flexWrap: "wrap" } },
     btn("Poser sur la carte", () => placeOnBoard(ctx, s.key, def), { primary: !isBoard, icon: "plus", disabled: !def, tip: `Ajoute un ${def ? def.prefix : ""} sur ${board.id}, sans place : « Placer » lui en trouve une` }),
     isBoard ? null : btn("Retirer", async () => { if (!(await confirmBox("Retirer le composant", `Retirer ${s.key} de la bibliothèque du projet ? Les cartes qui le portent gardent leur copie. (Ctrl + Z pour revenir.)`, "Retirer", true))) return; store.commit(`Bibliothèque du projet : ${s.key} retiré`, (p) => { dropEntry(p, "components", s.key); }, { library: true }); libUi.pick = null; }, { small: true, icon: "trash", danger: true })));
+}
+
+/* ---------- blocks written as data (pcba/data_blocks.js) ---------- */
+/** A block of the project : its sheet, what is wrong, « Poser sur la carte », export, removal. */
+function blockCard(ctx, r, id, spec) {
+  const probs = blockSpecProblems(spec), sh = probs.length ? null : blockSheet(id);
+  r.append(...[el("div", { class: "side-head" }, el("h2", null, id), badge(spec.category || "bloc")), el("p", { class: "small" }, spec.name || ""), el("p", { class: "muted small" }, spec.desc || ""),
+    ...probs.map((t) => hint(t, "warn")),
+    sh ? section("Ports", table(["Port", "Sens", "Net d'office"], sh.ports.map((p) => [p.name, p.dir, p.suggest]))) : null,
+    sh && sh.params.length ? section("Paramètres", table(["Clé", "Ce que c'est", "D'office"], sh.params.map((p) => [p.key, p.label, `${p.default}${p.unit ? ` ${p.unit}` : ""}`]))) : null,
+    section("Composants", table(["", "Composant ou référence", "Valeur", "Rôle"], (spec.parts || []).map((p) => [p.id, p.comp || p.part || "—", p.value || "—", p.role || ""]))),
+    (spec.tests || []).length ? section("Essais du Labo", el("ul", { class: "small" }, spec.tests.map((t) => el("li", null, t.title || t.id)))) : null,
+    section("D'où il vient", el("p", { class: "small" }, sourceWords(spec.source))),
+    el("div", { class: "form-actions", style: { justifyContent: "flex-start", flexWrap: "wrap" } },
+      btn("Poser sur la carte", () => { try { let nid; ctx.update((b) => { nid = addBlock(b, id, {}, { footprints: projectFootprints(store.project), lib: projectLibrary(store.project) }); }, `Bloc ${id} posé sur ${ctx.board.id}`); toast(`${nid} : ${spec.name} posé ; sa fonction est dans l'arbre, ses composants à placer.`, "success", 6000); } catch (e) { toast(e.message, "error", 8000); } }, { primary: true, icon: "plus", disabled: probs.length > 0 }),
+      btn("Exporter (.json)", () => download(`${id}.block.json`, JSON.stringify(spec, null, 2), "application/json"), { small: true, icon: "download" }),
+      btn("Retirer", async () => { if (!(await confirmBox("Retirer le bloc", `Retirer ${id} de la bibliothèque du projet ? Les cartes qui le portent gardent leur copie. (Ctrl + Z pour revenir.)`, "Retirer", true))) return; store.commit(`Bibliothèque du projet : bloc ${id} retiré`, (p) => { dropEntry(p, "blocks", id); }, { library: true }); libUi.pick = null; }, { small: true, icon: "trash", danger: true }))].filter(Boolean));
+}
+/** Imports a block written as data (JSON) ; checked first. */
+function blockImport() {
+  const input = el("input", { type: "file", accept: ".json", hidden: true, "data-block-import": "", onChange: async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    try { const spec = JSON.parse(await f.text()), probs = blockSpecProblems(spec); if (probs.length) { toast(`${f.name} : ${probs.slice(0, 3).join(" ")}`, "error", 9000); return; }
+      store.commit(`Bibliothèque du projet : bloc ${spec.id} importé de ${f.name}`, (p) => { putBlock(p, spec, { how: "json", file: f.name }); }, { library: true }); libUi.pick = { section: "blocks", key: spec.id }; toast(`${spec.id} est dans la bibliothèque du projet : PCBA › Fonctions le propose avec les autres blocs.`, "success", 6000); }
+    catch (err) { toast(`Fichier illisible : ${err.message}`, "error", 7000); } } });
+  return el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, btn("Importer un bloc (.json)", () => input.click(), { small: true, icon: "export", tip: "Un bloc écrit en données : ports, paramètres, composants par référence, nets, essais du Labo" }), input);
 }
 
 /** The whole library to a file, and a file of a teammate (or of an AI) into it : a preview of what comes, then one undoable step. */
