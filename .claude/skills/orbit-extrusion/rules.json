@@ -1,0 +1,127 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "extrusion",
+  "title": "Extrusion: aluminium and plastic profiles",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "XTR-01",
+      "section": "profile",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Use 6060/6063 for intricate or decorative sections and 6005A/6061/6082 for structures, multiplying the minimum wall by 1.25 for the structural alloys.",
+      "why": "Harder alloys extrude slower and need thicker walls; a wrong alloy fails strength or finish.",
+      "src": [
+        "aac-extrusion-manual"
+      ],
+      "at": "Table 2; Graph 1 notes"
+    },
+    {
+      "id": "XTR-02",
+      "section": "profile",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Size walls from the circumscribing circle (typical ≥ 1.2 mm to CCD 100, 1.5 mm to 150, 2.0 mm above); walls below 1.2 mm need special presses.",
+      "why": "Thin walls in large sections tear, distort or are not quoted.",
+      "src": [
+        "aac-extrusion-manual",
+        "practice"
+      ],
+      "at": "Graph 1 note 3",
+      "check": "EXT-01"
+    },
+    {
+      "id": "XTR-03",
+      "section": "profile",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep walls as uniform as possible (≤ 2:1) and blend thickness changes with radii.",
+      "why": "Thick-thin junctions distort, break dies and leave streaks visible after anodize.",
+      "src": [
+        "aac-extrusion-manual",
+        "aec-key-design"
+      ],
+      "at": "'Thickness'; design tips",
+      "check": "EXT-02"
+    },
+    {
+      "id": "XTR-04",
+      "section": "profile",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep slot and channel aspect ratio (area / gap²) ≤ 3:1, lower when the gap is below 3 mm.",
+      "why": "The die tongue forming the slot breaks under pressure at higher ratios.",
+      "src": [
+        "aac-extrusion-manual",
+        "aec-key-design"
+      ],
+      "at": "'Slots', Figure 5",
+      "check": "EXT-03"
+    },
+    {
+      "id": "XTR-05",
+      "section": "profile",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep the CCD small: most economical below about 200 mm (8 in), ideally with mass ≤ 4.5 kg/m (3 lb/ft); very large sections need rare presses.",
+      "why": "Large CCD sections need bigger presses and dies, few suppliers, and cost more per kg.",
+      "src": [
+        "aec-key-design",
+        "aac-extrusion-manual"
+      ],
+      "at": "AEC 'CCD'",
+      "check": "EXT-06"
+    },
+    {
+      "id": "XTR-06",
+      "section": "profile",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Radius all corners (≥ 0.5 mm) and avoid knife edges; use a blunt or rounded tip.",
+      "why": "Sharp corners shorten die life and show lines under paint; knife edges come out wavy.",
+      "src": [
+        "aac-extrusion-manual"
+      ],
+      "at": "'Corners'; 'Avoid knife edges'",
+      "check": "EXT-04"
+    },
+    {
+      "id": "XTR-07",
+      "section": "profile",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Minimise hollows: widen openings to make semi-hollows, keep voids symmetric and small.",
+      "why": "Each hollow needs a porthole or bridge die; fragile tongues raise cost and scrap.",
+      "src": [
+        "aac-extrusion-manual",
+        "aec-key-design"
+      ],
+      "at": "Section classification; design tips",
+      "check": "EXT-05"
+    },
+    {
+      "id": "XTR-08",
+      "section": "profile",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Apply EN 755-9 (or ANSI H35.2) standard section tolerances, saw-cut length about ±0.5 mm, and machine features that need tighter tolerance.",
+      "why": "Asking extrusion tolerances tighter than the standard means die trials and rejects.",
+      "src": [
+        "en-755-9",
+        "practice"
+      ],
+      "check": "EXT-11"
+    }
+  ]
+}

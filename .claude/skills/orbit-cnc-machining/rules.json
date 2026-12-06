@@ -1,0 +1,190 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "cnc-machining",
+  "title": "CNC machining: milling and turning",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "MCH-01",
+      "section": "milling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give vertical inside corners a radius ≥ depth / 6 (tool L/D ≤ 3) and ≥ 0.5 mm; prefer ≥ depth / 3 and slightly above a standard cutter radius.",
+      "why": "A sharp inside corner cannot be milled; a radius equal to the tool radius chatters and costs time.",
+      "src": [
+        "hubs-cnc-design",
+        "protolabs-cnc-milling"
+      ],
+      "at": "Hubs 'Internal edges'",
+      "check": "CNC-01"
+    },
+    {
+      "id": "MCH-02",
+      "section": "milling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Limit pocket depth to 4 × its smallest width; deeper than 6 × tool diameter is a deep cavity needing long tools.",
+      "why": "Long slender cutters deflect and chatter, degrade finish and multiply cycle time.",
+      "src": [
+        "hubs-cnc-design"
+      ],
+      "at": "Hubs 'Cavities and pockets'",
+      "check": "CNC-02"
+    },
+    {
+      "id": "MCH-03",
+      "section": "milling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep walls ≥ 0.8 mm in metal (0.5 mm limit) and ≥ 1.5 mm in plastic (1.0 mm limit).",
+      "why": "Thin walls vibrate, deflect and warp during cutting, so tolerances and finish are lost.",
+      "src": [
+        "hubs-cnc-design",
+        "protolabs-cnc-milling"
+      ],
+      "at": "Hubs 'Thin walls'",
+      "check": "CNC-07"
+    },
+    {
+      "id": "MCH-04",
+      "section": "milling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Make hole depth ≤ 4 × Ø where possible and ≤ 10 × Ø as a practical maximum; deeper holes need gun drills.",
+      "why": "Deep holes wander, break drills and need peck cycles or special tooling.",
+      "src": [
+        "hubs-cnc-design"
+      ],
+      "at": "Hubs 'Holes' (4× recommended, 10× typical)",
+      "check": "CNC-03"
+    },
+    {
+      "id": "MCH-05",
+      "section": "milling",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Size tap drills to the ISO tap drill diameter of the thread (e.g. M4 → 3.3 mm, M5 → 4.2 mm).",
+      "why": "A wrong pilot gives shallow threads or broken taps.",
+      "src": [
+        "practice"
+      ],
+      "check": "CNC-12"
+    },
+    {
+      "id": "MCH-06",
+      "section": "milling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Specify thread depth 1.5 × d to 3 × d; in blind holes drill deeper than the thread (Hubs: + 1.5 × d below M6) for the tap lead.",
+      "why": "Thread beyond 3 × d adds no strength; no tap run-out leaves incomplete threads at the bottom.",
+      "src": [
+        "hubs-cnc-design"
+      ],
+      "at": "Hubs 'Threads'",
+      "check": "CNC-05"
+    },
+    {
+      "id": "MCH-07",
+      "section": "milling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not model thread helices; call threads by designation, class and depth (e.g. M5×0.8-6H, 10 deep) on the drawing.",
+      "why": "Modelled threads confuse CAM and inspection; the callout is what the shop executes.",
+      "src": [
+        "protolabs-cnc-milling",
+        "protolabs-cnc-turning"
+      ],
+      "at": "Protolabs 'Threads'"
+    },
+    {
+      "id": "MCH-08",
+      "section": "milling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Align features with the six principal directions and aim for ≤ 2 setups; machine features that relate tightly in the same setup.",
+      "why": "Each extra setup adds fixturing time and a re-location error between related features.",
+      "src": [
+        "hubs-cnc-design"
+      ],
+      "at": "Hubs 'Machine setups and part orientation'",
+      "check": "CNC-09"
+    },
+    {
+      "id": "MCH-09",
+      "section": "milling",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Avoid undercuts; if needed, use standard T-slot or dovetail cutter sizes (45° or 60°) and leave ≥ 4 × the undercut depth to other walls.",
+      "why": "Custom undercut cutters cost lead time; tight clearance prevents tool access.",
+      "src": [
+        "hubs-cnc-design"
+      ],
+      "at": "Hubs 'Undercuts'"
+    },
+    {
+      "id": "MCH-10",
+      "section": "turning",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep turned parts axisymmetric; put off-axis holes, flats and slots only where live tooling or a milling operation is planned, parallel or perpendicular to the axis.",
+      "why": "Off-axis features force a second machine or 5-axis work; hard metals may not be live-toolable.",
+      "src": [
+        "protolabs-cnc-turning"
+      ],
+      "at": "'Live tooling'",
+      "check": "TRN-02"
+    },
+    {
+      "id": "MCH-11",
+      "section": "turning",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep unsupported length ≤ 4 × diameter; beyond that plan a tailstock, steady rest or a sliding-head lathe.",
+      "why": "Slender stock deflects under the tool, giving taper, chatter and out-of-tolerance diameters.",
+      "src": [
+        "practice"
+      ],
+      "check": "TRN-01"
+    },
+    {
+      "id": "MCH-12",
+      "section": "turning",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give internal shoulders a radius ≥ 0.4 mm (insert nose radius) or a relief groove where a sharp corner must seat a part.",
+      "why": "A truly sharp turned inside corner is impossible; mating parts then do not seat.",
+      "src": [
+        "practice",
+        "protolabs-cnc-turning"
+      ],
+      "check": "TRN-03"
+    },
+    {
+      "id": "MCH-13",
+      "section": "turning",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Add a thread run-out groove or relief at external thread ends and a 45° chamfer at thread starts.",
+      "why": "Without run-out the last threads are incomplete; without chamfer the start burrs and cross-threads.",
+      "src": [
+        "practice"
+      ]
+    }
+  ]
+}

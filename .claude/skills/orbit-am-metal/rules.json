@@ -1,0 +1,105 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "am-metal",
+  "title": "Metal additive manufacturing: laser powder bed fusion",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "AMM-01",
+      "section": "lpbf",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "For metal LPBF expect ±0.1–0.2 mm + 0.005 mm/mm; add machining stock on fits and seal faces, tap threads after print, and plan stress relief (and HIP for fatigue).",
+      "why": "As-built surfaces and holes are rough and inaccurate; residual stress distorts the part off the plate.",
+      "src": [
+        "protolabs-dmls"
+      ],
+      "check": "AM-16"
+    },
+    {
+      "id": "AMM-02",
+      "section": "lpbf",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep walls, holes and threads above the LPBF minimum of the alloy (the tool's process data), and tap or machine threads after printing.",
+      "why": "A thinner wall or hole does not build true; a printed thread is rough and out of tolerance.",
+      "src": [
+        "protolabs-dmls",
+        "practice"
+      ],
+      "check": "AM-11"
+    },
+    {
+      "id": "AMM-03",
+      "section": "lpbf",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Make faces self-supporting at ≥ 45° from the build plate, support any overhang over 0.5 mm, and keep bridges under about 2 mm.",
+      "why": "An unsupported down-face warps, dross forms under it and the build can fail.",
+      "src": [
+        "protolabs-dmls"
+      ],
+      "at": "'Designing for DMLS'",
+      "check": "AM-13"
+    },
+    {
+      "id": "AMM-04",
+      "section": "lpbf",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep internal channels at 8 mm Ø or less, or give larger ones a teardrop or diamond section so they support themselves.",
+      "why": "A larger round channel collapses at its crown.",
+      "src": [
+        "protolabs-dmls"
+      ],
+      "at": "'Designing for DMLS'"
+    },
+    {
+      "id": "AMM-05",
+      "section": "lpbf",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Leave no closed cavity: every hollow has openings to remove the powder, and every support can be reached to be removed.",
+      "why": "Trapped powder adds mass and comes loose in service; an unreachable support stays in the part.",
+      "src": [
+        "protolabs-dmls",
+        "practice"
+      ],
+      "check": "AM-14"
+    },
+    {
+      "id": "AMM-06",
+      "section": "lpbf",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Fit the part on the build plate of the machine (the tool's LPBF build volume), oriented as stated.",
+      "why": "A part larger than the plate is split or redesigned.",
+      "src": [
+        "practice"
+      ],
+      "check": "AM-15"
+    },
+    {
+      "id": "AMM-07",
+      "section": "lpbf",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Specify stress relief on the plate, then HIP for fatigue-loaded parts and the alloy's heat treatment.",
+      "why": "Residual stress warps the part off the plate; porosity limits fatigue life without HIP.",
+      "src": [
+        "protolabs-dmls"
+      ],
+      "check": "AM-17"
+    }
+  ]
+}

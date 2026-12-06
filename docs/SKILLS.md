@@ -185,6 +185,16 @@ d'un skill écrit, et n'existe plus dans celui qu'il a quitté.
 | `sand-casting` — Moulage au sable | SC | 14 | 6 / 9 (CST-01 à CST-08) | SFSA Red Book, Ductile Iron Society, MIT 2.008, Atlas Foundry, Penn State / SFSA, Modern Casting | — (v0.316.0) |
 | `lpdc` — Fonderie basse pression | LPDC | 12 | 6 / 8 | Fictiv, OpenLearn, Ou et al. 2020, He et al. 2023, Modern Casting | — (v0.316.0) |
 | `permanent-mold` — Coquille par gravité | PMC | 15 | 6 / 9 | Batesville 2024, Modern Casting (2 articles), CWRU / DOE 2004, Machine Design, OpenLearn | — (v0.316.0) |
+| `cnc-machining` — Usinage CNC | MCH | 13 | 5 / 5 | Protolabs (fraisage, tournage), Hubs | MP-20 à MP-32 (v0.318.0) |
+| `sheet-metal` — Tôlerie pliée | SHT | 13 | 5 / 7 | Protolabs (3 pages), SendCutSend, Xometry, PEM | MP-33 à MP-45 (v0.318.0) |
+| `laser-cutting` — Découpe laser | LZR | 8 | 2 / 3 | SendCutSend (laser, waterjet, powder) | MP-46 à MP-53 (v0.318.0) |
+| `extrusion` — Extrusion | XTR | 8 | 3 / 3 | Aluminium Extruders Council, Australian Aluminium Council | MP-76 à MP-83 (v0.318.0) |
+| `am-polymer` — Impression 3D polymère | AMP | 8 | 2 / 2 | Hubs, Université de Zurich, Formlabs, Protolabs | MP-84 à MP-91 (v0.318.0) |
+| `am-metal` — Impression 3D métal | AMM | 7 | 5 / 5 | Protolabs (DMLS) | MP-92 et six règles nouvelles tenues par AM-11 à AM-17 (v0.318.0) |
+
+Depuis v0.318.0, `mech-parts` est la conception d'une pièce **sans** son procédé : intention, matière, tolérances et datums, arêtes et
+features standard, traitements de surface, gamme, livrables ; sa règle MP-111 renvoie au skill du procédé. `pcb-fab` et
+`pcba-assembly` restent « à venir » : leurs règles viendront de `pcba-layout` (étape 5).
 
 Un MUST sans vérification dit pourquoi (`nocheck`) : l'emplacement du gate, les tolérances, les datums, la porosité acceptée,
 le traitement thermique et le dossier du fournisseur sont sur le dessin ou dans le jugement du fournisseur, pas dans le modèle de la

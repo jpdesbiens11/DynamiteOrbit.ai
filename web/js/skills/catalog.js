@@ -52,17 +52,17 @@ const TOPICS = [
     rules are nearly all the same (milling and turning, aluminium and plastic extrusion, FDM / MJF / SLA). */
 const P = (id, group, prefix, icon, title, fr, processes, ready = false) => ({ id, group, prefix, icon, title, fr, processes, screens: [], ready });
 export const PROCESS_PLAN = [
-  P("cnc-machining", "forming", "CNC", "mill", "CNC machining: milling and turning", "Usinage CNC", ["cnc_milling", "cnc_turning"]),
-  P("sheet-metal", "forming", "SM", "bend", "Sheet metal: cutting, bending, hardware", "Tôlerie pliée", ["sheet_metal"]),
-  P("laser-cutting", "forming", "LC", "laser", "Precision laser and waterjet cutting", "Découpe laser", ["laser_cut"]),
-  P("extrusion", "forming", "EXT", "extrusion", "Extrusion: aluminium and plastic profiles", "Extrusion", ["extrusion_al", "extrusion_plastic"]),
+  P("cnc-machining", "forming", "MCH", "mill", "CNC machining: milling and turning", "Usinage CNC", ["cnc_milling", "cnc_turning"], true),
+  P("sheet-metal", "forming", "SHT", "bend", "Sheet metal: cutting, bending, hardware", "Tôlerie pliée", ["sheet_metal"], true),
+  P("laser-cutting", "forming", "LZR", "laser", "Precision laser and waterjet cutting", "Découpe laser", ["laser_cut"], true),
+  P("extrusion", "forming", "XTR", "extrusion", "Extrusion: aluminium and plastic profiles", "Extrusion", ["extrusion_al", "extrusion_plastic"], true),
   P("injection-molding", "casting", "IM", "cast", "Plastic injection molding", "Injection plastique", ["injection_molding"], true),
   P("hpdc", "casting", "HPDC", "cast", "High pressure die casting (HPDC)", "Fonderie sous pression (HPDC)", ["die_casting"], true),
   P("sand-casting", "casting", "SC", "cast", "Sand casting", "Moulage au sable", ["sand_casting"], true),
   P("lpdc", "casting", "LPDC", "cast", "Low pressure die casting (LPDC)", "Fonderie basse pression (LPDC)", ["lp_die_casting"], true),
   P("permanent-mold", "casting", "PMC", "cast", "Gravity permanent mold casting", "Coquille par gravité", ["permanent_mold"], true),
-  P("am-polymer", "additive", "AMP", "print3d", "Polymer additive manufacturing: FDM, SLA, SLS / MJF", "Impression 3D polymère", ["fdm", "mjf", "sla"]),
-  P("am-metal", "additive", "AMM", "print3d", "Metal additive manufacturing: laser powder bed fusion", "Impression 3D métal", ["lpbf"]),
+  P("am-polymer", "additive", "AMP", "print3d", "Polymer additive manufacturing: FDM, SLA, SLS / MJF", "Impression 3D polymère", ["fdm", "mjf", "sla"], true),
+  P("am-metal", "additive", "AMM", "print3d", "Metal additive manufacturing: laser powder bed fusion", "Impression 3D métal", ["lpbf"], true),
   P("pcb-fab", "board", "PCB", "pcb", "Bare PCB fabrication: stack-up, finish, impedance, panel", "Fabrication du PCB", ["pcb"]),
   P("pcba-assembly", "board", "PCA", "chip", "PCBA assembly: SMT, THT, inspection, coating", "Assemblage du PCBA", ["pcba"]),
 ];
@@ -101,6 +101,58 @@ export const ARTEFACT_SCREENS = { parts: "part", fab: "part", process: "part", e
     skill that takes it. Read by core/skills.js : a house rule of a project that bonifies an old id, an old id put Off, a house rule written in a
     section that left — each finds its rule in the new skill. Filled as the process skills are written. */
 export const RULE_MOVES = {
+  /* v0.318.0 : machining, sheet metal, cutting, extrusion and printing leave mech-parts for their process skill */
+  "MP-20": ["cnc-machining", "MCH-01"],
+  "MP-21": ["cnc-machining", "MCH-02"],
+  "MP-22": ["cnc-machining", "MCH-03"],
+  "MP-23": ["cnc-machining", "MCH-04"],
+  "MP-24": ["cnc-machining", "MCH-05"],
+  "MP-25": ["cnc-machining", "MCH-06"],
+  "MP-26": ["cnc-machining", "MCH-07"],
+  "MP-27": ["cnc-machining", "MCH-08"],
+  "MP-28": ["cnc-machining", "MCH-09"],
+  "MP-29": ["cnc-machining", "MCH-10"],
+  "MP-30": ["cnc-machining", "MCH-11"],
+  "MP-31": ["cnc-machining", "MCH-12"],
+  "MP-32": ["cnc-machining", "MCH-13"],
+  "MP-33": ["sheet-metal", "SHT-01"],
+  "MP-34": ["sheet-metal", "SHT-02"],
+  "MP-35": ["sheet-metal", "SHT-03"],
+  "MP-36": ["sheet-metal", "SHT-04"],
+  "MP-37": ["sheet-metal", "SHT-05"],
+  "MP-38": ["sheet-metal", "SHT-06"],
+  "MP-39": ["sheet-metal", "SHT-07"],
+  "MP-40": ["sheet-metal", "SHT-08"],
+  "MP-41": ["sheet-metal", "SHT-09"],
+  "MP-42": ["sheet-metal", "SHT-10"],
+  "MP-43": ["sheet-metal", "SHT-11"],
+  "MP-44": ["sheet-metal", "SHT-12"],
+  "MP-45": ["sheet-metal", "SHT-13"],
+  "MP-46": ["laser-cutting", "LZR-01"],
+  "MP-47": ["laser-cutting", "LZR-02"],
+  "MP-48": ["laser-cutting", "LZR-03"],
+  "MP-49": ["laser-cutting", "LZR-04"],
+  "MP-50": ["laser-cutting", "LZR-05"],
+  "MP-51": ["laser-cutting", "LZR-06"],
+  "MP-52": ["laser-cutting", "LZR-07"],
+  "MP-53": ["laser-cutting", "LZR-08"],
+  "MP-76": ["extrusion", "XTR-01"],
+  "MP-77": ["extrusion", "XTR-02"],
+  "MP-78": ["extrusion", "XTR-03"],
+  "MP-79": ["extrusion", "XTR-04"],
+  "MP-80": ["extrusion", "XTR-05"],
+  "MP-81": ["extrusion", "XTR-06"],
+  "MP-82": ["extrusion", "XTR-07"],
+  "MP-83": ["extrusion", "XTR-08"],
+  "MP-84": ["am-polymer", "AMP-01"],
+  "MP-85": ["am-polymer", "AMP-02"],
+  "MP-86": ["am-polymer", "AMP-03"],
+  "MP-87": ["am-polymer", "AMP-04"],
+  "MP-88": ["am-polymer", "AMP-05"],
+  "MP-89": ["am-polymer", "AMP-06"],
+  "MP-90": ["am-polymer", "AMP-07"],
+  "MP-91": ["am-polymer", "AMP-08"],
+  "MP-92": ["am-metal", "AMM-01"],
   /* v0.314.0 : injection molding and HPDC leave mech-parts for their process skill */
   "MP-54": ["injection-molding", "IM-01"],
   "MP-55": ["injection-molding", "IM-02"],
@@ -125,7 +177,7 @@ export const RULE_MOVES = {
   "MP-74": ["hpdc", "HPDC-13"],
   "MP-75": ["hpdc", "HPDC-07"],
 };
-export const SECTION_MOVES = { "mech-parts/injection-molding": "injection-molding", "mech-parts/die-casting": "hpdc" };
+export const SECTION_MOVES = { "mech-parts/injection-molding": "injection-molding", "mech-parts/die-casting": "hpdc", "mech-parts/cnc-milling": "cnc-machining", "mech-parts/cnc-turning": "cnc-machining", "mech-parts/sheet-metal": "sheet-metal", "mech-parts/laser-waterjet": "laser-cutting", "mech-parts/extrusion": "extrusion", "mech-parts/additive": "am-polymer" };
 
 const cache = new Map();
 /** The whole skill — its sources, sections, rules, review checklist, deliverables and gaps — with its place from the catalogue. → Promise<skill> */

@@ -1,0 +1,129 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "am-polymer",
+  "title": "Polymer additive manufacturing: FDM, SLA, SLS / MJF",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "AMP-01",
+      "section": "print",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose the AM process for the need: FDM for large cheap fixtures, SLA for fine smooth detail, SLS/MJF for functional nylon without supports, LPBF for complex metal.",
+      "why": "A mismatched process gives weak, rough or expensive parts.",
+      "src": [
+        "hubs-am-rules",
+        "practice"
+      ],
+      "check": "AM-10"
+    },
+    {
+      "id": "AMP-02",
+      "section": "print",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep walls above the process minimum: FDM 1.0 mm, SLA 0.4–0.6 mm, SLS 0.76 mm, MJF 0.5 mm (0.9 mm advised), LPBF 0.4 mm (1 mm advised).",
+      "why": "Thinner walls fail to print, warp, or break during depowdering or support removal.",
+      "src": [
+        "uzh-fdm",
+        "formlabs-specs",
+        "protolabs-nylon-am",
+        "hubs-am-rules",
+        "practice"
+      ],
+      "check": "HSG-01"
+    },
+    {
+      "id": "AMP-03",
+      "section": "print",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep holes and pins above the process minimum: FDM holes 2 mm and pins 3 mm, SLA holes 0.8 mm, SLS holes 1.5 mm.",
+      "why": "Small holes close up and thin pins break; ream or drill critical holes afterwards.",
+      "src": [
+        "uzh-fdm",
+        "formlabs-specs",
+        "hubs-am-rules"
+      ],
+      "check": "HSG-08"
+    },
+    {
+      "id": "AMP-04",
+      "section": "print",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Respect overhang limits: FDM ≤ 45° from vertical, SLA ≥ 19° from level and ≤ 3 mm unsupported, LPBF ≥ 45° with bridges ≤ 2 mm and channels ≤ 8 mm (teardrop).",
+      "why": "Unsupported overhangs sag or fail; supports scar surfaces and cost removal time.",
+      "src": [
+        "uzh-fdm",
+        "formlabs-specs",
+        "protolabs-dmls"
+      ],
+      "check": "AM-13"
+    },
+    {
+      "id": "AMP-05",
+      "section": "print",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Set and state the build orientation: main loads in the layer plane (FDM is weakest across layers), critical faces up or horizontal, supports off functional faces.",
+      "why": "Layered parts are anisotropic; a load across layers splits them.",
+      "src": [
+        "protolabs-dmls",
+        "practice"
+      ]
+    },
+    {
+      "id": "AMP-06",
+      "section": "print",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Give enclosed cavities escape holes: SLA drain holes ≥ 3.5 mm, powder processes at least two openings on opposite sides.",
+      "why": "Trapped resin or powder adds mass, cracks the part or contaminates the product.",
+      "src": [
+        "formlabs-specs",
+        "protolabs-nylon-am",
+        "practice"
+      ],
+      "check": "AM-14"
+    },
+    {
+      "id": "AMP-07",
+      "section": "print",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Leave clearance between printed mating parts: FDM 0.5 mm, SLA 0.5 mm, SLS 0.3 mm; keep gaps ≥ 0.76 mm in SLS/MJF so features do not fuse.",
+      "why": "Tighter gaps fuse moving parts together or need fitting by hand.",
+      "src": [
+        "uzh-fdm",
+        "formlabs-specs",
+        "hubs-am-rules",
+        "protolabs-nylon-am"
+      ],
+      "check": "HSG-12"
+    },
+    {
+      "id": "AMP-08",
+      "section": "print",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Shell thick nylon sections to about 2.5–3.2 mm uniform walls; expect warp on SLS/MJF parts longer than about 180 mm.",
+      "why": "Thick sections hold heat, distort and cost powder and time.",
+      "src": [
+        "protolabs-nylon-am"
+      ],
+      "check": "AM-02"
+    }
+  ]
+}

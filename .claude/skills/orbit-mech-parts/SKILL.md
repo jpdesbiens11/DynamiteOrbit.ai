@@ -5,7 +5,7 @@ description: Mechanical part design for manufacturing (DFM) and process plan. Wh
 
 # Mechanical part design for manufacturing (DFM) and process plan
 
-> DynamiteOrbit.ai skill `mech-parts` — 89 rules applied (37 MUST, 51 SHOULD, 1 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
+> DynamiteOrbit.ai skill `mech-parts` — 38 rules applied (16 MUST, 22 SHOULD, 0 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
 
 ## When to use
 
@@ -52,78 +52,9 @@ When the AI designs or modifies a manufactured mechanical part (machined, sheet,
 - **MP-18** [MUST] Give tapped threads an engagement of ≥ 1 × d in steel and ≥ 1.5 × d in aluminium, copper or brass; use threaded inserts in plastics. — Why: Short engagement in soft metal strips the thread before the screw yields. · Sources: practice · Tool check: IF-02
 - **MP-19** [SHOULD] Compute mass from the model and density, compare it with the mass budget, and remove material that carries no load. — Why: Overweight parts fail system budgets and cost more material and machining time. · Sources: practice · Tool check: GEN-04
 
-### CNC milling
+### The skill of the process
 
-- **MP-20** [MUST] Give vertical inside corners a radius ≥ depth / 6 (tool L/D ≤ 3) and ≥ 0.5 mm; prefer ≥ depth / 3 and slightly above a standard cutter radius. — Why: A sharp inside corner cannot be milled; a radius equal to the tool radius chatters and costs time. · Sources: hubs-cnc-design, protolabs-cnc-milling (Hubs 'Internal edges') · Tool check: CNC-01
-- **MP-21** [MUST] Limit pocket depth to 4 × its smallest width; deeper than 6 × tool diameter is a deep cavity needing long tools. — Why: Long slender cutters deflect and chatter, degrade finish and multiply cycle time. · Sources: hubs-cnc-design (Hubs 'Cavities and pockets') · Tool check: CNC-02
-- **MP-22** [MUST] Keep walls ≥ 0.8 mm in metal (0.5 mm limit) and ≥ 1.5 mm in plastic (1.0 mm limit). — Why: Thin walls vibrate, deflect and warp during cutting, so tolerances and finish are lost. · Sources: hubs-cnc-design, protolabs-cnc-milling (Hubs 'Thin walls') · Tool check: CNC-07
-- **MP-23** [SHOULD] Make hole depth ≤ 4 × Ø where possible and ≤ 10 × Ø as a practical maximum; deeper holes need gun drills. — Why: Deep holes wander, break drills and need peck cycles or special tooling. · Sources: hubs-cnc-design (Hubs 'Holes' (4× recommended, 10× typical)) · Tool check: CNC-03
-- **MP-24** [MUST] Size tap drills to the ISO tap drill diameter of the thread (e.g. M4 → 3.3 mm, M5 → 4.2 mm). — Why: A wrong pilot gives shallow threads or broken taps. · Sources: practice · Tool check: CNC-12
-- **MP-25** [SHOULD] Specify thread depth 1.5 × d to 3 × d; in blind holes drill deeper than the thread (Hubs: + 1.5 × d below M6) for the tap lead. — Why: Thread beyond 3 × d adds no strength; no tap run-out leaves incomplete threads at the bottom. · Sources: hubs-cnc-design (Hubs 'Threads') · Tool check: CNC-05
-- **MP-26** [SHOULD] Do not model thread helices; call threads by designation, class and depth (e.g. M5×0.8-6H, 10 deep) on the drawing. — Why: Modelled threads confuse CAM and inspection; the callout is what the shop executes. · Sources: protolabs-cnc-milling, protolabs-cnc-turning (Protolabs 'Threads')
-- **MP-27** [SHOULD] Align features with the six principal directions and aim for ≤ 2 setups; machine features that relate tightly in the same setup. — Why: Each extra setup adds fixturing time and a re-location error between related features. · Sources: hubs-cnc-design (Hubs 'Machine setups and part orientation') · Tool check: CNC-09
-- **MP-28** [SHOULD] Avoid undercuts; if needed, use standard T-slot or dovetail cutter sizes (45° or 60°) and leave ≥ 4 × the undercut depth to other walls. — Why: Custom undercut cutters cost lead time; tight clearance prevents tool access. · Sources: hubs-cnc-design (Hubs 'Undercuts')
-
-### CNC turning
-
-- **MP-29** [SHOULD] Keep turned parts axisymmetric; put off-axis holes, flats and slots only where live tooling or a milling operation is planned, parallel or perpendicular to the axis. — Why: Off-axis features force a second machine or 5-axis work; hard metals may not be live-toolable. · Sources: protolabs-cnc-turning ('Live tooling') · Tool check: TRN-02
-- **MP-30** [SHOULD] Keep unsupported length ≤ 4 × diameter; beyond that plan a tailstock, steady rest or a sliding-head lathe. — Why: Slender stock deflects under the tool, giving taper, chatter and out-of-tolerance diameters. · Sources: practice · Tool check: TRN-01
-- **MP-31** [MUST] Give internal shoulders a radius ≥ 0.4 mm (insert nose radius) or a relief groove where a sharp corner must seat a part. — Why: A truly sharp turned inside corner is impossible; mating parts then do not seat. · Sources: practice, protolabs-cnc-turning · Tool check: TRN-03
-- **MP-32** [SHOULD] Add a thread run-out groove or relief at external thread ends and a 45° chamfer at thread starts. — Why: Without run-out the last threads are incomplete; without chamfer the start burrs and cross-threads. · Sources: practice
-
-### Sheet metal (cut and bent)
-
-- **MP-33** [MUST] Use one sheet thickness from the shop's standard gauge list for the whole part. — Why: A part folded from one blank cannot change thickness; odd gauges add lead time. · Sources: protolabs-sm-7ways, protolabs-sheet-metal · Tool check: MAT-01
-- **MP-34** [MUST] Set the inside bend radius ≥ the material minimum (≈ 1 × t for 5052-H32, mild steel, copper) on a standard tool radius (0.76/1.52/2.29/3.05 mm), the same on every bend. — Why: Below the minimum the outer fibre cracks; mixed or odd radii need tool changes and special tooling. · Sources: protolabs-sheet-metal, protolabs-bend-radii, practice (Protolabs 'Bend radius and bend angle') · Tool check: SM-01
-- **MP-35** [MUST] Make flanges ≥ 4 × t long so the brake die supports them on both sides. — Why: Short flanges slip into the die and bend inaccurately or not at all. · Sources: protolabs-sheet-metal, sendcutsend-bending (Protolabs 'Minimum flange length') · Tool check: SM-02
-- **MP-36** [MUST] Keep holes and slots ≥ 2.5 × t + R from a bend; features within about 4 × t of a bend line are at risk of distortion. — Why: Holes close to a bend stretch into ovals and move out of position. · Sources: protolabs-sheet-metal, practice (Protolabs 'Feature proximity to bends') · Tool check: SM-03
-- **MP-37** [MUST] Add a relief cut where a bend ends at an edge or meets another bend: width ≈ t (≥ 0.8 mm), running just past the bend zone. — Why: Without relief the corner tears and bulges, and flanges interfere. · Sources: protolabs-bend-radii, protolabs-sm-7ways ('Bend relief') · Tool check: SM-07
-- **MP-38** [SHOULD] Keep holes ≥ 2 × t from part edges and ≥ 2 × t apart; at minimum 1.6 mm for t ≤ 0.9 mm and 3.2 mm for thicker sheet. — Why: Narrow webs deform when punched or tear in service. · Sources: protolabs-sheet-metal, practice ('Holes and slots') · Tool check: SM-04
-- **MP-39** [SHOULD] Make punched or cut holes ≥ t in diameter; smaller holes are laser-only or drilled. — Why: Punches smaller than the sheet thickness break; tiny laser holes are tapered and dirty. · Sources: protolabs-sheet-metal · Tool check: SM-06
-- **MP-40** [SHOULD] Make notches ≥ max(t, 1.0 mm) wide and ≤ 5 × their width long; tabs ≥ max(2 t, 3.2 mm) wide and ≤ 5 × their width long. — Why: Narrow notches and tabs deform during cutting and bending. · Sources: protolabs-sheet-metal, protolabs-sm-7ways ('Notches and tabs') · Tool check: SM-08
-- **MP-41** [SHOULD] Unfold with the shop's K-factor (≈ 0.33 air bend for R < t, rising toward 0.5 at large radii) and let the shop own the flat pattern. — Why: A wrong K-factor shifts every bent dimension; shops recompute flats with their tooling. · Sources: protolabs-bend-radii (K-factor paragraph)
-- **MP-42** [SHOULD] Place tight-radius bends across the rolling direction, and note 'bend across grain' on hard tempers. — Why: Bending parallel to the grain cracks hard or thick sheet at the bend. · Sources: practice, xometry-bending
-- **MP-43** [MUST] Keep critical features on one flat face; expect ±1° on bend angles and about ±0.38–0.76 mm across 2–3+ bends (t < 3.3 mm). — Why: Tolerances across bends accumulate; tight dimensions across folds are not achievable. · Sources: protolabs-sheet-metal, sendcutsend-bending (Protolabs 'Tolerances (across bends)')
-- **MP-44** [MUST] Choose self-clinching hardware harder than the sheet: S/SS for steel or aluminium ≤ HRB 80, SP for stainless ≤ HRB 90; hole and edge per the PEM datasheet. — Why: A clinch nut in a sheet as hard as itself does not flow-lock and spins or pushes out. · Sources: pem-clinch-nuts (Catalog type descriptions)
-- **MP-45** [SHOULD] Agree whether press-in hardware goes in before or after plating or powder coat; mask or chase holes and threads that get coated. — Why: Coating clogs threads and changes hole size, so hardware pulls out or screws bind. · Sources: protolabs-sm-7ways, sendcutsend-powder, practice
-
-### Laser and waterjet cutting
-
-- **MP-46** [MUST] Design laser or waterjet parts as through-profiles from flat stock; pockets, blind holes and countersinks need a separate machining operation. — Why: Profile cutters cannot make depth features; the part would be quoted incomplete. · Sources: practice, sendcutsend-laser · Tool check: LC-01
-- **MP-47** [SHOULD] Keep laser-cut holes ≥ 0.5 × t in metals (and ≥ the shop minimum), slots ≥ t and ≥ 1 mm; drill or ream holes that need accuracy. — Why: Small holes in thick plate come out tapered, burnt or incomplete. · Sources: sendcutsend-laser ('Minimum hole/cutout size') · Tool check: LAS-03
-- **MP-48** [MUST] Supply one part per 1:1 DXF in mm (quantity in the order), closed contours on one layer, text as outlines, floating islands bridged. — Why: Open contours, scale errors and live text are the top reasons cut files are returned. · Sources: sendcutsend-laser ('File format requirements')
-- **MP-49** [SHOULD] Draw nominal geometry and leave kerf compensation to the shop; for slip fits, state which part carries the clearance. — Why: Kerf drawn into the file is compensated twice and parts come out undersize. · Sources: sendcutsend-laser
-- **MP-50** [TIP] Expect micro-joint tabs (≈ 0.4–0.8 mm wide) to stay on cut edges unless removal is specified; keep them off functional and visible edges. — Why: Tab stubs left on a locating or cosmetic edge cause fit and appearance rejects. · Sources: sendcutsend-powder, practice (Tabs/micro joints)
-- **MP-51** [MUST] Never laser-cut PVC, PTFE or other chlorinated or fluorinated plastics; use waterjet or routing. — Why: They release toxic, corrosive gases that harm operators and machines; shops refuse them. · Sources: practice · Tool check: LAS-01
-- **MP-52** [SHOULD] Allow for the oxidised, heat-affected laser edge on steel (nitrogen cut or edge removal before welding, painting or fatigue loading); use waterjet where no HAZ is allowed. — Why: Oxide scale spoils paint and welds; a hardened edge cracks under fatigue. · Sources: practice · Tool check: LAS-06
-- **MP-53** [SHOULD] For waterjet, keep holes ≥ 1.8 mm and inside corner radii ≥ 0.8 mm (stream diameter), and expect edge taper on thick plate. — Why: Smaller features are below the stream size; taper spoils fits on thick parts. · Sources: sendcutsend-waterjet, practice (Waterjet minimums)
-
-### Molded and cast parts
-
-- **MP-111** [MUST] For a molded or cast part, follow the skill of its process as well as this one: injection-molding for plastic injection, hpdc for high pressure die casting, sand-casting, lpdc (low pressure) and permanent-mold (gravity); their rules prevail on the process. — Why: The process sets the walls, draft, radii, holes and tolerances; generic part rules alone miss them. · Sources: practice
-
-### Aluminium extrusion
-
-- **MP-76** [SHOULD] Use 6060/6063 for intricate or decorative sections and 6005A/6061/6082 for structures, multiplying the minimum wall by 1.25 for the structural alloys. — Why: Harder alloys extrude slower and need thicker walls; a wrong alloy fails strength or finish. · Sources: aac-extrusion-manual (Table 2; Graph 1 notes)
-- **MP-77** [MUST] Size walls from the circumscribing circle (typical ≥ 1.2 mm to CCD 100, 1.5 mm to 150, 2.0 mm above); walls below 1.2 mm need special presses. — Why: Thin walls in large sections tear, distort or are not quoted. · Sources: aac-extrusion-manual, practice (Graph 1 note 3) · Tool check: EXT-01
-- **MP-78** [MUST] Keep walls as uniform as possible (≤ 2:1) and blend thickness changes with radii. — Why: Thick-thin junctions distort, break dies and leave streaks visible after anodize. · Sources: aac-extrusion-manual, aec-key-design ('Thickness'; design tips) · Tool check: EXT-02
-- **MP-79** [MUST] Keep slot and channel aspect ratio (area / gap²) ≤ 3:1, lower when the gap is below 3 mm. — Why: The die tongue forming the slot breaks under pressure at higher ratios. · Sources: aac-extrusion-manual, aec-key-design ('Slots', Figure 5) · Tool check: EXT-03
-- **MP-80** [SHOULD] Keep the CCD small: most economical below about 200 mm (8 in), ideally with mass ≤ 4.5 kg/m (3 lb/ft); very large sections need rare presses. — Why: Large CCD sections need bigger presses and dies, few suppliers, and cost more per kg. · Sources: aec-key-design, aac-extrusion-manual (AEC 'CCD') · Tool check: EXT-06
-- **MP-81** [SHOULD] Radius all corners (≥ 0.5 mm) and avoid knife edges; use a blunt or rounded tip. — Why: Sharp corners shorten die life and show lines under paint; knife edges come out wavy. · Sources: aac-extrusion-manual ('Corners'; 'Avoid knife edges') · Tool check: EXT-04
-- **MP-82** [SHOULD] Minimise hollows: widen openings to make semi-hollows, keep voids symmetric and small. — Why: Each hollow needs a porthole or bridge die; fragile tongues raise cost and scrap. · Sources: aac-extrusion-manual, aec-key-design (Section classification; design tips) · Tool check: EXT-05
-- **MP-83** [SHOULD] Apply EN 755-9 (or ANSI H35.2) standard section tolerances, saw-cut length about ±0.5 mm, and machine features that need tighter tolerance. — Why: Asking extrusion tolerances tighter than the standard means die trials and rejects. · Sources: en-755-9, practice · Tool check: EXT-11
-
-### Additive manufacturing (FDM, SLA, SLS/MJF, metal LPBF)
-
-- **MP-84** [SHOULD] Choose the AM process for the need: FDM for large cheap fixtures, SLA for fine smooth detail, SLS/MJF for functional nylon without supports, LPBF for complex metal. — Why: A mismatched process gives weak, rough or expensive parts. · Sources: hubs-am-rules, practice · Tool check: AM-10
-- **MP-85** [MUST] Keep walls above the process minimum: FDM 1.0 mm, SLA 0.4–0.6 mm, SLS 0.76 mm, MJF 0.5 mm (0.9 mm advised), LPBF 0.4 mm (1 mm advised). — Why: Thinner walls fail to print, warp, or break during depowdering or support removal. · Sources: uzh-fdm, formlabs-specs, protolabs-nylon-am, hubs-am-rules, practice · Tool check: HSG-01
-- **MP-86** [SHOULD] Keep holes and pins above the process minimum: FDM holes 2 mm and pins 3 mm, SLA holes 0.8 mm, SLS holes 1.5 mm. — Why: Small holes close up and thin pins break; ream or drill critical holes afterwards. · Sources: uzh-fdm, formlabs-specs, hubs-am-rules · Tool check: HSG-08
-- **MP-87** [SHOULD] Respect overhang limits: FDM ≤ 45° from vertical, SLA ≥ 19° from level and ≤ 3 mm unsupported, LPBF ≥ 45° with bridges ≤ 2 mm and channels ≤ 8 mm (teardrop). — Why: Unsupported overhangs sag or fail; supports scar surfaces and cost removal time. · Sources: uzh-fdm, formlabs-specs, protolabs-dmls · Tool check: AM-13
-- **MP-88** [SHOULD] Set and state the build orientation: main loads in the layer plane (FDM is weakest across layers), critical faces up or horizontal, supports off functional faces. — Why: Layered parts are anisotropic; a load across layers splits them. · Sources: protolabs-dmls, practice
-- **MP-89** [MUST] Give enclosed cavities escape holes: SLA drain holes ≥ 3.5 mm, powder processes at least two openings on opposite sides. — Why: Trapped resin or powder adds mass, cracks the part or contaminates the product. · Sources: formlabs-specs, protolabs-nylon-am, practice · Tool check: AM-14
-- **MP-90** [SHOULD] Leave clearance between printed mating parts: FDM 0.5 mm, SLA 0.5 mm, SLS 0.3 mm; keep gaps ≥ 0.76 mm in SLS/MJF so features do not fuse. — Why: Tighter gaps fuse moving parts together or need fitting by hand. · Sources: uzh-fdm, formlabs-specs, hubs-am-rules, protolabs-nylon-am · Tool check: HSG-12
-- **MP-91** [SHOULD] Shell thick nylon sections to about 2.5–3.2 mm uniform walls; expect warp on SLS/MJF parts longer than about 180 mm. — Why: Thick sections hold heat, distort and cost powder and time. · Sources: protolabs-nylon-am · Tool check: AM-02
-- **MP-92** [MUST] For metal LPBF expect ±0.1–0.2 mm + 0.005 mm/mm; add machining stock on fits and seal faces, tap threads after print, and plan stress relief (and HIP for fatigue). — Why: As-built surfaces and holes are rough and inaccurate; residual stress distorts the part off the plate. · Sources: protolabs-dmls · Tool check: AM-16
+- **MP-111** [MUST] Follow the skill of the part's process as well as this one (cnc-machining, sheet-metal, laser-cutting, extrusion, injection-molding, hpdc, sand-casting, lpdc, permanent-mold, am-polymer, am-metal); its rules prevail on the process. — Why: The process sets the walls, radii, holes, draft and tolerances; general part rules alone miss them. · Sources: practice
 
 ### Surface treatments and finishes
 

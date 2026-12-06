@@ -1,0 +1,198 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "sheet-metal",
+  "title": "Sheet metal: cutting, bending, hardware",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "SHT-01",
+      "section": "sheet",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Use one sheet thickness from the shop's standard gauge list for the whole part.",
+      "why": "A part folded from one blank cannot change thickness; odd gauges add lead time.",
+      "src": [
+        "protolabs-sm-7ways",
+        "protolabs-sheet-metal"
+      ],
+      "check": "MAT-01"
+    },
+    {
+      "id": "SHT-02",
+      "section": "sheet",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Set the inside bend radius ≥ the material minimum (≈ 1 × t for 5052-H32, mild steel, copper) on a standard tool radius (0.76/1.52/2.29/3.05 mm), the same on every bend.",
+      "why": "Below the minimum the outer fibre cracks; mixed or odd radii need tool changes and special tooling.",
+      "src": [
+        "protolabs-sheet-metal",
+        "protolabs-bend-radii",
+        "practice"
+      ],
+      "at": "Protolabs 'Bend radius and bend angle'",
+      "check": "SM-01"
+    },
+    {
+      "id": "SHT-03",
+      "section": "sheet",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Make flanges ≥ 4 × t long so the brake die supports them on both sides.",
+      "why": "Short flanges slip into the die and bend inaccurately or not at all.",
+      "src": [
+        "protolabs-sheet-metal",
+        "sendcutsend-bending"
+      ],
+      "at": "Protolabs 'Minimum flange length'",
+      "check": "SM-02"
+    },
+    {
+      "id": "SHT-04",
+      "section": "sheet",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep holes and slots ≥ 2.5 × t + R from a bend; features within about 4 × t of a bend line are at risk of distortion.",
+      "why": "Holes close to a bend stretch into ovals and move out of position.",
+      "src": [
+        "protolabs-sheet-metal",
+        "practice"
+      ],
+      "at": "Protolabs 'Feature proximity to bends'",
+      "check": "SM-03"
+    },
+    {
+      "id": "SHT-05",
+      "section": "sheet",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Add a relief cut where a bend ends at an edge or meets another bend: width ≈ t (≥ 0.8 mm), running just past the bend zone.",
+      "why": "Without relief the corner tears and bulges, and flanges interfere.",
+      "src": [
+        "protolabs-bend-radii",
+        "protolabs-sm-7ways"
+      ],
+      "at": "'Bend relief'",
+      "check": "SM-07"
+    },
+    {
+      "id": "SHT-06",
+      "section": "sheet",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep holes ≥ 2 × t from part edges and ≥ 2 × t apart; at minimum 1.6 mm for t ≤ 0.9 mm and 3.2 mm for thicker sheet.",
+      "why": "Narrow webs deform when punched or tear in service.",
+      "src": [
+        "protolabs-sheet-metal",
+        "practice"
+      ],
+      "at": "'Holes and slots'",
+      "check": "SM-04"
+    },
+    {
+      "id": "SHT-07",
+      "section": "sheet",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Make punched or cut holes ≥ t in diameter; smaller holes are laser-only or drilled.",
+      "why": "Punches smaller than the sheet thickness break; tiny laser holes are tapered and dirty.",
+      "src": [
+        "protolabs-sheet-metal"
+      ],
+      "check": "SM-06"
+    },
+    {
+      "id": "SHT-08",
+      "section": "sheet",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Make notches ≥ max(t, 1.0 mm) wide and ≤ 5 × their width long; tabs ≥ max(2 t, 3.2 mm) wide and ≤ 5 × their width long.",
+      "why": "Narrow notches and tabs deform during cutting and bending.",
+      "src": [
+        "protolabs-sheet-metal",
+        "protolabs-sm-7ways"
+      ],
+      "at": "'Notches and tabs'",
+      "check": "SM-08"
+    },
+    {
+      "id": "SHT-09",
+      "section": "sheet",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Unfold with the shop's K-factor (≈ 0.33 air bend for R < t, rising toward 0.5 at large radii) and let the shop own the flat pattern.",
+      "why": "A wrong K-factor shifts every bent dimension; shops recompute flats with their tooling.",
+      "src": [
+        "protolabs-bend-radii"
+      ],
+      "at": "K-factor paragraph"
+    },
+    {
+      "id": "SHT-10",
+      "section": "sheet",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Place tight-radius bends across the rolling direction, and note 'bend across grain' on hard tempers.",
+      "why": "Bending parallel to the grain cracks hard or thick sheet at the bend.",
+      "src": [
+        "practice",
+        "xometry-bending"
+      ]
+    },
+    {
+      "id": "SHT-11",
+      "section": "sheet",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep critical features on one flat face; expect ±1° on bend angles and about ±0.38–0.76 mm across 2–3+ bends (t < 3.3 mm).",
+      "why": "Tolerances across bends accumulate; tight dimensions across folds are not achievable.",
+      "src": [
+        "protolabs-sheet-metal",
+        "sendcutsend-bending"
+      ],
+      "at": "Protolabs 'Tolerances (across bends)'",
+      "nocheck": "Tolerances across bends are on the drawing; the DFx engine does not read which features are critical."
+    },
+    {
+      "id": "SHT-12",
+      "section": "sheet",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Choose self-clinching hardware harder than the sheet: S/SS for steel or aluminium ≤ HRB 80, SP for stainless ≤ HRB 90; hole and edge per the PEM datasheet.",
+      "why": "A clinch nut in a sheet as hard as itself does not flow-lock and spins or pushes out.",
+      "src": [
+        "pem-clinch-nuts"
+      ],
+      "at": "Catalog type descriptions",
+      "nocheck": "The hardware's sheet hardness and datasheet hole are not in the part model."
+    },
+    {
+      "id": "SHT-13",
+      "section": "sheet",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Agree whether press-in hardware goes in before or after plating or powder coat; mask or chase holes and threads that get coated.",
+      "why": "Coating clogs threads and changes hole size, so hardware pulls out or screws bind.",
+      "src": [
+        "protolabs-sm-7ways",
+        "sendcutsend-powder",
+        "practice"
+      ]
+    }
+  ]
+}
