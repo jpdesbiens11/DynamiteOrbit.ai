@@ -661,8 +661,8 @@ bibliothèque du métier reste générique (« Résistance 0603 », la valeur su
 PCBA › « Importer une carte… » : un projet KiCad (`.kicad_pcb`, `.kicad_sch`, `.kicad_pro`, ou le dossier en `.zip`) est lu, montré
 avant d'entrer (aperçu, comptes, ce qui n'est pas lu, ce qui est approché, ERC et DRC), puis ajouté en une étape annulable ; ses
 empreintes vont dans la bibliothèque du projet, et tout ce qui est lu porte l'origine `externe:KiCad`, verrouillé d'office. Un modèle
-ODB++ (v0.302.0) et un dossier de fabrication Gerber + perçage + IPC-D-356 (v0.307.0) se lisent aussi ; IPC-2581 (Altium) suit, puis
-l'aller-retour avec KiCad. Tout est dit dans `docs/IMPORT_PCB.md`.
+ODB++ (v0.302.0), un dossier de fabrication Gerber + perçage + IPC-D-356 (v0.307.0) et un fichier IPC-2581, celui d'Altium compris
+(v0.314.0), se lisent aussi ; l'aller-retour avec KiCad suit. Tout est dit dans `docs/IMPORT_PCB.md`.
 
 ## 9. Ce qui est vérifié, ce qui ne l'est pas
 

@@ -1,0 +1,15 @@
+[Design]
+Version=1.0
+HierarchyMode=0
+
+[Document1]
+DocumentPath=capteur.SchDoc
+
+[Document2]
+DocumentPath=capteur.PcbDoc
+
+[Document3]
+DocumentPath=Libraries\capteur.PcbLib
+
+[OutputGroup1]
+Name=Fabrication Outputs

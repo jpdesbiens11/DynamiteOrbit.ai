@@ -110,7 +110,7 @@ test("the whole project in a .zip reads the same ; a schematic alone, a .PcbDoc,
   const a = await imported();
   assert.deepEqual(z.board.parts, a.board.parts); assert.deepEqual(z.board.nets, a.board.nets); assert.deepEqual(z.board.tracks, a.board.tracks);
   await assert.rejects(importFiles([{ name: "capteur.kicad_sch", text: SAMPLES()["kicad/capteur.kicad_sch"] }]), /ajoutez le .kicad_pcb/);
-  await assert.rejects(importFiles([{ name: "board.PcbDoc", bytes: new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]) }]), /IPC-2581 ou en ODB\+\+/);
+  await assert.rejects(importFiles([{ name: "board.PcbDoc", bytes: new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]) }]), /IPC-2581.*ODB\+\+.*se lisent ici/);
   assert.match(notReadBoard("old.brd").why, /KiCad/); assert.equal(detect([{ name: "x.kicad_pcb" }]), "kicad"); assert.equal(detect([{ name: "x.txt" }]), null);
 });
 

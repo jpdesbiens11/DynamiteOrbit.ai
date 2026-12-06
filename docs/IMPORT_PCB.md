@@ -12,7 +12,7 @@ Programme (session 🛠 PF « PCBA import », coordonnée par la session 🔀 MI
 | 1 | **Projet KiCad** : `.kicad_pcb`, `.kicad_sch`, `.kicad_pro`, ou le dossier en `.zip` | **fait (v0.294.0)** |
 | 2 | **ODB++** (`.tgz`, `.tar`, `.zip`, fichiers `.Z` compris) | **fait (v0.302.0)** |
 | 3 | **Dossier de fabrication** : Gerber RS-274X (X2, X3) + perçage (Excellon, XNC) + IPC-D-356 ; avec un CPL et une BOM, les composants | **fait (v0.307.0)** |
-| 4 | Altium : IPC-2581 et ODB++ exportés d'Altium ; `.PrjPcb` lu pour la liste des documents | à venir |
+| 4 | **Altium** : IPC-2581 (révisions B et C, de tout outil qui l'exporte) et ODB++ exportés d'Altium ; `.PrjPcb` lu pour la liste des documents | **fait (v0.314.0)** |
 | 5 | Aller-retour KiCad : export du projet, réimport en trois voies (`externe:kicad`, verrou) | à venir |
 
 Le `.PcbDoc` binaire d'Altium n'est pas publié : il vient après les formats neutres (décision de la session MIX), et l'écran le dit.
@@ -151,11 +151,44 @@ dossier que la plateforme écrit pour un atelier** — Gerber, perçage, IPC-D-3
 composants, valeurs et `lcsc` compris (`tests/node/pcba_import_gerber.test.mjs`). Aucun dossier écrit par KiCad, Altium ou un atelier n'a
 encore été ouvert.
 
+## 4 quater. Ce qui est lu d'un fichier IPC-2581 (Altium, Allegro, KiCad…)
+
+**La norme IPC-2581 est vendue par l'IPC : elle n'a pas été lue.** Le lecteur suit la structure des **cas d'essai que le consortium
+IPC-2581 publie** (ipc2581.com, révisions B et C — ouverts et lus les 5 et 6 décembre 2026 ; rien n'en entre au dépôt) ; ses conventions
+ont été vérifiées sur deux d'entre eux, écrits par Allegro en révisions B et C : 42 composants, **493 pastilles retrouvées à leur place
+exacte**, 261 nets, aucune incohérence de carte (registre, `ipc2581-usage`). **Aucun fichier écrit par Altium n'a encore été ouvert.**
+Lecteurs : `web/js/core/xml.js` (un petit lecteur XML pur, le même dans le navigateur et dans les essais) et `web/js/pcba/ipc2581_read.js`.
+
+| Du fichier | Dans la carte |
+|---|---|
+| `Content` : dictionnaires de formes (`DictionaryStandard`, `DictionaryUser`) et de traits (`DictionaryLineDesc`), **chacun dans ses unités** | la forme de chaque pastille (`Circle`, `RectCenter`, `RectRound`, `Oval`, `RectCorner` ; les autres décrits par leur rectangle ou leur disque, dit), la largeur de chaque piste |
+| `Ecad › CadHeader` (unités : MILLIMETER, INCH, MICRON), `Layer` (`layerFunction`, `side`), `Stackup` (épaisseur totale, cuivre) | les couches de cuivre dans l'ordre de l'empilage, l'épaisseur, le cuivre ; finition et vernis **non lus**, dit |
+| `Step › Profile` (`Polygon` et ses `Cutout`, arcs `PolyStepCurve`) | le contour, ses découpes et ses trous ronds |
+| `Package` (`Pin`, `Outline`), `Component` (`refDes`, `packageRef`, `layerRef`, `part`, **`height`**, `Xform` rotation et miroir, `Location`) | les composants, leur face, leur angle, **leur hauteur** (une hauteur lue n'est pas un exemple) ; **un composant est tourné dans le sens anti-horaire, puis retourné en X quand il est dessous** (vérifié sur les cas publiés) |
+| `LogicalNet` (`PinRef`) | le net de chaque broche |
+| `LayerFeature › Set` : `Pad` (et son `PinRef`), `padUsage="VIA"`, `Hole` (`platingStatus`), `Features` : `Line`, `Arc`, `Polyline`, `Contour` | les pastilles de chaque broche (position absolue), les vias et leur perçage, les pistes, les zones — une zone qui couvre la carte devient un plan |
+| `Bom › BomItem` (`RefDes`, `Characteristics`), `Avl` (`AvlMpn`, `AvlVendor`) | la valeur, `mpn`, `maker`, `lcsc` ; `populate="false"` → non monté |
+
+Non lus, et dit : la sérigraphie, le vernis, la pâte, les couches d'assemblage et de documentation (la plateforme les refait) ; les gouttes
+(`geometryUsage="TEARDROP"`) ; les ouvertures des zones (`Cutout` d'un `Contour` : la plateforme recalcule ses plans) ; les fentes
+(`SlotCavity`) ; une pastille qu'aucune broche ne réclame ; un deuxième `Step` (un panneau). Un composant sans pastille dessinée dans le
+cuivre reçoit les broches de son boîtier (dit). La révision A est lue comme les révisions B et C, et c'est dit.
+
+**Altium** : dans Altium Designer, File » Fabrication Outputs » IPC-2581 Files (ou ODB++ Files) — le chemin du menu est écrit d'après
+l'usage. Un projet Altium (`.PrjPcb`, du texte) déposé avec l'export est lu pour **la liste de ses documents** (« DocumentPath= ») ;
+déposé seul, l'écran dit ses documents et quoi exporter (registre, `altium-prjpcb`). Le `.PcbDoc` binaire n'est pas lu.
+
+Les fichiers d'essai : la carte « capteur » écrite en IPC-2581 révision C par `tools/ecad_samples_ipc2581.mjs` (fictive, à la structure des
+cas publiés : millimètres, largeurs de trait en pouces, la carte en (10, 5), un condensateur dessous retourné, une DEL à 45°, les plans
+en contours, la nomenclature et l'AVL) — **lue, elle donne la carte du projet KiCad** ; et un `.PrjPcb` fictif
+(`tests/node/pcba_import_ipc2581.test.mjs`).
+
 ## 5. Formats refusés, et quoi faire
 
 | Fichier | Pourquoi | Quoi faire |
 |---|---|---|
-| `.PcbDoc`, `.SchDoc` (Altium) | format binaire non publié | exporter en ODB++ (File » Fabrication Outputs » ODB++ Files : lu depuis v0.302.0) ou en IPC-2581 (étape 4) |
+| `.PcbDoc`, `.SchDoc` (Altium) | format binaire non publié | exporter en IPC-2581 (File » Fabrication Outputs » IPC-2581 Files : lu depuis v0.314.0) ou en ODB++ (lu depuis v0.302.0) |
+| un `.PrjPcb` seul (Altium) | un projet ne porte pas la carte | ses documents sont dits ; exporter la carte en IPC-2581 ou ODB++ et la déposer avec lui |
 | `.brd` (Eagle, Fusion) | — | l'ouvrir dans KiCad (Fichier » Importer » Projet non-KiCad), enregistrer, déposer le `.kicad_pcb` |
 | `.pro` (KiCad 4 et avant) | ancien format | l'ouvrir dans KiCad 8 ou 9 et l'enregistrer |
 | un `.kicad_sch` seul | un schéma ne porte pas de carte | ajouter le `.kicad_pcb`, ou tout le dossier en `.zip` |

@@ -18,10 +18,10 @@ import { boardProse } from "../pcba/board_units.js";
 
 /* the formats, as cards : one colour per state — read today, to come — a pictogram per kind of file */
 const COMING = [
-  { what: "IPC-2581 (Altium)", says: "le fichier XML qu'Altium exporte (File » Fabrication Outputs » IPC-2581) ; le .PcbDoc binaire viendra après", icon: "export" },
+  { what: "Aller-retour avec KiCad", says: "écrire le projet KiCad de la carte, puis le relire en trois voies : ce que vous avez retouché dans KiCad gardé et verrouillé, ce qu'Orbit a changé depuis aussi", icon: "export" },
 ];
 function formatCards() {
-  const read = IMPORT_FORMATS.read.map((f) => el("div", { class: "imp-card on", style: { "--g": "var(--ok, #2e8b57)" } }, icon(f.kind === "odb" ? "layers" : f.kind === "gerber" ? "drill" : "pcb"), el("div", null, el("b", null, f.what), badge("lu", "ok"), el("small", null, `.${f.ext.join(", .")} — ${f.says}`))));
+  const read = IMPORT_FORMATS.read.map((f) => el("div", { class: "imp-card on", style: { "--g": "var(--ok, #2e8b57)" } }, icon(f.kind === "odb" ? "layers" : f.kind === "gerber" ? "drill" : f.kind === "ipc2581" ? "export" : "pcb"), el("div", null, el("b", null, f.what), badge("lu", "ok"), el("small", null, `.${f.ext.join(", .")} — ${f.says}`))));
   const soon = COMING.map((f) => el("div", { class: "imp-card", style: { "--g": "var(--muted, #8a8a8a)" } }, icon(f.icon), el("div", null, el("b", null, f.what), badge("à venir", "neutral"), el("small", null, f.says))));
   return el("div", { class: "imp-formats" }, el("h3", null, "Ce que la plateforme lit"), ...read, ...soon);
 }
@@ -57,10 +57,10 @@ function summary(r) {
 
 /** The dialog. o : { files } to start with files already dropped. */
 export function openBoardImport(o = {}) {
-  const area = el("div", { class: "imp-body" }), input = el("input", { type: "file", multiple: true, hidden: true, accept: ".kicad_pcb,.kicad_sch,.kicad_pro,.zip,.tgz,.tar,.gz,.gbr,.ger,.gtl,.gbl,.gko,.gm1,.gts,.gbs,.gto,.gbo,.gtp,.gbp,.g1,.g2,.g3,.g4,.drl,.xln,.txt,.ipc,.356,.d356,.csv,.PcbDoc,.brd", "data-board-import-file": "" });
+  const area = el("div", { class: "imp-body" }), input = el("input", { type: "file", multiple: true, hidden: true, accept: ".kicad_pcb,.kicad_sch,.kicad_pro,.zip,.tgz,.tar,.gz,.gbr,.ger,.gtl,.gbl,.gko,.gm1,.gts,.gbs,.gto,.gbo,.gtp,.gbp,.g1,.g2,.g3,.g4,.drl,.xln,.txt,.ipc,.356,.d356,.csv,.xml,.cvg,.PrjPcb,.PcbDoc,.brd", "data-board-import-file": "" });
   let result = null;
   const ok = btn("Importer la carte", () => commit(), { primary: true, icon: "check", tip: "Ajoute la carte lue au projet, en une étape annulable (Ctrl + Z)" }); ok.disabled = true;
-  const drop = el("label", { class: "imp-drop", tabindex: "0", "data-board-import-drop": "" }, icon("upload"), el("b", null, "Déposez les fichiers de la carte ici"), el("small", null, "ou cliquez pour les choisir — un projet KiCad (le .kicad_pcb avec ses .kicad_sch et son .kicad_pro, ou le dossier en .zip), un modèle ODB++ (.tgz, .tar, .zip), ou un dossier de fabrication (les Gerber, le perçage, l'IPC-D-356, le placement et la nomenclature — ou leur .zip)"), input);
+  const drop = el("label", { class: "imp-drop", tabindex: "0", "data-board-import-drop": "" }, icon("upload"), el("b", null, "Déposez les fichiers de la carte ici"), el("small", null, "ou cliquez pour les choisir — un projet KiCad (le .kicad_pcb avec ses .kicad_sch et son .kicad_pro, ou le dossier en .zip), un modèle ODB++ (.tgz, .tar, .zip), un fichier IPC-2581 (.xml : celui d'Altium, avec son .PrjPcb si vous voulez), ou un dossier de fabrication (les Gerber, le perçage, l'IPC-D-356, le placement et la nomenclature — ou leur .zip)"), input);
   const read = async (fileList) => {
     const files = await Promise.all([...fileList].map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
     area.replaceChildren();
@@ -88,4 +88,4 @@ export function openBoardImport(o = {}) {
   return m;
 }
 /** The button that opens it (PCBA : the empty state, the head of the screen). */
-export function importButton(small) { const b = btn(small ? "" : "Importer une carte…", () => openBoardImport(), { small, icon: "upload", tip: "Importer une carte faite ailleurs : un projet KiCad (.kicad_pcb, .kicad_sch, .kicad_pro, ou le dossier en .zip) , un modèle ODB++ (.tgz, .tar, .zip) ou un dossier de fabrication Gerber (les fichiers ou leur .zip) — IPC-2581 suit" }); b.dataset.boardImport = ""; return b; }
+export function importButton(small) { const b = btn(small ? "" : "Importer une carte…", () => openBoardImport(), { small, icon: "upload", tip: "Importer une carte faite ailleurs : un projet KiCad (.kicad_pcb, .kicad_sch, .kicad_pro, ou le dossier en .zip) , un modèle ODB++ (.tgz, .tar, .zip), un fichier IPC-2581 (.xml, Altium compris) ou un dossier de fabrication Gerber (les fichiers ou leur .zip)" }); b.dataset.boardImport = ""; return b; }

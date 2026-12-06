@@ -146,7 +146,8 @@ les mêmes préfixes.
   `.kicad_pro`, ou le dossier en `.zip`) et un modèle ODB++ (`.tgz`, `.tar`, `.zip`, fichiers `.Z` compris : `pcba/odb_read.js`, `core/untar.js`)
   et un dossier de fabrication (Gerber X2 / X3, perçage Excellon ou XNC, IPC-D-356, placement et nomenclature, ou leur `.zip` : `pcba/gerber_parse.js`,
   `pcba/excellon_parse.js`, `pcba/fab_text_read.js`, `pcba/gerber_import.js` ; sans donnée de composant, la carte est lue nue et ses nets reconstruits
-  du cuivre, et c'est dit) — IPC-2581 (Altium) suit. **Chaque lecteur écrit la carte
+  du cuivre, et c'est dit) et un fichier IPC-2581 (révisions B et C, celui d'Altium compris : `core/xml.js`, `pcba/ipc2581_read.js` ; la norme
+  n'est pas lue, la structure est celle des cas d'essai publiés par le consortium, registre `ipc2581-usage` ; un `.PrjPcb` dit ses documents). **Chaque lecteur écrit la carte
   neutre de `web/js/pcba/ecad.js`**, convertie une seule fois (`boardFromEcad`) : contour (Edge.Cuts → `size` ou `outline`, découpes, trous),
   une empreinte par orientation (un angle hors quart de tour : posé à 0°, pastilles à leur place exacte, l'angle gardé), nets (classe et tension
   lues du nom, et c'est dit), pistes, vias, plans ; une zone partielle est gardée telle quelle (`pours`), ni dessinée ni vérifiée. **La carte lue

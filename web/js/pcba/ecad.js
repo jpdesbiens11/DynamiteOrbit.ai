@@ -6,7 +6,7 @@
    { from, file, version, generator, layers, thickness, copper (µm), finish, mask,
      edges: [{ t: "L", a, b } | { t: "A", a, m, b } | { t: "C", c, r } | { t: "P", pts }],             the profile (Edge.Cuts), in pieces
      holes: [{ at, d, plated }],                                                                      holes of the board itself
-     comps: [{ ref, value, footprint, lib, side, at, angle, uid, locked, dnp, noBom, noPos, fields,
+     comps: [{ ref, value, footprint, lib, side, at, angle, uid, locked, dnp, noBom, noPos, fields, height (mm, when the file gives it),
                courtyard: [[x, y]…], body: [[x, y]…],                                                 points of the courtyard and of the fab outline
                pads: [{ n, at, angle (absolute), w, h, shape, kind, drill, slot, plated, cu, net, pin, type, rr, fid, tp }] }],
      nets: [{ name }], classes: { name: { track, clearance, via } }, netClass: { net: class },
@@ -143,7 +143,7 @@ export function boardFromEcad(E, o = {}) {
     const pts = (C.courtyard.length ? C.courtyard : C.body.length ? C.body : []).map(local), padBox = bboxOf(padsL.flatMap((p) => [[p.x - p.w / 2, p.y - p.h / 2], [p.x + p.w / 2, p.y + p.h / 2]]));
     const cb = pts.length ? bboxOf(pts) : padBox, c = [r4((cb[0] + cb[2]) / 2), r4((cb[1] + cb[3]) / 2)];
     const at = place(c, part0).map(r4), fab = C.body.length ? bboxOf(C.body.map(local)) : padBox, kind = kindOfRef(C.ref, C.footprint) === "other" && C.pads.some((p) => p.fid) ? "fiducial" : C.pads.some((p) => p.tp) && C.pads.length === 1 ? "testpoint" : kindOfRef(C.ref, C.footprint);
-    const body = [r3(Math.max(0.2, fab[2] - fab[0])), r3(Math.max(0.2, fab[3] - fab[1])), HEIGHT[kind] || 1], court = C.courtyard.length ? [r3(cb[2] - cb[0]), r3(cb[3] - cb[1])] : [r3(body[0] + 0.5), r3(body[1] + 0.5)];
+    const given = C.height > 0, body = [r3(Math.max(0.2, fab[2] - fab[0])), r3(Math.max(0.2, fab[3] - fab[1])), given ? r3(C.height) : HEIGHT[kind] || 1], court = C.courtyard.length ? [r3(cb[2] - cb[0]), r3(cb[3] - cb[1])] : [r3(body[0] + 0.5), r3(body[1] + 0.5)];
     const pads = padsL.map((p) => { const q = { n: p.n, x: r4(p.x - c[0]), y: r4(p.y - c[1]), w: p.w, h: p.h, shape: p.shape }; if (p.drill) { q.drill = r3(p.drill); if (!p.plated) q.plated = false; } return q; });
     const pins = [], seen = new Map();
     for (const p of padsL) if (!seen.has(p.n)) { const name = p.pin && p.pin !== "~" ? p.pin : p.n; seen.set(p.n, true); pins.push({ n: p.n, name, type: p.src.kind === "np_thru_hole" ? "nc" : pinTypeOf(p.type, name) }); }
@@ -153,7 +153,7 @@ export function boardFromEcad(E, o = {}) {
       id = fpName.replace(/[^\w.+\-]/g, "_").slice(0, 60) || "IMPORT"; if (LIBRARY[id]) id = `${id}-import`;
       for (let k = 2; lib[id]; k++) id = `${fpName.replace(/[^\w.+\-]/g, "_").slice(0, 56)}~${k}`;
       keys.set(key, id);
-      lib[id] = { id, kind, prefix: PREFIX[kind] || "X", name: fpName, package: fpName, desc: `Empreinte importée de ${SOURCES[E.from] || E.from}${C.lib ? ` (bibliothèque ${C.lib})` : ""}.`, pins, pads, body, courtyard: court, zGuess: true,
+      lib[id] = { id, kind, prefix: PREFIX[kind] || "X", name: fpName, package: fpName, desc: `Empreinte importée de ${SOURCES[E.from] || E.from}${C.lib ? ` (bibliothèque ${C.lib})` : ""}.`, pins, pads, body, courtyard: court, zGuess: !given,
         coat: !["connector", "terminal", "switch", "testpoint", "fiducial"].includes(kind), polar: pins.length > 2 || ["diode", "led"].includes(kind), ratings: {}, price: 0, mpn: "", maker: "", lcsc: "", buy: !(C.noBom && C.noPos),
         src: { from: E.from, footprint: C.lib ? `${C.lib}:${fpName}` : fpName, origin: [r4(-c[0]), r4(-c[1])], angle: exact ? 0 : r3(C.angle || 0) } };
     }
@@ -241,5 +241,6 @@ export const ECAD_TERMS = [["ECAD", "outil de conception électronique", "le log
   ["Gerber X2", "Gerber avec attributs", "le format des films de chaque couche, avec ce que chaque objet est (pastille, piste, net)"], ["Excellon (XNC)", "fichier de perçage", "les trous, outil par outil"],
   ["IPC-D-356", "netlist d'essai électrique", "la liste des points de chaque net, pour l'essai de la carte nue"], ["ODB++", "ODB++", "un dossier qui porte toute la carte : couches, composants, nets"],
   ["IPC-2581", "IPC-2581", "un fichier XML qui porte toute la carte et son assemblage ; Altium l'exporte"],
+  ["AVL (approved vendor list)", "liste des fabricants approuvés", "pour chaque pièce de la nomenclature, le numéro de fabricant (MPN) retenu ; un fichier IPC-2581 la porte"],
   ["Product model (ODB++)", "modèle de produit ODB++", "le dossier d'une carte en ODB++ : matrice des couches, steps, composants, nets"], ["Toeprint", "empreinte d'une broche (toeprint)", "dans ODB++, la place d'une broche d'un composant sur la carte, avec son net"],
   ["Step (ODB++)", "step (ODB++)", "une entité du modèle : la carte, un panneau, un coupon — l'import lit celle de la carte"], ["UNIX compress (.Z)", "fichier compressé .Z", "l'ancienne compression LZW d'UNIX, que les fichiers d'un modèle ODB++ peuvent porter"]];
