@@ -9,13 +9,15 @@
 
 import { STAGES, TAGS, ensureStudy, round, studyOf } from "./lca.js";
 import { refList } from "./lca_refs.js";
+import { skillsBlock, skillFilesOf } from "./skills_prompt.js";
 
 export const LCA_FORMAT = "dynamiteorbit/lca@1";
 const HOWS = ["read", "page", "excerpt", "typed", "usual", "own", "unread"];
 const csvCell = (v) => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const lineOut = (l) => ({ key: l.key, stage: l.stage, item: l.item, term: l.term || "", qty: round(l.qty, 6), unit: l.unit, factor: round(l.factor, 6), factorUnit: l.fu, kgco2e: round(l.kg, 4), source: l.src || "", how: l.how || "", sure: l.sure !== false, tags: l.tags || [], why: l.why || "" });
 
-/** The brief given to the assistant. ctx : { inv, tot, update (a study already exists with values from a person or an AI) } → markdown */
+/** The brief given to the assistant. ctx : { inv, tot, update (a study already exists with values from a person or an AI), skills (loaded : core/skills_prompt.js
+    promptSkillIds("dfe")), skillDir (their folder in the package ; none : the text alone) } → markdown */
 export function lcaPrompt(project, ctx) {
   const { inv, tot } = ctx, s = studyOf(project), update = ctx.update ?? (Object.keys(s.lines).length > 0 || s.extra.length > 0 || !!s.ai);
   return [`# Consigne — analyse du cycle de vie (GES) de « ${(project && project.name) || "projet"} »`, "",
@@ -33,7 +35,8 @@ export function lcaPrompt(project, ctx) {
     "5. Écris les key findings (les hotspots d'abord) et les recommandations, chacune avec son horizon : `now` (disponible maintenant) ou `2-3y` (dans 2 à 3 ans), et le gain estimé en kg CO2e par module.",
     "6. Ne change pas le design : tu ne rends ni pièce ni assemblage, seulement l'analyse.", "",
     "## Ce que tu rends", "",
-    `Un seul document JSON, au format \`${LCA_FORMAT}\` (voir \`format_reponse.json\`), dans un bloc de code. Pour une ligne existante, garde sa \`key\` et ne donne que ce qui change. La personne voit un aperçu ligne par ligne avant d'appliquer ; chaque valeur que tu rends reste « à confirmer » jusqu'à ce qu'une personne la valide.`, ""].join("\n");
+    `Un seul document JSON, au format \`${LCA_FORMAT}\` (voir \`format_reponse.json\`), dans un bloc de code. Pour une ligne existante, garde sa \`key\` et ne donne que ce qui change. La personne voit un aperçu ligne par ligne avant d'appliquer ; chaque valeur que tu rends reste « à confirmer » jusqu'à ce qu'une personne la valide.`, "",
+    ...((ctx.skills || []).length ? [skillsBlock(ctx.skills, project, { head: "## Les règles du métier (skills)", files: ctx.skillDir })] : [])].join("\n");
 }
 /** An example of the answer, which the brief points to. */
 export const ANSWER_EXAMPLE = { format: LCA_FORMAT, method: "ISO 14067, EN 15804+A2 modules, GWP100 IPCC AR6", summary: "Une phrase : ce que l'analyse dit.",
@@ -43,15 +46,16 @@ export const ANSWER_EXAMPLE = { format: LCA_FORMAT, method: "ISO 14067, EN 15804
   recommendations: [{ title: "…", text: "…", horizon: "now", saving_kgco2e: 0 }],
   references: [{ id: "ref-1", title: "…", publisher: "…", year: 2024, url: "https://…", how: "read" }] };
 
-/** The files of the package. o : { inv, tot, alts, findings, recos, product: [{ name, text }] (the files of the Écosystème) } → [{ name, text }] */
+/** The files of the package. o : { inv, tot, alts, findings, recos, skills (loaded), product: [{ name, text }] (the files of the Écosystème) } → [{ name, text }] */
 export function lcaFiles(project, o) {
   const lines = o.inv.lines.map(lineOut), refs = refList(o.inv.lines.map((l) => l.src));
-  const files = [{ name: "consigne_acv.md", text: lcaPrompt(project, o) },
+  const files = [{ name: "consigne_acv.md", text: lcaPrompt(project, { ...o, skillDir: (o.skills || []).length ? "skills-metier/" : undefined }) },
     { name: "inventaire_acv.json", text: JSON.stringify({ format: "dynamiteorbit/lca-inventory@1", project: (project && project.name) || "", scope: o.inv.scope.asm ? o.inv.scope.asm.id : "", kwh: round(o.inv.kwh, 4), massKg: round(o.inv.kg, 4), totals: { byStage: Object.fromEntries(Object.entries(o.tot.byStage).map(([k, v]) => [k, round(v, 3)])), total: round(o.tot.total, 3), credits: round(o.tot.credits, 3), perKwh: round(o.tot.perKwh, 3) }, stages: STAGES.map((x) => ({ id: x.id, code: x.code, label: x.label, fr: x.fr })), lines, notes: o.inv.notes, missing: o.inv.missing }, null, 1) },
     { name: "inventaire_acv.csv", text: [["key", "stage", "item", "qty", "unit", "factor", "factor unit", "kg CO2e", "source", "how", "to confirm", "tags"].join(";"), ...lines.map((l) => [l.key, l.stage, l.item, l.qty, l.unit, l.factor, l.factorUnit, l.kgco2e, l.source, l.how, l.sure ? "" : "oui", l.tags.join(" ")].map(csvCell).join(";"))].join("\n") },
     { name: "acv_en_cours.json", text: JSON.stringify({ study: (project && project.lca && project.lca[0]) || null, findings: o.findings || [], recommendations: o.recos || [], alternatives: (o.alts || []).map((a) => ({ id: a.id, title: a.title, horizon: a.horizon, total: round(a.total, 2), delta: round(a.delta, 2) })) }, null, 1) },
     { name: "references.md", text: ["# Références utilisées par l'outil", "", ...refs.map((r) => `- [${r.n}] ${r.title} — ${r.publisher || ""}${r.year ? `, ${r.year}` : ""}${r.url ? ` — ${r.url}` : ""} (lecture : ${r.how})`), ""].join("\n") },
     { name: "format_reponse.json", text: JSON.stringify(ANSWER_EXAMPLE, null, 1) }];
+  files.push(...skillFilesOf(o.skills, project, "skills-metier/"));
   for (const f of o.product || []) files.push({ name: `produit/${f.name}`, text: f.text });
   return files;
 }

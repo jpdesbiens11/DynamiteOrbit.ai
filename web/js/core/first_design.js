@@ -18,6 +18,7 @@ import { inheritFromPart } from "../pcba/twin.js";
 import { LIBRARY } from "../pcba/library.js";
 import { MODELS, model, run, defaults, prefill } from "../analysis/physics/index.js";
 import { findDwiz, fromDwiz } from "./dwiz.js";
+import { skillsBlock } from "./skills_prompt.js";
 
 export const FIRST_DESIGN_BLOCKS = [
   ["Le produit et son usage", ["ce que fait le produit, en une phrase que tu reformules et fais valider", "où il vit : intérieur, extérieur, véhicule, atelier ; températures ; eau et poussière", "son énergie et ses tensions (pile, 5 V, 12 / 24 V, secteur, haute tension : l'isolation en dépend)", "la quantité visée (1 à 10 prototypes, une centaine, des milliers) : elle choisit les procédés", "ce qui compte le plus : coût, masse, robustesse, délai, aspect"]],
@@ -76,6 +77,7 @@ export function firstDesignPrompt(o = {}) {
     ...FIRST_DESIGN_BLOCKS.flatMap(([title, qs], i) => [`Bloc ${i + 1} — ${title}`, ...qs.map((q) => `- ${q}`), ""]),
     "Termine par un récapitulatif d'une page, fais-le valider, puis écris le fichier.", "",
     "## Règles de conception", "", ...DESIGN.map((t, i) => `${i + 1}. ${t}`), "",
+    ...((o.skills || []).length ? [skillsBlock(o.skills, o.project || {}, { head: "## Les règles du métier (skills)" })] : []),      // core/skills_prompt.js promptSkillIds("first")
     "## Le fichier à rendre", "",
     "UN SEUL objet JSON, complet, valide (aucun commentaire, aucune virgule finale) : en fichier à télécharger si ton interface le permet (nom : premier_design.json), sinon dans un seul bloc de code. S'il est long, ne le résume pas : écris-le en entier. Sa forme :", "",
     "```json", SKELETON, "```", "",

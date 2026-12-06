@@ -17,6 +17,8 @@ import { planDisturbs, acceptRows } from "../core/ai_disturb.js";
 import { disturbBox } from "./ai_disturb_ui.js";
 import { partHash, asmHash } from "../core/shop_levels.js";
 import { withoutHistory } from "../core/history.js";
+import { loadSkills } from "../skills/catalog.js";
+import { promptSkillIds, skillFilesOf } from "../core/skills_prompt.js";
 
 const st = { ask: "", scope: "assembly", context: true, questions: true, pasted: "", files: [], rows: null, errors: [], skipped: [], done: null };
 const MARK = { create: "+", modify: "~", same: "=", skip: "!" }, COLOR = { create: null, modify: "#0f766e", same: "#64748b", skip: "#b91c1c" };
@@ -39,7 +41,7 @@ export function aiDoor(main) {
     el("p", { class: "muted" }, "Vous dites ce que vous voulez ; l'outil écrit la consigne ; l'IA pose ses questions puis rend un fichier ; vous voyez ce qui sera créé, et où, avant d'accepter. L'outil n'appelle aucune IA : c'est vous qui portez la consigne, et qui rapportez la réponse."))));
   const c1 = el("section", { class: "card" }), c2 = el("section", { class: "card" }), c3 = el("section", { class: "card" }), log = journalBox(), drawLog = () => log.draw();
   page.append(el("div", { class: "ai-grid" }, c1, c2, c3), log, el("p", { class: "muted small" }, "Une seule pièce, interface par interface, avec ses voisines cochées ? ", el("a", { href: "#/interfaces" }, "L'entrevue d'une pièce"), " reste là. Une pièce déjà dans le projet se confie à l'IA par le bouton « IA » de son écran."));
-  const prompt = () => doorPrompt(store.project, st), advise = () => setGuide(doorIssues(st).map((x) => ({ ...x, go: () => { const n = page.querySelector(`[data-door="${x.field}"]`); if (n) n.scrollIntoView({ block: "center", behavior: "smooth" }); } })));
+  const prompt = (o = {}) => doorPrompt(store.project, { ...st, ...o }), advise = () => setGuide(doorIssues(st).map((x) => ({ ...x, go: () => { const n = page.querySelector(`[data-door="${x.field}"]`); if (n) n.scrollIntoView({ block: "center", behavior: "smooth" }); } })));
 
   /* 1 — one sentence */
   function draw1() {
@@ -52,14 +54,15 @@ export function aiDoor(main) {
   }
   /* 2 — the instruction proposed */
   function draw2() {
-    const text = prompt(), lines = text.split("\n"), cut = lines.findIndex((l) => l.startsWith("LANGAGE D'UNE PIÈCE")), head = (cut > 0 ? lines.slice(0, cut) : lines.slice(0, 24)).join("\n").trim();
-    const folder = () => { const files = [{ name: "consigne.md", bytes: stampText("consigne.md", text) }, { name: dwizFileName(p), bytes: stampText(dwizFileName(p), toDwiz(withoutHistory(p))) }];
+    const text = prompt(), lines = text.split("\n"), cut = lines.findIndex((l) => l.startsWith("RÈGLES DU MÉTIER") || l.startsWith("LANGAGE D'UNE PIÈCE")), head = (cut > 0 ? lines.slice(0, cut) : lines.slice(0, 24)).join("\n").trim();
+    const folder = () => { const inZip = prompt({ skillDir: "" }), files = [{ name: "consigne.md", bytes: stampText("consigne.md", inZip) }, { name: dwizFileName(p), bytes: stampText(dwizFileName(p), toDwiz(withoutHistory(p))) }, ...skillFilesOf(st.skills, p).map((f) => ({ name: f.name, bytes: stampText(f.name, f.text) }))];
       download(`${(p.name || "projet").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "projet"}_pour_IA.zip`, new Blob([zip(files)], { type: "application/zip" }), "application/zip"); toast("Dossier téléchargé : la consigne et le projet (.dwiz). Donnez les deux à l'IA.", "success", 5000); };
     c2.replaceChildren(el("h2", null, el("span", { class: "step-no" }, "2"), "La consigne proposée", el("small", { class: "floor-sub" }, "à donner à votre assistant")),
-      el("pre", { class: "ai-prompt", tabindex: "0", "aria-label": "La consigne proposée" }, head, el("span", { class: "muted" }, `\n\n… puis le langage d'une pièce (${lines.length - (cut > 0 ? cut : 24)} lignes), joint à la consigne.`)),
+      el("pre", { class: "ai-prompt", tabindex: "0", "aria-label": "La consigne proposée" }, head, el("span", { class: "muted" }, `\n\n… puis ${(st.skills || []).length ? `les règles du métier (${st.skills.length} skills, leurs règles maison et MUST) et ` : ""}le langage d'une pièce (${lines.length - (cut > 0 ? cut : 24)} lignes), joints à la consigne.`)),
+      ...[(st.skills || []).length ? el("p", { class: "muted small", "data-door-skills": "" }, icon("library"), " Les règles du métier partent avec la consigne — vos règles maison d'abord : ", ...st.skills.map((k, i) => [i ? " · " : "", el("a", { href: `#/skills/${encodeURIComponent(k.id)}/shop` }, k.fr)])) : null].filter(Boolean),
       el("div", { class: "form-actions", style: { justifyContent: "flex-start", flexWrap: "wrap" } },
         btn("Copier la consigne", async () => toast((await copyText(text)) ? "Consigne copiée : collez-la dans votre assistant, puis répondez à ses questions." : "Copie impossible : sélectionnez le texte à la main.", "success", 5000), { primary: true, icon: "copy", disabled: !st.ask.trim(), tip: st.ask.trim() ? "Toute la consigne, le langage d'une pièce compris" : "Dites d'abord ce que vous voulez, à gauche" }),
-        btn("Le dossier (.zip)", folder, { icon: "download", disabled: !st.ask.trim(), tip: "La consigne et le projet entier (.dwiz), pour un assistant à qui l'on donne des fichiers" })));
+        btn("Le dossier (.zip)", folder, { icon: "download", disabled: !st.ask.trim(), tip: "La consigne, le projet entier (.dwiz) et les skills entiers (skill-<id>.md), pour un assistant à qui l'on donne des fichiers" })));
   }
   /* 3 — the answer, and what it would do */
   const take = (texts, skipped = []) => { const r = readAnswer(texts); st.done = null; st.errors = r.errors; st.skipped = skipped; st.rows = r.docs.length ? planAnswer(store.project, r.docs) : null; st.dist = st.rows ? planDisturbs(store.project, st.rows) : null; draw3(); advise(); };      // what each modified artefact disturbs elsewhere (core/ai_disturb.js)
@@ -112,6 +115,7 @@ export function aiDoor(main) {
     c3.replaceChildren(...kids);
   }
   draw1(); draw2(); draw3(); drawLog(); advise();
+  loadSkills(promptSkillIds("door", p)).then((l) => { st.skills = l; if (page.isConnected) draw2(); }).catch(() => {});      // the skills the work follows : core/skills_prompt.js
   const off = store.on("change", (c) => { if (!document.body.contains(page)) return; if (c && c.undo && st.done) { st.done = null; draw3(); } drawLog(); });      // an undo takes the answer back : its summary goes too
   return () => off();
 }

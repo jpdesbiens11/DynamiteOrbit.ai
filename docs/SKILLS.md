@@ -119,9 +119,47 @@ Tout fichier exporté porte la note de la plateforme (`core/brand.js` : en pied 
   et mène au skill.
 - Le **paquet de l'Écosystème** porte `skill-<id>.md` pour l'artéfact visé, et la consigne dit de le lire.
 - Le **Logiciel** : le prompt des exigences porte `requirements`, « tout le logiciel » porte `embedded-sw` et `sw-verification`.
-- **Pas encore** : les consignes qui ouvrent un projet transversal — la porte « Avec l'IA » de l'Atelier, le premier design, « Concevoir avec l'IA » des Exigences, le paquet « tout le projet » (qui ne porte que `co-design`) — ni celles de la DFE, du HIL rig et de la boucle du Logiciel.
+- **Les consignes qui ouvrent ou couvrent un projet transversal** (v0.324.0, § 5 bis) portent les skills des métiers qui s'appliquent.
 - Sur l'écran Skills, le bouton « IA » confie **le skill lui-même** (« bonifie-le avec nos leçons apprises », « relis-le contre
   IPC-7351 ») ; la réponse revient par le même aperçu et entre **au journal des réponses d'IA** : « Revenir à avant » la défait.
+
+## 5 bis. Les skills dans les consignes transversales (v0.324.0)
+
+Demande de JP (5 décembre 2026 : « donner à Claude les bons intrants pour vraiment créer des produits complets avec moins de flou » ; 6 décembre,
+par menu : « Orchestrer un produit complet », en commençant par les skills dans les consignes). **Une seule façon**, `web/js/core/skills_prompt.js` :
+
+- **Quels skills** — `promptSkillIds(genre, projet)` : le cœur de conception de chaque discipline (M : `mech-parts`, `assembly` ; E :
+  `pcba-circuit`, `pcba-layout` ; L : `embedded-sw`, `sw-verification`), **le skill du procédé de chaque pièce** (une pièce suit son procédé ;
+  le jumeau d'une carte et un modèle simplifié laissés de côté) et, pour une carte, `pcb-fab` puis `pcba-assembly` ; `requirements` et
+  `co-design` toujours. Le paquet de tout le projet prend les groupes entiers des disciplines allouées (M · E · L des exigences, sinon ce que
+  le projet porte), leurs procédés, et `dfe-lca` quand une étude existe — `exchangeSkillIds` est cette même liste (il ne portait pas les procédés).
+- **Dans le texte** — `skillsBlock` : chaque skill nommé (`orbit-<id>`), **ses règles maison d'abord** (toutes celles qui sont On, quel que
+  soit leur niveau : elles l'emportent), puis ses **règles MUST** ; ensuite un **index court des autres skills**, non joints, que la personne
+  exporte de Produit › Skills si l'IA le demande. Les SHOULD, les TIP, la revue d'un expert et les livrables restent dans le skill entier.
+- **Dans un .zip** — `skillFilesOf` : les skills entiers en `skill-<id>.md` (le paquet d'échange, la boucle du Logiciel et le paquet DFE :
+  `skills-metier/` ; le dossier de la porte « Avec l'IA » et le paquet de l'Écosystème : à la racine), et le texte dit où ils sont.
+
+| Consigne | Où | Skills (Rover) | Poids de la consigne | dont les skills |
+|---|---|---|---|---|
+| door | Atelier › « Avec l'IA » (`doorPrompt`) | mech-parts, assembly, laser-cutting, am-polymer, requirements, co-design | ~12 800 tokens | ~5 100 |
+| first | « Premier design avec une IA » (`firstDesignPrompt`) | mech-parts, assembly, pcba-circuit, pcba-layout, pcb-fab, pcba-assembly, requirements, co-design | ~19 600 tokens | ~10 500 |
+| reqs : mech | Exigences › « Concevoir avec l'IA » (`designPrompt`) | comme door | ~6 100 tokens | ~5 100 |
+| reqs : elec | idem | pcba-circuit, pcba-layout, pcb-fab, pcba-assembly, requirements, co-design | ~10 100 tokens | ~8 200 |
+| reqs : sw | idem | embedded-sw, sw-verification, requirements, co-design | ~10 100 tokens | ~6 400 |
+| dfe | DFE › « Copier la consigne », `consigne_acv.md` (`lcaPrompt`) | dfe-lca, requirements, co-design | ~4 900 tokens | ~4 300 |
+| hil | HIL rig › IA (`hilPrompt`) | hil, sw-verification, requirements, co-design | ~5 200 tokens | ~4 700 |
+| loop | Logiciel › Boucle IA, `PROMPT.md` (`loopPrompt`) | embedded-sw, sw-verification, requirements, co-design | ~7 300 tokens | ~6 400 |
+| project | Paquet d'échange, Écosystème « tout le projet » (`consigne.md`) | les 18 skills des trois disciplines du Rover et de ses procédés | ~23 000 tokens | ~22 200 |
+
+Mesuré sur le Rover de la démonstration, avec une règle maison, à quatre caractères par token (**une estimation**, pas le compte d'un
+tokenizer) ; l'essai `tests/node/skills_prompt.test.mjs` refait la mesure et tient ce tableau à 25 % près (`SKILL_WEIGHTS=1 node --test tests/node/skills_prompt.test.mjs` l'imprime). Pour comparer : tous les skills
+entiers pèsent aujourd'hui environ **155 000 tokens** (le catalogue a grandi depuis les 46 000 du 4 décembre), toutes les règles MUST
+environ 26 700 — d'où un texte qui ne porte que les MUST de ce qui s'applique. Le paquet de tout le projet reste le plus lourd : il part
+en .zip, avec les skills entiers à côté. Un essai tient, pour chaque consigne, qu'elle nomme chacun de ses skills, porte chacune de leurs
+règles MUST, met la règle maison avant elles et liste les autres skills ; et que chaque écran lit sa liste par `promptSkillIds`.
+
+**Une nouvelle consigne qui ouvre ou couvre un projet transversal** a sa ligne dans `PROMPT_KINDS`, sa liste dans `promptSkillIds`, son
+appel à `skillsBlock` (et `skillFilesOf` si elle part en .zip) et sa place dans l'essai.
 
 ## 6. Dans le dépôt
 

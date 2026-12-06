@@ -13,6 +13,7 @@
 
 
 import { csvRows, reqPrompt } from "../sw/sw_req_import.js";
+import { skillsBlock } from "./skills_prompt.js";
 
 /** The columns of a DynamiteAgile export, in its order — the format of reference (file of the DEMO project, 25 novembre 2026). */
 export const AGILE_COLUMNS = ["key", "external_id", "kind", "stakeholder", "derived_from", "title", "statement", "status", "source", "source_doc", "category", "lifecycle", "criticality",
@@ -168,8 +169,9 @@ function draftNote(R) {
   return ["## Attention : un BROUILLON", `Ces exigences sont en brouillon dans DynamiteAgile (${S.draft} ligne${S.draft > 1 ? "s" : ""} avant « Accepted »${S.tbd ? `, ${S.tbd} valeur${S.tbd > 1 ? "s" : ""} TBD` : ""}). Propose une ÉBAUCHE qui les éprouve : dis ce qui manque, ce qui se contredit, et propose une valeur pour chaque TBD, avec sa raison — ta réponse sert à itérer les exigences dans DynamiteAgile, pas encore à fixer la structure du produit.`, ""];
 }
 /** The prompt that asks an assistant to DESIGN the discipline from its requirements — the needs and the requirements as DynamiteAgile writes
-    them, and what to give back, in the format this tool reads (the door « Avec l'IA » : a .dwiz or its JSON). */
-export function designPrompt(R, disc, project = {}) {
+    them, and what to give back, in the format this tool reads (the door « Avec l'IA » : a .dwiz or its JSON). o : { skills (loaded :
+    core/skills_prompt.js promptSkillIds("reqs", project, { disc })) } */
+export function designPrompt(R, disc, project = {}, o = {}) {
   const D = DISCIPLINES.find((d) => d.id === disc), { needs, reqs } = forDiscipline(R, disc), row = (r) => `- ${keyOf(r)}${r.external_id && r.external_id !== keyOf(r) ? ` (${r.external_id})` : ""} [${r.category || "—"}${r.criticality ? `, criticité ${r.criticality}` : ""}${r.verification_method ? `, preuve ${r.verification_method}` : ""}] ${r.statement}${r.acceptance_criteria ? `\n  Critère d'acceptation : ${r.acceptance_criteria}` : ""}${r.rationale ? `\n  Pourquoi : ${r.rationale}` : ""}`;
   const what = { mech: "les pièces et l'assemblage : pour chaque pièce, sa nature (usinée, moulée, tôle, impression 3D, achetée), sa matière, ses cotes principales et ses interfaces ; l'assemblage qui les monte", elec: "les cartes : pour chaque carte, ses fonctions et ses blocs (alimentation, capteurs, commande des moteurs, liaisons), ses connecteurs et son contour", sw: "le logiciel : ses blocs et leurs liaisons" }[disc];
   return [`Tu conçois la partie ${D.fr.toLowerCase()} (${D.label}) du produit « ${project.name || "sans nom"} » dans DynamiteOrbit.ai, À PARTIR DE SES EXIGENCES. Elles viennent de DynamiteAgile ; les clés (${reqs.slice(0, 2).map(keyOf).join(", ")}…) sont stables : cite-les.`,
@@ -178,5 +180,6 @@ export function designPrompt(R, disc, project = {}) {
     ...(disc === "sw" ? ["Les exigences ci-dessus sont celles du PRODUIT allouées au logiciel : convertis-les au format standard du Logiciel de DynamiteOrbit.ai, décrit ci-dessous — une exigence par clé citée (`id` = la clé), son bloc, ses valeurs, ses entrées et ses sorties. L'outil relit ta réponse par le bouton « IA » du Logiciel (« Coller la réponse »), montre les blocs qu'il poserait, et attend qu'une personne l'applique.", "", reqPrompt()]
       : [`Propose ${what}.`, "Pour chaque élément, la liste des clés d'exigences qu'il tient (`req: [\"…\"]`) ; une exigence que rien ne tient, dis-le.",
         "Réponds par UN bloc ```json``` au format de DynamiteOrbit.ai (un .dwiz : `parts`, `assemblies`, `boards`) ; l'outil le relit par la porte « Avec l'IA », montre ce qui serait créé, et attend qu'une personne l'applique."]),
-    "Une valeur que tu choisis sans qu'une exigence la donne est un EXEMPLE : écris-la, et dis-le. N'invente aucune référence de fabricant."].join("\n");
+    "Une valeur que tu choisis sans qu'une exigence la donne est un EXEMPLE : écris-la, et dis-le. N'invente aucune référence de fabricant.",
+    ...((o.skills || []).length ? ["", skillsBlock(o.skills, project, { head: "## Les règles du métier (skills)" })] : [])].join("\n");
 }

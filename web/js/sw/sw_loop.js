@@ -15,6 +15,7 @@ import { findingsCsv, findingsMd } from "./sw_campaign.js";
 import { forDiscipline, keyOf } from "../core/reqs.js";
 import { oraclesFor, oracleText, verdictWord, benchKind } from "../core/req_oracle.js";
 import { stampText } from "../core/brand.js";
+import { skillsBlock, skillFilesOf } from "../core/skills_prompt.js";
 
 /* what the loop never lets an answer change : the bench and the missions are the yardstick, the board is the hardware */
 const FROZEN_KEYS = ["plant", "profiles", "profile", "missionPlan", "board", "scenario", "id"];
@@ -29,8 +30,9 @@ export function visibleCampaign(C) {
   const counts = { fail: 0, pass: 0, none: 0, uncovered: 0, covered: 0 }; for (const r of rows) counts[r.overall]++;
   return { ...C, profiles, rows, counts, reserve: hidden.size };
 }
-/** The instruction for the assistant, with what failed. */
-export function loopPrompt(project, d, C0) {
+/** The instruction for the assistant, with what failed. o : { skills (loaded : core/skills_prompt.js promptSkillIds("loop")), skillDir (their folder in the
+    package ; none : the text alone) } */
+export function loopPrompt(project, d, C0, o = {}) {
   const C = visibleCampaign(C0), R = project && project.reqs, mine = R ? forDiscipline(R, "sw").reqs : [], fails = C.rows.filter((r) => r.overall === "fail"), unc = C.rows.filter((r) => r.overall === "uncovered"), held = C.rows.filter((r) => r.heldOut);
   const pins = (d.objects || []).filter((o) => o.hw && o.hw.net).map((o) => `${o.id} (${o.name}) → ${o.hw.net} · ${o.hw.pin}`);
   return [
@@ -46,6 +48,7 @@ export function loopPrompt(project, d, C0) {
     "", `LES EXIGENCES DU LOGICIEL (${mine.length}) : voir requirements.md.`, "", `LES INTERFACES HW (gelées, ${pins.length}) :`, ...pins.map((x) => `- ${x}`),
     "", `GENRES DISPONIBLES — ${Object.entries(KINDS).map(([k, K]) => `${k} (entrées ${K.ports.in.map((p) => p.key).join(", ") || "—"} ; sorties ${K.ports.out.map((p) => p.key).join(", ") || "—"} ; paramètres ${K.params.map((p) => p.key).join(", ") || "—"})`).join(" ; ")}.`,
     "", "RÉPONSE ATTENDUE — tes explications, puis UN SEUL bloc ```json avec le logiciel ENTIER, même forme que software.json. Toute valeur que tu changes reste un exemple : ne l'inscris pas dans « sure ».",
+    ...((o.skills || []).length ? ["", skillsBlock(o.skills, project, { head: "RÈGLES DU MÉTIER (skills) :", files: o.skillDir }).trimEnd()] : []),
   ].join("\n");
 }
 /** The requirements of the software, for the assistant : statement and the limits the machine reads. */
@@ -53,11 +56,12 @@ export function requirementsMd(project) {
   const R = project && project.reqs, mine = R ? forDiscipline(R, "sw").reqs : [];
   return stampText("requirements.md", `${["# Exigences du logiciel", "", ...mine.map((r) => { const O = oraclesFor(R, r, benchKind(project)); return `- **${keyOf(r)}** — ${r.statement || r.title || ""}${O.list.length ? `\n  - lu par la machine${O.sure ? "" : " (à confirmer)"} : ${O.list.map(oracleText).join(" ; ")}` : ""}`; })].join("\n")}\n`);
 }
-/** The package : files for a .zip. → [{ name, bytes }] */
-export function loopFiles(project, d, C) {
+/** The package : files for a .zip. o : { skills (loaded) } → [{ name, bytes }] */
+export function loopFiles(project, d, C, o = {}) {
   const V = visibleCampaign(C);      // the holdout set never leaves
-  return [{ name: "PROMPT.md", bytes: stampText("PROMPT.md", `${loopPrompt(project, d, C)}\n`) }, { name: "constat.md", bytes: findingsMd(V) }, { name: "constat.csv", bytes: findingsCsv(V) },
-    { name: "requirements.md", bytes: requirementsMd(project) }, { name: "software.json", bytes: `${JSON.stringify(d, null, 1)}\n` }];
+  const sk = skillFilesOf(o.skills, project, "skills-metier/").map((f) => ({ name: f.name, bytes: stampText(f.name, f.text) }));
+  return [{ name: "PROMPT.md", bytes: stampText("PROMPT.md", `${loopPrompt(project, d, C, { skills: o.skills, skillDir: sk.length ? "skills-metier/" : undefined })}\n`) }, { name: "constat.md", bytes: findingsMd(V) }, { name: "constat.csv", bytes: findingsCsv(V) },
+    { name: "requirements.md", bytes: requirementsMd(project) }, { name: "software.json", bytes: `${JSON.stringify(d, null, 1)}\n` }, ...sk];
 }
 
 /** An answer read back : the software it carries, made a candidate. → { ok, doc, errors: [text], kept: [text], lines: [text] } */

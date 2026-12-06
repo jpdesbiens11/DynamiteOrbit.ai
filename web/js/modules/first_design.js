@@ -7,6 +7,8 @@ import { go } from "../core/app.js";
 import { store } from "../core/store.js";
 import { firstDesignPrompt, readFirstDesign } from "../core/first_design.js";
 import { REVIEW_KINDS } from "../core/review.js";
+import { loadSkills } from "../skills/catalog.js";
+import { promptSkillIds } from "../core/skills_prompt.js";
 
 const HINT = "Plus la description est précise, plus l'entrevue est courte. Dites : ce que fait le produit ; où il vit (températures, eau, poussière) ; son énergie et ses tensions ; les pièces que vous imaginez et ce qui est acheté ; les dimensions connues ; les efforts ; la quantité visée.";
 
@@ -16,6 +18,8 @@ export function openFirstDesign(seed = {}) {
   const answer = el("textarea", { rows: 6, spellcheck: false, placeholder: "Collez ici le fichier rendu par l'assistant à la fin de l'entrevue (l'objet JSON complet), ou déposez-le avec « Choisir un fichier ».", style: { width: "100%", fontFamily: "var(--mono, monospace)", fontSize: ".78rem" } });
   const out = el("div", { class: "fd-preview" }), create = btn("Créer le projet", null, { primary: true, icon: "check", disabled: true });
   let read = null;
+  const books = loadSkills(promptSkillIds("first", null)).catch(() => []);      // the skills a first design follows, the board's processes too (core/skills_prompt.js)
+  const promptNow = async () => firstDesignPrompt({ description: desc.value, name: name.value.trim(), skills: await books });
   const show = () => {
     out.replaceChildren(); read = null; create.disabled = true;
     if (!answer.value.trim()) return;
@@ -40,8 +44,8 @@ export function openFirstDesign(seed = {}) {
     el("p", { class: "muted small" }, "Le même geste que le Project Starter de DynamiteAgile : vous copiez le prompt, l'assistant de votre choix mène l'entrevue — une question à la fois, des réponses à cliquer — puis rend un fichier. L'outil le relit, construit, calcule, et vous présente le tout à passer en revue. Rien ne quitte votre poste sans votre geste."),
     el("h3", null, "1. Décrivez le produit"), el("div", { class: "form-row" }, field("Nom du produit", name)), desc, el("p", { class: "muted small" }, HINT),
     el("div", { class: "form-actions", style: { justifyContent: "flex-start", flexWrap: "wrap" } },
-      btn("Copier le prompt d'entrevue", async () => { await copyText(firstDesignPrompt({ description: desc.value, name: name.value.trim() })); toast("Prompt copié : collez-le dans votre assistant IA et répondez à ses questions.", "success", 6000); }, { primary: true, icon: "copy" }),
-      btn("Télécharger le prompt (.md)", () => download("premier_design_prompt.md", firstDesignPrompt({ description: desc.value, name: name.value.trim() }), "text/markdown"), { icon: "download" }),
+      btn("Copier le prompt d'entrevue", async () => { await copyText(await promptNow()); toast("Prompt copié : collez-le dans votre assistant IA et répondez à ses questions.", "success", 6000); }, { primary: true, icon: "copy" }),
+      btn("Télécharger le prompt (.md)", async () => download("premier_design_prompt.md", await promptNow(), "text/markdown"), { icon: "download" }),
       btn("Voir un exemple", async () => { const d = await import("../demo/demo_first_design.js"); if (!desc.value.trim()) desc.value = d.FIRST_DESIGN_DESCRIPTION; if (!name.value.trim()) name.value = "Module de température CAN"; answer.value = d.FIRST_DESIGN_ANSWER; show(); toast("Exemple chargé : la description d'un module de température, et le fichier qu'un assistant rend après l'entrevue.", "info", 6000); }, { icon: "sparkle", tip: "Remplit la description et la réponse avec un exemple complet : boîtier moulé, couvercle, platine, carte, analyses" })),
     el("h3", null, "2. Chargez le fichier rendu par l'assistant"), answer,
     el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, btn("Choisir un fichier…", pick, { icon: "upload" })), out,

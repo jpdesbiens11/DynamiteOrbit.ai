@@ -17,6 +17,8 @@ import { confidentialNote, stampText } from "../core/brand.js";
 import { ecoFiles } from "../core/eco.js";
 import { snapshotLists, journalChange } from "../core/ai_door.js";
 import { lcaDocModel, lcaSlides, figureOf, num } from "../core/lca_doc.js";
+import { loadSkills } from "../skills/catalog.js";
+import { promptSkillIds } from "../core/skills_prompt.js";
 import { lcaFiles, lcaPrompt, readLcaAnswer, lcaPlan, applyLcaAnswer, LCA_FORMAT } from "../core/lca_ai.js";
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document", PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -58,13 +60,15 @@ export function exportButtons(getR) {
 
 /* ---------- the round trip with an AI ---------- */
 const ctxOf = (R) => ({ inv: R.inv, tot: R.tot, alts: R.alts, findings: R.findings, recos: R.recos });
+/** The skills the analysis follows (core/skills_prompt.js : dfe-lca, requirements, co-design), house rules first. */
+const dfeSkills = () => loadSkills(promptSkillIds("dfe", store.project)).catch(() => []);
 /** The files of the package : the analysis, then the whole product as the Écosystème packs it. */
-export function packFiles(R) {
+export function packFiles(R, skills = []) {
   const p = store.project, product = ecoFiles(p, { target: { key: "project", label: `tout le projet « ${p.name || ""} »` }, screen: "DFE", ask: "Analyse du cycle de vie (GES) : voir consigne_acv.md à la racine du paquet.", keep: "Le design : rends seulement l'analyse.", done: "Chaque facteur a une source publique nommée et sa lecture.", questions: false, toDwiz });
-  return lcaFiles(p, { ...ctxOf(R), product });
+  return lcaFiles(p, { ...ctxOf(R), skills, product });
 }
-function pack(R) {
-  const f = packFiles(R);
+async function pack(R) {
+  const f = packFiles(R, await dfeSkills());
   download(`${base()}_pour_IA.zip`, new Blob([zip(f.map((x) => ({ name: x.name, bytes: stampText(x.name, x.text) })))], { type: "application/zip" }), "application/zip");
   toast(`Paquet DFE téléchargé : ${f.length} fichiers. Donnez-le à votre assistant avec consigne_acv.md ; rapportez sa réponse par « Ramener la réponse ».`, "success", 8000);
 }
@@ -73,7 +77,7 @@ export function aiButtons(getR) {
   const R = getR(), s = R && R.study, x = (label, k, fn, o) => { const b = btn(label, fn, o); b.dataset.dfeAi = k; return b; };
   return el("div", { class: "dfe-ai" }, el("div", { class: "form-actions" },
     x("Paquet pour l'IA (.zip)", "pack", () => { const r = getR(); if (r) pack(r); }, { small: true, primary: true, icon: "download", tip: "La consigne, l'inventaire, l'analyse gardée (la base à mettre à jour), les références, le format de la réponse, et tout le produit" }),
-    x("Copier la consigne", "prompt", async () => { const r = getR(); if (!r) return; toast((await copyText(lcaPrompt(store.project, ctxOf(r)))) ? "Consigne copiée : collez-la dans votre assistant, avec le paquet." : "Copie impossible : ouvrez consigne_acv.md dans le paquet.", "success", 5000); }, { small: true, icon: "copy" }),
+    x("Copier la consigne", "prompt", async () => { const r = getR(); if (!r) return; toast((await copyText(lcaPrompt(store.project, { ...ctxOf(r), skills: await dfeSkills() }))) ? "Consigne copiée : collez-la dans votre assistant, avec le paquet." : "Copie impossible : ouvrez consigne_acv.md dans le paquet.", "success", 5000); }, { small: true, icon: "copy" }),
     x("Ramener la réponse…", "import", () => openDfeImport(getR), { small: true, primary: true, icon: "upload", tip: `La réponse de l'assistant (${LCA_FORMAT}) : un aperçu ligne par ligne, puis une étape annulable` })),
     s && s.ai ? el("p", { class: "small" }, badge("IA", "warn"), ` Réponse appliquée le ${String(s.ai.when).slice(0, 10)} : ${s.ai.lines} ligne${s.ai.lines > 1 ? "s" : ""}. ${s.ai.summary || ""}`) : el("p", { class: "muted small" }, "Aucune réponse d'IA appliquée. Le bouton « IA » en tête du volet de gauche ouvre le même aller-retour."));
 }

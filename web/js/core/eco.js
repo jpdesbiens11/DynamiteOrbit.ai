@@ -8,7 +8,7 @@
    how one will know it worked) ; the system's dictation types in those fields — the tool calls no AI and opens no microphone.
    Pure : no page, no store. The package itself is a list of text files (ecoFiles) ; the screen zips them (modules/eco.js). */
 
-import { skillSingle } from "./skills.js";
+import { skillsBlock, skillFilesOf } from "./skills_prompt.js";
 import { aiBlock } from "./memory.js";
 import { flatAsm, isSub } from "./asm_levels.js";
 import { natureOf } from "./shop_levels.js";
@@ -122,10 +122,11 @@ export function ecoBrief(project, o = {}, map = ecoMap(project)) {
     "1. Lis `cadre.md` : les règles que l'outil vérifie (avec leur niveau de vérification) et celles du projet. Une règle du projet l'emporte sur une habitude.",
     "2. Lis `dependances.md` : avant de changer un artéfact, regarde ce qui en dépend ; dis le compromis quand une règle en gêne une autre.",
     "3. Lis `verifications.md` et `etat.md` : ce qui est à corriger, ce qui est revu, ce qui est gelé — ne touche pas à ce qui est gelé.",
-    ...((o.skills || []).length ? [`3 bis. Lis ${o.skills.map((k) => `\`skill-${k.id}.md\``).join(", ")} : les règles du métier de l'artéfact visé (MUST · SHOULD · TIP), avec la revue d'un expert et les livrables. Les règles maison l'emportent ; une règle MUST se tient, ou tu dis pourquoi.`] : []),
+    ...((o.skills || []).length ? [`3 bis. Lis ${o.skills.map((k) => `\`skill-${k.id}.md\``).join(", ")} : les règles du métier (MUST · SHOULD · TIP), avec la revue d'un expert et les livrables — leurs règles maison et MUST sont plus bas. Les règles maison l'emportent ; une règle MUST se tient, ou tu dis pourquoi.`] : []),
     o.questions ? "4. Pose-moi tes questions d'abord, une à la fois, avant de rendre quoi que ce soit." : "4. Si une information manque, dis-le plutôt que de l'inventer ; une valeur que tu proposes est un exemple à confirmer.",
     "5. Rends SEULEMENT les artéfacts que tu crées ou modifies, chacun complet, en .dwiz (une ligne « dwiz … » en tête) : garde les id et les clés (key) des interfaces ; une pièce importée en STEP ne se modifie pas.",
     "6. Termine par « Ce que cela dérange » : les artéfacts qui dépendent de ce que tu as changé, et ce qu'il faut y revoir (interfaces, accouplements, DFx, cas à relancer, dessins à refaire).", "",
+    ...((o.skills || []).length ? [skillsBlock(o.skills, project, { head: "## Les règles du métier", files: "" })] : []),
     "## Comment la réponse revient", "", "La personne rapporte ta réponse dans DynamiteOrbit.ai : le bouton « IA » de l'écran pour un artéfact, ou la porte « Avec l'IA » de l'Atelier pour plusieurs pièces et assemblages (.dwiz, .json ou .zip). Elle voit un aperçu, applique en une étape annulable ; un point de restauration se pose tout seul.", ""].join("\n");
 }
 
@@ -149,7 +150,7 @@ export function ecoFiles(project, o = {}) {
   files.push({ name: "etat.md", text: md(["# État du produit", "", `- Itération MVP : ${c.mvp ? `${c.mvp.name} — ${c.mvp.fr}` : "aucune"}`, `- Révisions : ${c.revs.frozen} gelée(s), ${c.revs.released} libérée(s), ${c.revs.rejected} refusée(s)`,
     ...c.revs.last.map((r) => `  - ${r.key} : ${r.pn} rév. ${r.rev} (${r.fr}) — ne change plus`), `- Point de restauration « ici » : ${project.history && project.history.head ? project.history.head : "aucun"}`, ""]) });
   if (o.language) files.push({ name: "langage.md", text: o.language });
-  for (const k of o.skills || []) files.push({ name: `skill-${k.id}.md`, text: skillSingle(k, project) });      // the rule books of the trade (core/skills.js), house rules first
+  files.push(...skillFilesOf(o.skills, project));      // the rule books of the trade (core/skills.js), house rules first
   return files;
 }
 /** An imported STEP part keeps its geometry here : the package carries a mark in its place. */

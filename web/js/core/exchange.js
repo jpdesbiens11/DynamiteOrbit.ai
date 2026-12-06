@@ -19,8 +19,7 @@ import { EXCHANGE_KINDS, EXCHANGE_CLASSES, REGENERATED, artefactsOf, fieldsOf, w
 import { ensureUids, artefactUid, uidFor, originOf, isLocked, isUid, originKind } from "./uid.js";
 import { ecoMap, ecoImpact, ecoFiles, EDGE_KINDS } from "./eco.js";
 import { aiBlock } from "./memory.js";
-import { activeRules, skillSingle, agentName } from "./skills.js";
-import { SKILLS } from "../skills/catalog.js";
+import { promptSkillIds, skillsBlock, skillFilesOf } from "./skills_prompt.js";
 import { branchNames, pointOf } from "./history.js";
 
 export const EXCHANGE_FORMAT = "dynamiteorbit/exchange@1";
@@ -76,23 +75,10 @@ export function artefactFile(a, taken = new Set()) {
   return { path, doc, extra };
 }
 
-/* ---------- the skills the project's trades follow ---------- */
-const GROUP_OF = { mech: "mech", elec: "elec", sw: "soft" };
-/** The skills of the disciplines the project allocates (its requirements : M · E · L ; else what it holds), with « requirements » and « co-design »
-    always, and « dfe-lca » when it has a life-cycle study. → [skill id] */
-export function exchangeSkillIds(project) {
-  const p = project || {}, alloc = Object.values((p.reqs && p.reqs.alloc) || {});
-  const on = alloc.length ? { mech: alloc.some((a) => a && a.mech), elec: alloc.some((a) => a && a.elec), sw: alloc.some((a) => a && a.sw) }
-    : { mech: !!((p.parts || []).length || (p.assemblies || []).length), elec: !!(p.boards || []).length, sw: !!(p.software || []).length };
-  const ids = SKILLS.filter((s) => Object.entries(GROUP_OF).some(([d, g]) => on[d] && s.group === g)).map((s) => s.id);
-  if ((p.lca || []).length) ids.push("dfe-lca");
-  return [...new Set([...ids, "requirements", "co-design"])];
-}
-/** The MUST rules of a skill, the house rules first : what the instruction carries in its text. */
-function mustLines(skill, project) {
-  const rows = activeRules(skill, project).filter((r) => r.level === "must");
-  return [`### ${skill.fr || skill.title} — \`${agentName(skill)}\` (${rows.length} MUST)`, "", ...rows.map((r) => `- ${r.id}${r.origin === "house" ? " (maison)" : ""} ${r.text}`), ""];
-}
+/* ---------- the skills the project's trades follow (core/skills_prompt.js : one way for every instruction) ---------- */
+/** The skills of the disciplines the project allocates (its requirements : M · E · L ; else what it holds), the skill of each process its parts
+    and boards follow, « requirements » and « co-design » always, and « dfe-lca » when it has a life-cycle study. → [skill id] */
+export const exchangeSkillIds = (project) => promptSkillIds("project", project);
 
 /* ---------- the package ---------- */
 /** The manifest and the files of the package. o : { ask, keep, done, questions, screen, target ({ key, label }), skills (loaded skill objects),
@@ -118,7 +104,7 @@ export function exchangeFiles(project, o = {}) {
     left_out: out.map((x) => ({ key: x.key, class: x.cls, what: x.fr, how: x.how })), regenerated: REGENERATED.map((r) => ({ what: r.what, how: r.how })) };
   /* the context of the ecosystem (core/eco.js), in its folder : its projet.dwiz and its instruction are replaced by the files above */
   const eco = ecoFiles(project, { ...o, skills: [] }).filter((f) => !["consigne.md", "projet.dwiz"].includes(f.name)).map((f) => ({ name: `contexte/${f.name}`, text: f.text }));
-  const skills = (o.skills || []).map((k) => ({ name: `skills-metier/skill-${k.id}.md`, text: skillSingle(k, p) }));
+  const skills = skillFilesOf(o.skills, p, "skills-metier/");
   const body = [...files, ...eco, ...skills];
   const bytes = body.reduce((s, f) => s + new TextEncoder().encode(f.text).length, 0);
   manifest.size = { files: body.length + 4, bytes };
@@ -158,8 +144,7 @@ function instruction(p, M, map, o) {
     o.questions !== false ? "4. Pose-moi tes questions d'abord, une à la fois, avant de changer quoi que ce soit." : "4. Si une information manque, dis-le plutôt que de l'inventer ; une valeur que tu proposes est un exemple à confirmer, écrite dans les notes de l'artéfact.",
     "5. Change les fichiers en place ; ne renvoie que ce que tu as changé (avec `manifest.json`), ou tout le paquet. Écris `returned_by` dans le manifeste.",
     "6. Termine par « Ce que cela dérange » : les artéfacts qui dépendent de ce que tu as changé, et ce qu'il faut y revoir (interfaces, accouplements, DFx, cas à relancer, dessins).", "",
-    "## Les règles du métier", "", `Les skills des disciplines du projet sont entiers dans \`skills-metier/\`. Leurs règles MUST, ci-dessous, se tiennent — ou tu dis pourquoi elles ne peuvent pas l'être, jamais en silence ; les règles maison l'emportent. Cite l'id d'une règle quand un choix en découle.`, "",
-    ...(o.skills || []).flatMap((k) => mustLines(k, p)),
+    ...((o.skills || []).length ? [skillsBlock(o.skills, p, { head: "## Les règles du métier", files: "skills-metier/" })] : []),
     "## Comment le paquet revient", "", "La personne rapporte le paquet dans DynamiteOrbit.ai (Produit ▸ Écosystème ▸ « Rapporter un paquet ») : l'outil compare chaque artéfact à la base du manifeste et à la version du projet aujourd'hui, montre ce qui change et ce qui est en conflit, applique en une étape annulable et pose un point de restauration.", ""].join("\n");
 }
 function excluded(M) {

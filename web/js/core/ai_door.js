@@ -14,6 +14,7 @@ import { aiBlock } from "./memory.js";
 import { autoNote } from "./memory_auto.js";
 import { findDwiz, fromDwiz } from "./dwiz.js";
 import { anticipatedInterfaces } from "./prompts.js";
+import { skillsBlock } from "./skills_prompt.js";
 import { aiDiff } from "./ai_loop.js";
 import { natureOf } from "./shop_levels.js";
 import { validateSpec } from "../cad/build.js";
@@ -31,7 +32,7 @@ const scopeOf = (k) => SCOPES.find((s) => s.key === k) || SCOPES[0];
 const j = (o) => JSON.stringify(o, null, 1);
 
 /** The instruction to carry to an assistant. o : { ask (one sentence, the person's words), scope, context (give the parts of the project and their
-    free interfaces), questions (the assistant asks before it answers) } → text */
+    free interfaces), questions (the assistant asks before it answers), skills (the loaded skills : core/skills_prompt.js), skillDir (their folder in the .zip ; none : a text alone) } → text */
 export function doorPrompt(project, o = {}) {
   const S = scopeOf(o.scope), P = project || {}, parts = P.parts || [], L = [];
   L.push(`Tu es un concepteur mécanique senior. Tu vas m'aider à définir ${S.say} d'un produit mécatronique pour la plateforme DynamiteOrbit.ai, qui construira chaque pièce en 3D directement à partir de ta réponse. On commence toujours par les INTERFACES : ce qu'une pièce relie la définit.`);
@@ -52,7 +53,10 @@ export function doorPrompt(project, o = {}) {
     S.key === "assembly" ? `{ "parts": [ { …pièce complète… }, … ],\n  "assemblies": [ { "dw": "assembly/1", "id": "ASM-…", "name": "…", "instances": [ { "id": "i1", "part": "<id d'une pièce>", "fixed": true }, { "id": "i2", "part": "…" } ] } ] }`
       : S.key === "parts" ? `{ "parts": [ { …pièce complète… }, { …pièce complète… } ] }` : `{ "parts": [ { …pièce complète… } ] }`, "```",
     "", "Si je t'ai aussi confié une carte électronique (« dw »: \"board/1\") ou la feuille d'un dessin (« dw »: \"drawing/1\"), renvoie-la ENTIÈRE, avec son \"id\", dans \"boards\" ou \"drawings\" du même objet : la plateforme les relit comme les pièces.",
-    "", "LANGAGE D'UNE PIÈCE (à respecter à la lettre) :", "", LANGUAGE_REFERENCE);
+    "");
+  const rules = skillsBlock(o.skills, P, { head: "RÈGLES DU MÉTIER (skills) :", files: o.skillDir });      // the skills the work follows, house rules first (core/skills_prompt.js promptSkillIds("door"))
+  if (rules) L.push(rules);
+  L.push("LANGAGE D'UNE PIÈCE (à respecter à la lettre) :", "", LANGUAGE_REFERENCE);
   return L.join("\n");
 }
 

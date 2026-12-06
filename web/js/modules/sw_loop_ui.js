@@ -12,6 +12,8 @@ import { zip } from "../core/zip.js";
 import { snapshotLists, journalChange } from "../core/ai_door.js";
 import { verdictWord } from "../core/req_oracle.js";
 import { campaignRun } from "../sw/sw_campaign.js";
+import { loadSkills } from "../skills/catalog.js";
+import { promptSkillIds } from "../core/skills_prompt.js";
 import { loopFiles, loopPrompt, readCandidate, compareCampaigns, compareMd } from "../sw/sw_loop.js";
 import { rememberCampaign, missionsOf } from "./sw_lean_ui.js";
 import { missionSig } from "../sw/sw_req_missions.js";
@@ -23,9 +25,10 @@ const stamp = (C) => `${(C.design || "logiciel").toLowerCase()}_${new Date().toI
 export function loopSection(d, C0) {
   /* the gate compares a version with the campaign it replays : missions changed since (the requirements, their readings) — play it again first */
   const stale = !!C0 && C0.sig !== missionSig(missionsOf(d)), C = stale ? null : C0;
-  const pack = btn("Paquet pour l'IA (.zip)", () => { download(`boucle_ia_${stamp(C)}.zip`, zip(loopFiles(store.project, d, C)), "application/zip"); toast("Paquet écrit : PROMPT.md, constat, exigences, software.json. Donnez-le à votre assistant ; collez sa réponse ici.", "success", 7000); }, { small: true, primary: true, icon: "download", disabled: !C, tip: "La consigne, le constat, les exigences et le logiciel — ce qui échoue est à corriger, les interfaces HW, le banc et les missions ne changent pas" });
+  const books = loadSkills(promptSkillIds("loop", store.project)).catch(() => []);      // the skills the software follows, house rules first (core/skills_prompt.js)
+  const pack = btn("Paquet pour l'IA (.zip)", async () => { download(`boucle_ia_${stamp(C)}.zip`, zip(loopFiles(store.project, d, C, { skills: await books })), "application/zip"); toast("Paquet écrit : PROMPT.md, constat, exigences, software.json, les skills du logiciel. Donnez-le à votre assistant ; collez sa réponse ici.", "success", 7000); }, { small: true, primary: true, icon: "download", disabled: !C, tip: "La consigne, le constat, les exigences et le logiciel — ce qui échoue est à corriger, les interfaces HW, le banc et les missions ne changent pas" });
   pack.dataset.swLoopPack = "";
-  const copy = btn("Copier la consigne", async () => toast((await copyText(loopPrompt(store.project, d, C))) ? "Consigne copiée." : "Copie impossible.", "info"), { small: true, icon: "copy", disabled: !C });
+  const copy = btn("Copier la consigne", async () => toast((await copyText(loopPrompt(store.project, d, C, { skills: await books }))) ? "Consigne copiée." : "Copie impossible.", "info"), { small: true, icon: "copy", disabled: !C });
   const read = btn("Lire la nouvelle version…", () => openLoop(d, C), { small: true, icon: "upload", disabled: !C, tip: "La réponse de l'assistant : la campagne entière est rejouée sur elle, et elle n'est acceptée que sans régression" });
   read.dataset.swLoopRead = "";
   return el("div", { class: "side-section", "data-fold-note": C ? "3 gestes" : "après la campagne", "data-sw-loop": "" }, el("h3", null, "Boucle IA"),

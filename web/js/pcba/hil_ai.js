@@ -7,6 +7,7 @@
 
 import { rigState, channelName, pinsText, boardName, INSTRUMENTS, NATURES, FAULTS, TARGETS } from "./hil_rig.js";
 import { recordFormatOf } from "./hil_runs.js";
+import { skillsBlock } from "../core/skills_prompt.js";
 
 export const HIL_FORMAT = "dynamiteorbit/hil-rig@1";
 /** What is handed over : the rig and its settings. */
@@ -18,13 +19,14 @@ export function hilDoc(project, rig) {
     settings: { target: S.target, off: [...S.off], notes: S.notes, shunt_uohm: S.shunt ? S.shunt.uohm : null, shunt_confirmed: !!(S.shunt && S.shunt.sure) },
     targets: TARGETS.map((t) => t.id), record_format: recordFormatOf(rig.d) };      // a module's columns, or a vehicle's
 }
-/** The instruction, written like a task given to a bench technician. */
-export function hilPrompt(project, rig, ask = "") {
+/** The instruction, written like a task given to a bench technician. o : { skills (loaded : core/skills_prompt.js promptSkillIds("hil")) } */
+export function hilPrompt(project, rig, ask = "", o = {}) {
   return [`Tu prépares le HIL rig du projet « ${(project && project.name) || ""} » (DynamiteOrbit.ai). Le fichier joint (${HIL_FORMAT}) décrit le rig tel que l'outil l'a généré de la Table du labo : ${rig.channels.length} channels, par nature (stimuli, sorties, bus, debug), chacun avec son instrument, ses broches, ses nets, sa plage, ses fautes et l'entrée ou la sortie du logiciel qu'il atteint.`,
     ask ? `Ce que je veux : ${ask}` : "Ce que je veux : relis le rig comme un technicien de banc HIL et dis ce qui manque pour le monter.",
     `Rends UN JSON au format ${HIL_FORMAT}, dans un bloc de code, avec seulement « settings » : { target (un de ${TARGETS.map((t) => t.id).join(", ")}), off (les clés des channels à ne pas câbler), notes ({ clé du channel: texte court — l'instrument du labo, sa borne, sa plage }), shunt_uohm (la valeur du shunt hors carte, en µΩ, si tu en proposes une) }, et « summary » (une phrase).`,
     "Ne change pas les channels eux-mêmes : ils viennent des cartes. Ne rends ni relevé ni verdict. Une valeur du shunt que tu proposes restera un exemple jusqu'à ce qu'une personne la confirme.",
-    `Format des relevés que le vrai rig rapportera : ${recordFormatOf(rig.d)}`].join("\n\n");
+    `Format des relevés que le vrai rig rapportera : ${recordFormatOf(rig.d)}`,
+    ...((o.skills || []).length ? [skillsBlock(o.skills, project, { head: "## Les règles du métier (skills)" }).trimEnd()] : [])].join("\n\n");
 }
 /** The answer read back : a JSON, or a text holding one in a code block. → { ok, answer, problems } */
 export function readHilAnswer(text) {
