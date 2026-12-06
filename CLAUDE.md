@@ -28,7 +28,10 @@ de v0.177.0 est remplacé en v0.178.0 par la fusée qui quitte le compas — JP,
   (Prochaine · En attente · Question · Écarté), puis un menu « Par où reprendre ». Ne jamais reproposer une entrée « Écarté » sans le dire. **À la fin
   d'une séance**, écrire ce qui a été décidé (options vues et pourquoi), écarté, mis de côté (et quand le rouvrir), la file de travail et les questions
   ouvertes, plus une entrée « Séance » : `--memory <entrées.mjs>` de `tools/mate.mjs` pour une itération, sinon `node tools/memory.mjs add` ; JP les relit
-  à la fusion (« Depuis Drive… »). Une entrée dit d'où elle vient (« JP, par menu », un message cité).
+  à la fusion (« Depuis Drive… »). **Le fichier d'entrées dit son heure** (`export const when = "…"`, ou `--when`) : une itération rejouée (la
+  session 🔀 MIX sur le fichier du propriétaire) redonne alors les mêmes entrées ; sans heure, l'outil date de l'exécution et le dit
+  (`readEntriesWith` de `tools/memory.mjs`, v0.346.0). Une entrée qui en ferme une la nomme par son numéro, son genre et son titre : elle la
+  ferme ; ce qui ne correspond pas est dit, jamais avalé. Une entrée dit d'où elle vient (« JP, par menu », un message cité).
 - **Itérer un design sans rien perdre** (JP, 27 novembre 2026 : « just modify what you need to and try keeping as much as possible of the
   rest untouched. We will iterate several time that way and I don't want to loose any good ideas in the process ») : un nouveau concept part
   sur sa branche de l'historique ; on ne change que ce que le concept demande, on garde le reste tel quel (pièces, assemblages, calculs,
@@ -261,7 +264,7 @@ les mêmes préfixes.
   l'Historique**, jamais une entrée. **Rien ne s'efface** : une entrée se ferme (faite, répondue, remise en question) et se rouvre. Elle vit dans le
   `.dwiz` juste après la description, ses comptes et son mini-scrum en commentaire (`memoryNote`), **hors des points de restauration** (`SKIP` de
   `core/history.js` : revenir à un point ne défait aucune décision), **fusionnée par numéro** quand on lit le fichier d'un coéquipier ou une itération
-  de Claude (`mergeMemory` ; « Depuis Drive… » d'un produit identique n'apporte que la mémoire), dans le miroir d'équipe, dans la sauvegarde (le
+  de Claude (`mergeMemory` ; « Depuis Drive… » d'un produit identique n'apporte que la mémoire ; **la même entrée** : même numéro avec même date et même auteur, ou même numéro, même genre et même titre — une itération rejouée, v0.346.0 —, sa dernière modification ou fermeture l'emporte, `touched`, `sameEntry`), dans le miroir d'équipe, dans la sauvegarde (le
   `.dwiz` même) et dans le dossier complet (`Mémoire du projet.md`, la carte en .svg). **La carte du mini-scrum est dessinée une fois** (`scrumFigure` de `web/js/core/memory_card.js`,
   sur une feuille comme les figures de la DFE) : l'arbre des branches, ce qui attend en tuiles, les prochaines actions en étapes, les décisions en
   tableau, les questions et leur jauge, l'écarté barré — la même à l'écran, dans la fenêtre « Reprendre » (après deux heures sans ouvrir le projet, ou à la demande par le

@@ -8,7 +8,10 @@
    is overwritten : the iteration is a file of its own, dropped next to theirs.
    Tools only : node.
 
-   node tools/mate.mjs <their.project.dwiz> <out.dwiz> --script <iteration.mjs> [--from P13] [--label "…"] [--branch "…"] [--note "…"] [--by Claude] [--memory <entrées.mjs|.json>]
+   node tools/mate.mjs <their.project.dwiz> <out.dwiz> --script <iteration.mjs> [--from P13] [--label "…"] [--branch "…"] [--note "…"] [--by Claude] [--memory <entrées.mjs|.json>] [--when ISO]
+   --when : the time of the point the iteration poses (this run by default) — and of its memory entries that do not say theirs, unless their
+   file says its own `when` (tools/memory.mjs readEntriesWith). A REPLAY of the iteration (the 🔀 MIX replaying what a 📐 DSG session played)
+   gives the same time, so its entries are the same entries : a closure by id in the next iteration closes them in both files (v0.346.0).
    The script exports `default (doc, ctx) => changes | void` : it may change `doc` (the product of the start point) in place, or return
    { set: { "board:ID": {…}, "part:ID": {…}, "key:software": … }, remove: ["part:ID", …] }.
    ctx.experience : the lessons the iteration starts from — the base memory of the platform, the team's (--team), the project's confirmed (core/experience.js).
@@ -97,17 +100,28 @@ export function overlaps(theirs, project, from) {
 /** What the person's product has that the iteration does not carry (an iteration from an older point, --from). → keys */
 export function leftOut(theirs, project) { const b = prints(project); return [...prints(theirs).keys()].filter((k) => !b.has(k)); }
 
+/** The memory entries of an iteration (--memory), merged into its file : an entry without its time takes the file's `when`, else o.when (--when),
+    else the time of the point the iteration posed (o.point) — said, a replay would date it otherwise. Changes project.memory in place.
+    o : { by, when, point } → { added, changed, renamed, unmatched, notes, lines } */
+export async function withMemory(project, file, o = {}) {
+  const { readEntriesWith, withEntries, entriesReport } = await import("./memory.mjs");
+  const got = await readEntriesWith(file, project.memory || [], o.by || "Claude", { when: o.when, now: o.point && o.point.at }), r = withEntries(project, got.entries);
+  project.memory = r.project.memory;
+  return { added: r.added, changed: r.changed, renamed: r.renamed, unmatched: r.unmatched, notes: got.notes, lines: entriesReport(r, got.notes) };
+}
+
 const arg = (name, argv) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : undefined; };
 async function main(argv) {
   const [base, out] = argv; const script = arg("script", argv);
-  if (!base || !out || !script) { console.error("usage : node tools/mate.mjs <their.project.dwiz> <out.dwiz> --script <iteration.mjs> [--from P13] [--label …] [--branch …] [--note …] [--by Claude] [--memory entrées.mjs] [--team <Expérience d'équipe.dwiz>]"); process.exit(2); }
+  if (!base || !out || !script) { console.error("usage : node tools/mate.mjs <their.project.dwiz> <out.dwiz> --script <iteration.mjs> [--from P13] [--label …] [--branch …] [--note …] [--by Claude] [--memory entrées.mjs] [--when ISO] [--team <Expérience d'équipe.dwiz>]"); process.exit(2); }
   const theirs = fromDwiz(readFileSync(base, "utf8")), mod = await import(pathToFileURL(resolve(script)).href);
   const asked = arg("from", argv), team = arg("team", argv) ? (await import("./memory.mjs")).readTeam(arg("team", argv)) : null;      // the experience of the team (core/team_experience.js) : the iteration reads its lessons
   const { allLessons } = await import("../web/js/core/experience.js"), experience = (p) => allLessons(p, { team });
-  const { project, point, kept, from } = iteration(theirs, (doc, more) => mod.default(doc, { from: asked || historyOf(JSON.parse(JSON.stringify(theirs))).head, experience: experience(theirs), ...more }), { from: asked, label: arg("label", argv), note: arg("note", argv), branch: arg("branch", argv), by: arg("by", argv) });
+  const when = arg("when", argv); if (when !== undefined && !Number.isFinite(Date.parse(when))) { console.error(`--when : une date ISO (2026-12-06T14:00:00Z), pas « ${when} »`); process.exit(2); }
+  const { project, point, kept, from } = iteration(theirs, (doc, more) => mod.default(doc, { from: asked || historyOf(JSON.parse(JSON.stringify(theirs))).head, experience: experience(theirs), ...more }), { from: asked, label: arg("label", argv), note: arg("note", argv), branch: arg("branch", argv), by: arg("by", argv), when });
   if (kept) console.log(`${kept.id} « ${kept.label} » : ce que le fichier avait changé sans point est gardé d'abord — ${kept.note}`);
   const mem = arg("memory", argv);      // entries for the memory of the project (tools/memory.mjs) : what the iteration decided, left open, put aside
-  if (mem) { const { readEntries, withEntries } = await import("./memory.mjs"), r = withEntries(project, await readEntries(mem, project.memory || [], arg("by", argv) || "Claude")); project.memory = r.project.memory; console.log(`mémoire : ${r.added.length} entrée(s) ajoutée(s), ${r.changed.length} modifiée(s)`); }
+  if (mem) { const r = await withMemory(project, mem, { by: arg("by", argv) || "Claude", when, point }); console.log(r.lines.map((l, i) => (i ? l : `mémoire : ${l}`)).join("\n")); }
   writeFileSync(out, toDwiz(project));
   const d = iterationDiff(theirs, project, from);
   console.log(`${point.id} « ${point.label} » sur la branche « ${point.branch} », depuis ${from} — ${d.changed.length} changé(s), ${d.added.length} ajouté(s), ${d.removed.length} retiré(s)`);

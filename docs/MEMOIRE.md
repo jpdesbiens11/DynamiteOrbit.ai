@@ -57,7 +57,13 @@ entry M-007 decided title="Boîtier électronique imprimé en ABS plutôt qu'en 
 - **Hors des points de restauration** (`SKIP` de `core/history.js`, comme le journal d'activité) : revenir à un point ne défait
   aucune décision, et une décision prise après reste.
 - **Fusionnée par numéro** (`mergeMemory`) : la même entrée garde sa dernière modification ; une nouvelle entre ; une entrée
-  dont le numéro est déjà pris ici par une autre prend le numéro suivant (`was` garde l'ancien). Historique › « Depuis
+  dont le numéro est déjà pris ici par une autre prend le numéro suivant (`was` garde l'ancien). **La même entrée** (`sameEntry`) :
+  le même numéro avec la même date et le même auteur — ou, quelle que soit sa date, le même numéro, le même genre et le même titre (la
+  même itération rejouée sur un autre fichier, v0.346.0) ; ou la même date, le même auteur, le même genre et le même titre sous un autre
+  numéro. **Sa dernière modification** se lit à `touched` — la date d'une modification ou d'une fermeture, jamais celle où elle a été
+  écrite : une fermeture sans `edited` ferme ; une réouverture faite ici après elle tient. L'entrée d'ici garde son numéro, sa date et son
+  auteur. Une entrée modifiée ou fermée dans l'autre fichier dont le numéro est ici une autre entrée ne change rien ici : elle entre sous
+  le numéro suivant, et `unmatched` le dit (« Depuis Drive… » le montre). Historique › « Depuis
   Drive… » montre les entrées qu'apporte le fichier d'un coéquipier ou une itération de Claude avant qu'elles entrent ; un
   fichier dont le produit est déjà ici n'apporte que sa mémoire. Le miroir d'équipe fait la même fusion.
 - **Dans la sauvegarde** : elle est dans le `.project.dwiz`, que la sauvegarde garde seul (v0.276.0). **Dans le dossier complet** :
@@ -136,6 +142,31 @@ les entrées de la séance (décidé, écarté, mis de côté, file, questions, 
 (`node tools/mate.mjs … --memory entrees.mjs`) ou seules (`node tools/memory.mjs add <le sien> <sortie> --entries entrees.mjs`),
 déposées dans le Drive ; JP les relit à la fusion. `node tools/memory.mjs md <projet>` écrit la mémoire en Markdown. `node tools/memory.mjs lessons <projet>` liste les leçons (voir `docs/EXPERIENCE.md`).
 
+**Une entrée rejouée garde son heure** (v0.346.0 ; vu par la session 🔀 MIX le 6 décembre 2026 en rejouant les itérations du Rover,
+exemple fictif : datées à chaque exécution, les entrées d'une itération rejouée sur le fichier du propriétaire étaient d'autres entrées,
+et la fermeture de M-040 et M-027 à l'itération suivante y est entrée en copie, les questions restant ouvertes). `readEntriesWith` de
+`tools/memory.mjs` :
+
+- **L'heure** d'une entrée qui ne dit pas la sienne (`at`, et `closed.at` d'une fermeture) : le `when` du fichier d'entrées
+  (`export const when = "2026-12-06T14:00:00Z"` dans un module, ou `{ "when": …, "memory": [ … ] }`), sinon `--when` (celui de
+  `mate.mjs` date aussi le point que l'itération pose), sinon l'heure de l'exécution — **et l'outil le dit** : un rejeu les daterait
+  autrement. Une itération qui sera rejouée porte donc son `when`.
+- **Une entrée qui nomme une entrée de la mémoire par son numéro** — même date, ou même genre et même titre — **la modifie** : les champs
+  qu'elle donne, sur l'entrée telle qu'elle est (une fermeture n'a pas à redire le pourquoi ni les liens) ; son numéro, sa date et son
+  auteur restent ; `edited` à l'heure du fichier. Numérotée autrement ici, la même entrée (date, auteur, genre, titre) est trouvée sous son
+  numéro, et c'est dit. Changée ici après ce que le fichier lui apporte : gardée telle quelle, et dit.
+- **Ce qui ne correspond pas est dit**, jamais avalé : un numéro qui est ici une autre entrée (elle entre sous un autre numéro, rien d'ici
+  n'est fermé), la fermeture d'un numéro absent d'ici. `mate.mjs --memory` et `memory.mjs add` impriment chaque note.
+
+```js
+// entrees-iteration-5.mjs — l'itération 5 du Rover (fictif)
+export const when = "2026-12-03T15:00:00Z";
+export default [
+  { id: "M-040", kind: "question", title: "Le pneu : TPE ou silicone ?", closed: { how: "answered", note: "TPE (P7)" } },
+  { kind: "session", title: "Itération 5 : moyeu" },
+];
+```
+
 ## 5 bis. Les leçons
 
 Une entrée qui vaut au-delà du projet porte une **leçon** (`lesson`) : où elle se range — une vérification de l'outil, une règle maison,
@@ -148,3 +179,6 @@ une personne la confirme. Voir `docs/EXPERIENCE.md` (Produit › Expérience).
 et ses commentaires ; la mémoire hors des points ; la fusion (édition la plus récente, numéro pris, deux fois rien) ; le
 mini-scrum ; la carte (ses textes, aucun script, les pictogrammes égaux au sprite) ; les vues par artéfact, par jour, par
 branche, par écran, la recherche ; le guide, `aiBlock`, le Markdown ; l'aller-retour avec une IA ; l'outil de Claude.
+`tests/node/memory_replay.test.mjs` : la même itération rejouée sur deux fichiers puis l'itération suivante qui ferme une question par
+son numéro donnent la même mémoire ; datées à chaque exécution, la fermeture ferme quand même et l'outil le dit ; « Depuis Drive… » ne
+copie pas la même entrée datée autrement ; ce qui ne correspond pas est dit ; `--when` et le `when` d'un fichier.

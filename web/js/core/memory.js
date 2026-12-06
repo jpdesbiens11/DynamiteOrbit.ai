@@ -132,21 +132,34 @@ export function moveNext(project, id, delta) {
   return true;
 }
 
-/** Merge the memory of another file (a teammate, an iteration of Claude) into ours. The same entry (same id, same date, same author) keeps
-    its latest edit ; a new one comes in ; one whose id is taken here by another entry comes in under the next free id (`was` keeps the old).
-    → { list, added: [id], changed: [id], renamed: [[theirs, ours]] } */
+/** When an entry last changed after it was written — an edit, a closure —, "" when never : the date it was written is not a change (a replay
+    of the same iteration dates it otherwise, tools/memory.mjs readEntries). */
+export const touched = (e) => [e && e.edited, e && e.closed && e.closed.at].filter(Boolean).map(String).sort().pop() || "";
+/** The same entry, as another file has it : the same id with the same date and author — or, whatever its date, the same id, kind and title
+    (the same iteration replayed on another file : the 🔀 MIX replays what a 📐 DSG session played, v0.346.0). */
+export const sameEntry = (a, b) => !!a && !!b && a.id === b.id && ((a.at === b.at && a.by === b.by) || (a.kind === b.kind && a.title === b.title));
+/** Merge the memory of another file (a teammate, an iteration of Claude) into ours. The same entry (sameEntry), or the same one under another
+    id (same date, author, kind and title), keeps its latest change (`touched` : an edit, a closure) — ours keeps its id, date and author ; a
+    new one comes in ; one whose id is taken here by another entry comes in under the next free id (`was` keeps the old). An entry changed in
+    their file (edited, closed) whose id is another entry here changes nothing here : it comes in under the next id, and `unmatched` says it.
+    → { list, added: [id], changed: [id], renamed: [[theirs, ours]], unmatched: [{ id, as, title, here }] } */
 export function mergeMemory(mine, theirs) {
-  const out = (mine || []).map(clone), added = [], changed = [], renamed = [];
-  const stamp = (e) => String(e.edited || e.at || "");
+  const out = (mine || []).map(clone), added = [], changed = [], renamed = [], unmatched = [];
   for (const t0 of theirs || []) {
     if (entryProblems(t0).length) continue;
     const t = tidyEntry(t0), i = out.findIndex((e) => e.id === t.id);
-    if (i >= 0 && out[i].at === t.at && out[i].by === t.by) { if (stamp(t) > stamp(out[i])) { out[i] = t; changed.push(t.id); } continue; }
-    if (out.some((e) => e.at === t.at && e.by === t.by && e.kind === t.kind && e.title === t.title)) continue;      // already here, under another id
-    if (i >= 0) { const id = nextId(out); renamed.push([t.id, id]); out.push({ ...t, id, was: t.was || t.id }); added.push(id); }
-    else { out.push(t); added.push(t.id); }
+    const j = i >= 0 && sameEntry(out[i], t) ? i : out.findIndex((e) => e.at === t.at && e.by === t.by && e.kind === t.kind && e.title === t.title);      // already here, maybe under another id
+    if (j >= 0) {
+      const e = out[j];
+      if (touched(t) > touched(e)) { out[j] = tidyEntry({ ...t, id: e.id, at: e.at, by: e.by, was: e.was }); changed.push(e.id); }
+      continue;
+    }
+    if (i >= 0) {
+      const id = nextId(out); renamed.push([t.id, id]); out.push({ ...t, id, was: t.was || t.id }); added.push(id);
+      if (touched(t)) unmatched.push({ id: t.id, as: id, title: t.title, here: out[i].title });      // it meant to close or change an entry : not this one
+    } else { out.push(t); added.push(t.id); }
   }
-  return { list: sortMemory(out), added, changed, renamed };
+  return { list: sortMemory(out), added, changed, renamed, unmatched };
 }
 
 /* ---------- reading the memory ---------- */
