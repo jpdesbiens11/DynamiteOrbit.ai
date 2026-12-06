@@ -96,6 +96,11 @@ connecteur de la carte et le connecteur du câble, **chacun un composant, accoup
   ses contacts sur les nets des broches. Posé dans l'assemblage, il s'accouple seul, à son siège, sans volume commun (essai dans le noyau). Le
   bout du harnais le nomme (`inst`, et `board` + `ref` sur une carte) ; la sortie de ses fils est le départ du toron. La nomenclature de
   l'assemblage le compte ; celle du harnais compte ses contacts à sertir, par série.
+- **Un bout sur un bornier à vis** d'une carte (`end: "ferrule"` de `boardConnectors`, « embouts sur bornier » de `pluggedState`) ne prend
+  **aucun boîtier ni contact** : la nomenclature du harnais compte un **embout de câblage isolé par fil**, à la section du fil, avec une
+  longueur dénudée **d'usage** (8 mm jusqu'à 1,5 mm², 10 mm au-delà — `FERRULE` de `core/harness_data.js` ; DIN 46228-4 n'est pas lue, la
+  fiche du bornier et de l'embout font foi) ; le plan à plat dessine ce bout en **fils à embouts** (`ferruleEnds` de `core/harness_doc.js`,
+  v0.338.0). La nomenclature le sait quand elle reçoit le projet (`bomRows(def, parts, { project })`).
 - **Un module du commerce** (un capteur sur sa carte, un ordinateur de bord, un variateur, un servo) déclare ses connecteurs :
   `connectors: [{ ref, series, poles, at, face, rot, nets, draw }]` — l'outil dessine l'embase (sauf un STEP ou `draw: false`) et écrit son
   « Raccordement », clé `mod_<pièce>_<repère>` (`syncModuleConnectors`, crochet du magasin).

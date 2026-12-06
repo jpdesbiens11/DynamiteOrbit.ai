@@ -154,3 +154,19 @@ test("example, ecosystem, what it disturbs : the harness depends on its housings
   assert.deepEqual(examplesIn(p).map((x) => x.id), ["HRN"]);
   const went = dropExample(p, "part", "HRN"); assert.ok(went.some((w) => /ASM/.test(w))); assert.ok(!p.parts.some((x) => x.id === "HRN") && !asm.instances.some((i) => i.part === "HRN"));
 });
+
+test("an end on a screw terminal of a board : ferrules, one per wire — no housing, no crimp contact — and drawn as wires with ferrules on the formboard", async () => {
+  const { roverBoard } = await import("../../web/js/demo/demo_rover_board.js"), { pluggedState } = await import("../../web/js/core/harness_mating.js"), { LIBRARY } = await import("../../web/js/pcba/library.js");
+  const board = roverBoard(), project = { name: "P", boards: [board], parts: [], assemblies: [] }, d = blankHarness();
+  d.ends[0] = { ...d.ends[0], label: "J1", board: board.id, ref: "J1", poles: 2 }; for (const w of d.wires) w.awg = 20;
+  assert.equal(pluggedState(d, project, LIBRARY)[0].state, "ferrule", "J1 of the Rover board is a screw terminal");
+  const B = bomRows(d, project.parts, { project }), fer = B.filter((r) => r.item === "ferrule");
+  assert.equal(fer.length, 1); assert.equal(fer[0].qty, d.wires.length, "one ferrule per wire");
+  assert.match(fer[0].name, /isolé.*AWG 20 \(0,52 mm²\).*longueur dénudée 8 mm, d'usage/); assert.match(fer[0].en, /Insulated wire ferrule, AWG 20.*strip 8 mm \(typical\)/);
+  assert.ok(!B.some((r) => r.item === "connector" && /J1/.test(`${r.name} ${r.where}`)), "no housing for the end on the terminal block");
+  assert.ok(!B.some((r) => r.item === "contact" && /J1/.test(String(r.where))) && B.filter((r) => r.item === "contact").reduce((a, r) => a + r.qty, 0) === d.wires.length, "contacts only for the other end");
+  const B0 = bomRows(d, project.parts); assert.ok(!B0.some((r) => r.item === "ferrule") && B0.filter((r) => r.item === "connector").length === 2, "without the project, nothing is known of the board");
+  const doc = harnessDoc(harnessPart(d, { id: "HRN-F", name: "F" }), project); assert.ok(doc.blocks.some((b) => b.type === "list" && b.items.some((t) => /DIN 46228-4 n'est pas lue/.test(t))));
+  const sheet = new SvgSheet({ width: 431.8, height: 279.4, title: "x" }); composeFormboard(sheet, { spec: harnessPart(d, { id: "HRN-F", name: "F" }), project, opts: {} }); const svg = sheet.toString(0);
+  assert.ok(svg.includes("SCREW TERMINAL · FERRULES") && svg.includes("P1 J1 · FERRULES"), "the end drawn as wires with ferrules"); assert.ok(!svg.includes("P1 J1 · WIRE SIDE"), "not as a housing face"); assert.ok(svg.includes("P2") && svg.includes("WIRE SIDE"), "the other end keeps its face");
+});

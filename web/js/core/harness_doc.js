@@ -4,7 +4,9 @@
    The same rows feed the screen, the CSV, the Word and PDF documents and the drawing (draw/formboard.js). Pure. */
 
 import { tidyHarness, routeFacts, segmentDiameters, wirePath, pinOf, tieCount } from "./harness.js";
-import { colorOf, COVERINGS, SUNDRIES, AMPACITY_60C, awgArea, wireOD, SERVICE } from "./harness_data.js";
+import { colorOf, COVERINGS, SUNDRIES, AMPACITY_60C, awgArea, wireOD, SERVICE, FERRULE } from "./harness_data.js";
+import { pluggedState } from "./harness_mating.js";
+import { LIBRARY } from "../pcba/library.js";
 
 const live = (xs) => (xs || []).filter((x) => x && !x.off), r0 = (x) => Math.round(x), fr = (x, d = 1) => String(Math.round(x * 10 ** d) / 10 ** d).replace(".", ",");
 const endName = (def, id) => { const e = def.ends.find((x) => x.id === id); return e ? e.label || e.id : id; };
@@ -16,9 +18,11 @@ export function wireRows(rawDef) {
       color: String(w.color || "").toUpperCase(), colorName: c.main ? `${c.main.fr}${c.stripe ? ` / ${c.stripe.fr.toLowerCase()}` : ""}` : "—", net: w.net || "", length: f.length ?? null, segs: (f.segs || []).join(" › "), od: wireOD(w), amps: Number(w.amps) || null, ampacity: AMPACITY_60C[w.awg] ?? null }; });
 }
 /** The bill of materials of the harness, in the order its maker buys : connectors, contacts, wire by gauge and colour (cut lengths summed,
-    rounded up to the 10 mm), coverings by length, ties, markers. parts : the project's parts (the housings named by the ends). */
-export function bomRows(rawDef, parts = []) {
-  const def = tidyHarness(rawDef), F = routeFacts(def), rows = [], ends = live(def.ends), wires = live(def.wires);
+    rounded up to the 10 mm), coverings by length, ties, markers. parts : the project's parts (the housings named by the ends) ; o : { project, lib } —
+    with the project, an end that lands on a screw terminal of a board (no housing : pluggedState « ferrule ») takes no housing and no contact,
+    but one insulated ferrule per wire (HRN-12). */
+export function bomRows(rawDef, parts = [], o = {}) {
+  const def = tidyHarness(rawDef), F = routeFacts(def), rows = [], wires = live(def.wires), fer = ferruleEnds(def, o.project, o.lib), ends = live(def.ends).filter((e) => !fer.has(e.id));
   const conn = new Map();
   for (const e of ends) { const p = e.part && parts.find((x) => x.id === e.part), k = e.part || `${e.label || e.id}`; const r = conn.get(k) || { item: "connector", ref: e.part || "—", name: p ? p.name : `Boîtier ${e.label || e.id} (${e.poles} pôles) — à choisir`, en: p ? p.name : `Housing ${e.label || e.id}, ${e.poles} way — to be chosen`, qty: 0, unit: "pc", where: [] }; r.qty++; r.where.push(e.label || e.id); conn.set(k, r); }
   rows.push(...[...conn.values()].map((r) => ({ ...r, where: r.where.join(", ") })));
@@ -28,6 +32,12 @@ export function bomRows(rawDef, parts = []) {
   for (const e of ends) { const n = byEnd.get(e.id) || 0, p = e.part && parts.find((x) => x.id === e.part), L = p && p.library && p.library.mating ? p.library : null;
     if (!n) continue; if (!L) { rest += n; continue; } const k = L.ref, r = ser.get(k) || { item: "contact", ref: `${k}-contact`, name: `${SUNDRIES.contact.label} (${SUNDRIES.contact.fr.toLowerCase()}) ${L.maker} ${L.series} — la référence et la section de fil sur la fiche de la série`, en: `${SUNDRIES.contact.label}, ${L.maker} ${L.series}`, qty: 0, unit: "pc", where: [] }; r.qty += n; r.where.push(e.label || e.id); ser.set(k, r); }
   rows.push(...[...ser.values()].map((r) => ({ ...r, where: r.where.join(", ") })));
+  /* the ferrules : one per wire end on a screw terminal, by gauge */
+  const byGauge = new Map();
+  for (const w of wires) for (const side of [w.from, w.to]) { const id = pinOf(side).end; if (!fer.has(id)) continue; const A = awgArea(w.awg), mm = fr(A, 2), st = FERRULE.strip(A);
+    const r = byGauge.get(w.awg) || { item: "ferrule", ref: `FERRULE-AWG${w.awg}`, name: `${SUNDRIES.ferrule.fr} (${SUNDRIES.ferrule.label.toLowerCase()}) pour fil AWG ${w.awg} (${mm} mm²) — longueur dénudée ${st} mm, d'usage ; la fiche du bornier fait foi`, en: `${SUNDRIES.ferrule.label}, AWG ${w.awg} (${Math.round(A * 100) / 100} mm²) — strip ${st} mm (typical)`, qty: 0, unit: "pc", where: [] };
+    r.qty++; const lab = endName(def, id); if (!r.where.includes(lab)) r.where.push(lab); byGauge.set(w.awg, r); }
+  rows.push(...[...byGauge.values()].map((r) => ({ ...r, where: `${r.where.join(", ")} — un par fil, sur bornier à vis` })));
   if (rest) rows.push({ item: "contact", ref: "—", name: `${SUNDRIES.contact.label} (${SUNDRIES.contact.fr.toLowerCase()}) — celui de la série de chaque boîtier`, en: `${SUNDRIES.contact.label}, of the series of each housing`, qty: rest, unit: "pc", where: "un par bout de fil" });
   const byWire = new Map();
   for (const w of wires) { const k = `${w.awg}|${String(w.color || "").toUpperCase()}`, L = (F.wires.get(w.id) || {}).length || 0, r = byWire.get(k) || { item: "wire", ref: `AWG${w.awg}-${String(w.color || "").toUpperCase()}`, name: `Fil AWG ${w.awg} (${fr(awgArea(w.awg), 3)} mm²), ${colorOf(w.color).main ? colorOf(w.color).main.label.toLowerCase() : "couleur à choisir"}${colorOf(w.color).stripe ? ` / ${colorOf(w.color).stripe.label.toLowerCase()}` : ""}`, en: `Wire AWG ${w.awg} (${Math.round(awgArea(w.awg) * 1000) / 1000} mm²), ${colorOf(w.color).main ? colorOf(w.color).main.label.toLowerCase() : "colour TBD"}${colorOf(w.color).stripe ? ` / ${colorOf(w.color).stripe.label.toLowerCase()}` : ""}`, qty: 0, unit: "mm", where: [] }; r.qty += L; r.where.push(w.id); byWire.set(k, r); }
@@ -39,6 +49,11 @@ export function bomRows(rawDef, parts = []) {
   rows.push({ item: "marker", ref: "—", name: `${SUNDRIES.marker.label} (${SUNDRIES.marker.fr.toLowerCase()}) — le repère du fil à chaque bout`, en: `${SUNDRIES.marker.label}, wire number at each end`, qty: wires.length * 2, unit: "pc", where: "à 20 mm du contact (d'usage)" });
   return rows;
 }
+/** The ends of a harness that land on a screw terminal of a board : no housing, a ferrule on each wire (pluggedState « ferrule »). → Set(end id) */
+export function ferruleEnds(rawDef, project, lib = LIBRARY) {
+  if (!project) return new Set();
+  return new Set(pluggedState(rawDef, project, lib || LIBRARY).filter((s) => s.state === "ferrule").map((s) => s.end));
+}
 const q = (v) => (/[;"\n]/.test(String(v ?? "")) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? ""));
 /** The wire list as a CSV (« ; », UTF-8 with its mark, as the other tables of the tool). */
 export const wireCsv = (rows) => `﻿${[["Fil", "De", "Bout", "À", "Bout", "AWG", "Section (mm²)", "Couleur", "Net", "Longueur coupée (mm)", "Segments", "Ø isolé (mm)", "Courant (A)"], ...rows.map((r) => [r.id, r.from, r.fromEnd, r.to, r.toEnd, r.awg, fr(r.area, 3), r.color, r.net, r.length === null ? "" : fr(r.length), r.segs, fr(r.od, 2), r.amps ?? ""])].map((l) => l.map(q).join(";")).join("\r\n")}\r\n`;
@@ -47,7 +62,7 @@ export const bomCsv = (rows) => `﻿${[["Article", "Réf.", "Désignation", "Qt�
 
 /** The document of a harness (Word and PDF, at the template of the documents) : what it is, the wire list, the bill of materials, what the numbers come from. */
 export function harnessDoc(spec, project, o = {}) {
-  const def = tidyHarness(spec.harness), W = wireRows(def), B = bomRows(def, (project && project.parts) || []), F = routeFacts(def);
+  const def = tidyHarness(spec.harness), W = wireRows(def), B = bomRows(def, (project && project.parts) || [], { project }), F = routeFacts(def);
   return { title: `Harnais ${spec.id} — ${spec.name || ""}`.trim(), subtitle: "Wire list and harness bill of materials", subject: "Liste des fils et nomenclature du harnais", kind: "Liste des fils", date: o.date || new Date(0), reference: spec.id,
     blocks: [{ type: "p", text: `${spec.function || ""}. ${W.length} fil${W.length > 1 ? "s" : ""}, ${live(def.segments).length} segment${live(def.segments).length > 1 ? "s" : ""}, ${fr(F.total)} mm de toron. Longueur coupée d'un fil : son chemin le long du toron, plus ${fr(def.service ?? SERVICE, 0)} mm de réserve à chaque bout.` },
       { type: "h2", text: "Liste des fils (from-to)" },
@@ -57,7 +72,8 @@ export function harnessDoc(spec, project, o = {}) {
       { type: "h2", text: "D'où viennent les nombres" },
       { type: "list", items: ["Diamètre du conducteur et section : formule de l'AWG ; intensité admissible : colonne 60 °C du tableau de la page « American wire gauge » (Wikipedia, lue) — un fil seul, à l'air ; un toron chauffe davantage, aucun déclassement n'est compté.",
         `Rayon de courbure : ${F.bend.ratio} × le diamètre du toron au moins, ${F.bend.best} × de préférence ; espacement des colliers : NASA-STD-8739.4A, tableaux 7-1 et 9-1 (lus).`,
-        "Épaisseur d'isolant, remplissage du toron, réserve aux bouts, portée entre supports : valeurs d'usage. IPC/WHMA-A-620 n'est pas lue. La fiche du fil, du contact et du boîtier fait foi."] }] };
+        "Épaisseur d'isolant, remplissage du toron, réserve aux bouts, portée entre supports : valeurs d'usage. IPC/WHMA-A-620 n'est pas lue. La fiche du fil, du contact et du boîtier fait foi.",
+        ...(B.some((r) => r.item === "ferrule") ? [`Embouts sur bornier à vis : ${FERRULE.basis}`] : [])] }] };
 }
 
 /** The formboard : the harness laid flat. The longest branch from the first end is the trunk, along X ; every other branch leaves where it

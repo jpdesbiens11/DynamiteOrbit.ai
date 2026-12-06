@@ -7,7 +7,7 @@
 import { LW, dimLinear, drawBorder, drawTitleBlock, drawNotes, drawTable, TITLE_BLOCK_H } from "./drafting.js";
 import { len, drawingUnit, inDrawingUnits, inDrawingWords, say } from "./dim_model.js";
 import { uosOf, uosLines, UOS_STD } from "./uos.js";
-import { formboardLayout, bomRows } from "../core/harness_doc.js";
+import { formboardLayout, bomRows, ferruleEnds } from "../core/harness_doc.js";
 import { tidyHarness, routeFacts } from "../core/harness.js";
 import { colorOf } from "../core/harness_data.js";
 
@@ -28,7 +28,7 @@ function composeSheet(sheet, data) {
   const rowH = 4.4, wireRowsShown = wires.slice(0, 26);
   const wt = drawTable(sheet, colX, frame.y + 2, [{ title: "Wire", width: 14, align: "center" }, { title: "From", width: 30 }, { title: "To", width: 30 }, { title: "AWG", width: 12, align: "center" }, { title: "Colour", width: 18, align: "center" }, { title: "Signal", width: 36 }, { title: "Length", width: 22, align: "right" }],
     wireRowsShown.map((r) => [r.id, `${r.from}`, `${r.to}`, String(r.awg), r.color, r.net || "-", r.length === null ? "-" : len(r.length)]), { size: 2.2, rowH, title: "WIRE LIST" });
-  const B = bomRows(def, (project && project.parts) || []), bomTop = frame.y + 2 + wt.h + 4, room = Math.max(1, Math.floor((frame.y + frame.h - TITLE_BLOCK_H - 4 - bomTop) / rowH) - 2), bomShown = B.slice(0, room);
+  const B = bomRows(def, (project && project.parts) || [], { project }), bomTop = frame.y + 2 + wt.h + 4, room = Math.max(1, Math.floor((frame.y + frame.h - TITLE_BLOCK_H - 4 - bomTop) / rowH) - 2), bomShown = B.slice(0, room);
   drawTable(sheet, colX, bomTop, [{ title: "Item", width: 10, align: "center" }, { title: "Description", width: 112 }, { title: "Qty", width: 26, align: "right" }, { title: "Unit", width: 14, align: "center" }],
     bomShown.map((r, i) => [String(i + 1), say(r.en || r.name), r.unit === "mm" ? len(r.qty) : String(r.qty), r.unit === "mm" ? drawingUnit() : "pc"]), { size: 2.2, rowH, title: "HARNESS BILL OF MATERIALS" });
   /* the board : the layout at the largest scale that fits left of the column, above the notes — room kept for the connector faces */
@@ -46,9 +46,10 @@ function composeSheet(sheet, data) {
     sheet.text((a[0] + b[0]) / 2 + t[0], (a[1] + b[1]) / 2 + t[1] + 1, `${s.id} · OD ${len(s.D)}`, { size: 2, align: "center" });
   }
   /* each node : a breakout dot, or a connector with its label ; the face of each connector, pins numbered, each with its wire and colour */
-  const faces = [];
+  const faces = [], fer = ferruleEnds(def, project);
   for (const [id, p] of L.nodes) {
     const q = P(p), e = ends.find((x) => x.id === id);
+    if (e && fer.has(id)) { faces.push({ e, q, ferrule: true }); ferruleFan(sheet, L, id, q, P, e, wires); continue; }
     if (!e) { sheet.circle(q[0], q[1], 1.4, { w: LW.thin, fill: "#000000" }); const nd = def.nodes.find((x) => x.id === id); sheet.text(q[0], q[1] + 6, `${id}${nd && nd.label ? ` ${say(nd.label)}` : ""}`, { size: 2.2, align: "center" }); continue; }
     sheet.rect(q[0] - 3, q[1] - 4, 6, 8, { w: LW.visible, fill: "#ffffff" });
     sheet.text(q[0], q[1] - 6, `${id} ${say(e.label || "")}`.trim(), { size: 2.6, align: "center", font: "bold" });
@@ -56,8 +57,9 @@ function composeSheet(sheet, data) {
   }
   /* the connector faces, along the top of the board area */
   const pinW = 4.2; let fx = frame.x + 8;
-  for (const { e } of faces) {
-    const w = Math.max(30, e.poles * pinW + 6); if (fx + w > colX - 6) break;
+  for (const { e, ferrule } of faces) {
+    const w = Math.max(ferrule ? 48 : 30, e.poles * pinW + 6); if (fx + w > colX - 6) break;
+    if (ferrule) { ferruleCard(sheet, fx, frame.y + 6, w, e, wires); fx += w + 4; continue; }
     sheet.rect(fx, frame.y + 6, w, 12, { w: LW.thin });
     sheet.text(fx + w / 2, frame.y + 9.4, `${e.id} ${say(e.label || "")} · WIRE SIDE`.replace(/\s+/g, " "), { size: 1.7, align: "center" });
     for (let i = 1; i <= e.poles; i++) { const cx = fx + 3 + (i - 0.5) * pinW, w0 = wires.find((r) => r.from === `${e.id}.${i}` || r.to === `${e.id}.${i}`), c = w0 ? colorOf(w0.color).main : null;
@@ -72,4 +74,30 @@ function composeSheet(sheet, data) {
     scale: scale[1], sheet: "1/1", size: "B (11 × 17)", drawnBy: o.drawnBy || "", checkedBy: o.checkedBy || "", approvedBy: o.approvedBy || "", date: o.date || "", company: o.organisation || "DynamiteOrbit.ai", project: say((project && project.name) || ""),
     projection: (o.projection || "third") === "third" ? "third" : "first", units: drawingUnit(), status: o.status || "Preliminary", uos: { lines: uosLines(U, drawingUnit() === "in"), example: !U.sure, std: UOS_STD } });
   return { scale: scale[1], scaleK: k, kind: "formboard", details: [], detailsLeft: 0, notes, dims: [], datums: [], gdt: [], holes: [], wires: wires.length, ends: ends.length, bom: bomShown.length, uos: U, autoNotes: [] };
+}
+
+/* the wires of an end on a screw terminal : no housing face — each wire fans out of the bundle and ends in its ferrule (a sleeve and its collar) */
+const FER_W = 1.3, FER_L = 4, FER_C = 1.6;
+const ferruleTip = (sheet, x, y, ux, uy, hex) => { const nx = -uy, ny = ux, pt = (a, b) => [x + ux * a + nx * b, y + uy * a + ny * b];
+  sheet.polyline([pt(0, -FER_W), pt(FER_C, -FER_W), pt(FER_C, FER_W), pt(0, FER_W)], { close: true, w: LW.thin, fill: hex || "#ffffff" });         // the insulating collar, in the wire's colour
+  sheet.polyline([pt(FER_C, -FER_W * 0.55), pt(FER_L, -FER_W * 0.55), pt(FER_L, FER_W * 0.55), pt(FER_C, FER_W * 0.55)], { close: true, w: LW.thin, fill: "#d9dde3" }); };  // the metal sleeve
+function ferruleFan(sheet, L, id, q, P, e, wires) {
+  const s = L.segs.find((x) => x.a === id || x.b === id), o = s ? P(L.nodes.get(s.a === id ? s.b : s.a)) : [q[0] - 1, q[1]], m = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1, ux = (q[0] - o[0]) / m, uy = (q[1] - o[1]) / m, nx = -uy, ny = ux;
+  const mine = wires.filter((r) => r.from.startsWith(`${e.id}.`) || r.to.startsWith(`${e.id}.`)), n = Math.max(mine.length, 1), gap = 3.2;
+  mine.forEach((r, i) => { const off = (i - (n - 1) / 2) * gap, ex = q[0] + ux * 7 + nx * off, ey = q[1] + uy * 7 + ny * off, c = colorOf(r.color).main;
+    sheet.polyline([q, [q[0] + ux * 3 + nx * off, q[1] + uy * 3 + ny * off], [ex, ey]], { w: LW.visible });
+    ferruleTip(sheet, ex, ey, ux, uy, c ? c.hex : null);
+    const pin = (r.from.startsWith(`${e.id}.`) ? r.from : r.to).split(".").pop();
+    sheet.text(ex + ux * (FER_L + 3), ey + uy * (FER_L + 3) + 0.8, `${pin}·${r.id}`, { size: 1.6, align: "center" }); });
+  sheet.text(q[0] - ux * 5 - nx * 6, q[1] - uy * 5 - ny * 6 - 1, `${e.id} ${say(e.label || "")} · FERRULES`.replace(/\s+/g, " ").trim(), { size: 2.4, align: "center", font: "bold" });
+}
+/* the card of an end on a screw terminal, in the row of the connector faces : each terminal position, its wire and its ferrule */
+function ferruleCard(sheet, fx, fy, w, e, wires) {
+  sheet.rect(fx, fy, w, 12, { w: LW.thin, dash: "hidden" });
+  sheet.text(fx + w / 2, fy + 3.4, `${e.id} ${say(e.label || "")} · SCREW TERMINAL · FERRULES`.replace(/\s+/g, " "), { size: 1.7, align: "center" });
+  const pinW = (w - 6) / Math.max(e.poles, 1);
+  for (let i = 1; i <= e.poles; i++) { const cx = fx + 3 + (i - 0.5) * pinW, w0 = wires.find((r) => r.from === `${e.id}.${i}` || r.to === `${e.id}.${i}`), c = w0 ? colorOf(w0.color).main : null;
+    if (w0) ferruleTip(sheet, cx, fy + 6.2, 0, 1, c ? c.hex : null);
+    sheet.text(cx, fy + 15.4, String(i), { size: 1.6, align: "center" });
+    if (w0) sheet.text(cx, fy + 18.6, w0.id, { size: 1.5, align: "center" }); }
 }

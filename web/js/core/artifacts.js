@@ -54,7 +54,7 @@ export const ARTIFACTS = [
   { key: "wires", ext: "_wire_list.csv", label: "Liste des fils (CSV)", icon: "download", mime: "text/csv", text: "Un harnais : chaque fil de broche à broche, sa section, sa couleur, son net, sa longueur coupée.", when: (spec) => !!spec.harness,
     make: async (spec) => wireCsv(wireRows(spec.harness)) },
   { key: "hbom", ext: "_harness_bom.csv", label: "Nomenclature du harnais (CSV)", icon: "download", mime: "text/csv", text: "Un harnais : boîtiers, contacts, fil par section et couleur, gaines, colliers, repères.", when: (spec) => !!spec.harness,
-    make: async (spec) => bomCsv(bomRows(spec.harness, store.parts)) },
+    make: async (spec) => bomCsv(bomRows(spec.harness, store.parts, { project: store.project })) },
   { key: "fs", ext: ".fs", label: "FeatureScript Onshape", icon: "fs", mime: "text/plain", text: "Expérimental : la pièce reconstruite nativement dans Onshape, paramètres compris.", when: (spec) => !spec.step && !spec.harness,
     make: async (spec, out) => { const r = toFeatureScript(expandSpec(spec)); out.warnings.push(...r.warnings); if (r.skipped.length) out.warnings.push(`${r.skipped.length} opération(s) non converties sur ${r.total}.`); return r.code; } },
   { key: "gamme", ext: "_gamme.txt", label: "Gamme de fabrication", icon: "gamme", mime: "text/plain", text: "Phase par phase : poste, prise de pièce, opérations, outils, contrôles — et les points à discuter avec le fournisseur.", when: (spec) => !spec.step && spec.process !== "purchased" && !spec.harness,

@@ -77,4 +77,9 @@ export const COVERINGS = {
   heatshrink: { label: "Heat-shrink tubing", fr: "Gaine thermorétractable", text: "Rétractée sur un bout : une sortie de connecteur, un embranchement, une épissure", color: "#2b2f35", extra: 0.5 },
 };
 /** What else a harness takes, line by line in its bill of materials (of usage) : one contact per wire end, one marker per end. */
-export const SUNDRIES = { contact: { label: "Crimp contact", fr: "Contact à sertir" }, marker: { label: "Wire marker sleeve", fr: "Manchon de repérage" }, tie: { label: "Cable tie", fr: "Collier de serrage" } };
+export const SUNDRIES = { contact: { label: "Crimp contact", fr: "Contact à sertir" }, ferrule: { label: "Insulated wire ferrule", fr: "Embout de câblage isolé" }, marker: { label: "Wire marker sleeve", fr: "Manchon de repérage" }, tie: { label: "Cable tie", fr: "Collier de serrage" } };
+
+/** The ferrule a wire takes on a screw terminal, of usage (no ferrule standard was read — DIN 46228-4 not read) : one insulated ferrule per wire,
+    sized to its section, its metal sleeve as long as the stripped length — 8 mm up to 1,5 mm² (AWG 16), 10 mm above ; the sheet of the terminal
+    block and of the ferrule have the say. */
+export const FERRULE = { strip: (area) => (area <= 1.5 ? 8 : 10), basis: "D'usage : un embout isolé par fil, à la section du fil ; longueur dénudée = longueur du tube, 8 mm jusqu'à 1,5 mm², 10 mm au-delà. DIN 46228-4 n'est pas lue ; la fiche du bornier et celle de l'embout font foi." };

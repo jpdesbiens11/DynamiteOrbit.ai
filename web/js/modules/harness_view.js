@@ -27,7 +27,7 @@ export function flatSheet(spec, project) {
 }
 /** The right panel of the studio. o : { follow () } */
 export function harnessRight(id, o = {}) {
-  const spec = store.part(id), d = tidyHarness(spec.harness), F = routeFacts(d), W = wireRows(d), B = bomRows(d, store.parts), base = `${spec.id}_${(spec.name || "harnais").replace(/[^\w-]+/g, "_")}`;
+  const spec = store.part(id), d = tidyHarness(spec.harness), F = routeFacts(d), W = wireRows(d), B = bomRows(d, store.parts, { project: store.project, lib: LIBRARY }), base = `${spec.id}_${(spec.name || "harnais").replace(/[^\w-]+/g, "_")}`;
   const head = el("div", { class: "side-head" }, el("h2", null, "Ce qu'il vaut"), el("a", { class: "btn btn-small", href: `#/parts/${encodeURIComponent(id)}`, "data-tip": "Ouvrir dans le studio de pièce : DFx, variantes, révision" }, icon("part")));
   const body = el("div", { class: "side-scroll" });
   body.append(el("div", { class: "side-section", "data-fold-note": `${fr(F.total)} mm` }, el("h3", null, "Segments"),
