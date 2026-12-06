@@ -80,5 +80,5 @@ test("in the exchange package : its file, a uid per lot, read back exactly", () 
 test("wiring : the tab Lots of the tile Programme, its skill, the report, the glossary, the format", () => {
   assert.match(read("web/js/main.js"), /import "\.\/modules\/lots\.js";/); assert.ok(skillsFor("lots").some((s) => s.id === "co-design"));
   assert.match(read("web/js/modules/report.js"), /lotRows\(store\.project\)/); assert.match(read("web/js/core/terms.js"), /LOT_STATES/); assert.match(read("web/js/core/format_ref.js"), /lots\/1/);
-  const m = read("web/js/modules/lots.js"); assert.match(m, /programTabs\("lots"\)/); assert.match(m, /lotBrief\(p, r\.id, \{ skillsText, memory: aiBlock\(p\) \}\)/); assert.match(m, /class: "studio" \}, left/);
+  const m = read("web/js/modules/lots.js"); assert.match(m, /programTabs\("lots"\)/); assert.match(m, /lotBrief\(p, r\.id, \{ skillsText, memory: aiBlock\(p\), point: /); assert.match(m, /briefNeedsPoint\(store\.project\)/); assert.match(m, /class: "studio" \}, left/);
 });

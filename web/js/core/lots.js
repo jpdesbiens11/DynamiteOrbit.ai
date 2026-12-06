@@ -15,7 +15,7 @@ import { skillsOfTarget, skillMeta } from "../skills/catalog.js";
 import { ALWAYS } from "./skills_prompt.js";
 import { BUDGETS, programOf, programState, programBlock, fmt } from "./program.js";
 import { icdOf, icdState, ICD_KINDS } from "./icd.js";
-import { branchNames } from "./history.js";
+import { branchNames, pointOf, sinceThen, changeCount } from "./history.js";
 
 export const LOT_STATES = {
   backlog: { label: "Backlog", fr: "À faire", color: "#64748b", icon: "flag" },
@@ -117,6 +117,12 @@ const shortName = (n) => { const t = clean(n, 200).split(/ [—–-] /)[0]; retu
 export const sessionTitle = (project, lot, when) => `📐 DSG ${day(when).slice(5)} · ${shortName(project && project.name) || "Projet"} · ${lot.id} ${clean(lot.title, 50)}`;
 /** The complete instruction of the session that does a lot. o : { skillsText (core/skills_prompt.js skillsBlock, the caller loads the skills),
     memory (core/memory.js aiBlock : the memory and what the project has read), when } → text (Markdown) */
+/** Does the brief of a lot need a point first (v0.327.0, the dry run of lot WP-01 : the session left « vous êtes ici », which did not hold what
+    was loaded since, and its iteration took it out) ? Yes when the project has no point, or changed since « vous êtes ici ». → boolean */
+export function briefNeedsPoint(project) {
+  const h = project && project.history, head = h && pointOf(h, h.head); if (!head) return true;
+  return changeCount(sinceThen(project, head.id)) > 0;
+}
 export function lotBrief(project, id, o = {}) {
   const P = project || {}, lot = lotsOf(P).rows.find((x) => x.id === id); if (!lot) return "";
   const name = clean(P.name, 80) || "Projet", reqs = (P.reqs && P.reqs.rows) || [], icd = icdOf(P), S = icdState(P), progLimits = new Map(programOf(P).rows.filter((r) => !r.off && Number.isFinite(r.limit)).map((r) => [r.kind, r]));
@@ -135,7 +141,7 @@ export function lotBrief(project, id, o = {}) {
   if (o.memory) L.push("## La mémoire et les sources du projet", "", o.memory, "");
   L.push("## Comment rendre le travail", "",
     `1. Lis le projet dans le Drive de son propriétaire (« DynamiteOrbit.ai › ${name} », le \`${name}.project.dwiz\`) ; jamais dans le dépôt public de la plateforme, qui ne porte aucun projet.`,
-    `2. Itère avec \`node tools/mate.mjs <le sien> <le tien> --script <itération.mjs> --label "${lot.id} — …" --note "…" --branch "${branchOf(lot)}"\` : ta branche part de son « vous êtes ici » ; ce qu'il a changé depuis reste à lui.`,
+    `2. Itère avec \`node tools/mate.mjs <le sien> <le tien> --script <itération.mjs> --label "${lot.id} — …" --note "…" --branch "${branchOf(lot)}"\` : ta branche part de son « vous êtes ici »${o.point ? ` — le point ${o.point.id} « ${o.point.label} », posé quand cette consigne est partie : il tient tout le produit` : ""}. S'il a changé le produit depuis sans poser de point, l'outil le garde d'abord par un point « Avant l'itération » et ta branche en part : rien de son travail n'est retiré. Ne passe \`--from\` que pour partir exprès d'un point plus ancien.`,
     `3. Dépose le fichier dans le même dossier, nommé \`${name} — Claude — AAAA-MM-JJ itération n.dwiz\` ; écris tes entrées de mémoire (décidé, écarté, mis de côté, questions) avec \`--memory\`.`,
     `4. Dis, critère par critère, ce qui est tenu et la mesure qui le montre ; ce qui ne l'est pas, et pourquoi. Le propriétaire lit ta branche par « Depuis Drive… » de l'Historique, puis l'intégration vérifie :`, "",
     ...integrationChecks(P, lot).map((c) => `   - ${c.label} — ${c.why}`), "");

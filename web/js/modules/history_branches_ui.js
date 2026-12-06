@@ -11,7 +11,7 @@ import { el, btn, toast, modal, field } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { fromDwiz } from "../core/dwiz.js";
 import { MAIN, historyOf, pointOf, addPoint, putDefinition, sinceThen, changeCount, contextOf, tipOf } from "../core/history.js";
-import { branchList, branchLayout, mergePlan, importPlan, importBranch, freeName, sameProduct } from "../core/history_branches.js";
+import { branchList, branchLayout, mergePlan, importPlan, importBranch, freeName, sameProduct, mergeLoses } from "../core/history_branches.js";
 import { laneColor } from "./history_tree.js";
 import { pickInDrive, signedIn, sayGoogle } from "./team.js";
 import { session } from "../core/access.js";
@@ -63,7 +63,7 @@ export function openMerge(name, ctx, at = null) {
   const p = store.project, h = historyOf(p), head = pointOf(h, h.head), pending = head ? changeCount(sinceThen(p, head.id)) : 0;
   const trial = pending ? JSON.parse(JSON.stringify(p)) : p; if (pending) addPoint(trial, { kind: "before", label: "Avant la fusion" });
   const last = tipOf(h, name), upTo = !at || (last && at === last.id) || (at === (head && head.id) && pending) ? null : at;      // the last point, or « ici » with changes (its « Avant la fusion » point carries them) : the whole branch
-  const plan = mergePlan(historyOf(trial), name, upTo);
+  const plan = mergePlan(historyOf(trial), name, upTo), loses = mergeLoses(p, plan);
   if (!plan || plan.nothing) { toast(`Rien à fusionner : depuis qu'elle a quitté MAIN, « ${name} »${upTo ? ` (jusqu'à ${upTo})` : ""} garde le produit tel que MAIN l'a. Changez quelque chose, posez un point dans la branche, puis fusionnez.`, "info", 8000); return; }
   const go = () => {
     m.close();
@@ -77,6 +77,9 @@ export function openMerge(name, ctx, at = null) {
   const m = modal(`Fusionner « ${name} » dans MAIN`, [
     el("p", { class: "small" }, `La branche part de ${plan.base}${upTo ? ` ; elle est fusionnée jusqu'à ${plan.tip} — les points d'après restent dans la branche` : ""}. Ce qu'elle a changé depuis passe dans MAIN, d'un bloc ; ce qu'elle n'a pas touché reste comme MAIN l'a. Une étape, annulable par Ctrl + Z ; un point de fusion se pose sur MAIN.`),
     pending ? el("p", { class: "small" }, `${plural(pending, "changement", "changements")} qu'aucun point ne garde ${pending > 1 ? "seront d'abord gardés" : "sera d'abord gardé"} par un point « Avant la fusion ».`) : null,
+    loses.length ? el("div", { "data-merge-drops": "" }, el("p", { class: "hist-merge-group warn" }, `Le produit ouvert le perd — ni MAIN ni « ${name} » ne l'ont (${loses.length}) ; ${pending ? "seul le point « Avant la fusion » le gardera" : "seuls les points d'où il vient le gardent"}`),
+      ctx.changeList({ added: [], removed: loses, changed: [] }, 40),
+      el("p", { class: "muted small" }, "Pour le garder : fusionnez d'abord la branche où il est, ou ajoutez-le à la branche (posez un point dans la branche avec lui), puis fusionnez.")) : null,
     el("p", { class: "hist-merge-group" }, `Ce qui vient de « ${name} » — ${plan.take.length}`), ctx.changeList(asGroup(plan.take), 40),
     plan.lost.length ? el("div", { "data-merge-lost": "" }, el("p", { class: "hist-merge-group warn" }, `MAIN l'avait changé aussi — sa version est remplacée (${plan.lost.length})`), ctx.changeList({ added: [], removed: [], changed: plan.lost }, 40)) : null,
     plan.kept.length ? el("div", null, el("p", { class: "hist-merge-group" }, `La branche l'a retiré — MAIN le garde (${plan.kept.length})`), ctx.changeList({ added: [], removed: [], changed: plan.kept }, 20)) : null,
@@ -104,10 +107,10 @@ function readMate(text, fileName, by, ctx) {
   try { other = fromDwiz(text); } catch (e) { try { other = JSON.parse(text); } catch (e2) { other = null; } }
   if (!other || Array.isArray(other) || !(other.parts || other.assemblies || other.boards)) { toast(`« ${fileName} » n'est pas un fichier de projet : il faut le projet entier, tel que « Projet › Enregistrer » l'écrit.`, "error", 7000); return; }
   /* their last point, when it is theirs alone (an iteration of Claude, tools/mate.mjs) : its title, its note, its author and its branch come with it */
-  const oh = other.history, th = oh && oh.head ? pointOf(oh, oh.head) : null, h = historyOf(store.project), first = importPlan(h, other, { by: by || (th && th.by) || other.name || "l'équipe" });
-  const own = th && (!first.theirs || first.theirs.id !== th.id) ? th : null, plan = own && own.branch ? importPlan(h, other, { by: by || own.by || other.name || "l'équipe", name: own.branch }) : first;
+  const oh = other.history, th = oh && oh.head ? pointOf(oh, oh.head) : null, h = historyOf(store.project), first = importPlan(h, other, { by: by || (th && th.by) || other.name || "l'équipe", now: store.project });
+  const own = th && (!first.theirs || first.theirs.id !== th.id) ? th : null, plan = own && own.branch ? importPlan(h, other, { by: by || own.by || other.name || "l'équipe", name: own.branch, now: store.project }) : first;
   by = by || (own && own.by) || "";
-  if (!plan.base && !sameProduct(store.project, other)) { toast("Posez d'abord un point : la branche importée part d'un point de ce projet.", "warn", 6000); return; }
+  if (!plan.base && plan.how !== "current" && !sameProduct(store.project, other)) { toast("Posez d'abord un point : la branche importée part d'un point de ce projet.", "warn", 6000); return; }
   /* the memory of their file (core/memory.js) : merged by id, what it brings shown before ; it comes with the branch, or alone when the product is the same */
   const mem = mergeMemory(memoryOf(store.project), memoryOf(other)), news = [...mem.added, ...mem.changed], who = by || (own && own.by) || other.name || "l'équipe";
   const memRows = () => news.slice(0, 8).map((id) => entryRow(mem.list.find((e) => e.id === id), store.project, { compact: true }));
@@ -129,12 +132,12 @@ function readMate(text, fileName, by, ctx) {
   if (plan.same || current) { toast(`Le produit de « ${fileName} » est déjà ${current ? "celui que vous avez ouvert" : "celui d'un point d'ici"} : rien à importer.`, "info", 5000); return; }
   const name = el("input", { type: "text", value: plan.name, maxlength: "40", "data-history-branch-name": "" });
   const memOn = el("input", { type: "checkbox", checked: true, "data-history-memory-on": "" });
-  const go = () => { m.close(); if (news.length && memOn.checked) takeMemory(); if (skNews) takeSkills(); if (lbNews) takeLibrary(); let pt = null; store.writeHistory("Branche importée", (x) => { pt = importBranch(x, other, { ...plan, name: freeName(historyOf(x), name.value) }, { by: by || "", label: own ? own.label : `Travail de ${by || other.name || "l'équipe"}`, ...(own && own.note ? { note: own.note } : {}) }); }); ctx.pick(pt.id);
+  const go = () => { m.close(); if (news.length && memOn.checked) takeMemory(); if (skNews) takeSkills(); if (lbNews) takeLibrary(); let pt = null; store.writeHistory("Branche importée", (x) => { pt = importBranch(x, other, { ...plan, name: freeName(historyOf(x), name.value) }, { by: by || "", owner: (x.team && x.team.owner) || "", label: own ? own.label : `Travail de ${by || other.name || "l'équipe"}`, ...(own && own.note ? { note: own.note } : {}) }); }); ctx.pick(pt.id);
     toast(`${pt.id} : la branche « ${pt.branch} » est dans l'arbre. Comparez-la, puis « Fusionner dans MAIN » quand elle est prête.`, "success", 7000); };
   const m = modal("Lire le travail d'un coéquipier", [
     own ? el("p", { class: "small" }, el("strong", {}, own.label), own.note ? ` — ${own.note}` : "") : null,
-    el("p", { class: "small" }, plan.how === "common" ? `Vos deux fichiers partagent le point ${plan.base} : la branche en part.` : `Aucun point commun dans les deux fichiers : la branche part de ${plan.base}, le point d'ici le plus proche de son produit (le plus d'artéfacts identiques) — à vérifier.`),
-    el("p", { class: "hist-merge-group" }, `Ce que son produit change depuis ${plan.base} — ${changeCount(plan.changes)}`), ctx.changeList(plan.changes, 40),
+    el("p", { class: "small", "data-history-import-how": plan.how }, plan.how === "current" ? `Son travail part de votre produit tel qu'il est ouvert, avec ce qu'aucun point ne garde encore : un point « Avant le travail de ${by || "l'équipe"} » le gardera d'abord, et la branche en part — rien n'est retiré.` : plan.how === "common" ? `Vos deux fichiers partagent le point ${plan.base} : la branche en part.` : `Aucun point commun dans les deux fichiers : la branche part de ${plan.base}, le point d'ici le plus proche de son produit (le plus d'artéfacts identiques) — à vérifier.`),
+    el("p", { class: "hist-merge-group" }, `Ce que son produit change depuis ${plan.how === "current" ? "votre produit ouvert" : plan.base} — ${changeCount(plan.changes)}`), ctx.changeList(plan.changes, 40),
     news.length ? el("p", { class: "hist-merge-group" }, `Sa mémoire — ${news.length} entrée${news.length > 1 ? "s" : ""} nouvelle${news.length > 1 ? "s" : ""} ou modifiée${news.length > 1 ? "s" : ""}`) : null, news.length ? el("div", { class: "mem-list", "data-history-memory": "" }, memRows()) : null,
     news.length ? el("label", { class: "toggle-line" }, memOn, " Ajouter aussi ces entrées à la mémoire du projet (une étape annulable)") : null,
     skLine(), lbLine(),

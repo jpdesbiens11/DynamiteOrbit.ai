@@ -10,13 +10,11 @@
    merge : an artefact the branch took out stays in MAIN ; an instance that MAIN's assembly has and the branch's lacks comes back at Off,
    with its mates, ready to be switched on. Pure : no page, no store. The naming of branches is in core/history.js. */
 
-import { MAIN, pointOf, branchNames, tipOf, describe, docOf, storePieces, fingerprint, cut, historyOf, diffTrees, pathTo, addPoint, isNoise } from "./history.js";
+import { MAIN, pointOf, branchNames, tipOf, describe, docOf, storePieces, fingerprint, cut, historyOf, diffTrees, pathTo, addPoint, isNoise, canonText, printOf, migrateHistory, sinceThen } from "./history.js";
 
 const own = (tree) => (tree || []).filter(([k]) => !k.startsWith("list:") && !isNoise(k));
 /* Two files of the same product may write an artefact with its keys in another order (a project read back from its .dwiz) : the same
    content. Matching a teammate's file compares artefacts up to the order of their keys. */
-const sortKeys = (v) => (Array.isArray(v) ? v.map(sortKeys) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])])) : v);
-const canonText = (t) => { try { return JSON.stringify(sortKeys(JSON.parse(t))); } catch (e) { return String(t || ""); } };
 /** A key of a whole product, up to the order of the keys of each artefact. objects : fingerprint → text (core/history_demo.js uses it too) */
 export function keyer(objects) {
   const memo = new Map(), text = (f) => (objects instanceof Map ? objects.get(f) : objects && objects[f]) || "";
@@ -25,7 +23,7 @@ export function keyer(objects) {
 /** Whether two projects hold the same product, up to the order of the keys of each artefact — a teammate's file that only brings its memory
     (core/memory.js : the memory is not the product). */
 export function sameProduct(a, b) {
-  const key = (p) => { const pieces = cut(p); return keyer(new Map(pieces.map(([, t]) => [t ? fingerprint(t) : "", t])))(pieces.map(([k, t]) => [k, t ? fingerprint(t) : ""])); };
+  const key = (p) => { const pieces = cut(p); return keyer(new Map(pieces.map(([, t]) => [t ? printOf(t) : "", t])))(pieces.map(([k, t]) => [k, t ? printOf(t) : ""])); };
   return key(a) === key(b);
 }
 /** Their pieces, each artefact that is ours up to the order of its keys given OUR text : it is then stored once, and is no change. */
@@ -71,6 +69,7 @@ export function branchLayout(h) {
     (JP, 22 novembre : « à partir du point d'une branche, on merge avec le MAIN ») — its last point when omitted ; the points after it stay in
     the branch. */
 export function mergePlan(h, name, at = null) {
+  migrateHistory(h);
   const pick = at && pointOf(h, at), tip = name !== MAIN && (pick && branchNames(h).get(pick.id) === name ? pick : at ? null : tipOf(h, name)), main = tipOf(h, MAIN), base = tip && baseOf(h, name, tip.id);
   if (!tip || !main || !base) return null;
   const B = new Map(base.tree), T = new Map(tip.tree), M = new Map(main.tree), texts = h.objects, extra = {}, R = new Map(main.tree);
@@ -91,12 +90,20 @@ export function mergePlan(h, name, at = null) {
     const mates = (mine.mates || []).filter((m) => m && m.a && m.b && (backIds.has(m.a.inst) || backIds.has(m.b.inst)) && all.has(m.a.inst) && all.has(m.b.inst))
       .map((m) => (mateIds.has(m.id) ? { ...m, id: `${m.id}-MAIN` } : m));
     theirs.instances = [...(theirs.instances || []), ...back.map((i) => ({ ...i, off: true }))]; if (mates.length) theirs.mates = [...(theirs.mates || []), ...mates];
-    const text = JSON.stringify(theirs), fp = fingerprint(text); extra[fp] = text; R.set(t.key, fp);
+    const text = JSON.stringify(theirs), fp = printOf(text); extra[fp] = text; R.set(t.key, fp);
     for (const i of back) offs.push({ asm: t.id, asmName: t.name, inst: i.id, part: i.part || i.asm || "" });
   }
   return { branch: name, tip: tip.id, main: main.id, base: base.id, take, lost, kept, offs, doc: docOf({ ...texts, ...extra }, [...R.entries()]), nothing: !take.length };
 }
 
+/** What the product open here would LOSE by a merge (v0.327.0, the dry run of lot WP-01 : a merge took out the requirements, the ICD, the
+    frame, the sources and the lots, and its preview did not say it) : the artefacts it has and the merged product has not — named before
+    anything is applied. They stay kept by a point (« Avant la fusion »), never in the product. → [{ key, kind, id, name, fr }] */
+export function mergeLoses(project, plan) {
+  if (!plan || !plan.doc) return [];
+  const after = new Set(cut(plan.doc).filter(([, t]) => t).map(([k]) => k));
+  return cut(project).filter(([k, t]) => t && !isNoise(k) && !after.has(k)).map(([k, t]) => ({ key: k, ...describe(k, t) }));
+}
 /** A name of branch that is not taken yet. */
 export function freeName(h, want) {
   const used = new Set(branchNames(h).values()), clean = String(want || "").replace(/\s+/g, " ").trim().slice(0, 40) || "Branche";
@@ -117,25 +124,40 @@ export function startBranch(project, name, o = {}) {
 }
 /** What reading a teammate's product as a branch would do. other : the project read from their file (with its history or without).
     The branch leaves the most recent of OUR points whose product one of THEIR points also had (the files share a past) ; without one,
-    the point of ours closest to their product (the most artefacts the same) — said as such. → { base, how ("common" | "closest" | "none"), theirs (their point), name, changes, same } */
+    the point of ours closest to their product (the most artefacts the same) — said as such. o.now : the project open here — when one of
+    THEIR points holds its product as it stands, changes no point keeps included (an iteration of tools/mate.mjs leaves a point « Avant
+    l'itération »), the branch leaves THAT : `importBranch` first keeps it by a point of ours (kind `keep`), and nothing of it shows as a change.
+    → { base, how ("common" | "current" | "closest" | "none"), theirs (their point), name, changes, same } */
 export function importPlan(h, other, o = {}) {
+  migrateHistory(h);
   const ours = [...((h && h.points) || [])].sort((a, b) => a.n - b.n), ourKey = keyer(h.objects), byKey = new Map(ours.map((p) => [ourKey(p.tree), p]));
-  const raw = cut(other), rawTree = raw.map(([k, t]) => [k, t ? fingerprint(t) : ""]), rawTexts = new Map(raw.map(([, t]) => [t ? fingerprint(t) : "", t]));
+  const raw = cut(other), rawTree = raw.map(([k, t]) => [k, t ? printOf(t) : ""]), rawTexts = new Map(raw.map(([, t]) => [t ? printOf(t) : "", t]));
   let base = byKey.get(keyer(rawTexts)(rawTree)) || null, theirs = null, how = base ? "common" : "none";      // their product is one of our points : nothing to bring
   const oh = other && other.history, theirKey = keyer(oh && oh.objects), mine = oh ? pathTo(oh, oh.head).reverse() : [], rest = [...((oh && oh.points) || [])].sort((a, b) => b.n - a.n);
-  for (const q of base ? [] : [...mine, ...rest]) { const p = byKey.get(theirKey(q.tree)); if (p) { base = p; theirs = q; how = "common"; break; } }      // along the path to their « ici » first
-  if (!base && ours.length) {
+  const nowPieces = o.now ? cut(o.now) : null, nowTree = nowPieces && nowPieces.map(([k, t]) => [k, t ? printOf(t) : ""]), nowKey = nowPieces && keyer(new Map(nowPieces.map(([, t]) => [t ? printOf(t) : "", t])))(nowTree);
+  const nowIsPoint = !!nowKey && byKey.has(nowKey);
+  for (const q of base ? [] : [...mine, ...rest]) {      // along the path to their « ici » first
+    const k = theirKey(q.tree);
+    if (nowKey && !nowIsPoint && k === nowKey) { theirs = q; how = "current"; break; }
+    const p = byKey.get(k); if (p) { base = p; theirs = q; how = "common"; break; }
+  }
+  if (!base && how !== "current" && ours.length) {
     const want = new Map(own(rawTree).map(([k, f]) => [k, canonText(rawTexts.get(f))])); let best = -1;
     for (const p of ours) { const score = own(p.tree).filter(([k, f]) => want.get(k) === canonText(h.objects[f])).length; if (score >= best) { best = score; base = p; } }
     how = "closest";
   }
-  const pieces = settle(h, base, raw), now = pieces.map(([k, t]) => [k, t ? fingerprint(t) : ""]), texts = new Map(pieces.map(([, t]) => [t ? fingerprint(t) : "", t]));
-  const changes = base ? diffTrees(base.tree, now, h.objects, texts) : null;
+  const pieces = settle(h, base, raw), now = pieces.map(([k, t]) => [k, t ? printOf(t) : ""]), texts = new Map(pieces.map(([, t]) => [t ? printOf(t) : "", t]));
+  if (how === "current") for (const [, t] of nowPieces) if (t) texts.set(printOf(t), t);
+  const changes = how === "current" ? diffTrees(nowTree, now, h.objects, texts) : base ? diffTrees(base.tree, now, h.objects, texts) : null;
   return { base: base ? base.id : null, how, theirs: theirs ? { id: theirs.id, at: theirs.at } : null, name: freeName(h, o.name || `Branche de ${o.by || "l'équipe"}`), changes,
     same: !!changes && !changes.added.length && !changes.removed.length && !changes.changed.length };
 }
-/** Add a teammate's product as a point of a new branch, leaving the base of the plan. « Vous êtes ici » does not move. → the point */
+/** Add a teammate's product as a point of a new branch, leaving the base of the plan. « Vous êtes ici » does not move — except when the plan
+    leaves the product as it stands (how « current ») : a point of ours keeps it first (« Avant le travail de … », kind `keep`), and the branch
+    leaves it. → the point */
 export function importBranch(project, other, plan, o = {}) {
+  if (plan.how === "current") plan = { ...plan, base: addPoint(project, { kind: "keep", label: `Avant le travail de ${o.by || "l'équipe"}`, ...(o.owner ? { by: o.owner } : {}),
+    note: "Le produit tel qu'il était ouvert, gardé avant de lire le travail d'un coéquipier qui en part : rien n'est retiré.", ...(o.when ? { when: new Date(Date.parse(o.when) - 1000).toISOString() } : {}) }).point.id };
   const h = historyOf(project), n = h.points.reduce((m, p) => Math.max(m, p.n || 0), 0) + 1, at = o.when || new Date().toISOString(), since = (plan.theirs && plan.theirs.at) || "";
   const journal = ((other && other.log) || []).filter((x) => x && (!since || String(x.when) > since)).map((x) => ({ when: x.when, text: x.text })).slice(-40);
   const point = { id: `P${n}`, n, parent: plan.base, branch: plan.name, at, kind: "import", label: String(o.label || `Travail de ${o.by || "l'équipe"}`).slice(0, 120),

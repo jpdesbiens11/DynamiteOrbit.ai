@@ -13,13 +13,20 @@
    { set: { "board:ID": {…}, "part:ID": {…}, "key:software": … }, remove: ["part:ID", …] }.
    ctx.current is the person's product as their file holds it now — with what they changed since the point and have not yet kept as a point :
    a script that changes an artefact they also changed builds on theirs (`ctx.current.software`, …), or a merge of the branch would put the
-   point's back. The tool says each such artefact (`overlaps`). */
+   point's back. The tool says each such artefact (`overlaps`).
+   NOTHING THE PERSON HAS NOT KEPT AS A POINT IS TAKEN OUT (v0.327.0, the dry run of lot WP-01 : an iteration made from « vous êtes ici » left out
+   the requirements, the ICD, the frame, the sources and the lots loaded since, and a merge took them out of the product). The usage followed : a
+   version-control client commits the work in progress before a branch leaves it. When the person's file holds changes that no point keeps,
+   the tool first poses a point of theirs, « Avant l'itération » (kind `keep`, on their branch), holding the product as their file has it ;
+   the iteration leaves THAT point — so it starts from their work, and `overlaps` is empty by construction. With --from an older point, the
+   point is posed all the same (their work stays in the file) and the tool says what the iteration does not carry.
+   Artefacts are compared by their CONTENT (core/history.js, `printOf`) : the order of their keys is never a change. */
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { fromDwiz, toDwiz } from "../web/js/core/dwiz.js";
-import { historyOf, pointOf, rebuild, addPoint, putDefinition, cut } from "../web/js/core/history.js";
+import { historyOf, pointOf, rebuild, addPoint, putDefinition, cut, printOf, sinceThen, changeCount } from "../web/js/core/history.js";
 
 const LIST = { part: "parts", assembly: "assemblies", board: "boards" };
 
@@ -40,53 +47,70 @@ export function applyChanges(doc, changes = {}) {
 }
 
 /** The iteration : the person's project, its product replaced by `doc` (the product of `from`, changed), a point by the member on its branch.
-    o : { from (a point id ; their « vous êtes ici » by default), label, note, branch, by, when } → { project, point } */
+    When their file holds changes no point keeps, a point of theirs keeps them first (« Avant l'itération », kind `keep`) and the iteration
+    leaves it, unless `from` names another point. o : { from (a point id ; their « vous êtes ici » by default), label, note, branch, by, when, owner }
+    → { project, point, kept (the point posed first, or null), from (the point the iteration left) } */
 export function iteration(theirs, change, o = {}) {
-  const project = JSON.parse(JSON.stringify(theirs)), h = historyOf(project), from = o.from || h.head;
-  if (!pointOf(h, from)) throw new Error(`Le point ${from} n'est pas dans ce projet : l'itération part d'un point que les deux fichiers partagent.`);
+  const project = JSON.parse(JSON.stringify(theirs)), h = historyOf(project), when = o.when || new Date().toISOString(), by = o.by || "Claude";
+  if (o.from && !pointOf(h, o.from)) throw new Error(`Le point ${o.from} n'est pas dans ce projet : l'itération part d'un point que les deux fichiers partagent.`);
+  const pending = h.head ? changeCount(sinceThen(project, h.head)) : 0;
+  let kept = null;
+  if (pending || !h.head) {      // their work in progress, kept first : an iteration never takes out what no point keeps
+    const was = h.head;
+    kept = addPoint(project, { kind: "keep", label: `Avant l'itération de ${by}`, by: o.owner || "", when: new Date(Date.parse(when) - 1000).toISOString(),
+      note: was ? `${pending} artéfact${pending > 1 ? "s" : ""} changé${pending > 1 ? "s" : ""} depuis ${was} sans point, gardé${pending > 1 ? "s" : ""} par tools/mate.mjs avant l'itération : elle en part, rien n'est retiré.` : "Le produit tel que le fichier l'a, gardé par tools/mate.mjs : le fichier n'avait aucun point." }).point;
+  }
+  const from = o.from || h.head;
   const current = JSON.parse(JSON.stringify(theirs)); delete current.history;
   const doc = rebuild(h, from), got = change(doc, { current }) || null;
   if (got) applyChanges(doc, got);
-  putDefinition(project, doc); h.head = from;      // the iteration leaves the shared point — the person's work since it stays theirs
-  const when = o.when || new Date().toISOString(), by = o.by || "Claude";
+  putDefinition(project, doc); h.head = from;      // the iteration leaves a point their file holds — their work in progress kept first by `kept`
   project.log = [...(project.log || []), { when, text: `${by} : ${o.label || "itération"}` }];
   const { point, same } = addPoint(project, { kind: "manual", label: o.label || `Itération de ${by}`, note: o.note, by, branch: o.branch || `${by} — itération`, when });
   if (same) throw new Error("L'itération ne change rien au produit de ce point.");
-  return { project, point };
+  return { project, point, kept, from };
 }
+
+/* The texts of a product, by key, their content fingerprints : the order of the keys is never a change. */
+const prints = (doc) => new Map(cut(doc).filter(([, t]) => t).map(([k, t]) => [k, printOf(t)]));
+/* The product of a point : read from the iteration file when it has it (a point « Avant l'itération » is there only), else from theirs. */
+const productAt = (theirs, project, from) => { const h = project && project.history && pointOf(project.history, from) ? project.history : historyOf(JSON.parse(JSON.stringify(theirs))); return rebuild(h, from) || {}; };
+const diffMaps = (a, b) => ({ added: [...b.keys()].filter((k) => !a.has(k)), removed: [...a.keys()].filter((k) => !b.has(k)), changed: [...b.keys()].filter((k) => a.has(k) && a.get(k) !== b.get(k)) });
 
 /** What an iteration changes, artefact by artefact, from the product of its start point. → { added, removed, changed } (keys) */
-export function iterationDiff(theirs, project, from) {
-  const a = new Map(cut(rebuild(historyOf(JSON.parse(JSON.stringify(theirs))), from)).filter(([, t]) => t)), b = new Map(cut(project).filter(([, t]) => t));
-  return { added: [...b.keys()].filter((k) => !a.has(k)), removed: [...a.keys()].filter((k) => !b.has(k)), changed: [...b.keys()].filter((k) => a.has(k) && a.get(k) !== b.get(k)) };
-}
+export function iterationDiff(theirs, project, from) { return diffMaps(prints(productAt(theirs, project, from)), prints(project)); }
 
-/** What the person changed since the point `from` and has not kept as a point (their « vous êtes ici » moved on). → keys */
-export function sinceShared(theirs, from) {
-  const a = new Map(cut(rebuild(historyOf(JSON.parse(JSON.stringify(theirs))), from)).filter(([, t]) => t)), b = new Map(cut(theirs).filter(([, t]) => t));
+/** What the person changed since the point `from` and has not kept as a point (their « vous êtes ici » moved on). project : the iteration file,
+    when `from` is a point it posed. → keys */
+export function sinceShared(theirs, from, project = null) {
+  const a = prints(productAt(theirs, project, from)), b = prints(theirs);
   return [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k));
 }
 /** The artefacts both sides changed since the point : the person (unsaved), the iteration too. same : the iteration holds the person's
     version as it is ; otherwise the script must have started from theirs (ctx.current), or a merge of the branch replaces it — said, never
-    decided here. → [{ key, same }] */
+    decided here. Empty when the iteration left the point « Avant l'itération » : it starts from their work. → [{ key, same }] */
 export function overlaps(theirs, project, from) {
-  const changed = new Set(iterationDiff(theirs, project, from).changed), mine = new Map(cut(project).filter(([, t]) => t)), now = new Map(cut(theirs).filter(([, t]) => t));
-  return sinceShared(theirs, from).filter((k) => changed.has(k)).map((k) => ({ key: k, same: mine.get(k) === now.get(k) }));
+  const changed = new Set(iterationDiff(theirs, project, from).changed), mine = prints(project), now = prints(theirs);
+  return sinceShared(theirs, from, project).filter((k) => changed.has(k)).map((k) => ({ key: k, same: mine.get(k) === now.get(k) }));
 }
+/** What the person's product has that the iteration does not carry (an iteration from an older point, --from). → keys */
+export function leftOut(theirs, project) { const b = prints(project); return [...prints(theirs).keys()].filter((k) => !b.has(k)); }
 
 const arg = (name, argv) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : undefined; };
 async function main(argv) {
   const [base, out] = argv; const script = arg("script", argv);
   if (!base || !out || !script) { console.error("usage : node tools/mate.mjs <their.project.dwiz> <out.dwiz> --script <iteration.mjs> [--from P13] [--label …] [--branch …] [--note …] [--by Claude] [--memory entrées.mjs]"); process.exit(2); }
   const theirs = fromDwiz(readFileSync(base, "utf8")), mod = await import(pathToFileURL(resolve(script)).href);
-  const from = arg("from", argv) || historyOf(JSON.parse(JSON.stringify(theirs))).head;
-  const { project, point } = iteration(theirs, (doc, more) => mod.default(doc, { from, ...more }), { from, label: arg("label", argv), note: arg("note", argv), branch: arg("branch", argv), by: arg("by", argv) });
+  const asked = arg("from", argv);
+  const { project, point, kept, from } = iteration(theirs, (doc, more) => mod.default(doc, { from: asked || historyOf(JSON.parse(JSON.stringify(theirs))).head, ...more }), { from: asked, label: arg("label", argv), note: arg("note", argv), branch: arg("branch", argv), by: arg("by", argv) });
+  if (kept) console.log(`${kept.id} « ${kept.label} » : ce que le fichier avait changé sans point est gardé d'abord — ${kept.note}`);
   const mem = arg("memory", argv);      // entries for the memory of the project (tools/memory.mjs) : what the iteration decided, left open, put aside
   if (mem) { const { readEntries, withEntries } = await import("./memory.mjs"), r = withEntries(project, await readEntries(mem, project.memory || [], arg("by", argv) || "Claude")); project.memory = r.project.memory; console.log(`mémoire : ${r.added.length} entrée(s) ajoutée(s), ${r.changed.length} modifiée(s)`); }
   writeFileSync(out, toDwiz(project));
   const d = iterationDiff(theirs, project, from);
   console.log(`${point.id} « ${point.label} » sur la branche « ${point.branch} », depuis ${from} — ${d.changed.length} changé(s), ${d.added.length} ajouté(s), ${d.removed.length} retiré(s)`);
   for (const k of d.changed) console.log(`  ~ ${k}`); for (const k of d.added) console.log(`  + ${k}`); for (const k of d.removed) console.log(`  - ${k}`);
+  for (const k of leftOut(theirs, project)) console.log(`  ? ${k} : dans le produit de la personne, pas dans l'itération (partie de ${from}) — gardé par ${kept ? kept.id : "son dernier point"}, une fusion de la branche le retirerait`);
   for (const o of overlaps(theirs, project, from)) console.log(`  ! ${o.key} : changé aussi par la personne depuis ${from}, sans point — ${o.same ? "l'itération reprend sa version telle quelle" : "l'itération doit partir de sa version (ctx.current), sinon une fusion remplacerait la sienne"}`);
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) await main(process.argv.slice(2));

@@ -9,7 +9,11 @@
    Going back to a point and continuing opens a BRANCH : the history is a tree. A branch can be set aside (« abandonnée ») and taken up again ;
    a point is deleted only by hand, one at a time, after it said what it does (`deletePlan`, `deletePoint`). What it follows : the snapshot manager of a virtual machine (a tree, « vous êtes ici »), the commit graph of a
    version-control client (a lane per branch). The history is not part of the undo : Ctrl + Z undoes a change, not a point.
-   Pure : no page, no store. project.history = { v: 1, head, objects: { fingerprint: text }, points: [...] } */
+   Pure : no page, no store. project.history = { v: 2, head, objects: { fingerprint: text }, points: [...] }
+   The fingerprint of an artefact is that of its CONTENT, up to the order of its keys (v0.327.0, the dry run of lot WP-01 : a project read back
+   from its .dwiz writes some keys in another order, and the history counted 37 artefacts changed where none was) : the order of keys is never a
+   change. The text kept is the first one met. A history of before (v: 1, fingerprints of the raw text) is re-keyed once when read (`migrateHistory`) :
+   its points keep the same products. */
 
 import { iterationState, stateLabel } from "./mvp.js";
 import { releases } from "./plm.js";
@@ -34,13 +38,15 @@ export const POINT_KINDS = {
   import: { label: "Branche importée", fr: "le travail d'un coéquipier, lu dans son fichier", icon: "download", color: "#c2410c" },
   export: { label: "Paquet d'échange", fr: "automatique, quand le paquet d'échange de tout le projet part : la base de son retour en trois voies", icon: "download", color: "#0f766e" },
   fea: { label: "Après la Simulation", fr: "automatique, quand les paramètres d'un surrogate de la Simulation reviennent à leur pièce en variante", icon: "physics", color: "#0891b2" },
+  keep: { label: "Avant une itération", fr: "automatique, quand une itération d'un coéquipier (tools/mate.mjs) ou la lecture de son travail part du produit tel qu'il est ouvert : ce que la personne avait changé sans poser de point est gardé d'abord, rien n'est retiré", icon: "save", color: "#475569" },
+  lot: { label: "Consigne d'un lot", fr: "automatique, quand la consigne d'un lot part vers une session : la session part de ce point, qui tient tout le produit", icon: "copy", color: "#9333ea" },
   ecad: { label: "Retour d'un outil du métier", fr: "automatique, quand une carte revient de KiCad, lue en trois voies : ce que l'expert y a changé, repris et verrouillé", icon: "history", color: "#16a34a" },
 };
 /** The branch that is always there, in the centre : where the product is when the branches come back. */
 export const MAIN = "MAIN";
 /** The words of an artefact, by its kind. */
 export const ART_KINDS = { part: { fr: "Pièce", color: "#2563eb" }, assembly: { fr: "Assemblage", color: "#475569" }, board: { fr: "Carte", color: "#16a34a" }, other: { fr: "Registre", color: "#a16207" } };
-const OTHER_FR = { review: "registre de revue", mvp: "itérations MVP", plm: "révisions", team: "équipe", talk: "messages", cases: "cas de charge", aiJournal: "journal de l'IA", name: "nom du produit", description: "description", drawing: "réglages des dessins", sw: "logiciel", reqs: "exigences du produit" };
+const OTHER_FR = { review: "registre de revue", mvp: "itérations MVP", plm: "révisions", team: "équipe", talk: "messages", cases: "cas de charge", aiJournal: "journal de l'IA", name: "nom du produit", description: "description", drawing: "réglages des dessins", sw: "logiciel", reqs: "exigences du produit", icd: "ICD avec l'OEM", program: "cadre du programme", sources: "sources du projet", lots: "lots de travail" };
 
 /** A fingerprint of a text : two 32-bit hashes (cyrb53) and the length. Equal texts, equal fingerprints ; for different ones a collision is
     beyond what a design history meets (53 bits and the length). */
@@ -50,6 +56,20 @@ export function fingerprint(s) {
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return `${(4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)}.${s.length.toString(36)}`;
+}
+const sortKeys = (v) => (Array.isArray(v) ? v.map(sortKeys) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])])) : v);
+/** A text of an artefact written with the keys of every object in order : two texts of the same content give the same canonical text. */
+export const canonText = (t) => { try { return JSON.stringify(sortKeys(JSON.parse(t))); } catch (e) { return String(t || ""); } };
+/** The fingerprint of the CONTENT of a text of an artefact : the order of its keys is not a change. */
+export const printOf = (t) => fingerprint(canonText(t));
+/** Re-key a history of before v0.327.0 (fingerprints of the raw text) by the content of its texts. Idempotent ; the points keep their products. → h */
+export function migrateHistory(h) {
+  if (!h || typeof h !== "object" || h.v === 2) return h;
+  const objects = {}, to = new Map();
+  for (const [f, t] of Object.entries(h.objects || {})) { const g = printOf(t); to.set(f, g); if (!(g in objects)) objects[g] = t; }
+  h.objects = objects;
+  for (const p of Array.isArray(h.points) ? h.points : []) if (Array.isArray(p.tree)) p.tree = p.tree.map(([k, f]) => [k, f && to.has(f) ? to.get(f) : f]);
+  h.v = 2; return h;
 }
 /** The project cut into artefacts, in its order. → [[key, text]] — key « part:ID », « assembly:ID », « board:ID », « key:NAME » */
 export function cut(project) {
@@ -64,14 +84,14 @@ export function cut(project) {
 /** The history of a project, made when it has none. */
 export function historyOf(project) {
   const h = (project.history = project.history && typeof project.history === "object" ? project.history : {});
-  h.v = 1; h.objects = h.objects || {}; h.points = Array.isArray(h.points) ? h.points : []; if (h.head === undefined) h.head = null;
+  h.objects = h.objects || {}; migrateHistory(h); h.points = Array.isArray(h.points) ? h.points : []; if (h.head === undefined) h.head = null;
   return h;
 }
 export const pointOf = (h, id) => ((h && h.points) || []).find((p) => p.id === id) || null;
-const treeOf = (h, pieces) => pieces.map(([k, t]) => { if (!t) return [k, ""]; const f = fingerprint(t); if (h && !(f in h.objects)) h.objects[f] = t; return [k, f]; });
+const treeOf = (h, pieces) => pieces.map(([k, t]) => { if (!t) return [k, ""]; const f = printOf(t); if (h && !(f in h.objects)) h.objects[f] = t; return [k, f]; });
 const clean = (t) => (t || []).filter(([k]) => !NOISE.has(k)), sameTree = (a, b) => { if (!a || !b) return false; const A = clean(a), B = clean(b); return A.length === B.length && A.every(([k, f], i) => B[i][0] === k && B[i][1] === f); };
 /** The tree of the project as it stands, without storing anything. */
-export const treeNow = (project) => cut(project).map(([k, t]) => [k, t ? fingerprint(t) : ""]);
+export const treeNow = (project) => cut(project).map(([k, t]) => [k, t ? printOf(t) : ""]);
 
 /** Pose a point. o : { kind, label, note, by, when (ISO), ai (id of the AI answer), context ({ mvp, revs }) }
     → { point, same } — same : the product has not changed since the point « vous êtes ici » ; a point is posed all the same when asked by hand. */
@@ -131,8 +151,8 @@ export function diffTrees(a, b, texts, now = null) {
 /** What changed since a point, in the project as it stands. → { added, removed, changed } */
 export function sinceThen(project, id) {
   const h = historyOf(project), pt = pointOf(h, id); if (!pt) return { added: [], removed: [], changed: [] };
-  const pieces = cut(project), now = new Map(pieces.map(([, t]) => [t ? fingerprint(t) : "", t]));
-  return diffTrees(pt.tree, pieces.map(([k, t]) => [k, t ? fingerprint(t) : ""]), h.objects, now);
+  const pieces = cut(project).map(([k, t]) => [k, t, t ? printOf(t) : ""]), now = new Map(pieces.map(([, t, f]) => [f, t]));
+  return diffTrees(pt.tree, pieces.map(([k, , f]) => [k, f]), h.objects, now);
 }
 export const changeCount = (d) => d.added.length + d.removed.length + d.changed.length;
 /* ---------- named branches, MAIN in the centre (demande de JP, 21 novembre 2026 ; core/history_branches.js merges and imports) ----------

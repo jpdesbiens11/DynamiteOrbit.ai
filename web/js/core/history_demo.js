@@ -10,7 +10,7 @@
    What it follows : fetching the new commits of a remote in a version-control client — they come beside one's own work, one's branch and
    working copy do not move ; one goes to them when one chooses. Pure : no page, no store. The seed is the history of the demonstration project. */
 
-import { MAIN, branchNames, historyOf, pointOf, childrenOf, fingerprint } from "./history.js";
+import { MAIN, branchNames, historyOf, pointOf, childrenOf, printOf } from "./history.js";
 import { keyer } from "./history_branches.js";
 
 /** The identity of a point of a demonstration : its date, its author, its kind. */
@@ -123,7 +123,7 @@ export function dropRetiredPoints(project, R) {
       if ((kind === "board" && B.has(id)) || (kind === "part" && P.has(id))) { changed = true; continue; }
       if ((kind === "assembly" || k === "key:labTable") && f && h.objects[f] !== undefined) {
         const doc = kind === "assembly" ? { assemblies: [JSON.parse(h.objects[f])] } : { labTable: JSON.parse(h.objects[f]) };
-        if (withoutRetired(doc, R)) { const t = JSON.stringify(kind === "assembly" ? doc.assemblies[0] : doc.labTable), g = fingerprint(t); if (!(g in h.objects)) h.objects[g] = t; tree.push([k, g]); changed = true; continue; } }
+        if (withoutRetired(doc, R)) { const t = JSON.stringify(kind === "assembly" ? doc.assemblies[0] : doc.labTable), g = printOf(t); if (!(g in h.objects)) h.objects[g] = t; tree.push([k, g]); changed = true; continue; } }
       tree.push([k, f]); }
     if (changed) { pt.tree = tree; out.push(pt.id); } }
   return out;

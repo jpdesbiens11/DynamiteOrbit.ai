@@ -18,7 +18,8 @@ import { aiBlock } from "../core/memory.js";
 import { BUDGETS, programOf, fmt } from "../core/program.js";
 import { icdOf } from "../core/icd.js";
 import { LOT_STATES, OWNER_KINDS, ART_KINDS, lotsOf, addLot, setLot, copyLot, removeLot, tickCheck, tickGate, lotLinks, lotSkillIds, readiness, integrationChecks,
-  lotBrief, sessionTitle, branchOf, milestones, measures, lotsGuide, allocated } from "../core/lots.js";
+  lotBrief, briefNeedsPoint, sessionTitle, branchOf, milestones, measures, lotsGuide, allocated } from "../core/lots.js";
+import { addPoint, contextOf, historyOf, pointOf } from "../core/history.js";
 import { asExample, examplesIn, dropExample } from "../core/examples.js";
 import { roverLots } from "../demo/demo_rover_lots.js";
 import { programTabs } from "./program_tabs.js";
@@ -79,7 +80,11 @@ function render(main, args) {
   }
   async function brief(p, r, how) {
     let skillsText = ""; try { const books = await loadSkills(lotSkillIds(p, r)); skillsText = skillsBlock(books, p, { files: false }); } catch (e) { /* the brief names the skills */ }
-    const text = lotBrief(p, r.id, { skillsText, memory: aiBlock(p) });
+    /* the session leaves « vous êtes ici » : a point that holds the whole product, posed first when the product changed since (v0.327.0) */
+    let posed = null; if (briefNeedsPoint(store.project)) store.writeHistory(`Consigne de ${r.id}`, (x) => { posed = addPoint(x, { kind: "lot", label: `Consigne de ${r.id} — ${r.title}`.slice(0, 120), by: (x.team && x.team.owner) || "", context: contextOf(x) }).point; });
+    p = store.project; const h = historyOf(p), here = pointOf(h, h.head);
+    const text = lotBrief(p, r.id, { skillsText, memory: aiBlock(p), point: here ? { id: here.id, label: here.label } : null });
+    if (posed) toast(`Point ${posed.id} « ${posed.label} » posé : il tient tout le produit, la session en part.`, "info", 7000);
     if (how === "copy") { const ok = await copyText(text); toast(ok ? `Consigne copiée. Ouvrez une session « ${sessionTitle(p, r)} » et collez-la.` : "La copie n'a pas pris : téléchargez-la.", ok ? "success" : "warn", 9000); }
     else download(`${r.id} — consigne de la session.md`, text, "text/markdown");
   }

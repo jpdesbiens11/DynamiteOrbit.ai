@@ -223,6 +223,42 @@ Corrigé au passage : la date de création du projet (`created`) n'est plus pris
 « 1 artéfact a changé — created » à toute copie d'une démonstration ; un point plus ancien qui la porte encore ne la
 compte pas comme un changement.
 
+## 5 quinquies. Le retour sans perte (v0.327.0)
+
+L'essai à blanc du lot WP-01 du Rover (6 décembre 2026, session 🔀 MIX) a montré deux défauts, corrigés ici (session
+🛠 PF · History) :
+
+- **L'ordre des clés n'est plus un changement.** Un projet relu de son `.dwiz` écrit certaines clés dans un autre ordre ;
+  l'empreinte d'un artéfact était celle de son texte brut, et l'Historique comptait 37 artéfacts changés sur le Rover là où
+  rien n'avait bougé (`tools/mate.mjs` aussi, et le fichier d'itération en sortait plus lourd de 250 Ko). L'empreinte est
+  maintenant celle de son **contenu** — le texte réécrit les clés en ordre (`canonText`, `printOf` de
+  `web/js/core/history.js`) ; le texte gardé est le premier rencontré. Points, comparaison, fusion, lecture d'un
+  coéquipier, démonstration qui avance et `mate.mjs` comparent ainsi. **Un historique d'avant** (`v: 1`, empreintes du
+  texte brut) est réindexé une fois à la lecture (`migrateHistory`, `v: 2`) : ses points gardent leur produit, rien ne
+  paraît changé ; un essai le tient sur un historique dont chaque texte a ses clés à l'envers.
+- **Une itération ne retire rien que la personne n'a pas posé en point.** Usage suivi : un client de gestion de versions
+  garde le travail en cours (un commit) avant qu'une branche en parte. Quand le fichier de la personne a des changements
+  qu'aucun point ne garde, `tools/mate.mjs` pose d'abord un point à elle, « Avant l'itération de Claude » (genre `keep`,
+  sur sa branche, la note dit combien d'artéfacts), qui tient son produit tel que son fichier l'a ; l'itération **part de
+  ce point** — donc de son travail, et `overlaps` est vide par construction. Avec `--from` un point plus ancien, le point
+  est posé quand même et l'outil dit ce que l'itération ne porte pas (`leftOut`) et qu'une fusion le retirerait.
+- **La lecture du travail d'un coéquipier** (« Lire le travail d'un coéquipier », « Depuis Drive… ») part du produit
+  ouvert quand un point de son fichier le tient tel quel, changements sans point compris (`importPlan(…, { now })`,
+  `how: "current"`) : Orbit le garde d'abord par un point « Avant le travail de … » (genre `keep`), et la branche en part —
+  seul ce que l'itération change paraît.
+- **L'aperçu de la fusion dit ce que le produit ouvert perd** (`mergeLoses` de `web/js/core/history_branches.js`) : les
+  artéfacts présents aujourd'hui et absents du produit fusionné, nommés en tête, avant d'appliquer, et comment les garder
+  (fusionner d'abord la branche où ils sont, ou les poser dans la branche).
+- **La consigne d'un lot pose d'abord un point** (Produit › Programme › Lots, « Copier la consigne » et « .md » ;
+  `briefNeedsPoint` de `web/js/core/lots.js`, genre `lot`) quand le produit a changé depuis « vous êtes ici » ou n'a aucun
+  point ; la consigne nomme le point d'où la session part.
+
+Essais : `tests/node/history_lossless.test.mjs` rejoue le cas concret — le Rover chargé de ses exemples (exigences, ICD,
+cadre, sources, lots) sans point après le chargement, un aller-retour `.dwiz` (aucun changement), une itération de
+`mate.mjs` qui change la plaque `RVR-2200-04`, la lecture comme un coéquipier, la fusion dans MAIN : le produit garde les
+cinq et la pièce changée ; une itération partie d'un point plus ancien voit la fusion nommer les cinq qu'elle retirerait.
+`tests/node/mate.test.mjs` tient la règle de `mate.mjs`.
+
 ## 6. Ce qui est vérifié, ce qui ne l'est pas
 
 Branches, fusion et import d'un coéquipier : essais `tests/node/history_branches.test.mjs`, et essayés dans Chromium sur

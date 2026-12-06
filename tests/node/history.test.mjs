@@ -85,7 +85,7 @@ test("the guide, the context of a point, the lines of the report", () => {
   addPoint(p, { kind: "manual", label: "Avec contexte", context: c, when: at() }); assert.deepEqual(historyGuide(p), []);
   p.parts[0].name = "Autre"; assert.match(historyGuide(p)[0].text, /1 artéfact a changé depuis « Avec contexte »/);
   const rows = historyRows(p); assert.equal(rows.length, 1); assert.match(rows[0][0], /P1 ◀ ici/); assert.match(rows[0][5], /MVP 1/); assert.match(rows[0][6], /1 gelée/);
-  historyOf(p); assert.equal(p.history.v, 1);
+  historyOf(p); assert.equal(p.history.v, 2, "a history of v0.327.0 : fingerprints of the content");
 });
 
 test("the store : an undo step does not carry the history, and an undo leaves the restore points where they are", async () => {
