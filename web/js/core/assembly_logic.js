@@ -238,6 +238,7 @@ export function hardware(asm, built) {
   const rows = new Map();
   for (const m of asm.mates || []) {
     for (const h of mateHardware(asm, built, m)) {
+      if (m.placed && h.kind === "screw") continue;      // its screws are parts of the assembly now (core/mech_place.js) : counted as parts, not twice
       const r = rows.get(h.id) || { ...h, qty: 0, mates: [] };
       r.qty = Math.round((r.qty + h.qty) * 100) / 100; r.mates.push(m.id); r.mate = r.mates.join(", ");
       rows.set(h.id, r);

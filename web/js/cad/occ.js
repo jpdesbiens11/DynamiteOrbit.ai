@@ -165,12 +165,12 @@ export function makeKernel(oc) {
       const info = { face: f, type: "other", rev };
       const G = oc.GeomAbs_SurfaceType;
       if (t === G.GeomAbs_Plane) {
-        const pl = T(ad.Plane()), d = T(T(pl.Axis()).Direction());
-        info.type = "plane"; info.o = P3(T(pl.Location())); info.n = v3.mul([d.X(), d.Y(), d.Z()], rev ? -1 : 1);
+        const pl = T(ad.Plane()), d = T(T(pl.Axis()).Direction()), direct = T(pl.Position()).Direct();      // a plane on a left-handed frame (a revolved face) has its normal the other way
+        info.type = "plane"; info.o = P3(T(pl.Location())); info.n = v3.mul([d.X(), d.Y(), d.Z()], (rev ? -1 : 1) * (direct ? 1 : -1));
       } else if (t === G.GeomAbs_Cylinder) {
         const cy = T(ad.Cylinder()), ax = T(cy.Axis()), d = T(ax.Direction());
         info.type = "cylinder"; info.r = cy.Radius(); info.o = P3(T(ax.Location())); info.axis = [d.X(), d.Y(), d.Z()];
-        info.inner = rev;                                  // reversed cylinder = hole wall (normal points to the axis)
+        info.inner = rev !== !T(cy.Position()).Direct();       // reversed cylinder = hole wall (normal points to the axis) — on a left-handed frame (a revolved face) the other way round
         info.sweep = Math.abs(ad.LastUParameter() - ad.FirstUParameter());
         info.h = Math.abs(ad.LastVParameter() - ad.FirstVParameter());
       } else if (t === G.GeomAbs_Cone) info.type = "cone";

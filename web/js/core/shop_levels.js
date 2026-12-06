@@ -75,7 +75,7 @@ export function assemblyGroups(project) {
   return out;
 }
 
-const SHELVES = { registre: ["Registre des interfaces", "interfaces"], process: ["Procédés spéciaux", "cast"], library: ["Bibliothèque électrique", "library"] };
+const SHELVES = { registre: ["Registre des interfaces", "interfaces"], process: ["Procédés spéciaux", "cast"], library: ["Bibliothèque", "library"] };
 const STUDIO_NATURE = { extrusion: "extrusion", busbar: "busbar", flex: "flex", pcb: "pcb" };
 const STUDIOS = new Set(["parts", "pcb", "extrusion", "busbar", "flex"]);
 /* the part a studio shows for this address : the one named when it exists (and is of the studio, for a busbar or a flex circuit), its first one otherwise — as the studios themselves choose */

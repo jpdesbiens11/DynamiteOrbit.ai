@@ -32,7 +32,7 @@ const DOORS = [
   ["#/library", "library", "#64748b", "Du commerce", "Connecteurs LV et HV, cellules : la pièce arrive avec ses interfaces et ses potentiels.", false],
 ];
 const STUDIOS = ["extrusion", "busbar", "flex", "molded", "sheet", "laser", "printed", "pcb"];
-const SHELVES = [["#/interfaces/registre", "interfaces", "Registre des interfaces", "Toutes les interfaces du produit, par clé"], ["#/process", "cast", "Procédés spéciaux", "Ce que chaque matière demande au dessin"], ["#/library", "library", "Bibliothèque électrique", "Connecteurs, cellules, joints soudés"]];
+const SHELVES = [["#/interfaces/registre", "interfaces", "Registre des interfaces", "Toutes les interfaces du produit, par clé"], ["#/process", "cast", "Procédés spéciaux", "Ce que chaque matière demande au dessin"], ["#/library", "library", "Bibliothèque", "Visserie, roulements, joints, connecteurs, cellules"]];
 const LEVELS = [
   [1, "L'Atelier — toutes les pièces du produit", "On y voit tout, par nature ou par assemblage. On y crée : pas à pas, avec l'IA, du commerce, ou dans un studio.", "un clic sur une nature, ou sur une pièce"],
   [2, "Une nature de pièce", "Profilé, busbar, flex, moulée, tôle, carte… On y voit les sœurs et ce que le procédé demande ; on y crée une pièce de cette nature.", "un clic sur une pièce"],

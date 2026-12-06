@@ -14,6 +14,7 @@ import { WELD_PROCESSES } from "../cad/interfaces_elec.js";
 import { thermalPadPart } from "../core/busbar_lam.js";
 import { connectorPictures, cellPicture, livePreview } from "./library_preview.js";
 import { SHAPE_WORDS } from "../core/connector_shapes.js";
+import { mechSection } from "./mech_library.js";
 
 /* a colour per kind of connector, the low-voltage ones in cool colours, the high-voltage ones in warm ones */
 const KIND_COLOR = { "wire-to-board": "#3d86e6", "wire-to-wire": "#25ad9f", "board-to-board": "#8a7df0", circular: "#22b8cf", ffc: "#e9708f", "terminal-block": "#a0744c", hv: "#ee8a32", power: "#e8554b", msd: "#d9480f" };
@@ -65,7 +66,7 @@ function addCell(c) {
 function render(main) {
   const page = el("div", { class: "page" }), body = el("div");
   main.append(page);
-  page.append(el("div", { class: "page-head" }, el("div", { class: "grow" }, el("h1", null, "Bibliothèque électrique"),
+  page.append(el("div", { class: "page-head" }, el("div", { class: "grow" }, el("h1", null, "Bibliothèque"),
     el("p", { class: "muted" }, "Des familles réelles de connecteurs — basse tension pour les capteurs et les signaux, haute tension et puissance pour ce qui sort du produit — et les cellules cylindriques. Filtrez par ce que la liaison doit porter, choisissez, dites le nombre de pôles et le potentiel : la pièce arrive avec ses conducteurs, ses potentiels et ses interfaces.")),
     null), body);
   function draw() {
@@ -77,6 +78,7 @@ function render(main) {
       el("div", null, el("label", { class: "check" }, el("input", { type: "checkbox", checked: filter.sealed, onChange: set("sealed") }), "Étanche"), el("label", { class: "check" }, el("input", { type: "checkbox", checked: filter.hvil, onChange: set("hvil") }), "Interverrouillage (HVIL)"))),
       el("p", { class: "muted small" }, "Valeurs nominales publiées par les fabricants, par contact, à la condition indiquée : elles se déclassent avec le nombre de pôles, le fil et la température. « lu » : relevé sur la fiche ; « extrait » : vu en extrait seulement. La fiche de la référence achetée fait foi."));
     const sections = [bar];
+    if (!filter.domain) sections.push(mechSection({ asm: (store.project.assemblies[0] || {}).id || null, done: (id) => go(`#/parts/${encodeURIComponent(id)}`) }));      // the commercial mechanical parts (modules/mech_library.js)
     if (filter.domain !== "cells") { const kinds = Object.keys(KIND_COLOR).filter((k) => list.some((c) => c.kind === k)), chip = (t, tip) => el("span", { class: "chip", "data-tip": tip || null }, t);
       sections.push(el("section", { class: "card" }, el("h2", null, "Connecteurs ", el("small", { class: "muted" }, `${list.length} famille(s), par genre ; dans chaque genre, la plus petite qui convient d'abord`)),
         list.length ? kinds.map((k) => { const of = list.filter((c) => c.kind === k), shots = connectorPictures(CONNECTORS.filter((c) => c.kind === k));      // one scale per kind, whatever the filter keeps
@@ -105,5 +107,5 @@ function render(main) {
   return null;
 }
 
-registerModule({ key: "library", label: "Bibliothèque", icon: "power", tip: "Bibliothèque électrique : connecteurs basse et haute tension de familles réelles, cellules Li-ion — la pièce arrive avec ses potentiels et ses interfaces", render });
+registerModule({ key: "library", label: "Bibliothèque", icon: "power", tip: "Bibliothèque : pièces mécaniques du commerce (visserie, roulements, joints…) ; connecteurs basse et haute tension de familles réelles, cellules Li-ion — la pièce arrive avec ses potentiels et ses interfaces", render });
 export { CONNECTORS };

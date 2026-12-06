@@ -41,6 +41,8 @@ import { mateDefinition } from "../core/mate_view.js";
 import { showMate, clearMate, mateDetail } from "./asm_mate.js";
 import { nudge } from "../core/guide.js";
 import { mountGeoMate } from "./asm_geomate.js";
+import { ownJoint } from "../core/mech_place.js";
+import { screwButton } from "./asm_screws.js";
 
 function render(main, args) {
   const list = store.assemblies;
@@ -166,7 +168,7 @@ function render(main, args) {
     const boxes = a.instances.map((i) => bboxTransform(built[i.part].bbox, sol.placements[i.id]));
     for (let i = 0; i < a.instances.length; i++) for (let j = i + 1; j < a.instances.length; j++) {
       const p = boxes[i], q = boxes[j];
-      if (p[0] > q[3] || q[0] > p[3] || p[1] > q[4] || q[1] > p[4] || p[2] > q[5] || q[2] > p[5]) continue;
+      if (p[0] > q[3] || q[0] > p[3] || p[1] > q[4] || q[1] > p[4] || p[2] > q[5] || q[2] > p[5] || ownJoint(a.instances[i], a.instances[j])) continue;      // a screw placed in its own joint : its thread goes into the tapped hole
       pairs.push({ a: { key: a.instances[i].part, matrix: sol.placements[a.instances[i].id] }, b: { key: a.instances[j].part, matrix: sol.placements[a.instances[j].id] } });
       names.push([a.instances[i], a.instances[j]]);
     }
@@ -245,6 +247,8 @@ function render(main, args) {
       el("div", { class: "grid" }, store.parts.map((p) => el("button", { class: "card lift", type: "button", onClick: () => { m.close(); addInstance(p.id); } }, el("h3", null, icon(p.family === "pcb" ? "pcb" : "part"), " ", p.name || p.id),
         el("p", { class: "muted", style: { margin: 0, fontSize: ".82rem" } }, `${p.id} · ${(p.interfaces || []).length} interface(s)`)))),
       !store.parts.length && el("p", null, "Le projet n'a pas encore de pièce."),
+      el("h3", { class: "pick-head", style: { "--pick": "#3d86e6" } }, icon("bolt"), " Pièces du commerce"), el("p", { class: "muted small" }, "Vis, écrous, rondelles, inserts, entretoises, goupilles, roulements, joints toriques, circlips, presse-étoupe, pieds, douilles — faites d'après les cotes de leur norme. ",
+        btn("Choisir…", () => { m.close(); import("./mech_library.js").then((x) => { const box = x.mechSection({ asm: id }); modal("Pièces du commerce", [box], { wide: true }); }); }, { small: true, icon: "bolt", cls: "mech-open" })),
       el("h3", { class: "pick-head", style: { "--pick": "#7a5af8" } }, icon("assembly"), ` Sous-assemblages (${subs.length})`),
       subs.length ? el("div", { class: "grid" }, subs) : el("p", { class: "muted" }, "Aucun autre assemblage dans le projet. Un sous-assemblage est un assemblage comme les autres : créez-le avec le « + » de la liste des assemblages, puis ajoutez-le ici.")], { wide: true });
   }
@@ -326,6 +330,7 @@ function render(main, args) {
         st.mate === m.id ? mateDetail(defOf(m.id)) : null,
         el("div", { class: "form-actions", style: { justifyContent: "flex-start", marginTop: ".2rem" } },
           btn(m.linked === false ? "Lier" : "Délier", () => store.updateAssembly(id, (x) => { const q = x.mates.find((k) => k.id === m.id); q.linked = q.linked === false; }, `${m.id} ${m.linked === false ? "lié" : "délié"}`), { small: true, icon: m.linked === false ? "link" : "unlink", tip: "Lié : les paramètres de l'interface sont partagés" }),
+          screwButton(id, m, () => st.ctx),
           btn("90°", () => store.updateAssembly(id, (x) => { const q = x.mates.find((k) => k.id === m.id); q.angle = ((q.angle || 0) + 90) % 360; }, `${m.id} tourné de 90°`), { small: true, icon: "refresh", tip: "Tourner la pièce B de 90° autour de la normale de l'interface" }),
           btn("", () => store.updateAssembly(id, (x) => { x.mates = x.mates.filter((k) => k.id !== m.id); x.rejected = [...new Set([...(x.rejected || []), pairKey(m.a, m.b)])]; }, `${m.id} supprimé`), { small: true, icon: "trash", danger: true, tip: "Supprimer ce mate (il ne sera pas recréé automatiquement)" }))));
     }

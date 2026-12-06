@@ -483,3 +483,8 @@ button.chip.sim-chip { border: 0; font: inherit; font-size: .8rem; cursor: point
 .ai-disturb-tag { display: inline-flex; align-items: center; gap: .2rem; font-weight: 700; color: var(--g); white-space: nowrap; }
 .ai-disturb-group ul { margin: 0; padding-left: 1rem; } .ai-disturb-group li { margin: .1rem 0; } .ai-disturb-group a { color: inherit; }
 .ai-art.off { opacity: .55; } .ai-art.off .d { font-style: italic; }
+/* the commercial mechanical parts (modules/mech_library.js) : a side view drawn from the numbers that build the part, the form beside it */
+.mech-form { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: start; } .mech-view { padding: .4rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); }
+.mech-sil { display: block; --mech: #9aa3aa; } .lib-shot .mech-sil { margin: 0 auto; }
+@media (max-width: 640px) { .mech-form { grid-template-columns: minmax(0, 1fr); } }
+.lib-shot .mech-sil { width: 100%; height: 112px; }

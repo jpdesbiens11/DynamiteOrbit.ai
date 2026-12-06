@@ -29,7 +29,7 @@ import { installWhatsNew, newsButton } from "./whats_new_ui.js";
 import { installMemory, memoryButton } from "./memory_ui.js";
 import { navKeys } from "../sw/sw_lean.js";
 
-export const APP_VERSION = "0.302.0";
+export const APP_VERSION = "0.303.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();
@@ -164,7 +164,7 @@ async function projectMenu(menu, close) {
     menu.append(item("Révisions et numéros…", "lock", () => go("#/plm"), close));
     menu.append(item("Historique et points de restauration…", "history", () => go("#/history"), close));
     menu.append(item("Écosystème — tout le produit pour une IA…", "branch", () => go("#/eco"), close));
-    menu.append(item("Bibliothèque électrique…", "power", () => go("#/library"), close));
+    menu.append(item("Bibliothèque…", "power", () => go("#/library"), close));
     menu.append(item("Busbars et contacts…", "power", () => go("#/busbar"), close));
     menu.append(item("Circuits flexibles…", "chip", () => go("#/flex"), close));
     menu.append(item("Étiquettes et autocollants…", "edit", () => go("#/labels"), close));
