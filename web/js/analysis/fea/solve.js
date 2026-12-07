@@ -16,7 +16,7 @@ const clock = () => (typeof performance !== "undefined" ? performance.now() : Da
  * @returns {{iterations: number, residual: number, converged: boolean, ms: number}} residual = |r| / |r0|, r0 being the residual
  *   of the problem with zero on the free dofs (the reduced right-hand side).
  */
-export function pcg({ apply, diag, b, x, fixed, tol = 1e-6, maxIter = 20000, onProgress }) {
+export function pcg({ apply, diag, b, x, fixed, tol = 1e-6, maxIter = 20000, onProgress, precond }) {
   const t0 = clock(), n = b.length;
   const r = new Float64Array(n), z = new Float64Array(n), p = new Float64Array(n), q = new Float64Array(n), inv = new Float64Array(n);
   for (let i = 0; i < n; i++) { inv[i] = fixed[i] || !(diag[i] > 0) ? 0 : 1 / diag[i]; p[i] = fixed[i] ? x[i] : 0; }
@@ -34,9 +34,11 @@ export function pcg({ apply, diag, b, x, fixed, tol = 1e-6, maxIter = 20000, onP
   let rz = 0, rr = 0;
   for (let i = 0; i < n; i++) {
     r[i] = fixed[i] ? 0 : b[i] - q[i];
-    z[i] = inv[i] * r[i]; p[i] = z[i];
-    rz += r[i] * z[i]; rr += r[i] * r[i];
+    z[i] = inv[i] * r[i];
+    rr += r[i] * r[i];
   }
+  if (precond) { precond(r, z); for (let i = 0; i < n; i++) if (fixed[i]) z[i] = 0; }   // a stronger preconditioner (mg.js), z ≈ K⁻¹ r
+  for (let i = 0; i < n; i++) { p[i] = z[i]; rz += r[i] * z[i]; }
   let residual = Math.sqrt(rr) / ref, iterations = 0;
   while (residual > tol && iterations < maxIter) {
     apply(p, q);
@@ -53,12 +55,13 @@ export function pcg({ apply, diag, b, x, fixed, tol = 1e-6, maxIter = 20000, onP
       r[i] = ri; z[i] = inv[i] * ri;
       rr += ri * ri; rzNew += ri * z[i];
     }
+    if (precond) { precond(r, z); rzNew = 0; for (let i = 0; i < n; i++) { if (fixed[i]) z[i] = 0; rzNew += r[i] * z[i]; } }
     const beta = rzNew / rz;
     rz = rzNew;
     for (let i = 0; i < n; i++) p[i] = z[i] + beta * p[i];
     iterations++;
     residual = Math.sqrt(rr) / ref;
-    if (onProgress && iterations % 50 === 0) onProgress({ iteration: iterations, residual, maxIter });
+    if (onProgress && iterations % (precond ? 1 : 50) === 0) onProgress({ iteration: iterations, residual, maxIter });
   }
   return { iterations, residual, converged: residual <= tol, ms: clock() - t0 };
 }

@@ -2,7 +2,8 @@
    (deck.js) : the same nodes and hexahedra as Orbit, the same nodal conditions. Element : C3D8I (incompatible modes — the same idea as
    Orbit's Wilson-Taylor element) in structure ; in heat, C3D8 under *HEAT TRANSFER, the temperature being the dof 11 (Abaqus would take
    DC3D8). CalculiX is free (GPL) : the deck can be run without a licence. Read in the CalculiX manual (public copies of v2.5 and v2.7) :
-   C3D8I, the faces F1–F6, *FILM, *CFLUX and *BOUNDARY (dof 11), *NODE PRINT TOTALS=ONLY. Pure : no page. */
+   C3D8I, the faces F1–F6, *FILM, *CFLUX and *BOUNDARY (dof 11), *NODE PRINT TOTALS=ONLY ; *FREQUENCY (v0.351.0 : the natural frequencies,
+   checked against ccx 2.21 here). Pure : no page. */
 
 import { num, wrapComments, deckHead, orbitLines, FACE_NUM } from "./deck.js";
 
@@ -25,6 +26,13 @@ export function ccxDeck(d) {
   }
   const held = [0, 1, 2].map((k) => d.fixed.filter((x) => x[k + 1]).map(([i]) => i + 1));      // the nodes held in X, in Y, in Z : one set each, so that each total is that of one direction
   if (!heat) held.forEach((list, k) => { if (list.length) L.push(`*NSET, NSET=NFIX${"XYZ"[k]}`, ...rows(list)); });
+  if (d.kind === "modal") {
+    L.push("*BOUNDARY"); for (const [i, ...dd] of d.fixed) dd.forEach((on, k) => { if (on) L.push(`${i + 1}, ${k + 1}, ${k + 1}, 0.`); });
+    L.push("** *FREQUENCY (manuel de CalculiX) : les N premieres valeurs propres par ARPACK, masse coherente. Le fichier .dat imprime les frequences (cycles/temps, ici Hz : mm, t, s)",
+      "** et les facteurs de participation et masses effectives par direction ; le .frd porte les formes propres.",
+      "*STEP", "*FREQUENCY", String(d.modes || 6), "*NODE FILE", "U", "*END STEP");
+    return wrapComments(L, "**").join("\n") + "\n";
+  }
   L.push("*STEP", heat ? "*HEAT TRANSFER, STEADY STATE" : "*STATIC");
   if (heat) {
     if (d.fixedT.length) L.push("*BOUNDARY", ...d.fixedT.map(([i, T]) => `${i + 1}, 11, 11, ${num(T)}`));

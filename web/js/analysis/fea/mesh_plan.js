@@ -31,14 +31,18 @@ export function dofsOf(kind, nNodes) {
 /* measured on this solver (Node.js, one core) : one iteration costs 0,65 µs per cube in structure, 0,14 µs in heat. The iterations
    of the conjugate gradient follow the slenderness of the part : a 200 × 40 × 20 mm beam took 442 iterations at 14 580 cubes, 685 at
    54 880 ; a 200 × 200 × 5 mm plate 2 170 at 12 800, 3 258 at 43 200 — about 0,6 × (L / h) × (L / t) in structure, 1,5 × L / h in
-   heat, L and t being the longest and the shortest side of the box of the part. Within 20 % on those four ; a hollow part is slower. */
-const PER = { structure: 0.65e-6, thermal: 0.14e-6 };
+   heat, L and t being the longest and the shortest side of the box of the part. Within 20 % on those four ; a hollow part is slower.
+   With the multigrid preconditioner of v0.351.0 (mg.js, every structure of more than about 1 500 cubes) an iteration costs about
+   6 µs per cube and their number no longer follows the mesh : the same beam took 21 iterations (1,8 s) and 23 (7,3 s), the plate 194
+   (12,8 s) and 154 (33,7 s) — about 20 + 0,1 × (L / t)². A modal case solves about 1,3 ms per cube for six modes (5 000 cubes : 6,6 s). */
+const PER = { structure: 0.65e-6, thermal: 0.14e-6, mg: 6e-6 }, MG_FROM = 1500;
 /** Seconds the solver should take, an order of magnitude. mesh : { cells, h, box: [dx, dy, dz] } (the model : modelSize) ;
-    zones : the fine cubes of the refinement zones — the model is solved twice then, the second time with them. */
-export function solveSeconds(kind, mesh, { zones = 0 } = {}) {
+    zones : the fine cubes of the refinement zones — the model is solved twice then, the second time with them. modes : of a modal case. */
+export function solveSeconds(kind, mesh, { zones = 0, modes = 6 } = {}) {
   const { cells = 0, h = 1, box = [1, 1, 1] } = mesh || {}, L = Math.max(...box), t = Math.max(h, Math.min(...box)), n = L / Math.max(1e-9, h);
+  if (kind === "modal") return 2.2e-4 * cells * Math.max(1, modes);
   const it = { structure: Math.max(20, 0.6 * n * L / t), thermal: Math.max(10, 1.5 * n) };
-  const one = (k, c, x = 1) => PER[k] * c * it[k] * x, each = (c, x) => one(kind === "thermal" ? "thermal" : "structure", c, x);
+  const one = (k, c, x = 1) => (k === "structure" && c >= MG_FROM ? PER.mg * c * (20 + 0.1 * (L / t) ** 2) * x : PER[k] * c * it[k] * x), each = (c, x) => one(kind === "thermal" ? "thermal" : "structure", c, x);
   return each(cells) + (zones > 0 ? each(cells + zones, 1.5) : 0);
 }
 /** What solveSeconds reads of a model. */
@@ -50,16 +54,17 @@ export function duration(s) {
 }
 const int = (n) => Math.round(n).toLocaleString("fr-CA");
 /** The mesh in a line : « 54 880 cubes de 2 mm · 61 335 nœuds · 184 005 ddl · ≈ 25 s ». */
-export function meshWords(model, kind, { heated = false, zones = 0 } = {}) {
+export function meshWords(model, kind, o = {}) {
+  const { heated = false, zones = 0 } = o;
   if (!model) return "";
   const h = String(Math.round(model.grid.h * 100) / 100).replace(".", ",");
-  return `${int(model.nCells)} cubes de ${h} mm · ${int(model.nNodes)} nœuds · ${int(dofsOf(kind, model.nNodes, heated))} ddl · ≈ ${duration(solveSeconds(kind, modelSize(model), { heated, zones }))}`;
+  return `${int(model.nCells)} cubes de ${h} mm · ${int(model.nNodes)} nœuds · ${int(dofsOf(kind, model.nNodes, heated))} ddl · ≈ ${duration(solveSeconds(kind, modelSize(model), { heated, zones, modes: o.modes }))}`;
 }
 /** What the guide says of the mesh : too fine for the page (it blocks), long to solve, a size typed that the slider no longer follows.
     → [{ level, id: null, text, field }] in the format of case_check.js */
 export function meshIssues(model, st, { heated = false, zones = 0 } = {}) {
   const out = []; if (!model) return out;
   if (model.nCells > MESH.hard) out.push({ level: "error", id: null, field: "mesh", text: `Maillage de ${int(model.nCells)} cubes : au-delà de ${int(MESH.hard)}, la page ne tient plus le calcul. Correctif : une taille h plus grande, une symétrie, ou une zone de raffinement là où l'on regarde.` });
-  else { const s = solveSeconds(st.kind, modelSize(model), { heated, zones }); if (s > 20) out.push({ level: "tip", id: null, field: "mesh", text: `Maillage de ${int(model.nCells)} cubes : la résolution prend environ ${duration(s)} (ordre de grandeur ; une plaque mince en demande plus). La page reste utilisable, « Annuler » l'arrête.` }); }
+  else { const s = solveSeconds(st.kind, modelSize(model), { heated, zones, modes: st.modes }); if (s > 20) out.push({ level: "tip", id: null, field: "mesh", text: `Maillage de ${int(model.nCells)} cubes : la résolution prend environ ${duration(s)} (ordre de grandeur ; une plaque mince en demande plus). La page reste utilisable, « Annuler » l'arrête.` }); }
   return out;
 }

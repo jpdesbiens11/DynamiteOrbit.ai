@@ -309,7 +309,7 @@ test("performance and skin: a 4000-cell cantilever solves in well under 5 s", ()
   const r = solveStructure(m, { fixed: [{ face: "-X" }], loads: [{ region: { face: "+X" }, force: [0, 0, -100] }] }, () => calls++);
   console.log(`  ${m.nCells} cells, ${r.dofs} dofs: ${r.iterations} iterations, residual ${r.residual.toExponential(1)}, ${r.ms.toFixed(0)} ms`);
   assert.ok(r.ms < 5000, `solve time ${r.ms} ms`);
-  assert.ok(r.residual <= 1e-6 && calls === Math.floor(r.iterations / 50));
+  assert.ok(r.residual <= 1e-6 && calls === r.iterations);      // with the multigrid preconditioner (v0.351.0) : a report per iteration
   near(r.maxU.value, beamDeflection, 0.03, "tip deflection of the fine beam");
   const t = solveThermal(m, { fixedT: [{ region: { face: "-X" }, T: 20 }], power: [{ region: { face: "+X" }, P: 10 }] });
   console.log(`  thermal on the same mesh: ${t.iterations} iterations, ${t.ms.toFixed(0)} ms`);

@@ -19,6 +19,7 @@ import { patchNodes } from "./patch.js";
 import { trisRegion, pathNodes } from "./entity.js";
 import { buildModel, exposedFaces, sectionAt, skin, FACE_DIRS } from "./voxel.js";
 import { structureElement, conductionElement, vonMises } from "./hex8.js";
+import { multigrid } from "./mg.js";
 import { pcg, structureOperator, thermalOperator, looseMotion, unmarkedBody } from "./solve.js";
 
 export { buildModel, sectionAt, skin };
@@ -152,7 +153,7 @@ export function regionInfo(model, region) {
 }
 
 /** Largest value of a nodal field as { value, node, at }; `sign` -1 gives the smallest. */
-function extreme(model, field, sign = 1) {
+export function extreme(model, field, sign = 1) {
   let node = 0;
   for (let i = 1; i < field.length; i++) if (sign * field[i] > sign * field[node]) node = i;
   return { value: field[node], node, at: Array.from(model.nodes.subarray(3 * node, 3 * node + 3)) };
@@ -166,7 +167,7 @@ function checkConverged(result, maxIter, hint) {
 const AXIS = ["X", "Y", "Z"];
 
 /** French sentence for a piece that the supports do not hold (see looseMotion in solve.js). */
-function supportError(weak) {
+export function supportError(weak) {
   if (weak.level === 0) return `Le corps « ${weak.body} » n'est relié à aucun appui : fixez-le ou mettez-le en contact avec une pièce tenue.`;
   const names = (axes, word) => axes.map((d) => AXIS[d]).join(` ${word} `), moves = [];
   if (weak.slide.length) moves.push(`glisser le long de ${names(weak.slide, "et")}`);
@@ -187,11 +188,13 @@ function supportError(weak) {
  *   same per entry of `fixed`), energy (elastic strain energy, N.mm), dofs, iterations, residual, ms.
  */
 export function solveStructure(model, setup = {}, onProgress) {
-  const t0 = clock(), { tol = 1e-6, maxIter = 20000 } = setup;
+  const t0 = clock(), { maxIter = 20000 } = setup;
   if (!(setup.fixed || []).length) throw new Error("Aucun appui : fixez au moins une face ou une zone de la pièce, sinon elle part en mouvement libre.");
   const sys = structureSystem(model, setup), weak = looseMotion(model, sys.isFixed);
   if (weak) throw new Error(supportError(weak));
-  const x = new Float64Array(sys.n), run = pcg({ apply: sys.op.apply, diag: sys.op.diag, b: sys.f, x, fixed: sys.isFixed, tol, maxIter, onProgress });
+  const mg = setup.mg === false ? null : multigrid(model, sys.isFixed, sys.op);      // v0.351.0 : a multigrid V-cycle steers the iterations (mg.js) ; the result is the same, reached in fewer of them
+  const tol = setup.tol ?? (mg ? 1e-8 : 1e-6);      // with multigrid the last digits cost little : 1e-8 keeps the reactions to a millionth
+  const x = new Float64Array(sys.n), run = pcg({ apply: sys.op.apply, diag: sys.op.diag, b: sys.f, x, fixed: sys.isFixed, tol, maxIter, onProgress, precond: mg ? mg.apply : undefined });
   checkConverged(run, maxIter, "Vérifiez qu'aucune pièce ne tient que par une arête ou un coin (elle pivoterait), ou augmentez la taille de maille.");
   return { ...structureResults(model, sys, x), iterations: run.iterations, residual: run.residual, ms: clock() - t0 };
 }

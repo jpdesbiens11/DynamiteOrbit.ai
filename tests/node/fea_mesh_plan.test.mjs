@@ -33,10 +33,10 @@ test("a size h typed wins over the number of cubes, and builds exactly that size
 
 test("what it costs : an order of magnitude within a factor of two of what was measured, and the guide says it", () => {
   const beam = (cells) => ({ cells, h: Math.cbrt(160000 / cells), box: [200, 40, 20] }), plate = (cells) => ({ cells, h: Math.cbrt(200000 / cells), box: [200, 200, 5] });
-  for (const [mesh, s, what] of [[beam(14580), 4.2, "beam, 14 580 cubes"], [beam(54880), 26.3, "beam, 54 880"], [plate(12800), 18.5, "plate, 12 800"], [plate(43200), 99.1, "plate, 43 200"]]) {
+  for (const [mesh, s, what] of [[beam(14580), 1.78, "beam, 14 580 cubes"], [beam(54880), 7.27, "beam, 54 880"], [plate(12800), 12.8, "plate, 12 800"], [plate(43200), 33.7, "plate, 43 200"]]) {      // measured with the multigrid of v0.351.0
     const t = solveSeconds("structure", mesh); assert.ok(t > s / 2 && t < 2 * s, `${what} : ${t.toFixed(1)} s estimated, ${s} s measured`);
   }
-  near(solveSeconds("thermal", beam(14580)), 0.23, 0.6, "heat is much cheaper"); assert.ok(solveSeconds("structure", beam(14580), { zones: 3000 }) > 2 * solveSeconds("structure", beam(14580)), "with zones, solved twice");
+  near(solveSeconds("thermal", beam(14580)), 0.23, 0.6, "heat is much cheaper"); near(solveSeconds("modal", { cells: 5000, h: 10, box: [1000, 100, 50] }), 6.6, 0.3, "a modal case : six modes of the example"); assert.ok(solveSeconds("structure", beam(14580), { zones: 3000 }) > 2 * solveSeconds("structure", beam(14580)), "with zones, solved twice");
   assert.deepEqual([duration(0.04), duration(0.44), duration(25.2), duration(100), duration(120)], ["0,1 s", "0,4 s", "25 s", "1 min 40 s", "2 min"]);
   const m = buildModel({ bodies: [{ name: "B", ...boxMesh(0, 0, 0, 100, 20, 10), material: steel }], h: 2.5 });
   assert.deepEqual(modelSize(m), { cells: 1280, h: 2.5, box: [100, 20, 10] }); assert.match(meshWords(m, "structure"), /^1.280 cubes de 2,5 mm · 1.845 nœuds · 5.535 ddl · ≈ 0,\d s$/);

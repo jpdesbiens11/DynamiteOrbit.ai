@@ -1,6 +1,7 @@
 /* DynamiteOrbit.ai — the case of the Simulation in Ansys APDL (Mechanical APDL batch input). From deckData (deck.js) : the same nodes and
    hexahedra as Orbit, the same nodal conditions. Element : SOLID185 with KEYOPT(2) = 3 (simplified enhanced strain — the incompatible
-   modes formulation, the closest to Orbit's Wilson-Taylor element) in structure, SOLID70 in heat. Read in the Ansys 18.2 help (a public
+   modes formulation, the closest to Orbit's Wilson-Taylor element) in structure, SOLID70 in heat. Modal (v0.351.0) : ANTYPE,MODAL, MODOPT,LANB,
+   MXPAND, LUMPM,OFF — written from the usual commands, not run here. Read in the Ansys 18.2 help (a public
    copy) : the face numbers of SOLID185 / SOLID70, SFE,CONV (KVAL 0 : film, 2 : bulk temperature), the names of the KEYOPT(2) options —
    KEYOPT(2) = 3 is only named there, KEYOPT(2) = 2 is described (9 + 4 internal dof) : the deck says both. Pure : no page. */
 
@@ -32,9 +33,15 @@ export function apdlDeck(d) {
     L.push("! Flux de chaleur aux noeuds (W)"); for (const [i, q] of d.heat) L.push(`F,${i + 1},HEAT,${num(q)}`);
     L.push("! Convection sur les faces exposees : h (W/mm2.K), puis T ambiante (degC)");
     for (const [e, f, h, Ta] of d.films) L.push(`SFE,${e + 1},${FACE_NUM.apdl[f]},CONV,0,${num(h)}`, `SFE,${e + 1},${FACE_NUM.apdl[f]},CONV,2,${num(Ta)}`);
-  } else {
+  } else if (d.kind !== "modal") {
     L.push("! Directions tenues (appuis, et plans de symetrie)"); for (const [i, ...dd] of d.fixed) dd.forEach((on, k) => { if (on) L.push(`D,${i + 1},${DOF[k]},0`); });
     L.push("! Forces aux noeuds (N), telles qu'Orbit les repartit"); for (const [i, ...f] of d.forces) f.forEach((v, k) => { if (Math.abs(v) > 1e-12) L.push(`F,${i + 1},${FOR[k]},${num(v)}`); });
+  }
+  if (d.kind === "modal") {
+    L.push("! Directions tenues (appuis, et plans de symetrie)"); for (const [i, ...dd] of d.fixed) dd.forEach((on, k) => { if (on) L.push(`D,${i + 1},${DOF[k]},0`); });
+    L.push("FINISH", "/SOLU", "ANTYPE,MODAL", `MODOPT,LANB,${d.modes || 6}`, `MXPAND,${d.modes || 6},,,YES`, "LUMPM,OFF   ! masse coherente, comme Orbit", "SOLVE", "FINISH",
+      "/POST1", "SET,LIST   ! les frequences (Hz) ; les facteurs de participation et masses effectives sont dans la sortie de la resolution", "SET,1,1", "PLNSOL,U,SUM");
+    return wrapComments(L, "!").join("\n") + "\n";
   }
   L.push("FINISH", "/SOLU", "ANTYPE,STATIC", "SOLVE", "FINISH", "/POST1", "SET,LAST", "ALLSEL");
   if (heat) L.push("NSORT,TEMP", "*GET,TMAX,SORT,0,MAX", "*GET,TMIN,SORT,0,MIN", "*MSG,INFO,TMAX,TMIN", "T max = %G degC ; T min = %G degC", "PRRSOL,HEAT");

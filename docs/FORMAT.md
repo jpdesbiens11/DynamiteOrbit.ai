@@ -187,7 +187,7 @@ d'atelier, opérations du noyau) est dans [PART_LANGUAGE.md](PART_LANGUAGE.md). 
   mises de côté). **Sous-assemblage** — une instance d'assemblage nomme une pièce (`part`) ou un assemblage (`asm`) ; un
   accouplement nomme une pièce d'un sous-assemblage par son chemin (`s5~i1`). Voir
   [SOUS_ASSEMBLAGES.md](SOUS_ASSEMBLAGES.md). **`cases`** (projet) — les cas de charge de la Simulation de chaque pièce ou assemblage, une entrée sous son
-  `id`. L'entrée porte le cas **en cours** : `kind`, `cells`, `fsTarget`, `fixed`, `loads`, `power`, `fixedT`, `conv`,
+  `id`. L'entrée porte le cas **en cours** : `kind` (structure · thermal · modal), `modes` (modal : combien de modes, 1 à 20, 6 d'office), `cells`, `fsTarget`, `fixed`, `loads`, `power`, `fixedT`, `conv`,
   `cuts`, `zones`, `places`, `placeSeq`, `sensors` (ce qui y est à Off porte `off: true`) — `sensors` : les
   instruments posés sur le produit, `{ id (TC1, SG2), kind (temp | gauge), at [x, y, z], name?, body?, n (la normale de
   la face d'une jauge), angle (son axe, en degrés dans ce plan), rosette?, ask? }`, lus sur le résultat sans rien changer

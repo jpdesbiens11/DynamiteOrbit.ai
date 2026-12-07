@@ -26,7 +26,7 @@ const named = (x) => `« ${x.name || x.id} »`;
 /** The title-block fields of the project's drawings : one block for every sheet of the project. */
 export const SHEET_KEYS = ["projection", "hidden", "drawnBy", "checkedBy", "approvedBy", "status", "organisation", "confidentiality", "asmBom", "date", "uos", "notesOff"];
 const UOS_VALUES = ["basis", "mm", "inch", "angle", "iso"];
-export const CASE_KINDS = ["structure", "thermal"], ROLES = ["conductor", "floating", "insulator", "ignore"];
+export const CASE_KINDS = ["structure", "thermal", "modal"], ROLES = ["conductor", "floating", "insulator", "ignore"];
 
 /** What a key names. → { kind: "drawing" | "case" | "iso", of: "part" | "assembly" | "board", id } or null */
 export function moreKey(key, project) {
@@ -191,7 +191,7 @@ export const MORE_HELP = {
   drawing: ["« sheet » est le cartouche du projet : il vaut pour toutes ses feuilles. « words » donne l'anglais de chaque texte que le dessin écrit : remplissez les vides, en anglais, sans accents.",
     "« section » : null (l'outil choisit), { \"axis\": \"x\" | \"y\", \"at\": mm } ou { \"axis\": \"none\" } ; « characteristics » : cote → normal | ref | sc | csc. Les vues, l'échelle et le format sont calculés : ils ne se changent pas ici.",
     "« sheet.uos » est le bloc « UNLESS OTHERWISE SPECIFIED » : basis (asme | iso2768), mm [X, X.X, X.XX], inch [X.XX, X.XXX], angle (°), iso (classe, ex. mK) ; vos valeurs restent des exemples jusqu'à ce que le projet les confirme. « details » : les vues de détail { letter, view (front | top | right), at [u, v] dans le plan de la vue, r (mm), scale, on }. « sheet.notesOff » : les notes générales mises à Off."],
-  case: ["Le cas en cours est au premier niveau ; « others » liste les autres cas, chacun avec son « name ». « kind » : structure ou thermal.",
+  case: ["Le cas en cours est au premier niveau ; « others » liste les autres cas, chacun avec son « name ». « kind » : structure, thermal ou modal (« modes » : combien de fréquences propres, 1 à 20).",
     "Gardez les « places » (les faces nommées) que le cas utilise : une condition s'y accroche. Une valeur que vous proposez sans source est un exemple : dites-le dans « name »."],
   icd: ICD_HELP,
   program: PROGRAM_HELP,

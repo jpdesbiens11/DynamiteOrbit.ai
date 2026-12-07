@@ -12,7 +12,7 @@ import { AXIS_DIRS, loadDir, supportKey, supportDofs, isOff } from "./bc_tree.js
 import { blankCase } from "./case_store.js";
 
 export const SCRIPT_VERSION = 1;
-const KINDS = ["structure", "thermal"], AX = "XYZ", BC = ["sym", "fixed", "free", "temp"];
+const KINDS = ["structure", "thermal", "modal"], AX = "XYZ", BC = ["sym", "fixed", "free", "temp"];
 const n = (v) => String(Math.round(Number(v) * 1e6) / 1e6), fr = (v) => n(v).replace(".", ",");      // n : in the script ; fr : in the words said to the designer
 const def = (raw) => (raw !== null && typeof raw === "object" ? raw : { value: raw });
 /** The parameters of a part that a script may set : its own values, not those it calculates (expr). → [[name, def]] */
@@ -39,6 +39,7 @@ export function scriptOf(o) {
   L.push(m.own ? `MATERIAL E=${n(m.E)} nu=${n(m.nu)} k=${n(m.k)} rho=${n(m.rho)}${m.Re ? ` Re=${n(m.Re)}` : ""}   # ${m.name || "valeurs propres"} (MPa, —, W/m·K, kg/m³, MPa)`
     : `MATERIAL ${m.id || "?"}   # ${m.name || ""}${m.E ? ` — E ${n(m.E)} MPa, nu ${n(m.nu)}, k ${n(m.k)} W/m·K` : ""}`);
   L.push(Number(st.h) > 0 ? `MESH h=${n(st.h)}` : `MESH cells=${Math.round(st.cells || 3000)}`, `SAFETY ${n(st.fsTarget || 1.5)}`);
+  if (st.kind === "modal") L.push(`MODES ${Math.round(st.modes || 6)}   # les fréquences propres les plus basses, 1 à 20`);
   for (const c of st.cuts || []) L.push(`${off(c)}${c.bc === "sym" ? "SYMMETRY" : "CUT"} ${AX[c.axis]} at=${n(c.at)} keep=${c.keep < 0 ? "-" : "+"}${c.bc === "sym" ? "" : ` bc=${c.bc}${c.bc === "temp" ? ` T=${n(c.T ?? 25)}` : ""}`}`);
   if (st.kind !== "thermal") for (const x of st.fixed || []) { const d = supportDofs(x); L.push(`${off(x)}FIX ${supportKey(x)}${d.every(Boolean) ? "" : ` dofs=${AX.split("").filter((_, i) => d[i]).join("")}`}${tail(supportKey(x))}`); }
   if (st.kind === "structure") for (const l of st.loads || []) L.push(l.mode === "pressure" ? `${off(l)}PRESSURE ${l.region} p=${n(l.p)}${tail(l.region)}` : `${off(l)}FORCE ${l.region} F=${n(l.F)} dir=${dirWord(l)}${tail(l.region)}`);
@@ -61,7 +62,7 @@ const num = (s) => { const v = Number(String(s).replace(",", ".")); return Numbe
 /** Reads a script. → { kind, part, params: { name: value }, material: { id } | { E, nu, k, rho, Re }, mesh: { h } | { cells }, fsTarget,
     cuts, fixed, loads, power, fixedT, conv, errors: [{ line, text }] } — the lists in the format of the case (bc_tree.js). */
 export function readScript(text) {
-  const r = { kind: null, part: null, params: {}, material: null, mesh: null, fsTarget: null, cuts: [], fixed: [], loads: [], power: [], fixedT: [], conv: null, errors: [] };
+  const r = { kind: null, part: null, params: {}, material: null, mesh: null, fsTarget: null, modes: null, cuts: [], fixed: [], loads: [], power: [], fixedT: [], conv: null, errors: [] };
   String(text || "").split(/\r?\n/).forEach((raw, i) => {
     const line = i + 1, err = (t) => r.errors.push({ line, text: t }), body = raw.replace(/#.*$/, "").trim(); if (!body) return;
     let words = body.split(/\s+/), off = false; if (/^off$/i.test(words[0])) { off = true; words = words.slice(1); }
@@ -69,7 +70,8 @@ export function readScript(text) {
     const need = (kv, k, what) => { const v = num(kv[k]); if (!Number.isFinite(v)) err(`${key} : « ${k}= » (${what}) manque ou n'est pas un nombre.`); return v; };
     const region = () => { const g = rest[0]; if (!g || !REGION.test(g)) { err(`${key} : un endroit est attendu après le mot — face:-X, place:P1 ou iface:I1 (lu : « ${g || ""} »).`); return null; } return g; };
     if (key === "PART") r.part = rest[0] || null;
-    else if (key === "KIND") { if (KINDS.includes(rest[0])) r.kind = rest[0]; else err(rest[0] === "thermo" ? "KIND thermo : la thermo-mécanique (la dilatation) a été retirée de la Simulation en v0.350.0 ; écrivez KIND thermal ou KIND structure." : `KIND : structure ou thermal (lu : « ${rest[0] || ""} »).`); }
+    else if (key === "KIND") { if (KINDS.includes(rest[0])) r.kind = rest[0]; else err(rest[0] === "thermo" ? "KIND thermo : la thermo-mécanique (la dilatation) a été retirée de la Simulation en v0.350.0 ; écrivez KIND thermal ou KIND structure." : `KIND : structure, thermal ou modal (lu : « ${rest[0] || ""} »).`); }
+    else if (key === "MODES") { const v = num(rest[0]); if (v >= 1 && v <= 20 && Math.round(v) === v) r.modes = v; else err("MODES : un entier de 1 à 20 (les fréquences propres les plus basses)."); }
     else if (key === "PARAM") { const m = /^PARAM\s+([\w.-]+)\s*=\s*(\S+)/i.exec(body.replace(/^off\s+/i, "")); const v = m ? num(m[2]) : NaN; if (!m || !Number.isFinite(v)) err("PARAM : « PARAM nom = valeur » (un nombre)."); else r.params[m[1]] = v; }
     else if (key === "MATERIAL") {
       const { kv, bad } = pairs(rest);
@@ -100,7 +102,7 @@ export function readScript(text) {
     else if (key === "TEMP") { const g = region(), { kv } = pairs(rest.slice(1)), T = need(kv, "T", "la température, en °C"); if (g && Number.isFinite(T)) r.fixedT.push(mark({ region: g, T })); }
     else if (key === "CONVECTION") { if (/^off$/i.test(rest[0] || "")) r.conv = { on: false }; else { const { kv } = pairs(rest), h = need(kv, "h", "le coefficient, en W/m²·K"), Ta = need(kv, "Tamb", "la température de l'air, en °C"); if (Number.isFinite(h) && Number.isFinite(Ta)) r.conv = { on: true, h, Tamb: Ta }; } }
     else if (key === "THERMAL") err("THERMAL : la thermo-mécanique (la dilatation) a été retirée de la Simulation en v0.350.0 ; ce mot ne se lit plus.");
-    else err(`« ${words[0]} » n'est pas un mot du script : PART, KIND, PARAM, MATERIAL, MESH, SAFETY, SYMMETRY, CUT, FIX, FORCE, PRESSURE, HEAT, TEMP, CONVECTION (et OFF devant).`);
+    else err(`« ${words[0]} » n'est pas un mot du script : PART, KIND, PARAM, MATERIAL, MESH, SAFETY, MODES, SYMMETRY, CUT, FIX, FORCE, PRESSURE, HEAT, TEMP, CONVECTION (et OFF devant).`);
   });
   const axes = r.cuts.filter((c) => !c.off).map((c) => c.axis); if (new Set(axes).size !== axes.length) r.errors.push({ line: 0, text: "Un seul plan par axe compte : mettez les autres à OFF." });
   return r;
@@ -125,14 +127,14 @@ export function planScript(read, o) {
   if (read.material && read.material.id && read.material.id !== m.id) { material = { id: read.material.id }; changes.push(`Matière : ${m.id || m.name} → ${read.material.id}`); }
   if (read.material && read.material.E !== undefined && (!m.own || ["E", "nu", "k", "rho", "Re"].some((k) => (read.material[k] ?? null) !== (m[k] ?? null)))) { material = { ...read.material }; changes.push(`Matière : valeurs propres E ${fr(read.material.E)} MPa, nu ${fr(read.material.nu)}`); }
   const b = blankCase(), next = { ...b, ...JSON.parse(JSON.stringify({ zones: st.zones || [], sensors: st.sensors || [], places: st.places || {}, placeSeq: st.placeSeq || 0 })),
-    kind: read.kind || st.kind, cells: read.mesh && read.mesh.cells ? read.mesh.cells : st.cells, h: read.mesh ? read.mesh.h || 0 : st.h || 0, fsTarget: read.fsTarget ?? st.fsTarget,
+    kind: read.kind || st.kind, cells: read.mesh && read.mesh.cells ? read.mesh.cells : st.cells, h: read.mesh ? read.mesh.h || 0 : st.h || 0, fsTarget: read.fsTarget ?? st.fsTarget, modes: read.modes ?? st.modes ?? b.modes,
     cuts: read.cuts, fixed: read.fixed, loads: read.loads, power: read.power, fixedT: read.fixedT, conv: read.conv ? { ...st.conv, ...read.conv } : st.conv };
   /* what the script does not write for its physics stays as it is : the heat sources of a structural case, the supports of a thermal one */
   const heat = next.kind === "thermal", says = { fixed: next.kind !== "thermal", loads: next.kind === "structure", power: heat, fixedT: heat };
   for (const k of Object.keys(says)) if (!says[k]) next[k] = JSON.parse(JSON.stringify(st[k] || []));
   const say = (k, word) => { if (canon(k, next[k]) !== canon(k, st[k] ?? b[k])) changes.push(word); };
   say("kind", `Physique : ${st.kind} → ${next.kind}`); if (next.h !== (st.h || 0) || next.cells !== st.cells) changes.push(`Maillage : ${st.h > 0 ? `h ${fr(st.h)} mm` : `${st.cells} cubes`} → ${next.h > 0 ? `h ${fr(next.h)} mm` : `${next.cells} cubes`}`);
-  say("cuts", "Symétries et coupes"); say("fixed", "Appuis"); say("loads", "Efforts"); say("power", "Sources de chaleur"); say("fixedT", "Températures imposées"); say("conv", "Convection"); say("fsTarget", "Facteur de sécurité visé");
+  say("cuts", "Symétries et coupes"); say("fixed", "Appuis"); say("loads", "Efforts"); say("power", "Sources de chaleur"); say("fixedT", "Températures imposées"); say("conv", "Convection"); say("fsTarget", "Facteur de sécurité visé"); say("modes", `Modes cherchés : ${st.modes ?? b.modes} → ${next.modes}`);
   if (!o.part && (Object.keys(read.params).length || material)) errors.push({ line: 0, text: "Un assemblage n'a pas de surrogate : ici, seuls les conditions, le maillage et les plans se changent. Changez la matière ou les paramètres dans ses pièces." });
   return { errors, case: next, params, material, surrogate: Object.keys(params).length > 0 || !!material, changes };
 }

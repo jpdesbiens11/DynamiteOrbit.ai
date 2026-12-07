@@ -32,7 +32,8 @@ import { makeSurrogate, surrogateDiff, applySurrogate, surrogateOf } from "../an
 import { ownParams } from "../analysis/fea/script.js";
 import { addPoint, contextOf } from "../core/history.js";
 import { cutsSection, cutMenu, fraction } from "./fea_cuts.js";
-import { precheckStructure, precheckThermal, compare } from "../analysis/fea/precheck.js";
+import { precheckStructure, precheckThermal, precheckModal, compare } from "../analysis/fea/precheck.js";
+import { modalFields, modalPanel, modalKept } from "./fea_modal.js";
 import { VERDICT, show } from "../analysis/fea/summary.js";
 import { lightSide, sidePoints, arrow, clamp, gem, SIDES, LIT } from "../core/view_marks.js";
 import { bakeMesh, clipMesh } from "../core/mesh_clip.js";
@@ -300,6 +301,7 @@ function render(main, args) {
   /* the worst point of the result shown, with its value : the peak stress or temperature, or the smallest safety factor */
   function peak() {
     const o = vp.viewer, thermal = last.kind === "thermal", p = thermal ? last.result.maxT : last.result.maxVm; o.clearOverlays("bc");
+    if (last.kind === "modal") { const m = last.result.modes[last.mode || 0], v = last.skin ? last.skin.val : []; let k = 0; for (let i = 1; i < v.length; i++) if (v[i] > v[k]) k = i; if (m && v.length) o.addLabel(Array.from(last.skin.pos.subarray(3 * k, 3 * k + 3)),  `Mode ${m.n} · ${show(m.f, 2)} Hz`, "bc"); return; }
     if (!thermal && st.quantity === "fs" && last.fs) { const S = safetySummary(last.fs, st.fsTarget); if (S.min !== null && S.at >= 0) { const at = Array.from(last.skin.pos.subarray(3 * S.at, 3 * S.at + 3)); o.addMarker(at, "#ff5a4f", "bc", 1.8); o.addLabel(at, `FS ${Number.isFinite(S.min) ? show(S.min, 2) : "∞"}`, "bc", S.min < st.fsTarget ? "err" : ""); } return; }
     o.addMarker(p.at, "#ff5a4f", "bc", 1.8); o.addLabel(p.at, thermal ? `${show(p.value, 1)} °C` : `${show(p.value, 1)} MPa`, "bc", "err");
     if (thermal && isInfrared(st.palette)) { const q = last.result.minT; o.addMarker(q.at, "#38bdf8", "bc", 1.5); o.addLabel(q.at, `min ${show(q.value, 1)} °C`, "bc"); }      // as an infrared camera marks them : the hot spot and the cold spot
@@ -310,7 +312,7 @@ function render(main, args) {
   const supports = () => onOf(st.fixed).flatMap(([x]) => { const d = supportDofs(x); return listOf(supportKey(x)).map((region) => (d.every(Boolean) ? region : { region, dofs: d })); });
   const pushOf = (l, share) => (loadDir(l) || [0, 0, 0]).map((c) => c * l.F / share);
   function loadCase() {
-    return st.kind === "thermal" ? thermalCase() : structureCase();
+    return st.kind === "thermal" ? thermalCase() : st.kind === "modal" ? { fixed: supports(), modes: st.modes || 6 } : structureCase();
   }
   function thermalCase() {
     return { power: onOf(st.power).flatMap(([x, k]) => listOf(x.region).map((region, i, all) => ({ region, P: x.P / all.length, tag: `Q${k + 1}` }))), fixedT: onOf(st.fixedT).flatMap(([x, k]) => listOf(x.region).map((region) => ({ region, T: x.T, tag: `T${k + 1}` }))),
@@ -330,7 +332,7 @@ function render(main, args) {
   function refreshEstimate() {
     if (!model) return;
     const mat = geo.bodies[0].material;
-    try { estimate = st.kind === "thermal" ? precheckThermal(whole, loadCase(), mat) : precheckStructure(whole, loadCase(), mat); }      // by hand, on the product entire : a cut changes the cost, not the answer
+    try { estimate = st.kind === "thermal" ? precheckThermal(whole, loadCase(), mat) : st.kind === "modal" ? precheckModal(whole, loadCase(), mat) : precheckStructure(whole, loadCase(), mat); }      // by hand, on the product entire : a cut changes the cost, not the answer
     catch (e) { estimate = { kind: "none", title: "Cas incomplet", steps: [e.message], values: {}, warnings: [] }; }
     const v = vp.viewer; v.clearOverlays("bc");
     if (estimate.where) v.addMarker(estimate.where, "#0c66e4", "bc", 1.6);
@@ -353,7 +355,8 @@ function render(main, args) {
     const scroll = el("div", { class: "side-scroll" });
     left.append(scroll);
     scroll.append(el("div", { class: "subtabs" }, el("a", { class: "subtab", href: "#/physics" }, "Modèles analytiques"), el("a", { class: "subtab active", href: "#/fea" }, "Simulation")),
-      el("div", { class: "side-section", "data-fold-note": `${st.target.name} · ${{ structure: "structure", thermal: "thermique" }[st.kind]}` }, el("h3", null, "Modèle"), field("Physique", sel(st.kind, [["structure", "Structure — efforts et déformations"], ["thermal", "Thermique — régime permanent"]], (k) => { st.kind = k; changed(); })),
+      el("div", { class: "side-section", "data-fold-note": `${st.target.name} · ${{ structure: "structure", thermal: "thermique", modal: "modal" }[st.kind]}` }, el("h3", null, "Modèle"), field("Physique", sel(st.kind, [["structure", "Structure — efforts et déformations"], ["thermal", "Thermique — régime permanent"], ["modal", "Modal — fréquences propres"]], (k) => { st.kind = k; changed(); })),
+        ...(st.kind === "modal" ? modalFields({ st, changed }) : []),
         ...meshFields({ st, model, kind: st.kind, heated: heated(), zones: fineCubes(), apply: () => { outdate(); remesh(false); } }),
         benchButtons(openBench)));      // one example per physics, on the same beam (JP, 29 novembre 2026)
     const sec = el("div", { class: "side-section" }); caseSig = sig();
@@ -423,7 +426,8 @@ function render(main, args) {
     if (bench) body.append(benchSection(bench, last && last.kind === st.kind ? last.result : null, !!(last && last.stale), { decks: deckButtons(deckO), h: model.grid.h, typed: Number(st.h) > 0, cells: model.nCells, drift: benchDrift(bench, partNow(), st), reload: () => openBench(bench.id), st }));      // the example : loaded, run, its code, run elsewhere
     if (!last) { body.append(hand, method, scriptSection(scriptCtx()), ...(decks ? [decks] : []), feaRefsSection()); return; }
     const before = runs.filter((x) => x !== last && x.kind === last.kind && x.probe && x.n < last.n).pop();      // the trial before, of the same physics : what each instrument read then
-    resultPanel(body, { last, st, runs, named: named(), mat: geo.bodies[0].material, keep, setView, saveCase, sensors: { sensors: st.sensors, rows: readings(), prev: before ? readSensors(before.probe, st.sensors) : null, prevN: before ? before.n : 0 },
+    if (last.kind === "modal") modalPanel(body, { last, st, runs, named: named(), keep, pick: (x) => { last = x; setView("result"); }, show: (i) => { last.mode = i; last.skin = last.skins[i]; if (st.view !== "result") setView("result"); else { paint(); peak(); drawRight(); } } });
+    else resultPanel(body, { last, st, runs: runs.filter((x) => x.kind !== "modal"), named: named(), mat: geo.bodies[0].material, keep, setView, saveCase, sensors: { sensors: st.sensors, rows: readings(), prev: before ? readSensors(before.probe, st.sensors) : null, prevN: before ? before.n : 0 },
       repaint: (only) => { if (st.view !== "result") { setView("result"); return; } paint(); peak(); if (!only) drawRight(); },
       pick: (x) => { last = x; setView("result"); } });
     body.append(hand, method, scriptSection(scriptCtx()), ...(decks ? [decks] : []), feaRefsSection());
@@ -448,13 +452,13 @@ function render(main, args) {
     worker.onmessage = (e) => {
       const m = e.data;
       if (m.id !== id || !alive) return;
-      if (m.progress !== undefined) { vp.setBusy(`${m.progress.stage === "zones" ? "Résolution avec les zones de raffinement" : "Résolution"}… itération ${m.progress.iteration || ""}`, { cancel: halt }); return; }
+      if (m.progress !== undefined) { vp.setBusy(`${m.progress.stage === "zones" ? "Résolution avec les zones de raffinement" : m.progress.stage === "modal" ? "Fréquences propres" : "Résolution"}… itération ${m.progress.iteration || ""}`, { cancel: halt }); return; }
       vp.setBusy(""); worker.terminate(); worker = null;
       if (!m.ok) { setStatus("Simulation impossible", "bad"); toast(m.error, "error", 9000); return; }
-      const s = m.skin, lo = kind === "thermal" ? m.result.minT.value : 0, hi = kind === "thermal" ? m.result.maxT.value : m.result.maxVm.value;
+      const s = m.skin, lo = kind === "thermal" ? m.result.minT.value : 0, hi = kind === "thermal" ? m.result.maxT.value : kind === "modal" ? 1 : m.result.maxVm.value;
       last = { n: (runs.length ? runs[runs.length - 1].n : 0) + 1, kind, stale: false, skin: s, data: [lo, hi > lo ? hi : lo + 1], range: [lo, hi > lo ? hi : lo + 1], result: m.result, info: m.info, compare: compare(kind, est, m.result), estimate: est,
-        fs: kind !== "thermal" && s.re ? safetyField(s.val, s.re) : null, case: { ...ran, name: caseNow() }, probe: m.probe || null };
-      runs.push(last); if (runs.length > 6) { runs[runs.length - 7].skin = null; runs[runs.length - 7].probe = null; }      // the six last trials can be shown again ; the older ones keep their figures
+        fs: kind !== "thermal" && s.re ? safetyField(s.val, s.re) : null, case: { ...ran, name: caseNow() }, probe: m.probe || null, ...(m.skins ? { skins: m.skins, mode: 0 } : {}) };
+      runs.push(last); if (runs.length > 6) { runs[runs.length - 7].skin = null; runs[runs.length - 7].skins = null; runs[runs.length - 7].probe = null; }      // the six last trials can be shown again ; the older ones keep their figures
       setStatus(`Simulation : ${m.result.iterations} itérations, ${fmt(m.result.ms / 1000, 2)} s`, "done");
       setView("result");
     };
@@ -463,11 +467,11 @@ function render(main, args) {
   }
   function keep() {
     if (!last) return;
-    const r = last.result, mat = geo.bodies[0].material, thermal = last.kind === "thermal", nominal = r.nominalVm ? r.nominalVm.value : null, read = keptSensors(readSensors(last.probe, st.sensors));
+    const r = last.result, mat = geo.bodies[0].material, thermal = last.kind === "thermal", modal = last.kind === "modal", nominal = r.nominalVm ? r.nominalVm.value : null, read = modal ? [] : keptSensors(readSensors(last.probe, st.sensors));
     store.commit(`Simulation gardée : ${st.target.id}`, (x) => { x.simulations = x.simulations || []; x.simulations.push({ id: `S${x.simulations.length + 1}`, kind: last.kind, target: st.target.id, ...(named() ? { case: last.case.name } : {}), cells: last.info.cells, h: last.info.h, ...(last.info.cuts ? { cuts: last.info.cuts, copies: last.info.copies } : {}),
       ...((r.zones || []).some((z) => !z.error) ? { zones: r.zones.filter((z) => !z.error).map((z) => ({ id: z.id, shape: z.shape, axis: z.axis, size: z.size, length: z.length, at: z.at, ratio: z.ratio, h: z.h, cells: z.cells, peak: z.peak.value, alone: z.alone ? z.alone.value : null })) } : {}),
-      estimate: thermal ? { Tmax: last.estimate.values.Tmax } : { sigma: last.estimate.values.sigma, delta: last.estimate.values.delta },
-      result: thermal ? { Tmax: r.maxT.value, Tmin: r.minT.value } : { sigma: r.maxVm.value, nominal, delta: r.maxU.value, sf: mat.Re ? mat.Re / r.maxVm.value : null },
+      estimate: modal ? { f1: last.estimate.values.f1 } : thermal ? { Tmax: last.estimate.values.Tmax } : { sigma: last.estimate.values.sigma, delta: last.estimate.values.delta },
+      result: modal ? modalKept(last) : thermal ? { Tmax: r.maxT.value, Tmin: r.minT.value } : { sigma: r.maxVm.value, nominal, delta: r.maxU.value, sf: mat.Re ? mat.Re / r.maxVm.value : null },
       ...(read.length ? { sensors: read } : {}), worst: last.compare.rows.length ? last.compare.worst : null, verdict: last.compare.verdict, when: new Date().toISOString() }); });
     toast("Simulation ajoutée au rapport de revue.", "success");
   }

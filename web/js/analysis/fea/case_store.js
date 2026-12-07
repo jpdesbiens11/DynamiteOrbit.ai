@@ -14,7 +14,7 @@
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 /** The case of a model nobody has set yet. */
-export const blankCase = () => ({ kind: "structure", cells: 3000, h: 0, fsTarget: 1.5, fixed: [], loads: [], power: [], fixedT: [], conv: { on: true, h: 10, Tamb: 25 }, cuts: [], zones: [], places: {}, placeSeq: 0, sensors: [] });
+export const blankCase = () => ({ kind: "structure", cells: 3000, h: 0, fsTarget: 1.5, fixed: [], loads: [], power: [], fixedT: [], conv: { on: true, h: 10, Tamb: 25 }, cuts: [], zones: [], places: {}, placeSeq: 0, sensors: [], modes: 6 });      // modes : how many natural frequencies a modal case asks (v0.351.0)
 export const CASE_KEYS = Object.keys(blankCase());
 
 /** The case a screen state holds, as it is written : a copy, without the working marks of the screen — what a place was found to

@@ -300,16 +300,36 @@ corps auquel on pense (`faceOn`).
 
 ## 3. Les éléments et le solveur
 
-| | Structure | Thermique |
-|---|---|---|
-| Élément | hexaèdre à 8 nœuds **à modes incompatibles** (Wilson, Taylor) | hexaèdre à 8 nœuds trilinéaire |
-| Inconnues | 3 déplacements par nœud | 1 température par nœud |
-| Pourquoi | l'hexaèdre ordinaire est beaucoup trop raide en flexion ; les modes incompatibles rendent la flexion juste **même avec un seul élément dans l'épaisseur** | suffisant pour la conduction |
-| Conditions aux frontières | encastrement, ou appui par direction ; force de direction quelconque répartie sur une région ; pression sur une face | température imposée ; puissance sur une région ; convection (h, T∞) sur les faces exposées |
-| Résultat | déplacements, contrainte de von Mises aux nœuds, réaction d'appui | températures, bilan de puissance |
+| | Structure | Thermique | Modal |
+|---|---|---|---|
+| Élément | hexaèdre à 8 nœuds **à modes incompatibles** (Wilson, Taylor) | hexaèdre à 8 nœuds trilinéaire | celui de la structure, et sa **masse cohérente** (ρ ∫ NᵀN) |
+| Inconnues | 3 déplacements par nœud | 1 température par nœud | 3 déplacements par nœud, par mode |
+| Pourquoi | l'hexaèdre ordinaire est beaucoup trop raide en flexion ; les modes incompatibles rendent la flexion juste **même avec un seul élément dans l'épaisseur** | suffisant pour la conduction | la même raideur que la statique : un mode de flexion juste avec peu de cubes |
+| Conditions aux frontières | encastrement, ou appui par direction ; force de direction quelconque répartie sur une région ; pression sur une face | température imposée ; puissance sur une région ; convection (h, T∞) sur les faces exposées | les appuis seulement ; les efforts et les sources ne comptent pas |
+| Résultat | déplacements, contrainte de von Mises aux nœuds, réaction d'appui | températures, bilan de puissance | fréquences propres, formes propres, masse effective selon X, Y, Z |
 
-Le système est résolu par un **gradient conjugué préconditionné** (diagonale), sans jamais assembler la matrice :
-le produit se fait élément par élément. Tout le code — maillage, éléments, solveur — est dans ce dépôt
+Le système est résolu par un **gradient conjugué préconditionné**, sans jamais assembler la matrice : le produit se fait
+élément par élément. **Le préconditionneur est une multigrille géométrique** (v0.351.0, `analysis/fea/mg.js` ; Briggs, Henson &
+McCormick, *A Multigrid Tutorial*, SIAM 2000) : chaque niveau plus grossier regroupe 2 × 2 × 2 cubes, sa raideur est celle du corps le
+plus présent fois la part remplie (un choix de l'outil : les niveaux grossiers guident les itérations, le résultat reste celui du
+maillage fin), le passage d'un niveau à l'autre est l'interpolation trilinéaire, le lissage un Jacobi pondéré (deux passes avant et
+après), le niveau le plus grossier résolu par un gradient conjugué. Sur la poutre console : une vingtaine d'itérations au lieu de 450 à
+700, environ quatre fois plus vite ; un maillage de moins de 6 000 inconnues garde la diagonale. Le résultat ne change pas : le gradient
+conjugué itère jusqu'à la même tolérance sur le maillage fin (1e-8 avec la multigrille).
+
+**Le modal** (v0.351.0, JP, 7 décembre 2026 : « ajouter la capacité de faire du modal / fréquence nat ») résout K φ = ω² M φ pour les
+modes les plus bas (1 à 20, `modes` du cas) par **LOBPCG** (Knyazev, SIAM J. Sci. Comput. 23, 2001), préconditionné par la même
+multigrille (`analysis/fea/modal.js`) : un bloc de vecteurs améliorés ensemble, une projection de Rayleigh-Ritz à chaque pas, arrêt
+quand ‖Kx − λMx‖ / ‖Kx‖ < 1e-4. Les vecteurs de départ sont la gravité selon X, Y, Z puis des vecteurs tirés d'un générateur fixe : un
+même cas redonne les mêmes modes. Une pièce sans appui (corps rigide à 0 Hz) ou sans masse volumique est refusée avec une phrase. La
+masse effective de chaque mode (Γ² / masse) dit la part de la masse qu'il met en mouvement dans chaque direction, et son cumul si
+assez de modes ont été cherchés (l'usage : 80 à 90 % dans les directions qui comptent). Une forme propre n'a pas d'échelle : son plus
+grand déplacement est mis à 1. Le recoupement à la main suit Euler-Bernoulli (Blevins, *Formulas for Natural Frequency and Mode
+Shape*) pour une poutre encastrée-libre (λ₁ = 1,8751) ou encastrée aux deux bouts (λ₁ = 4,7300). Ce qui n'est pas fait : la
+précontrainte (un mode sous charge), l'amortissement, la réponse à une vibration (harmonique, aléatoire, PSD), les zones de
+raffinement en modal (le modèle seul est résolu, et c'est dit).
+
+Tout le code — maillage, éléments, solveur — est dans ce dépôt
 (`web/js/analysis/fea/`), sous licence MIT, sans bibliothèque externe.
 
 Les régions des conditions aux frontières sont les **faces, les arêtes et les points de la pièce**, ses **interfaces**
@@ -576,7 +596,7 @@ code de simulation pour une autre plateforme et aller le faire tourner ailleurs 
 cas simples de l'industrie plus parlants en fait, je ne t'ai pas demandé de rester sur la poutre… c'est un cas simple pour le stress
 seulement ».
 
-Sous le maillage, dans le groupe « Modèle », **deux boutons — Structure, Thermique** — chargent chacun un exemple
+Sous le maillage, dans le groupe « Modèle », **trois boutons — Structure, Thermique, Modal** — chargent chacun un exemple
 (`BENCH_SHOWN` de `analysis/fea/bench.js`), un cas simple que l'on rencontre en conception, avec une réponse de manuel, sans symétrie
 (toute plateforme les refait), le maillage tapé :
 
@@ -584,8 +604,9 @@ Sous le maillage, dans le groupe « Modèle », **deux boutons — Structure, Th
 |---|---|---|---|---|
 | **Structure** | **la poutre console de JP** (« fait alu 6061-T6, 100 × 100 × 1000 mm avec 1000 N en bout, je sais le résultat attendu, 0,58 mm ») : encastrée en −X, 1000 N vers −Z sur la face +X ; cubes de 10 mm | flèche 0,58 mm (F L³ / 3 E I = 0,5797 mm) | 0,5806 mm (+0,1 %) | 0,5806495 mm |
 | **Thermique** | **l'ailette d'un dissipateur extrudé** : 40 mm de haut, 50 mm dans le flux d'air, 2 mm d'épaisseur, aluminium 6063-T5 (k = 209 W/m·K) ; base à 80 °C (sur le module de puissance), air forcé à 25 °C, h = 25 W/m²·K ; cubes de 1 mm | bout à 74,72 °C (ailette à bout convectif, Incropera § 3.6) ; 5,5 W évacués, efficacité 94 % | 74,67 °C (−0,07 %) | 74,67267 °C |
+| **Modal** | **une barre d'aluminium en console** (v0.351.0) : 1000 × 100 × 50 mm, aluminium, encastrée en −X, six modes ; cubes de 10 mm | f₁ = 40,83 Hz (flexion dans l'épaisseur, Euler-Bernoulli), f₂ = 81,66 Hz (dans la largeur) ; 61,3 % de la masse dans le premier mode | 40,9956 Hz (+0,4 %), 81,356 Hz | 40,99588 Hz, 81,3568 Hz ; les six modes à 0,04 % au plus |
 
-(Le busbar en cuivre bridé, exemple de la thermo-mécanique, est parti avec elle en v0.350.0.) L'effort sur chaque appui se lit
+(Le busbar en cuivre bridé, exemple de la thermo-mécanique, est parti avec elle en v0.350.0.) **Le modal et CalculiX** (`*FREQUENCY`, C3D8I, masse cohérente) : les deux premiers modes à 0,001 %, les modes hauts à 0,04 % au plus — probablement la masse que C3D8I donne à ses nœuds internes, à vérifier. Les fichiers APDL (`ANTYPE,MODAL`, `MODOPT,LANB`, `LUMPM,OFF`) et Nastran (`SOL 103`, `EIGRL`, `PARAM,COUPMASS,1`) n'ont pas tourné. L'effort sur chaque appui se lit
 dans le résultat (`reactions`), pas seulement leur somme.
 
 Toutes les plateformes refont la structure (Onshape ne fait ni thermique ni symétrie) ; la thermique se refait

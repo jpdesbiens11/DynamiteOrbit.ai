@@ -40,7 +40,7 @@ test("a line changed changes the case ; the example values become the designer's
 
 test("a wrong line is said with its number, and nothing is applied", () => {
   const o = ctx(), r = readScript("PART DW-007\nKIND fluid\nFORCE face:+X F=abc dir=-Z\nFIX side:-X\nFORCE face:+X F=5 dir=up\nGRAVITY 9.81\nMESH h=-1\nCUT X at=5\nCUT X at=8\n");
-  assert.deepEqual(r.errors.map((e) => e.line), [2, 3, 4, 5, 6, 7, 0]); assert.match(r.errors[0].text, /structure ou thermal/); assert.match(r.errors[4].text, /« GRAVITY » n'est pas un mot du script/);
+  assert.deepEqual(r.errors.map((e) => e.line), [2, 3, 4, 5, 6, 7, 0]); assert.match(r.errors[0].text, /structure, thermal ou modal/); assert.match(r.errors[4].text, /« GRAVITY » n'est pas un mot du script/);
   const gone = planScript(readScript(scriptOf(o).replace("FIX face:-X", "FIX place:P9")), o); assert.match(gone.errors[0].text, /place:P9 : cet endroit n'existe pas/);
   const other = planScript(readScript(scriptOf(o).replace("PART DW-007", "PART DW-999")), o); assert.match(other.errors[0].text, /celui d'une autre pièce/);
   const asm = planScript(readScript("PART ASM-1\nKIND structure\nPARAM L = 3\nFIX face:-X\n"), { ...ctx(), id: "ASM-1", part: null }); assert.ok(asm.errors.some((e) => /Un assemblage n'a pas de surrogate/.test(e.text)));

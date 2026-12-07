@@ -29,6 +29,11 @@ export function caseIssues(st, o = {}) {
       if (!d.some(Boolean)) add("error", id, `${id} ne bloque aucune direction : il ne tient rien. Correctif : cochez X, Y ou Z.`, "dofs");
       if (same) add("tip", id, `${id} tient le même endroit que A${same[1] + 1} : un seul suffit.`); });
   }
+  if (st.kind === "modal") {      // the natural frequencies : the supports and the matter, nothing else (v0.351.0)
+    const m = Number(st.modes);
+    if (!(m >= 1 && m <= 20 && Math.round(m) === m)) add("error", null, `Modal : le nombre de modes doit être un entier de 1 à 20 (${n(st.modes)} demandé).`, "modes");
+    if (onOf(st.loads).length || onOf(st.power).length) add("tip", null, "Modal : les efforts et les sources du cas ne comptent pas — une fréquence propre ne dépend que des appuis, de la forme et de la matière.");
+  }
   if (st.kind === "structure") {
     if (!loads.length) add("error", null, `Aucun effort : il n'y a rien à calculer. Correctif :${put(st.loads, "l'effort")} clic droit sur une face → « Effort ici ».`);
     loads.forEach(([l, i]) => {

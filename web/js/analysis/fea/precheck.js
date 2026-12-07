@@ -90,6 +90,29 @@ export function precheckStructure(model, load, material) {
     values: { sigma, delta, L, area: S.area, sf, ...(low ? { sigmaLow: low.sigma, deltaLow: low.delta } : {}) }, where, at: R.at, axis: a, steps, warnings };
 }
 
+/** Modal (v0.351.0) : the first bending frequency of the equivalent beam — clamped at one end (cantilever), or at both when the
+    supports sit at the two ends of the longest side. f = (λ² / 2π) √(E I / (ρ A L⁴)), λ = 1,8751 (clamped-free) or 4,7300 (clamped-
+    clamped) : Euler-Bernoulli, as Blevins tabulates it. material = { E (MPa), rho (kg/m³) }. */
+export function precheckModal(model, load, material) {
+  const none = (why) => ({ kind: "none", title: "Pas de modèle équivalent simple", steps: [why], values: {}, warnings: [] });
+  if (!load.fixed || !load.fixed.length) return none("Aucun appui défini : une fréquence propre demande que la pièce soit tenue.");
+  if (!(material.rho > 0)) return none("Le matériau n'a pas de masse volumique : une fréquence propre en demande une.");
+  const b = model.bbox, dims = [b[3] - b[0], b[4] - b[1], b[5] - b[2]], a = dominant(dims), Lbox = dims[a], h = model.grid.h, steps = [], warnings = [];
+  const sups = load.fixed.map((r) => regionInfo(model, r && r.region !== undefined ? r.region : r).centroid);
+  const near = (v) => Math.abs(v - b[a]) <= 0.1 * Lbox ? -1 : Math.abs(v - b[a + 3]) <= 0.1 * Lbox ? 1 : 0, ends = new Set(sups.map((c) => near(c[a])));
+  if (ends.has(0)) return none(`Un appui n'est pas au bout de la pièce le long de ${AX[a]} : pas de poutre équivalente simple.`);
+  const both = ends.size === 2, end = both ? -1 : [...ends][0], lam = both ? 4.73 : 1.8751, L = Lbox;
+  const S = sectionAt(model, a, end < 0 ? b[a] + 0.5 * h : b[a + 3] - 0.5 * h); if (!S || !(S.area > 0)) return none("Section introuvable au droit de l'appui.");
+  const rho = material.rho * 1e-12, I = Math.min(S.Ia, S.Ib), f = (lam * lam / (2 * Math.PI)) * Math.sqrt(material.E * I / (rho * S.area * L ** 4)), f2 = (lam * lam / (2 * Math.PI)) * Math.sqrt(material.E * Math.max(S.Ia, S.Ib) / (rho * S.area * L ** 4));
+  steps.push(`Lecture du cas : la pièce est tenue ${both ? "à ses deux bouts" : "à un bout"} le long de ${AX[a]} ; longueur L = ${n(L)} mm.`);
+  steps.push(`Section réelle à l'appui (lue sur le maillage) : A = ${n(S.area)} mm² ; I = ${n(S.Ia)} et ${n(S.Ib)} mm⁴ ; ρ = ${n(material.rho, 0)} kg/m³, E = ${n(material.E / 1000, 1)} GPa.`);
+  steps.push(`Poutre d'Euler-Bernoulli ${both ? "encastrée aux deux bouts (λ = 4,730)" : "encastrée-libre (λ = 1,875)"} : f₁ = (λ² / 2π) √(E I / (ρ A L⁴)) = ${n(f)} Hz dans le sens le plus souple ; ${n(f2)} Hz dans l'autre (Blevins).`);
+  if (L < 5 * Math.max(S.size[0], S.size[1])) warnings.push(`Pièce trapue (${n(L)} mm pour ${n(Math.max(S.size[0], S.size[1]))} mm de section) : le cisaillement et l'inertie de rotation abaissent la fréquence, le modèle de poutre la surestime.`);
+  if (Math.abs(S.area * L - model.volume) > 0.2 * model.volume) warnings.push("La section n'est pas constante sur la longueur : le modèle de poutre ne donne qu'un ordre de grandeur.");
+  steps.push(`Attendu : premier mode de flexion ≈ ${n(f)} Hz ; la simulation donne en plus la torsion, les modes de traction et les modes plus hauts.`);
+  return { kind: both ? "clamped" : "cantilever", title: both ? "Modèle équivalent : poutre encastrée aux deux bouts" : "Modèle équivalent : poutre encastrée-libre", values: { f1: f, f1b: f2, L }, where: sups[0], axis: a, steps, warnings };
+}
+
 /** Thermal: the equivalent resistance of a load case. material = { k (W/m.K), name }. */
 export function precheckThermal(model, load, material) {
   const none = (why) => ({ kind: "none", title: "Pas de modèle équivalent simple", steps: [why], values: {}, warnings: [] });
@@ -144,7 +167,10 @@ const devRange = (fea, low, high) => (fea >= low && fea <= high ? 0 : fea < low 
 /** Simulation against hand calculation: rows { label, analytic, fea, unit, deviation } and a plain verdict. */
 export function compare(kind, estimate, result) {
   const rows = [], notes = [];
-  if (kind === "thermal") {
+  if (kind === "modal") {
+    const f = result.modes && result.modes[0] ? result.modes[0].f : null;
+    if (estimate.values.f1 !== undefined && f !== null) rows.push({ label: "Première fréquence propre", analytic: estimate.values.f1, fea: f, unit: "Hz", deviation: dev(f, estimate.values.f1) });
+  } else if (kind === "thermal") {
     if (estimate.values.Tmax !== undefined) rows.push({ label: "Température maximale", analytic: estimate.values.Tmax, fea: result.maxT.value, unit: "°C", deviation: dev(result.maxT.value - (estimate.values.Tmax - estimate.values.dT), estimate.values.dT) });
   } else {
     const v = estimate.values, range = v.deltaLow !== undefined;

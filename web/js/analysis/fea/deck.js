@@ -21,7 +21,7 @@ const HEAT = (k) => k === "thermal";
 /**
  * The case resolved on the mesh.
  * @param model the mesh as Orbit solves it (reduced by its cuts when it has any)
- * @param kind "structure" | "thermal"
+ * @param kind "structure" | "thermal" | "modal" (the supports and `modes`, how many are asked)
  * @param load the case as the screen gives it to the worker (fixed, loads | power, fixedT, convection)
  * @param o { name, title, zones (how many zones were left out), result (Orbit's result of this very case, to write beside) }
  * @returns { kind, name, title, nodes, elems, elemBody, mats, fixed: [[node, dx, dy, dz]], forces: [[node, fx, fy, fz]],
@@ -42,7 +42,8 @@ export function deckData(model, kind, load, o = {}) {
     for (const c of setup.convection || []) for (const f of regionFaces(model, c.region)) out.films.push([faces.elem[f], faces.dir[f], c.h / 1e6, c.Tamb]);
     return out;
   }
-  const sys = structureSystem(model, cutSetup(model, load, "structure"));
+  if (kind === "modal") out.modes = Math.max(1, Math.round(Number(load.modes) || 6));      // the natural frequencies : the supports only, no load
+  const sys = structureSystem(model, cutSetup(model, kind === "modal" ? { fixed: load.fixed } : load, "structure"));
   for (let i = 0; i < model.nNodes; i++) {
     const d = [0, 1, 2].map((k) => sys.isFixed[3 * i + k]); if (d[0] || d[1] || d[2]) out.fixed.push([i, ...d]);
     const f = [0, 1, 2].map((k) => sys.f[3 * i + k]);
@@ -58,7 +59,7 @@ export function deckData(model, kind, load, o = {}) {
 export const num = (v) => { if (!Number.isFinite(v)) return "0"; const a = Math.abs(v); if (a < 1e-14) return "0"; const s = a >= 1e-3 && a < 1e7 ? String(Number(v.toPrecision(12))) : v.toExponential(11).replace(/\.?0+e/, "e").replace("e+", "e"); return s; };
 /** What the head of every deck says, in ASCII comment lines (the prefix of the language) : what it is, its units, what is left out. */
 export function deckHead(d, c, tool) {
-  const kindWord = { structure: "structure (statique lineaire)", thermal: "thermique (regime permanent)" }[d.kind];
+  const kindWord = { structure: "structure (statique lineaire)", thermal: "thermique (regime permanent)", modal: `frequences propres (modal, ${d.modes || 6} modes, masse coherente)` }[d.kind];
   const L = [`${c} ${tool} - ecrit par DynamiteOrbit.ai a partir du cas de la Simulation : ${ascii(d.title || d.name)}`,
     `${c} Physique : ${kindWord}. Unites : ${HEAT(d.kind) ? "mm, W, degC (k en W/mm.K, h en W/mm2.K)" : "mm, N, MPa, t/mm3"}.`,
     `${c} Maillage : ${d.nCells} hexaedres a 8 noeuds, cubes de ${num(d.h)} mm, ${d.nNodes} noeuds - LE MEME que celui d'Orbit, noeud pour noeud.`,
@@ -83,6 +84,8 @@ export const ascii = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g,
 export function orbitLines(d, c) {
   const r = d.result; if (!r) return [`${c} Resultat d'Orbit : lancez la simulation dans Orbit, puis reprenez ce deck - il portera les valeurs a comparer.`];
   const at = (x) => (x && x.at ? ` en (${x.at.map((v) => num(Math.round(v * 1000) / 1000)).join(", ")})` : "");
+  if (d.kind === "modal") return [`${c} Resultat d'Orbit (a comparer) : frequences propres (Hz) et masse effective X / Y / Z (% de la masse du modele) :`,
+    ...(r.modes || []).map((m) => `${c}   mode ${m.n} : f = ${num(Math.round(m.f * 1e4) / 1e4)} Hz ; masse effective ${m.part.map((p) => num(Math.round(p * 1000) / 10)).join(" / ")} %`)];
   if (HEAT(d.kind)) return [`${c} Resultat d'Orbit (a comparer) : T max = ${num(r.maxT.value)} degC${at(r.maxT)} ; T min = ${num(r.minT.value)} degC ; chaleur sortie = ${num(r.balance.out)} W.`];
   return [`${c} Resultat d'Orbit (a comparer) : deplacement max (USUM) = ${num(r.maxU.value)} mm${at(r.maxU)} ; von Mises max, moyenne aux noeuds (SEQV) = ${num(r.maxVm.value)} MPa${at(r.maxVm)} ;`,
     `${c}   reaction totale des appuis (K u - f sur les directions tenues) = (${r.reaction.map((v) => num(Math.round(v * 1e4) / 1e4)).join(", ")}) N ;`,

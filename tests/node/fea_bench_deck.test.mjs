@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { BENCHES, BENCH_GROUPS, BENCH_CCX, BENCH_SHOWN, benchById, benchPart, benchOf, benchRows, benchDrift, studyMaterial, benchPartId } from "../../web/js/analysis/fea/bench.js";
 import { buildModel, solveStructure, solveThermal } from "../../web/js/analysis/fea/index.js";
+import { solveModal } from "../../web/js/analysis/fea/modal.js";
 import { exposedFaces } from "../../web/js/analysis/fea/voxel.js";
 import { reduceModel, cutSetup } from "../../web/js/analysis/fea/symmetry.js";
 import { deckData, wrapComments, num, FACE_NUM } from "../../web/js/analysis/fea/deck.js";
@@ -23,23 +24,29 @@ const face = (key) => ({ face: key.replace("face:", "") });
 /** The case of an example as the screen gives it to the worker (its regions are sides of the envelope). */
 function workerLoad(c) {
   const fixed = (c.fixed || []).filter((x) => !x.off).map((x) => (typeof x === "string" ? face(x) : { region: face(x.region), dofs: x.dofs }));
+  if (c.kind === "modal") return { fixed, modes: c.modes };
   if (c.kind === "thermal") return { power: c.power.map((x) => ({ region: face(x.region), P: x.P })), fixedT: c.fixedT.map((x) => ({ region: face(x.region), T: x.T })), convection: c.conv.on ? [{ region: "exterior", h: c.conv.h, Tamb: c.conv.Tamb }] : [] };
   return { fixed, loads: c.loads.map((l) => (l.mode === "pressure" ? { region: face(l.region), pressure: l.p } : { region: face(l.region), force: DIRS[l.dir].map((v) => v * l.F) })) };
 }
 /** The model of an example and what Orbit finds on it, as the worker would. */
+const ran = new Map();      // a modal example takes seconds : solved once for all the tests of this file
 function run(b) {
+  if (!ran.has(b.id)) ran.set(b.id, solve(b)); return ran.get(b.id);
+}
+function solve(b) {
   const made = benchPart(b.id), c = made.case, mat = studyMaterial(made.part), size = made.part.features[0].size, cuts = c.cuts || [];
   const whole = buildModel({ bodies: [{ name: b.short, ...boxMesh(0, 0, 0, ...size), material: mat }], h: c.h, planes: cuts }), model = reduceModel(whole, cuts), load = workerLoad(c);
   let result;
   if (c.kind === "thermal") result = solveThermal(model, cutSetup(model, load, "thermal"));
+  else if (c.kind === "modal") result = solveModal(model, { ...cutSetup(model, { fixed: load.fixed }, "structure"), modes: load.modes });
   else result = solveStructure(model, cutSetup(model, load, "structure"));
   return { made, model, load, result };
 }
 
 test("an example for each physics, each says what it checks and where its expected values come from", () => {
-  assert.deepEqual(BENCH_GROUPS.map((g) => g.kind), ["structure", "thermal"], "the thermo-mechanics left in v0.350.0");
+  assert.deepEqual(BENCH_GROUPS.map((g) => g.kind), ["structure", "thermal", "modal"], "the thermo-mechanics left in v0.350.0 ; the natural frequencies came in v0.351.0");
   assert.ok(!BENCHES.some((b) => b.kind === "thermo" || b.case.thermo), "no example of expansion is left");
-  for (const g of BENCH_GROUPS) assert.ok(BENCHES.filter((b) => b.kind === g.kind).length >= 2, `${g.label} has examples`);
+  for (const g of BENCH_GROUPS) assert.ok(BENCHES.filter((b) => b.kind === g.kind).length >= (g.kind === "modal" ? 1 : 2), `${g.label} has examples`);
   assert.equal(new Set(BENCHES.map((b) => b.id)).size, BENCHES.length);
   for (const b of BENCHES) {
     assert.ok(b.checks.length > 40 && b.given.length > 30, b.id); assert.ok(!!b.source !== !!b.formula, `${b.id} : a published example OR a closed form`);
@@ -159,7 +166,7 @@ test("one example per physics on the screen, all on JP's beam, which every platf
   /* JP, 29 novembre 2026 : « des exemples FEA simples de thermique aussi et stress thermique… des cas simples de l'industrie plus parlants… je ne
      t'ai pas demandé de rester sur la poutre » : the beam for the stress only */
   assert.deepEqual(Object.keys(BENCH_SHOWN), BENCH_GROUPS.map((g) => g.kind), "one per physics, in the order of the groups"); assert.equal(BENCH_MAIN, BENCH_SHOWN.structure);
-  assert.deepEqual(Object.values(BENCH_SHOWN), ["S-CANTILEVER", "T-HEATSINK"], "the cantilever, the fin of a heat sink");
+  assert.deepEqual(Object.values(BENCH_SHOWN), ["S-CANTILEVER", "T-HEATSINK", "M-CANTILEVER"], "the cantilever, the fin of a heat sink, the flat cantilever and its natural frequencies");
   for (const [kind, id] of Object.entries(BENCH_SHOWN)) { const x = benchById(id), cells = x.features[0].size.reduce((a, v) => a * v / x.case.h, 1); assert.equal(x.kind, kind); assert.ok(!(x.case.cuts || []).length, `${id} : no symmetry`); assert.ok(x.case.h > 0 && cells <= 10000, `${id} : a typed mesh, small enough for a deck (${cells} cubes)`); }
   const { props } = await import("../../web/js/analysis/physics/props.js");
   for (const id of Object.values(BENCH_SHOWN)) { const x = benchById(id), part = benchPart(id).part, lib = props(part.material); assert.equal(lib.E * 1000, x.material.E, `${id} : the grade of the library its part names is its own (${part.material})`); assert.equal(lib.k, x.material.k); }      // the copper busbar was shown « Steel 1018 »

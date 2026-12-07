@@ -15,6 +15,7 @@ const OX = (book, page, where) => ({ name: `OpenStax, ${book}`, where, url: `htt
 export const BENCH_GROUPS = [
   { kind: "structure", label: "Structure", icon: "physics", color: "#2563eb", hint: "appuis, forces, pressions — déplacements et contraintes" },
   { kind: "thermal", label: "Thermique", icon: "thermal", color: "#f97316", hint: "températures imposées, sources, convection" },
+  { kind: "modal", label: "Modal", icon: "flow", color: "#7c3aed", hint: "appuis et matière — fréquences propres et masses effectives" },
 ];
 const slide = (face, axis) => ({ region: `face:${face}`, dofs: [0, 1, 2].map((d) => d === axis) });      // a face held along one axis only
 const force = (face, F, dir) => ({ region: `face:${face}`, mode: "force", F, dir, p: 0.1 });
@@ -31,6 +32,10 @@ const live1 = (list) => { const l = (list || []).filter((x) => x && !x.off); ret
 const tipForce = (c) => { const l = live1(c.loads); return l && l.region === "face:+X" && l.mode === "force" && l.dir === "-Z" ? l.F : null; };
 const finCase = (c) => { const t = live1(c.fixedT); return t && t.region === "face:-X" && c.conv && c.conv.on && c.conv.h > 0 ? { Tb: t.T, Ta: c.conv.Tamb, hc: c.conv.h } : null; };
 const nz = (v, f) => (v === null || v === undefined ? null : f(v));
+/* the first bending frequencies of a clamped-free beam (Euler-Bernoulli, Blevins table 8-1 : λ₁ = 1,87510, λ₂ = 4,69409), and the effective
+   mass of the first mode, 0,6131 of the beam (the same table) — the beam of the modal example : 1000 × 100 × 50 mm, 6061-T6 */
+const ebF = (lam, I, E = 69000, rho = 2700, A = 5000, L = 1000) => (lam * lam / (2 * Math.PI)) * Math.sqrt(E * I / (rho * 1e-12 * A * L ** 4));
+const IZ = 100 * 50 ** 3 / 12, IY = 50 * 100 ** 3 / 12, CCX_MODAL = [40.99588, 81.35679, 254.0092, 487.7762, 584.7584, 699.0646];      // what CalculiX 2.21 printed (*FREQUENCY, C3D8I, the same mesh)
 const AL6061 = { name: "Aluminium 6061-T6 (bibliothèque)", E: 69000, nu: 0.33, k: 167, rho: 2700, Re: 276 }, BEAM = [{ op: "box", id: "beam", name: "Poutre", size: [1000, 100, 100] }];      // A : the OpenStax rod, 0,30 cm² of section, as a square of 5,477 mm ; CCX_JP : what CalculiX 2.21 printed on JP's beam
 export const BENCHES = [
   { id: "S-TENSION", ccx: { label: "Déplacement max", unit: "mm", value: 1.795938, read: (r) => r.maxU && r.maxU.value }, kind: "structure", short: "TENSION", title: "Traction — tige d'acier de 2 m qui porte 550 kg", icon: "ruler",
@@ -84,6 +89,18 @@ export const BENCHES = [
     expect: [{ key: "Ttip", label: "Température en bout d'ailette", unit: "°C", value: finTip(), closed: "T∞ + θb / [cosh mL + (h / m k) sinh mL]", tol: 0.005, read: (r) => r.minT && r.minT.value,
         follows: ["fixedT", "conv"], forCase: (c) => nz(finCase(c), (f) => finTip(f.Tb, f.Ta, f.hc)) },
       { key: "Tbase", label: "Température de la base (imposée)", unit: "°C", value: 80, closed: "la condition imposée", tol: 0.0001, read: (r) => r.maxT && r.maxT.value, follows: ["fixedT", "conv"], forCase: (c) => nz(finCase(c), (f) => f.Tb) }] },
+  /* the example of the screen in modal (JP, 7 décembre 2026 : « ajouter la capacité de faire du modal / fréquence nat… des exemples simples pour
+     montrer ces modèles ») : JP's beam made flat, so that its two bending modes are apart — 50 mm thick along Z, 100 mm wide along Y */
+  { id: "M-CANTILEVER", ccx: { label: "Premier mode", unit: "Hz", value: CCX_MODAL[0], tol: 1e-5, all: CCX_MODAL, note: "les deux premiers modes à 0,001 % ; les modes hauts à 0,04 % au plus (la torsion, 254 Hz : 0,011 %) — CalculiX donne de la masse aux nœuds internes de son C3D8I, que l'élément d'Orbit condense sans masse (lecture de l'écart, à vérifier)", read: (r) => r.modes && r.modes[0] && r.modes[0].f },
+    kind: "modal", short: "MODAL", title: "Modal — poutre console en aluminium, ses fréquences propres", icon: "flow",
+    checks: "Un encastrement (face −X), aucun effort : les six premières fréquences propres, leur forme et leur masse effective. Cinq cubes dans l'épaisseur. Toute plateforme la refait : une analyse modale, la pièce tenue sur une face.",
+    formula: { name: "Poutre d'Euler-Bernoulli encastrée-libre, f = (λ² / 2π) √(E I / ρ A L⁴), λ₁ = 1,8751 ; masse effective du premier mode 61,3 %", where: "Blevins, Formulas for Natural Frequency and Mode Shape, table 8-1 (poutre droite encastrée-libre) — formule fermée de manuel, citée de mémoire, à relire", leaves: "La poutre d'Euler-Bernoulli ignore le cisaillement et l'inertie de rotation (une poutre plus trapue serait plus basse) ; un maillage de cubes est un peu trop raide ; l'encastrement 3D bloque aussi la contraction de Poisson." },
+    given: "Poutre de 1000 × 100 × 50 mm (L × largeur Y × épaisseur Z) en aluminium 6061-T6, E = 69 GPa, ν = 0,33, ρ = 2 700 kg/m³ (valeurs typiques de la bibliothèque) ; encastrée sur sa face −X. Flexion dans l'épaisseur : f₁ = 40,83 Hz ; dans la largeur : 81,66 Hz ; la poutre pèse 13,5 kg.",
+    lib: "AL6061-T6", material: AL6061, features: [{ op: "box", id: "beam", name: "Poutre", size: [1000, 100, 50] }],
+    case: { kind: "modal", h: 10, fixed: ["face:-X"], modes: 6 },
+    expect: [{ key: "f1", label: "Premier mode (flexion en Z)", unit: "Hz", value: ebF(1.87510, IZ), closed: "(λ₁² / 2π) √(E I_y / ρ A L⁴)", tol: 0.02, read: (r) => r.modes && r.modes[0] && r.modes[0].f },
+      { key: "f2", label: "Deuxième mode (flexion en Y)", unit: "Hz", value: ebF(1.87510, IY), closed: "(λ₁² / 2π) √(E I_z / ρ A L⁴)", tol: 0.02, read: (r) => r.modes && r.modes[1] && r.modes[1].f },
+      { key: "meff", label: "Masse effective du premier mode, selon Z", unit: "%", value: 61.31, closed: "0,6131 m (poutre encastrée-libre)", tol: 0.01, read: (r) => r.modes && r.modes[0] && 100 * r.modes[0].part[2] }] },
   { id: "T-CONDUCTION", ccx: { label: "Température max", unit: "°C", value: 71.37248, read: (r) => r.maxT && r.maxT.value }, kind: "thermal", short: "CONDUCTION", title: "Conduction — barreau chauffé en bout, l'autre bout à 20 °C", icon: "thermal",
     checks: "Une température imposée (face −X), une source de chaleur (face +X), aucune convection : toute la chaleur traverse le barreau.",
     formula: { name: "Loi de Fourier en une dimension, T(+X) = T(−X) + P L / (k A)", where: "Incropera, Fundamentals of Heat and Mass Transfer, chap. 3 (paroi plane, formule fermée)", leaves: "Rien dans ce cas : la conduction y est exactement à une dimension." },
@@ -112,7 +129,7 @@ export const benchById = (id) => BENCHES.find((b) => b.id === id) || null;
     de thermique aussi et stress thermique… des cas simples de l'industrie plus parlants… c'est un cas simple pour le stress seulement ») : the
     cantilever (structure — Onshape and SolidWorks redo it), the fin of a heat sink (heat) — the copper busbar of the thermal stress left
     with the thermo-mechanics in v0.350.0 (JP, 7 décembre 2026) ; no symmetry, so that every platform can redo them. The others stay here : the tests and tools/fea_ccx_check.mjs replay them. */
-export const BENCH_SHOWN = { structure: "S-CANTILEVER", thermal: "T-HEATSINK" };
+export const BENCH_SHOWN = { structure: "S-CANTILEVER", thermal: "T-HEATSINK", modal: "M-CANTILEVER" };
 export const BENCH_MAIN = BENCH_SHOWN.structure;
 /** The id of the part of an example. */
 export const benchPartId = (b) => `MS-BENCH-${b.short}`;
@@ -142,18 +159,19 @@ const pickKeys = (x, keys) => (typeof x === "string" ? x : Object.fromEntries(ke
 const sameList = (a, b, keys) => JSON.stringify(live(a).map((x) => pickKeys(x, keys))) === JSON.stringify(live(b).map((x) => pickKeys(x, keys)));
 const fr = (v) => String(Math.round(v * 1000) / 1000).replace(".", ",");
 const one = (list) => { const l = live(list); return l.length === 1 ? l[0] : null; };
-const KIND_FR = { structure: "structure", thermal: "thermique" };
+const KIND_FR = { structure: "structure", thermal: "thermique", modal: "modal" };
 /** What differs between the example and what the screen holds — the part and its case. → [{ level: "case" | "mesh", key, text }] : « case »,
     the result is no longer the example's (its expected value does not hold) ; « mesh », only the size of the cubes changed (the expected value
     holds, CalculiX's is that of the example's mesh). part : the part in the project ; st : the case on the screen. Pure. */
 export function benchDrift(b, part, st) {
   const out = [], add = (level, key, text) => out.push({ level, key, text }), c = b.case;
   if (part && JSON.stringify((part.features || []).map(({ off, ...f }) => f)) !== JSON.stringify(b.features)) add("case", "shape", "la géométrie de la pièce n'est plus celle de l'exemple");
-  const m = part && part.study && part.study.material; if (!m || ["E", "nu", "k"].some((k) => m[k] !== b.material[k])) add("case", "matter", "la matière n'est plus celle de l'exemple");
+  const m = part && part.study && part.study.material; if (!m || ["E", "nu", "k", ...(b.kind === "modal" ? ["rho"] : [])].some((k) => m[k] !== b.material[k])) add("case", "matter", "la matière n'est plus celle de l'exemple");
   if (!st) return out;
   if (st.kind !== c.kind) { add("case", "kind", `physique ${KIND_FR[st.kind] || st.kind} au lieu de ${KIND_FR[c.kind]}`); return out; }
   if (!sameList(st.fixed, c.fixed, ["region", "dofs"])) add("case", "fixed", "les appuis ont changé");
-  if (c.kind !== "thermal" && !sameList(st.loads, c.loads, ["region", "mode", "F", "dir"])) { const a = one(st.loads), x = one(c.loads); add("case", "loads", a && x && a.region === x.region && a.dir === x.dir && a.mode === x.mode ? `effort de ${fr(a.F)} N au lieu de ${fr(x.F)} N` : "les efforts ont changé"); }
+  if (c.kind === "modal" && (Number(st.modes) || 6) !== c.modes) add("case", "modes", `${st.modes} modes cherchés au lieu de ${c.modes}`);
+  if (c.kind === "structure" && !sameList(st.loads, c.loads, ["region", "mode", "F", "dir"])) { const a = one(st.loads), x = one(c.loads); add("case", "loads", a && x && a.region === x.region && a.dir === x.dir && a.mode === x.mode ? `effort de ${fr(a.F)} N au lieu de ${fr(x.F)} N` : "les efforts ont changé"); }
   if (c.kind === "thermal") {
     if (!sameList(st.power, c.power, ["region", "P"])) add("case", "power", "les sources de chaleur ont changé");
     if (!sameList(st.fixedT, c.fixedT, ["region", "T"])) { const a = one(st.fixedT), x = one(c.fixedT); add("case", "fixedT", a && x && a.region === x.region ? `température imposée de ${fr(a.T)} °C au lieu de ${fr(x.T)} °C` : "les températures imposées ont changé"); }
