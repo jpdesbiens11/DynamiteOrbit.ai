@@ -12,6 +12,7 @@ import { FS_TARGETS, FS_COLORS, fsBands, safetySummary, safetyText } from "../an
 import { zonesResult } from "./fea_zones.js";
 import { sensorsResult } from "./fea_sensors.js";
 import { PALETTES, paletteOf, paletteCss, isInfrared } from "../analysis/fea/palette.js";
+import { ofBodies, atWords } from "../analysis/fea/pieces.js";
 
 const n = (v, d = 2) => String(Math.round(v * 10 ** d) / 10 ** d).replace(".", ",");
 const seg = (items, value, pick, label) => el("div", { class: "seg text", role: "group", "aria-label": label }, items.map(([k, text, tip, off]) => el("button", { class: "seg-btn" + (k === value ? " on" : ""), type: "button", "aria-pressed": k === value ? "true" : "false", disabled: !!off, "data-tip": tip || null, onClick: () => pick(k) }, text)));
@@ -87,7 +88,7 @@ export function resultPanel(body, o) {
   body.append(el("div", { class: "side-section" }, el("h3", null, "Le recoupement ", badge(VERDICT[c.verdict][0], VERDICT[c.verdict][1])),
     c.rows.length ? table(["", "À la main", "Simulation", "Écart"], c.rows.map((x) => [x.label, x.low !== undefined ? `${show(x.low, 2)} à ${show(x.analytic, 2)} ${x.unit}` : `${x.bound ? "au plus " : ""}${show(x.analytic, 2)} ${x.unit}`, `${show(x.fea, 2)} ${x.unit}`, x.deviation === null ? "—" : x.low !== undefined && x.deviation === 0 ? "dans la fourchette" : x.bound && x.deviation === 0 ? `sous la borne${x.note ? ` (${x.note})` : ""}` : `${x.deviation > 0 ? "+" : ""}${Math.round(x.deviation * 100)} %`])) : null,
     el("p", { class: "small" }, c.text), ...(c.notes || []).map((t) => el("p", { class: "atelier-hint warn" }, icon("warning"), " ", t)),
-    last.info.dropped && last.info.dropped.length ? el("p", { class: "atelier-hint" }, icon("info"), ` ${last.info.dropped.length} corps laissé(s) de côté, car le maillage grossier ne les relie à aucune pièce tenue : ${last.info.dropped.slice(0, 6).join(", ")}${last.info.dropped.length > 6 ? "…" : ""}.`) : null,
+    ...(last.info.dropped || []).slice(0, 6).map((d) => el("p", { class: "atelier-hint warn", "data-dropped": "" }, icon("warning"), ` ${d.cells.toLocaleString("fr-CA")} cubes ${ofBodies(d.bodies)}, près de ${atWords(d.at)}, laissés de côté : le maillage ne les relie à aucune pièce tenue, et ils ne portent ni effort ni appui. Ils ne comptent pas dans ce résultat.`)),
     el("p", { class: "muted small" }, `${last.info.cells.toLocaleString("fr-CA")} cubes${last.info.fine ? ` + ${last.info.fine.toLocaleString("fr-CA")} cubes fins` : ""}, ${r.dofs.toLocaleString("fr-CA")} inconnues, ${r.iterations} itérations, ${fmt(r.ms / 1000, 2)} s. La contrainte de pointe d'un maillage grossier est indicative : les concentrations locales (trous, congés, bord de l'encastrement) ne sont pas résolues${last.info.fine ? " hors des zones de raffinement" : " — une zone de raffinement les regarde de près"}.`),
     el("div", { class: "form-actions" }, btn("Ajouter au rapport", () => o.keep(), { small: true, icon: "plus" }))));
   /* the trials of this session : change the case or the mesh, run again, and see whether the answer settles */

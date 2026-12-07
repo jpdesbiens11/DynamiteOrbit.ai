@@ -161,12 +161,13 @@ mène à l'endroit, qui clignote un instant.
 
 | Niveau | Exemples | Bloque le lancement |
 |---|---|---|
-| À corriger | Produit tenu nulle part ; aucun effort ; chaleur sans sortie (ni convection ni température imposée) ; endroit disparu de la pièce ; appui qui ne bloque aucune direction ; force sans direction ; température sous le zéro absolu | oui |
+| À corriger | Produit tenu nulle part ; aucun effort ; chaleur sans sortie (ni convection ni température imposée) ; endroit disparu de la pièce ; endroit qui ne porte aucun nœud du maillage ; morceau que rien ne tient et qui porte un effort ou un appui ; appui qui ne bloque aucune direction ; force sans direction ; température sous le zéro absolu | oui |
 | À entrer | Valeur d'exemple pas encore entrée ni confirmée | oui |
-| À vérifier | Effort sur une face encastrée ; valeur nulle ; pression de plus de 50 MPa (unité ?) ; source sur une face tenue en température ; dilatation nulle | non |
+| À vérifier | Effort sur une face encastrée ; morceau que rien ne tient et qui ne porte rien (laissé de côté) ; corps plus mince qu'un cube ; valeur nulle ; pression de plus de 50 MPa (unité ?) ; source sur une face tenue en température ; dilatation nulle | non |
 | Conseil | Deux appuis identiques au même endroit ; force négative ; pression négative ; zone de raffinement qui traverse plusieurs parois | non |
 
-Les règles sont pures et testées (`web/js/analysis/fea/case_check.js`, `caseIssues`) ; l'affichage est celui du guide
+Les règles sont pures et testées (`web/js/analysis/fea/case_check.js`, `caseIssues` ; ce que le maillage en dit :
+`web/js/analysis/fea/pieces.js`, `meshCaseIssues`) ; l'affichage est celui du guide
 commun à tous les écrans (`web/js/core/guide.js`).
 
 ### Aller et venir entre le modèle et le résultat
@@ -274,9 +275,37 @@ sert les détails et les pointes, pas la flèche.
 - C'est grossier, et assumé : un détail plus petit qu'un cube (petit trou, congé, chanfrein) disparaît ; une surface
   courbe devient un escalier. Là où un détail compte, une **zone de raffinement** met des cubes plus petits (§ 5).
 
-Dans un assemblage, les corps qui se touchent partagent leurs nœuds : les contacts sont **collés** en structure et
-**parfaits** en thermique. Chaque corps garde son matériau. Un corps que le maillage grossier ne relie à aucune
-pièce tenue (un petit composant, par exemple) est **laissé de côté**, et l'écran dit lesquels.
+Dans un assemblage, et dans une pièce de plusieurs corps (un boîtier en PA66 et ses arbres en acier), les corps qui se
+touchent ou s'interpénètrent partagent leurs nœuds : les contacts sont **collés** en structure et **parfaits** en
+thermique. Chaque corps garde son matériau. Un cube dont le centre est dans deux corps (un arbre emmanché, un insert)
+va au **plus petit** des deux : l'arbre garde tous ses cubes d'acier, quel que soit l'ordre des corps
+(`claimOrder` de `web/js/analysis/fea/voxel.js`).
+
+**Un morceau que rien ne tient** (v0.348.0, `web/js/analysis/fea/pieces.js`). Le maillage se lit en morceaux reliés par
+leurs nœuds ; un morceau est tenu s'il porte un appui, une température imposée ou une convection, ou s'il touche un
+morceau tenu. Un plan de symétrie ne tient rien à lui seul.
+
+- Un morceau détaché qui **ne porte rien** (un petit composant, une nervure que le maillage grossier sépare du reste)
+  est retiré **cube par cube**, seulement lui, jamais le corps entier. Le guide le dit avant le lancement (« à
+  vérifier ») et le résultat après : « 300 cubes du corps « Bloc », près de (50 ; 10 ; 27) mm, laissés de côté… ».
+- Un morceau détaché qui **porte un effort, un appui ou une source de chaleur** arrête le calcul. Le guide le dit
+  avant le lancement (« à corriger », sur la ligne de la condition, et l'action attend) ; le calcul lancé quand même
+  est refusé avec la même phrase. **Aucun résultat ne s'affiche** : sans ce morceau, l'effort serait perdu ou reporté
+  sur le nœud le plus proche d'un autre corps.
+- Quand **rien n'est tenu**, rien n'est retiré : le solveur dit ce qui manque.
+
+Avant v0.348.0, l'outil retirait **tout le corps** dont un morceau était détaché. C'est le constat du châssis du Rover
+fictif (6 décembre 2026, v0.346.0) : le corps principal était laissé de côté, seul l'arbre était calculé, et les
+efforts posés sur le corps principal tombaient sur l'arbre. L'écran montrait 10 088 MPa pour 3,2 MPa au recoupement.
+
+**Un endroit qui ne porte aucun nœud** (un ajustement dont la région tombe dans l'alésage, un point dans un jeu) est
+« à corriger » au guide avant le lancement, avec la distance du nœud le plus proche (`regionReach`,
+`meshCaseIssues`). Un voisinage de rayon r (les vis d'une interface) compte les nœuds dans r ; un point, dans deux
+cubes. Un corps plus mince qu'un cube est « à vérifier » : le maillage ne le voit pas.
+
+**Une face extrême dit son corps** quand la pièce en a plusieurs : « Face dessous (−Z) — sur le corps « Arbre » ». La
+face −Z est le bas de la boîte de toute la pièce, et elle peut tomber sur un arbre qui dépasse plutôt que sur le
+corps auquel on pense (`faceOn`).
 
 ## 3. Les éléments et le solveur
 
@@ -757,7 +786,7 @@ barreau rond en flexion, des dalles bridées qui chauffent — sur un petit mail
 y est celle que la source imprime. C'est peu, et tout en barreaux : ce que ces cas ne couvrent pas est écrit à côté.
 
 **Contre des solutions exactes**, écrites dans les tests — des recoupements internes, pas des cas publiés. Les tests
-(`tests/node/fea.test.mjs`, `tests/node/fea_precheck.test.mjs`) comparent le solveur à des solutions exactes :
+(`tests/node/fea.test.mjs`, `tests/node/fea_precheck.test.mjs`, `tests/node/fea_bodies.test.mjs`) comparent le solveur à des solutions exactes :
 
 | Cas | Simulation | Solution exacte | Écart |
 |---|---|---|---|
@@ -790,6 +819,9 @@ y est celle que la source imprime. C'est peu, et tout en barreaux : ce que ces c
 | Poutre poussée sur une face qu'une **zone** recouvre en partie — réaction d'appui | 120 N | 120 N | moins de 0,01 % |
 | Barre entre 100 °C et 20 °C, avec une **zone** — température de chaque nœud | sur la droite | la droite | moins de 0,001 °C |
 | Barre chauffée de 3 W et refroidie par convection, avec une **zone** — bilan | 3,000 W évacués | 3 W | moins de 0,01 % |
+| Bloc PA66 120 × 20 × 20 mm **traversé par un arbre en acier** ⌀ 8 mm, encastré et chargé sur le bloc (200 N en bout) — flèche | 2,879 mm | poutre en porte-à-faux à la main, 2,880 mm | 0 ; aucun cube retiré, l'arbre garde ses cubes d'acier |
+| Même bloc, avec une **nervure détachée** (300 cubes, rien n'y est posé) — flèche | celle du bloc sans la nervure | le même bloc | la nervure seule retirée, et dite ; avec le plan de symétrie, 150 cubes, moins de 2 % |
+| Même bloc, un **effort posé sur la nervure détachée** | calcul refusé, guide « à corriger » sur E2 | — | aucun résultat ; de même en thermique pour une source |
 
 Un cas de 3 400 cubes (13 400 inconnues) se résout en environ 0,6 s ; une plaque mince tenue par des vis demande
 plus d'itérations (quelques secondes).

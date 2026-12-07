@@ -3,12 +3,11 @@
 import { buildModel, solveStructure, solveThermal, skin } from "./index.js";
 import { exposedFaces } from "./voxel.js";
 import { nominalStress, coreStress } from "./precheck.js";
-import { reduceModel, cutSetup } from "./symmetry.js";
+import { cutSetup } from "./symmetry.js";
+import { settle } from "./pieces.js";
 import { prepareZones } from "./refine.js";
 import { solveComposite, compositeSkin, onModel, peakOf, blockPeak } from "./composite.js";
 import { probeMesh, probePlanes, probeBuffers } from "./probe.js";
-
-const FLOATING = /^Le corps « (.+?) » (?:n'est relié à aucun appui|n'a ni température imposée)/;
 
 /** One line per zone for the page : what it is, how fine, its peak, and what the model alone said on the cubes it took — or why
     it could not be solved. field(part) : the result read in a zone ; alone : the same field on the model solved alone. */
@@ -22,8 +21,10 @@ function zoneRows(preps, comp, failed, model, alone, peak) {
 }
 
 function solve(kind, bodies, mesh, load, scale, progress, cuts, zones) {
-  const model = reduceModel(buildModel({ bodies, ...mesh }), cuts || []), heat = (c) => cutSetup(model, c, "thermal");      // what the cuts keep, with their conditions on the planes
-  const info = { cells: model.nCells, nodes: model.nNodes, h: model.grid.h, grid: [model.grid.nx, model.grid.ny, model.grid.nz], ...(model.cut ? { copies: model.cut.copies, cuts: model.cut.planes.map((p) => ({ axis: "XYZ"[p.axis], at: p.at, keep: p.keep, bc: p.bc, ...(p.bc === "temp" ? { T: p.T } : {}) })) } : {}) };
+  /* what the cuts keep, with their conditions on the planes ; a piece of the mesh that nothing holds is left out when it carries nothing —
+     cube by cube, not the body it belongs to — and stops the run, said, when an effort or a source is set on it (pieces.js) */
+  const { model, dropped } = settle(buildModel({ bodies, ...mesh }), cuts || [], kind, load), heat = (c) => cutSetup(model, c, "thermal");
+  const info = { cells: model.nCells, nodes: model.nNodes, h: model.grid.h, grid: [model.grid.nx, model.grid.ny, model.grid.nz], dropped, ...(model.cut ? { copies: model.cut.copies, cuts: model.cut.planes.map((p) => ({ axis: "XYZ"[p.axis], at: p.at, keep: p.keep, bc: p.bc, ...(p.bc === "temp" ? { T: p.T } : {}) })) } : {}) };
   /* the refinement zones : the model is first solved alone — it says whether the case stands, and what the zones change — then
      with its zones, as one mesh. A zone that cannot be meshed, or a whole that cannot be solved, is said ; the model alone remains. */
   const preps = prepareZones(model, bodies, zones || []), ready = preps.filter((p) => p.prep).map((p) => p.prep);
@@ -62,20 +63,9 @@ function solve(kind, bodies, mesh, load, scale, progress, cuts, zones) {
 }
 
 self.onmessage = (e) => {
-  const { id, kind, mesh, load, scale } = e.data, progress = (p) => self.postMessage({ id, progress: p }), dropped = [];
-  let bodies = e.data.bodies;
+  const { id, kind, mesh, load, scale } = e.data, progress = (p) => self.postMessage({ id, progress: p });
   try {
-    for (;;) {
-      try {
-        const out = solve(kind, bodies, mesh, load, scale, progress, e.data.cuts, e.data.zones), s = out.skin;
-        self.postMessage({ id, ok: true, result: out.result, info: { ...out.info, dropped }, skin: s, probe: out.probe }, [s.pos.buffer, s.idx.buffer, s.val.buffer, s.epos.buffer, ...(s.re ? [s.re.buffer] : []), ...probeBuffers(out.probe)]);
-        return;
-      } catch (err) {
-        // a body that touches nothing held (a small component lost by the coarse mesh) is left out, and said so
-        const m = FLOATING.exec((err && err.message) || ""), rest = m ? bodies.filter((b) => b.name !== m[1]) : bodies;
-        if (!m || rest.length === bodies.length || !rest.length || dropped.length >= 60) throw err;
-        dropped.push(m[1]); bodies = rest;
-      }
-    }
+    const out = solve(kind, e.data.bodies, mesh, load, scale, progress, e.data.cuts, e.data.zones), s = out.skin;
+    self.postMessage({ id, ok: true, result: out.result, info: out.info, skin: s, probe: out.probe }, [s.pos.buffer, s.idx.buffer, s.val.buffer, s.epos.buffer, ...(s.re ? [s.re.buffer] : []), ...probeBuffers(out.probe)]);
   } catch (err) { self.postMessage({ id, ok: false, error: err && err.message ? err.message : String(err) }); }
 };

@@ -1,5 +1,7 @@
 // Mesh template of the simplified finite-element brick: a regular grid of identical cubes (voxels) over the bodies.
-// A cell is kept when its centre is inside a body. Bodies that touch share the grid nodes (bonded contact).
+// A cell is kept when its centre is inside a body. Bodies that touch share the grid nodes (bonded contact). Where two bodies overlap
+// (a shaft pressed through a block drawn solid, an insert), the cell goes to the smaller body : the part that is inserted keeps its
+// matter, and the host is bonded around it.
 // Units: mm. Pure module (no DOM), used by index.js and tested by tests/node/fea.test.mjs.
 
 /** Local corner offsets of a cell, standard hex8 order: bottom face counter-clockwise, then top face. */
@@ -91,12 +93,16 @@ function voxelise(mesh, grid, cells, bodyIndex) {
       const k0 = Math.max(0, Math.ceil((zs[s] - oz) / h - 0.5)), k1 = Math.min(nz - 1, Math.ceil((zs[s + 1] - oz) / h - 0.5) - 1);
       for (let k = k0; k <= k1; k++) {
         const g = col + nx * ny * k;
-        if (cells[g] === -1) { cells[g] = bodyIndex; claimed++; }   // the first body that claims a cell keeps it
+        if (cells[g] === -1) { cells[g] = bodyIndex; claimed++; }   // the first body that claims a cell keeps it : the smaller ones go first (claimOrder)
       }
     }
   }
   return claimed;
 }
+
+/** The order in which the bodies claim their cells : the smallest volume first, so that where two bodies overlap the inserted part
+    keeps its matter (a steel shaft through a plastic block drawn solid stays steel, whole) ; equal volumes keep the order of the list. */
+export const claimOrder = (meshes) => meshes.map((m, b) => b).sort((a, b) => meshes[a].volume - meshes[b].volume || a - b);
 
 /**
  * Meshes the bodies with the voxel template.
@@ -135,8 +141,9 @@ export function buildModel({ bodies, target = 4000, h, planes = [] } = {}) {
   const grid = { nx: n[0], ny: n[1], nz: n[2], h: size, origin };
   const { nx, ny, nz } = grid;
   const cells = new Int16Array(nx * ny * nz).fill(-1);
-  const counts = meshes.map((m, b) => voxelise(m, grid, cells, b));
-  if (!counts.reduce((s, c) => s + c, 0)) throw new Error("Maillage vide : aucune cellule n'a son centre dans un corps. Diminuez la taille de maille h ou vérifiez que les corps sont des volumes fermés.");
+  let claimed = 0;
+  for (const b of claimOrder(meshes)) claimed += voxelise(meshes[b], grid, cells, b);
+  if (!claimed) throw new Error("Maillage vide : aucune cellule n'a son centre dans un corps. Diminuez la taille de maille h ou vérifiez que les corps sont des volumes fermés.");
   return assemble(grid, cells, bodies);
 }
 
@@ -144,7 +151,8 @@ export function buildModel({ bodies, target = 4000, h, planes = [] } = {}) {
     empty. A refinement zone fills a finer grid laid over a block of the model with it (refine.js). */
 export function fillGrid(bodies, grid) {
   const cells = new Int16Array(grid.nx * grid.ny * grid.nz).fill(-1);
-  bodies.map(prepareBody).forEach((m, b) => voxelise(m, grid, cells, b));
+  const meshes = bodies.map(prepareBody);
+  for (const b of claimOrder(meshes)) voxelise(meshes[b], grid, cells, b);
   return cells;
 }
 

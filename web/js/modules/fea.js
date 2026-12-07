@@ -38,6 +38,7 @@ import { lightSide, sidePoints, arrow, clamp, gem, SIDES, LIT } from "../core/vi
 import { bakeMesh, clipMesh } from "../core/mesh_clip.js";
 import { bodyId, bodyOf, CUT_FIELD, placeItem, placeKey, placeLabel, placeRegion, placeNormal, placeSpots, placeHasFace, lightPlace, checkPlaces } from "./fea_places.js";
 import { caseIssues, blocking } from "../analysis/fea/case_check.js";
+import { meshCaseIssues, faceOn } from "../analysis/fea/pieces.js";
 import { guideBox, guideSummary, nudge } from "../core/guide.js";
 import { bcTree, bcFind, bcLabels, BC_COLORS, loadDir, pushInto, supportKey, supportDofs, isOff, onOf, withOff, copyOf, soloOn, caseWords, liveCuts } from "../analysis/fea/bc_tree.js";
 import { bcSection } from "./fea_tree.js";
@@ -159,7 +160,16 @@ function render(main, args) {
   const regionName = (k) => (regionOf(k) || { label: k }).label, loadTree = () => bcTree(st, regionName);
   /** What the case still lacks or gets wrong, as the guide lists it. */
   const heated = () => st.kind === "thermal" || (st.kind === "thermo" && !st.thermo.uniform), fineCubes = () => zonePreps.reduce((n, p) => n + (p.prep ? p.prep.local.nCells : 0), 0);
-  const issues = () => (whole ? [...caseIssues(st, { regionOk: (k) => { const r = regionOf(k); return !!r && !r.gone; }, regionName }), ...meshIssues(model, st, { heated: heated(), zones: fineCubes() }), ...driftIssues(), ...zoneIssues(st.zones, zoneInfo), ...sensorIssues(st.sensors, readings())].sort((a, b) => RANK[a.level] - RANK[b.level]) : []);
+  const issues = () => (whole ? [...caseIssues(st, { regionOk: (k) => { const r = regionOf(k); return !!r && !r.gone; }, regionName }), ...meshSays(), ...meshIssues(model, st, { heated: heated(), zones: fineCubes() }), ...driftIssues(), ...zoneIssues(st.zones, zoneInfo), ...sensorIssues(st.sensors, readings())].sort((a, b) => RANK[a.level] - RANK[b.level]) : []);
+  /* what the mesh says of the case : a place that holds no node, a piece nothing holds — the run waits (pieces.js) ; read again when the mesh or the case changes */
+  let said = { model: null, key: "", list: [] };
+  function meshSays() {
+    const key = JSON.stringify([st.kind, st.fixed, st.loads, st.power, st.fixedT, st.conv, st.thermo, Object.keys(st.places).map((k) => [k, !!st.places[k].gone])]); if (said.model === model && said.key === key) return said.list;
+    const conds = [], put = (list, letter, what, keyOf) => onOf(list).forEach(([x, i]) => { const r = regionOf(keyOf(x)); if (r && !r.gone) conds.push({ id: `${letter}${i + 1}`, what: what(x), where: r.label, regions: r.list }); });
+    if (st.kind !== "thermal") put(st.fixed, "A", () => "l'appui", supportKey); if (st.kind === "structure") put(st.loads, "E", (l) => (l.mode === "pressure" ? "la pression" : "l'effort"), (l) => l.region);
+    if (heated()) { put(st.power, "Q", () => "la source", (x) => x.region); put(st.fixedT, "T", () => "la température imposée", (x) => x.region); }
+    let list = []; try { list = meshCaseIssues(model, st.kind, conds, loadCase()); } catch (e) { list = []; } said = { model, key, list }; return list;
+  }
   /* brings the first value that waits to the eye of the designer : its field blinks in the left panel */
   const toEnter = () => setTimeout(() => { if (alive) nudge(left.querySelector(".bc-edit input.need")); }, 90);
   function drawSymbols() {
@@ -215,7 +225,7 @@ function render(main, args) {
     try { whole = buildModel({ bodies: geo.bodies, ...meshSpec(st), planes: cuts() }); model = reduceModel(whole, cuts()); syms = findSymmetries(whole); }
     catch (e) { vp.setBusy(""); info.textContent = e.message; info.className = "chip bad"; if (cuts().length) { const lastOn = cuts().pop(); toast(`${e.message} Le dernier plan est mis à Off.`, "warn", 6000); lastOn.off = true; if (!first) saveCase(); return remesh(first); } model = null; whole = null; drawRight(); return; }
     const b = whole.bbox, h = model.grid.h; checkPlaces(st, geo); rezone();
-    regions = FACES.map(([k, l]) => ({ key: `face:${k}`, label: `Face ${l}`, list: [{ face: k }] }));
+    regions = FACES.map(([k, l]) => ({ key: `face:${k}`, label: `Face ${l}${faceOn(whole, k)}`, list: [{ face: k }] }));      // a part of several bodies : the body the face falls on
     for (const it of geo.interfaces) {
       const f = it.frame, sign = it.side === "B" ? -1 : 1, at = (pu, pv, pn = 0) => [0, 1, 2].map((i) => f.o[i] + pu * f.u[i] + pv * sign * f.v[i] + pn * f.n[i]);
       if (it.type === "bolt_pattern" || it.type === "pins") {     // held or loaded where the screws are, not over the whole pattern
@@ -304,11 +314,11 @@ function render(main, args) {
     return st.kind === "thermal" ? thermalCase() : structureCase();
   }
   function thermalCase() {
-    return { power: onOf(st.power).flatMap(([x]) => listOf(x.region).map((region, i, all) => ({ region, P: x.P / all.length }))), fixedT: onOf(st.fixedT).flatMap(([x]) => listOf(x.region).map((region) => ({ region, T: x.T }))),
+    return { power: onOf(st.power).flatMap(([x, k]) => listOf(x.region).map((region, i, all) => ({ region, P: x.P / all.length, tag: `Q${k + 1}` }))), fixedT: onOf(st.fixedT).flatMap(([x, k]) => listOf(x.region).map((region) => ({ region, T: x.T, tag: `T${k + 1}` }))),
       convection: st.conv.on ? [{ region: "exterior", h: st.conv.h, Tamb: st.conv.Tamb }] : [] };
   }
   function structureCase() {
-    return { fixed: supports(), loads: onOf(st.loads).flatMap(([l]) => listOf(l.region).map((region, i, all) => (l.mode === "pressure" ? { region, pressure: l.p } : { region, force: pushOf(l, all.length) }))) };
+    return { fixed: supports(), loads: onOf(st.loads).flatMap(([l, k]) => listOf(l.region).map((region, i, all) => (l.mode === "pressure" ? { region, pressure: l.p, tag: `E${k + 1}` } : { region, force: pushOf(l, all.length), tag: `E${k + 1}` }))) };      // tag : its name, said if the mesh loses it
   }
   /** Is the case the same on both sides of a plane ? */
   function symmetric(plane) {
