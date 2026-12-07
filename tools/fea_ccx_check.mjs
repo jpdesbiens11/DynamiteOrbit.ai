@@ -4,6 +4,7 @@
    two are compared — the natural frequencies mode by mode, the largest displacement, the largest and the smallest temperature of the nodes, and the sums of RF on the held nodes, direction by direction.
    Not part of the application and not run by the tests : it needs CalculiX (`ccx` on the PATH ; Debian / Ubuntu : apt-get install calculix-ccx).
      node tools/fea_ccx_check.mjs [output folder]
+   The coolant network (a fluid example) : its friction imposed, CalculiX gives back the mass flow.
    It prints one line per example and exits with 1 when a gap is above 0,01 %. See docs/SIMULATION.md (§ 5 quater). */
 import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -16,6 +17,8 @@ import { reduceModel, cutSetup } from "../web/js/analysis/fea/symmetry.js";
 import { deckData } from "../web/js/analysis/fea/deck.js";
 import { ccxDeck } from "../web/js/analysis/fea/deck_ccx.js";
 import { boxMesh } from "../web/js/analysis/validation_fea.js";
+import { solveNet } from "../web/js/analysis/fea/hydro.js";
+import { ccxNetDeck, ccxNetFlow } from "../web/js/analysis/fea/deck_net.js";
 
 const dir = process.argv[2] || join(tmpdir(), "orbit_ccx"); mkdirSync(dir, { recursive: true });
 const DIRS = { "+X": [1, 0, 0], "-X": [-1, 0, 0], "+Y": [0, 1, 0], "-Y": [0, -1, 0], "+Z": [0, 0, 1], "-Z": [0, 0, -1] }, face = (k) => ({ face: k.replace("face:", "") });
@@ -46,6 +49,12 @@ function datFreqs(text) {
 }
 let worst = 0, worstModal = 0;
 for (const b of BENCHES) {
+  if (b.kind === "fluid") {      // the coolant network (v0.352.0) : Orbit's friction imposed, CalculiX gives back the mass flow
+    writeFileSync(join(dir, `${b.id}.inp`), ccxNetDeck(b.case.net, b.id)); execFileSync("ccx", ["-i", b.id], { cwd: dir, stdio: "ignore" });
+    const r = solveNet(b.case.net), m = ccxNetFlow(readFileSync(join(dir, `${b.id}.dat`), "utf8")), gap = (m - r.m) / r.m; worst = Math.max(worst, Math.abs(gap));
+    console.log(`${b.id.padEnd(16)} ṁ : Orbit ${r.m.toFixed(7)} kg/s · CalculiX ${m.toFixed(7)} kg/s · écart ${(100 * gap).toFixed(4)} % (Δp ${r.kPa.toFixed(4)} kPa, ${r.psi.toFixed(4)} psi)`);
+    continue;
+  }
   const o = orbit(b), d = deckData(o.model, o.kind, o.load, { name: b.id, result: o.r });
   writeFileSync(join(dir, `${b.id}.inp`), o.kind === "modal" ? ccxDeck(d) : ccxDeck(d).replace("*END STEP", o.kind === "thermal" ? "*END STEP" : "*NODE PRINT, NSET=NALL\nU\n*END STEP"));
   execFileSync("ccx", ["-i", b.id], { cwd: dir, stdio: "ignore" });

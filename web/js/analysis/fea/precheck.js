@@ -136,7 +136,7 @@ export function precheckThermal(model, load, material) {
   if (load.convection && load.convection.length) {
     const c = load.convection[0], hc = c.h / 1e6, ext = c.region && c.region !== "exterior" ? regionInfo(model, c.region).area : skin(model, null).faces * model.grid.h ** 2;
     const Tm = c.Tamb + P / (hc * ext), Lc = model.volume / ext, Bi = hc * Lc / k, dTin = Bi * (Tm - c.Tamb);
-    steps.push(`Lecture du cas : ${n(P)} W à évacuer par convection, h = ${n(c.h)} W/m²·K, air à ${n(c.Tamb)} °C, surface d'échange A = ${n(ext)} mm².`);
+    steps.push(`Lecture du cas : ${n(P)} W à évacuer par convection, h = ${n(c.h)} W/m²·K, ${c.region && c.region !== "exterior" ? "liquide" : "air"} à ${n(c.Tamb)} °C, surface d'échange A = ${n(ext)} mm².`);
     steps.push(`Température moyenne : T = T∞ + P / (h A) = ${n(c.Tamb)} + ${n(P)} / (${n(c.h)} × ${n(ext / 1e6, 4)} m²) = ${n(Tm)} °C (bilan global).`);
     steps.push(`Nombre de Biot : Bi = h Lc / k = ${n(Bi, 4)} avec Lc = V / A = ${n(Lc)} mm. ${Bi < 0.1 ? "Bi < 0,1 : la pièce est quasi isotherme, le bilan global suffit presque." : "Bi ≥ 0,1 : la température varie nettement dans la pièce, la simulation est utile."}`);
     steps.push(`Attendu : température maximale ≈ ${n(Tm + dTin)} °C (moyenne + écart interne ≈ Bi × échauffement = ${n(dTin)} K).`);

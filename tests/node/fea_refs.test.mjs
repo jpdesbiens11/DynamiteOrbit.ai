@@ -24,7 +24,7 @@ test("every step of the solver has its sources, every source says how it was rea
 });
 
 test("what the Simulation does not do is said : no fluid flow, no CFD", () => {
-  const fluid = FEA_REF_TOPICS.find((t) => t.id === "fluid"); assert.match(fluid.what, /ne résout AUCUN écoulement/); assert.match(fluid.what, /CFD/);
+  const fluid = FEA_REF_TOPICS.find((t) => t.id === "fluid"); assert.match(fluid.what, /AUCUN écoulement en 3D/); assert.match(fluid.what, /réseau 1D/); assert.match(fluid.what, /CFD/);
   assert.ok(FEA_REF_GAPS.some((g) => /Aucune CFD/.test(g))); assert.ok(FEA_REF_GAPS.some((g) => /refaits dans CalculiX 2\.21/.test(g) && /aucun fichier n'a été lancé dans Ansys ni dans Nastran/.test(g)));
 });
 

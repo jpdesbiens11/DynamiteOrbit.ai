@@ -33,7 +33,7 @@ import { ownParams } from "../analysis/fea/script.js";
 import { addPoint, contextOf } from "../core/history.js";
 import { cutsSection, cutMenu, fraction } from "./fea_cuts.js";
 import { precheckStructure, precheckThermal, precheckModal, compare } from "../analysis/fea/precheck.js";
-import { modalFields, modalPanel, modalKept } from "./fea_modal.js";
+import { modalFields, modalPanel, modalKept } from "./fea_modal.js"; import { fluidSections, fluidPanel } from "./fea_fluid.js"; import { coolantFilm, solveNet } from "../analysis/fea/hydro.js";
 import { VERDICT, show } from "../analysis/fea/summary.js";
 import { lightSide, sidePoints, arrow, clamp, gem, SIDES, LIT } from "../core/view_marks.js";
 import { bakeMesh, clipMesh } from "../core/mesh_clip.js";
@@ -102,13 +102,13 @@ function render(main, args) {
   const aside = (id) => (id[0] === "Z" ? "zone" : isSensorId(id) ? "sensor" : null);
   const spot = (x) => (x.id && aside(x.id) ? (x.field && left.querySelector(`[data-${aside(x.id)}="${x.id}"] [data-field="${x.field}"]`)) || left.querySelector(`[data-${aside(x.id)}="${x.id}"]`) : x.field === "mesh" ? left.querySelector('[data-field="mesh-h"]') : left.querySelector(x.field ? `.bc-edit [data-field="${x.field}"]` : x.id ? `[data-bc="${x.id}"]` : ".bc-tree"));      // the mesh : its size, which wins over the slider
   const RANK = { error: 0, todo: 1, warn: 2, tip: 3 };
-  const driftIssues = () => { const b = st.target.type === "part" ? benchOf(partNow()) : null, d = b ? benchDrift(b, partNow(), st) : []; const follows = benchRows(b, null, st, d).every((r) => r.adjusted); return d.length ? [{ level: d.some((x) => x.level === "case") && !follows ? "warn" : "tip", id: null, field: "mesh", text: `Exemple de validation : ${d.map((x) => x.text).join(" ; ")}${follows ? " — l'attendu suit ces valeurs" : ""}. Correctif : « Remettre l'exemple », dans la marge de droite.` }] : []; };      // the case is no longer the example's      // whole : the product entire ; model : what is solved — the same, or what the cuts keep
+  const driftIssues = () => { const b = st.target.type === "part" ? benchOf(partNow()) : null, d = b && !(b.kind === "fluid" && st.kind !== "fluid") ? benchDrift(b, partNow(), st) : []; const follows = benchRows(b, null, st, d).every((r) => r.adjusted); return d.length ? [{ level: d.some((x) => x.level === "case") && !follows ? "warn" : "tip", id: null, field: "mesh", text: `Exemple de validation : ${d.map((x) => x.text).join(" ; ")}${follows ? " — l'attendu suit ces valeurs" : ""}. Correctif : « Remettre l'exemple », dans la marge de droite.` }] : []; };      // the case is no longer the example's      // whole : the product entire ; model : what is solved — the same, or what the cuts keep
 
   /* ---------- pointing at the part : the view shows the part itself — any face, edge or point of it carries a condition ---------- */
   /* a place : faces, edges, points chosen in the view (one, or several with Ctrl + click), or the face a cut leaves — kept in st.places */
   const placeOf = (key) => { const p = st.places[key]; return p ? { key, label: p.gone ? `${p.label} — introuvable sur cette géométrie` : p.label, list: p.gone ? [] : [placeRegion(p, geo)], gone: !!p.gone, place: p } : null; };
   const regionOf = (key) => regions.find((r) => r.key === key) || placeOf(key);
-  const usedPlaces = () => [...new Set([...st.fixed.map(supportKey), ...st.loads.map((x) => x.region), ...st.power.map((x) => x.region), ...st.fixedT.map((x) => x.region)].filter((k) => String(k).startsWith("place:")))].map(placeOf).filter(Boolean);
+  const usedPlaces = () => [...new Set([...st.fixed.map(supportKey), ...st.loads.map((x) => x.region), ...st.power.map((x) => x.region), ...st.fixedT.map((x) => x.region), ...(st.coolant || []).map((x) => x.region)].filter((k) => String(k).startsWith("place:")))].map(placeOf).filter(Boolean);
   /* what the cuts keep of the box of the product ; a face of the product is still there when its side was not cut away */
   const cuts = () => liveCuts(st.cuts);      // the planes that count : one put aside (off) is kept in the panel and cuts nothing
   const keptBox = () => { const b = Array.from(whole.bbox); for (const c of cuts()) { if (c.keep < 0) b[c.axis + 3] = Math.min(b[c.axis + 3], c.at); else b[c.axis] = Math.max(b[c.axis], c.at); } return b; };
@@ -161,14 +161,14 @@ function render(main, args) {
   const regionName = (k) => (regionOf(k) || { label: k }).label, loadTree = () => bcTree(st, regionName);
   /** What the case still lacks or gets wrong, as the guide lists it. */
   const heated = () => st.kind === "thermal", fineCubes = () => zonePreps.reduce((n, p) => n + (p.prep ? p.prep.local.nCells : 0), 0);
-  const issues = () => (whole ? [...caseIssues(st, { regionOk: (k) => { const r = regionOf(k); return !!r && !r.gone; }, regionName }), ...meshSays(), ...meshIssues(model, st, { heated: heated(), zones: fineCubes() }), ...driftIssues(), ...zoneIssues(st.zones, zoneInfo), ...sensorIssues(st.sensors, readings())].sort((a, b) => RANK[a.level] - RANK[b.level]) : []);
+  const issues = () => (whole && st.kind === "fluid" ? [...caseIssues(st), ...driftIssues()].sort((a, b) => RANK[a.level] - RANK[b.level]) : whole ? [...caseIssues(st, { regionOk: (k) => { const r = regionOf(k); return !!r && !r.gone; }, regionName }), ...meshSays(), ...meshIssues(model, st, { heated: heated(), zones: fineCubes() }), ...driftIssues(), ...zoneIssues(st.zones, zoneInfo), ...sensorIssues(st.sensors, readings())].sort((a, b) => RANK[a.level] - RANK[b.level]) : []);
   /* what the mesh says of the case : a place that holds no node, a piece nothing holds — the run waits (pieces.js) ; read again when the mesh or the case changes */
   let said = { model: null, key: "", list: [] };
   function meshSays() {
-    const key = JSON.stringify([st.kind, st.fixed, st.loads, st.power, st.fixedT, st.conv, Object.keys(st.places).map((k) => [k, !!st.places[k].gone])]); if (said.model === model && said.key === key) return said.list;
+    const key = JSON.stringify([st.kind, st.fixed, st.loads, st.power, st.fixedT, st.coolant, st.conv, Object.keys(st.places).map((k) => [k, !!st.places[k].gone])]); if (said.model === model && said.key === key) return said.list;
     const conds = [], put = (list, letter, what, keyOf) => onOf(list).forEach(([x, i]) => { const r = regionOf(keyOf(x)); if (r && !r.gone) conds.push({ id: `${letter}${i + 1}`, what: what(x), where: r.label, regions: r.list }); });
     if (st.kind !== "thermal") put(st.fixed, "A", () => "l'appui", supportKey); if (st.kind === "structure") put(st.loads, "E", (l) => (l.mode === "pressure" ? "la pression" : "l'effort"), (l) => l.region);
-    if (heated()) { put(st.power, "Q", () => "la source", (x) => x.region); put(st.fixedT, "T", () => "la température imposée", (x) => x.region); }
+    if (heated()) { put(st.power, "Q", () => "la source", (x) => x.region); put(st.fixedT, "T", () => "la température imposée", (x) => x.region); put(st.coolant, "W", () => "l'eau du canal", (x) => x.region); }
     let list = []; try { list = meshCaseIssues(model, st.kind, conds, loadCase()); } catch (e) { list = []; } said = { model, key, list }; return list;
   }
   /* brings the first value that waits to the eye of the designer : its field blinks in the left panel */
@@ -226,7 +226,8 @@ function render(main, args) {
     try { whole = buildModel({ bodies: geo.bodies, ...meshSpec(st), planes: cuts() }); model = reduceModel(whole, cuts()); syms = findSymmetries(whole); }
     catch (e) { vp.setBusy(""); info.textContent = e.message; info.className = "chip bad"; if (cuts().length) { const lastOn = cuts().pop(); toast(`${e.message} Le dernier plan est mis à Off.`, "warn", 6000); lastOn.off = true; if (!first) saveCase(); return remesh(first); } model = null; whole = null; drawRight(); return; }
     const b = whole.bbox, h = model.grid.h; checkPlaces(st, geo); rezone();
-    regions = FACES.map(([k, l]) => ({ key: `face:${k}`, label: `Face ${l}${faceOn(whole, k)}`, list: [{ face: k }] }));      // a part of several bodies : the body the face falls on
+    regions = FACES.map(([k, l]) => ({ key: `face:${k}`, label: `Face ${l}${faceOn(whole, k)}`, list: [{ face: k }] }));
+    for (const z of ((store.part(st.target.id) || {}).study || {}).regions || []) regions.push({ key: z.key, label: z.label, list: [{ box: z.box }] });      // the named places of a simplified model : the walls of the channel of the coolant example (v0.352.0)      // a part of several bodies : the body the face falls on
     for (const it of geo.interfaces) {
       const f = it.frame, sign = it.side === "B" ? -1 : 1, at = (pu, pv, pn = 0) => [0, 1, 2].map((i) => f.o[i] + pu * f.u[i] + pv * sign * f.v[i] + pn * f.n[i]);
       if (it.type === "bolt_pattern" || it.type === "pins") {     // held or loaded where the screws are, not over the whole pattern
@@ -312,11 +313,11 @@ function render(main, args) {
   const supports = () => onOf(st.fixed).flatMap(([x]) => { const d = supportDofs(x); return listOf(supportKey(x)).map((region) => (d.every(Boolean) ? region : { region, dofs: d })); });
   const pushOf = (l, share) => (loadDir(l) || [0, 0, 0]).map((c) => c * l.F / share);
   function loadCase() {
-    return st.kind === "thermal" ? thermalCase() : st.kind === "modal" ? { fixed: supports(), modes: st.modes || 6 } : structureCase();
+    return st.kind === "fluid" ? { net: st.net } : st.kind === "thermal" ? thermalCase() : st.kind === "modal" ? { fixed: supports(), modes: st.modes || 6 } : structureCase();
   }
   function thermalCase() {
     return { power: onOf(st.power).flatMap(([x, k]) => listOf(x.region).map((region, i, all) => ({ region, P: x.P / all.length, tag: `Q${k + 1}` }))), fixedT: onOf(st.fixedT).flatMap(([x, k]) => listOf(x.region).map((region) => ({ region, T: x.T, tag: `T${k + 1}` }))),
-      convection: st.conv.on ? [{ region: "exterior", h: st.conv.h, Tamb: st.conv.Tamb }] : [] };
+      convection: [...((f) => (f ? onOf(st.coolant).flatMap(([x, k]) => listOf(x.region).map((region) => ({ region, h: f.h, Tamb: f.Tamb, tag: `W${k + 1}` }))) : []))(coolantFilm(st.net)), ...(st.conv.on ? [{ region: "exterior", h: st.conv.h, Tamb: st.conv.Tamb }] : [])] };      // the walls of a channel first : the hand estimate reads the first
   }
   function structureCase() {
     return { fixed: supports(), loads: onOf(st.loads).flatMap(([l, k]) => listOf(l.region).map((region, i, all) => (l.mode === "pressure" ? { region, pressure: l.p, tag: `E${k + 1}` } : { region, force: pushOf(l, all.length), tag: `E${k + 1}` }))) };      // tag : its name, said if the mesh loses it
@@ -326,13 +327,13 @@ function render(main, args) {
     const heat = st.kind === "thermal", entries = [];
     if (st.kind !== "thermal") { onOf(st.fixed).forEach(([x, i]) => listOf(supportKey(x)).forEach((region) => entries.push({ what: "appui", label: `Appui ${i + 1}`, region })));
       if (st.kind === "structure") onOf(st.loads).forEach(([l, i]) => listOf(l.region).forEach((region, j, all) => entries.push({ what: `effort ${l.mode}`, label: `Effort ${i + 1}`, region, vector: l.mode === "pressure" ? null : pushOf(l, all.length) }))); }
-    if (heat) { onOf(st.power).forEach(([x, i]) => listOf(x.region).forEach((region) => entries.push({ what: "chaleur", label: `Source ${i + 1}`, region }))); onOf(st.fixedT).forEach(([x, i]) => listOf(x.region).forEach((region) => entries.push({ what: "température", label: `Température ${i + 1}`, region }))); }
+    if (heat) { onOf(st.power).forEach(([x, i]) => listOf(x.region).forEach((region) => entries.push({ what: "chaleur", label: `Source ${i + 1}`, region }))); onOf(st.fixedT).forEach(([x, i]) => listOf(x.region).forEach((region) => entries.push({ what: "température", label: `Température ${i + 1}`, region }))); onOf(st.coolant).forEach(([x, i]) => listOf(x.region).forEach((region) => entries.push({ what: "eau", label: `Eau du canal ${i + 1}`, region }))); }
     try { return loadSymmetry(entries, plane, (r) => regionInfo(whole, r), whole.grid.h); } catch (e) { return { ok: false, notes: [e.message] }; }
   }
   function refreshEstimate() {
     if (!model) return;
     const mat = geo.bodies[0].material;
-    try { estimate = st.kind === "thermal" ? precheckThermal(whole, loadCase(), mat) : st.kind === "modal" ? precheckModal(whole, loadCase(), mat) : precheckStructure(whole, loadCase(), mat); }      // by hand, on the product entire : a cut changes the cost, not the answer
+    try { estimate = st.kind === "fluid" ? { kind: "none", title: "Réseau 1D : lu à mesure qu'on l'écrit", steps: [], values: {}, warnings: [] } : st.kind === "thermal" ? precheckThermal(whole, loadCase(), mat) : st.kind === "modal" ? precheckModal(whole, loadCase(), mat) : precheckStructure(whole, loadCase(), mat); }      // by hand, on the product entire : a cut changes the cost, not the answer
     catch (e) { estimate = { kind: "none", title: "Cas incomplet", steps: [e.message], values: {}, warnings: [] }; }
     const v = vp.viewer; v.clearOverlays("bc");
     if (estimate.where) v.addMarker(estimate.where, "#0c66e4", "bc", 1.6);
@@ -355,19 +356,20 @@ function render(main, args) {
     const scroll = el("div", { class: "side-scroll" });
     left.append(scroll);
     scroll.append(el("div", { class: "subtabs" }, el("a", { class: "subtab", href: "#/physics" }, "Modèles analytiques"), el("a", { class: "subtab active", href: "#/fea" }, "Simulation")),
-      el("div", { class: "side-section", "data-fold-note": `${st.target.name} · ${{ structure: "structure", thermal: "thermique", modal: "modal" }[st.kind]}` }, el("h3", null, "Modèle"), field("Physique", sel(st.kind, [["structure", "Structure — efforts et déformations"], ["thermal", "Thermique — régime permanent"], ["modal", "Modal — fréquences propres"]], (k) => { st.kind = k; changed(); })),
+      el("div", { class: "side-section", "data-fold-note": `${st.target.name} · ${{ structure: "structure", thermal: "thermique", modal: "modal", fluid: "fluide" }[st.kind]}` }, el("h3", null, "Modèle"), field("Physique", sel(st.kind, [["structure", "Structure — efforts et déformations"], ["thermal", "Thermique — régime permanent"], ["modal", "Modal — fréquences propres"], ["fluid", "Fluide — réseau 1D, perte de charge"]], (k) => { st.kind = k; changed(); })),
         ...(st.kind === "modal" ? modalFields({ st, changed }) : []),
-        ...meshFields({ st, model, kind: st.kind, heated: heated(), zones: fineCubes(), apply: () => { outdate(); remesh(false); } }),
+        ...(st.kind === "fluid" ? () => [] : meshFields)({ st, model, kind: st.kind, heated: heated(), zones: fineCubes(), apply: () => { outdate(); remesh(false); } }),
         benchButtons(openBench)));      // one example per physics, on the same beam (JP, 29 novembre 2026)
     const sec = el("div", { class: "side-section" }); caseSig = sig();
-    scroll.append(casesSection({ list: caseList(store.project, st.target.id, st), use: pickCase, add: newCase, rename: nameCase, drop: removeCase }), sec);
+    scroll.append(casesSection({ list: caseList(store.project, st.target.id, st), use: pickCase, add: newCase, rename: nameCase, drop: removeCase }), ...(st.kind === "fluid" ? fluidSections({ st, changed }) : [sec]));
+    if (st.kind === "fluid") { setGuide(issues().map((x) => ({ ...x, si: true }))); return; }      // the network : no condition on the part, no mesh to cut
     if (whole) scroll.append(cutsSection({ st, kind: st.kind, syms, bbox: whole.bbox, symmetric, apply: () => { outdate(); remesh(false); } }),
       zonesSection({ st, preps: zonePreps, h: model.grid.h, model, apply: applyZones, shown: zonesOn(), result: st.view === "result", show: (on) => { st.show[st.view === "result" ? "zonesResult" : "zones"] = on; showZones(); drawLeft(); }, hover: (z) => { if (litZone !== z) { litZone = z; showZones(); } },
         aim: (set) => { if (st.view === "result") setView("model"); asking = null; askingPoint = set; view.style.cursor = "crosshair"; toast("Cliquez sur la pièce le point où centrer la zone.", "info", 4200); } }),
       sensorsSection({ st, kinds: sensorKinds(), rows: readings(), has: !!probeNow(), stale: !!(last && last.stale), shown: st.show.sensors !== false, show: (on) => { st.show.sensors = on; showSensors(); drawLeft(); }, apply: sensorsChanged, aim: aimSensor, hover: (s) => { if (litSensor !== s) { litSensor = s; showSensors(); } } }));
     const heat = st.kind === "thermal";
     if (st.sel && !bcFind(loadTree(), st.sel)) st.sel = null;
-    const DEFAULT = { fixed: () => regions[0].key, loads: () => ({ region: regions[1].key, mode: "force", F: 100, dir: "-Z", p: 0.1, ask: ["F"] }), power: () => ({ region: regions[0].key, P: 5, ask: ["P"] }), fixedT: () => ({ region: regions[5].key, T: 25, ask: ["T"] }) };
+    const DEFAULT = { fixed: () => regions[0].key, loads: () => ({ region: regions[1].key, mode: "force", F: 100, dir: "-Z", p: 0.1, ask: ["F"] }), power: () => ({ region: regions[0].key, P: 5, ask: ["P"] }), fixedT: () => ({ region: regions[5].key, T: 25, ask: ["T"] }), coolant: () => ({ region: regions[0].key }) };
     const aim = (set) => { if (st.view === "result") setView("model"); asking = set; view.style.cursor = "crosshair"; toast("Cliquez une face, une arête ou un point de la pièce : il s'allume sous le curseur. Caché ? Tournez la vue ou coupez-la.", "info", 4200); };
     const go = (x) => { if (x.id && !aside(x.id) && st.sel !== x.id) select(x.id); setTimeout(() => { if (alive) nudge(spot(x)); }, 90); };
     const found = issues(); setGuide(found.map((x) => ({ ...x, si: true, go: () => go(x) })));      // the guide of the top bar says the same
@@ -412,6 +414,7 @@ function render(main, args) {
     const body = el("div", { class: "side-scroll" });
     right.append(body);
     if (!model || !estimate) { body.append(el("p", { class: "muted" }, "Préparation…")); return; }
+    if (st.kind === "fluid") { const b = st.target.type === "part" ? benchOf(store.part(st.target.id)) : null; fluidPanel(body, { st, name: st.target.id, bench: b && b.kind === "fluid" ? benchSection(b, solveNet(st.net), false, { decks: [], h: model.grid.h, typed: true, cells: model.nCells, drift: benchDrift(b, partNow(), st), reload: () => openBench(b.id), st }) : null, extra: [feaRefsSection()] }); return; }      // the network is read at once : no run, no mesh
     /* what one does stays at the top, in reach : launch, and go from the model to the result ; it does not scroll away */
     const go = btn(last ? "Relancer la simulation" : "Lancer la simulation", () => run(), { primary: true, icon: "play" }), wait = blocking(issues());
     const flip = last && last.skin ? btn(st.view === "result" ? "Revenir au modèle" : `Voir le résultat ${last.n}`, () => setView(st.view === "result" ? "model" : "result"), { icon: st.view === "result" ? "edit" : "eye", tip: st.view === "result" ? "Le modèle, ses appuis, ses efforts et leurs étiquettes : pour modifier le cas" : "Le dernier calcul, en couleurs" }) : null;
@@ -422,7 +425,7 @@ function render(main, args) {
       el("ol", { class: "calc-steps" }, estimate.steps.map((s) => el("li", null, s))), ...estimate.warnings.map((w) => el("p", { class: "atelier-hint warn" }, icon("warning"), " ", w)));
     const method = el("div", { class: "side-section" }, el("h3", null, "La méthode"), el("p", { class: "muted small" }, "Cubes identiques, hexaèdre à modes incompatibles (flexion juste même avec un élément dans l'épaisseur), gradient conjugué. Tout le code du solveur est dans ce dépôt, sous licence MIT."),
       el("p", { class: "small" }, el("a", { href: "#/help/validation" }, icon("library"), " Les exemples publiés que le solveur rejoue"), " — dans l'Aide."));      // the published cases left this panel (JP : « trop d'exemples, c'est confus ») ; the Help keeps them
-    const bench = st.target.type === "part" ? benchOf(store.part(st.target.id)) : null, deckO = deckOf(), decks = bench ? null : deckSection(deckO);      // on THE example, its path holds the code for other platforms
+    const bench = ((b) => (b && b.kind !== "fluid" ? b : null))(st.target.type === "part" ? benchOf(store.part(st.target.id)) : null), deckO = deckOf(), decks = bench ? null : deckSection(deckO);      // on THE example, its path holds the code for other platforms
     if (bench) body.append(benchSection(bench, last && last.kind === st.kind ? last.result : null, !!(last && last.stale), { decks: deckButtons(deckO), h: model.grid.h, typed: Number(st.h) > 0, cells: model.nCells, drift: benchDrift(bench, partNow(), st), reload: () => openBench(bench.id), st }));      // the example : loaded, run, its code, run elsewhere
     if (!last) { body.append(hand, method, scriptSection(scriptCtx()), ...(decks ? [decks] : []), feaRefsSection()); return; }
     const before = runs.filter((x) => x !== last && x.kind === last.kind && x.probe && x.n < last.n).pop();      // the trial before, of the same physics : what each instrument read then

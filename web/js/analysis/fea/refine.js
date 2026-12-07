@@ -214,7 +214,8 @@ export function thermalSetup(prep, model, load) {
   for (const item of load.power || []) { const nodes = localRegion(prep, model, item.region).nodes, share = shareIn(prep, model, item.region); if (nodes.length && share > 0) power.push({ nodal: { nodes, q: spread(prep, nodes, [item.P], share) } }); }
   for (const item of load.fixedT || []) { const nodes = localRegion(prep, model, item.region).nodes; if (nodes.length) fixedT.push({ region: { nodes }, T: item.T }); }
   for (const pl of prep.planes) if (pl.bc === "temp" && Number.isFinite(pl.T) && pl.nodes.length) fixedT.push({ region: { nodes: pl.nodes }, T: pl.T });
-  for (const item of load.convection || []) { const list = localRegion(prep, model, item.region).faces; if (list.length) convection.push({ region: { faceList: list }, h: item.h, Tamb: item.Tamb }); }
+  const lists = (load.convection || []).map((item) => localRegion(prep, model, item.region).faces), own = new Set((load.convection || []).flatMap((item, j) => (item.region === "exterior" ? [] : lists[j])));      // a cooled channel is not also in the air
+  (load.convection || []).forEach((item, j) => { const list = item.region === "exterior" ? lists[j].filter((f) => !own.has(f)) : lists[j]; if (list.length) convection.push({ region: { faceList: list }, h: item.h, Tamb: item.Tamb }); });
   return { power, fixedT, convection };
 }
 

@@ -5,6 +5,7 @@
    has not entered or confirmed), "warn" (it will run, but probably not what is meant), "tip". The first two block. */
 
 import { loadDir, supportKey, supportDofs, onOf } from "./bc_tree.js";
+import { solveNet } from "./hydro.js";
 
 const n = (v, d = 3) => String(Math.round(v * 10 ** d) / 10 ** d).replace(".", ",");
 const ORDER = { error: 0, todo: 1, warn: 2, tip: 3 };
@@ -19,7 +20,7 @@ export const ASK_WORDS = { F: ["la force", "N"], p: ["la pression", "MPa"], P: [
  *  @returns   the entries, the most serious first */
 export function caseIssues(st, o = {}) {
   const out = [], ok = o.regionOk || (() => true), name = o.regionName || ((k) => k), add = (level, id, text, field) => out.push({ level, id, text, ...(field ? { field } : {}) });
-  const heat = st.kind === "thermal", mech = st.kind !== "thermal";
+  const heat = st.kind === "thermal", mech = st.kind === "structure" || st.kind === "modal";
   const gone = (id, key) => { if (!ok(key)) add("error", id, `${id} : sa face n'existe plus sur ce maillage. Correctif : « Choisir dans la vue », puis cliquez la face.`); };
   const fixed = onOf(st.fixed), loads = onOf(st.loads), power = onOf(st.power), fixedT = onOf(st.fixedT), put = (list, word) => ((list || []).length ? ` ${word} est à Off : remettez-le à On, ou` : "");
   const todo = (id, x) => { for (const f of asks(x)) { const w = ASK_WORDS[f] || [f, ""]; add("todo", id, `${id} : entrez ${w[0]} (${n(x[f])} ${w[1]} est un exemple).`, f); } };
@@ -33,6 +34,11 @@ export function caseIssues(st, o = {}) {
     const m = Number(st.modes);
     if (!(m >= 1 && m <= 20 && Math.round(m) === m)) add("error", null, `Modal : le nombre de modes doit être un entier de 1 à 20 (${n(st.modes)} demandé).`, "modes");
     if (onOf(st.loads).length || onOf(st.power).length) add("tip", null, "Modal : les efforts et les sources du cas ne comptent pas — une fréquence propre ne dépend que des appuis, de la forme et de la matière.");
+  }
+  if (st.kind === "fluid") {      // the coolant network : what it needs to be read (v0.352.0)
+    const r = solveNet(st.net || {});
+    if (!r.ok) for (const w of r.issues) add("error", null, `Réseau : entrez ${w}.`, "net");
+    else for (const w of r.warnings) add("warn", null, w, "net");
   }
   if (st.kind === "structure") {
     if (!loads.length) add("error", null, `Aucun effort : il n'y a rien à calculer. Correctif :${put(st.loads, "l'effort")} clic droit sur une face → « Effort ici ».`);
@@ -49,10 +55,13 @@ export function caseIssues(st, o = {}) {
        was held by this rule, which asked a source of any case with a single fixed temperature) */
     const toAir = fixedT.length === 1 && st.conv && st.conv.on && fixedT.some(([x]) => x.T !== st.conv.Tamb);
     if (!power.length) add(fixedT.length > 1 || toAir ? "tip" : "error", null, fixedT.length > 1 ? "Aucune source : la chaleur va seulement d'une température imposée à l'autre." : toAir ? "Aucune source : la chaleur va de la température imposée vers l'air (une ailette)." : `Aucune source de chaleur : il n'y a rien à calculer. Correctif :${put(st.power, "la source")} clic droit sur une face → « Source de chaleur ici ».`);
-    if (!fixedT.length && !(st.conv && st.conv.on)) add("error", null, "La chaleur n'a aucune sortie : la température monterait sans limite. Correctif : cochez la convection, ou imposez une température sur une face.");
+    if (!fixedT.length && !(st.conv && st.conv.on) && !onOf(st.coolant).length) add("error", null, "La chaleur n'a aucune sortie : la température monterait sans limite. Correctif : cochez la convection, ou imposez une température sur une face.");
     if (st.conv && st.conv.on) { if (!(st.conv.h > 0)) add("error", null, "Convection : le coefficient d'échange doit être positif (air calme : 5 à 15 W/m²·K)."); else if (st.conv.h > 2000) add("warn", null, `Convection de ${n(st.conv.h, 0)} W/m²·K : au-delà d'une plaque froide à eau. Vérifiez la valeur.`); }
     power.forEach(([x, i]) => { const id = `Q${i + 1}`; gone(id, x.region); todo(id, x); if (!(x.P > 0)) add("warn", id, `${id} : une source de ${n(x.P)} W ${x.P < 0 ? "retire de la chaleur — est-ce voulu ?" : "ne chauffe pas."}`, "P");
       if (fixedT.some(([t]) => t.region === x.region)) add("warn", id, `${id} chauffe ${name(x.region)}, qui est tenue à une température : la chaleur repart aussitôt, sans traverser la pièce.`); });
+    const cool = onOf(st.coolant);
+    if (cool.length && !solveNet(st.net || {}).ok) add("error", null, "Eau du canal : le réseau du cas ne se lit pas — passez la Physique en « Fluide », complétez le réseau, puis revenez en Thermique.", "net");
+    cool.forEach(([x, i]) => { const id = `W${i + 1}`; gone(id, x.region); });
     fixedT.forEach(([x, i]) => { const id = `T${i + 1}`; gone(id, x.region); todo(id, x); if (x.T < -273.15) add("error", id, `${id} : ${n(x.T)} °C est sous le zéro absolu.`, "T"); });
   }
   return out.sort((a, b) => ORDER[a.level] - ORDER[b.level]);

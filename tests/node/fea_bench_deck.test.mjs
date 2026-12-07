@@ -44,9 +44,9 @@ function solve(b) {
 }
 
 test("an example for each physics, each says what it checks and where its expected values come from", () => {
-  assert.deepEqual(BENCH_GROUPS.map((g) => g.kind), ["structure", "thermal", "modal"], "the thermo-mechanics left in v0.350.0 ; the natural frequencies came in v0.351.0");
+  assert.deepEqual(BENCH_GROUPS.map((g) => g.kind), ["structure", "thermal", "modal", "fluid"], "the thermo-mechanics left in v0.350.0 ; the natural frequencies came in v0.351.0, the coolant network in v0.352.0");
   assert.ok(!BENCHES.some((b) => b.kind === "thermo" || b.case.thermo), "no example of expansion is left");
-  for (const g of BENCH_GROUPS) assert.ok(BENCHES.filter((b) => b.kind === g.kind).length >= (g.kind === "modal" ? 1 : 2), `${g.label} has examples`);
+  for (const g of BENCH_GROUPS) assert.ok(BENCHES.filter((b) => b.kind === g.kind).length >= (g.kind === "modal" || g.kind === "fluid" ? 1 : 2), `${g.label} has examples`);
   assert.equal(new Set(BENCHES.map((b) => b.id)).size, BENCHES.length);
   for (const b of BENCHES) {
     assert.ok(b.checks.length > 40 && b.given.length > 30, b.id); assert.ok(!!b.source !== !!b.formula, `${b.id} : a published example OR a closed form`);
@@ -68,14 +68,15 @@ test("an example is a simplified model with its own matter, and its case is a ca
   for (const b of BENCHES) assert.ok(benchPart(b.id).case.loads.every((l) => !l.ask) && benchPart(b.id).case.power.every((x) => !x.ask), `${b.id} : its values are the example's, nothing waits to be entered`);
 });
 
+const MESHED = BENCHES.filter((b) => b.kind !== "fluid");      // the coolant network has no mesh : fea_fluid.test.mjs
 test("each example meets its expected values with its mesh and its conditions", () => {
-  for (const b of BENCHES) {
+  for (const b of MESHED) {
     const { result } = run(b), rows = benchRows(b, result);
     for (const r of rows) assert.ok(r.ok, `${b.id} · ${r.label} : Orbit ${r.obtained} vs ${r.expected} (gap ${r.gap === null ? "abs" : (100 * r.gap).toFixed(2) + " %"})`);
   }
   assert.ok(benchRows(benchById("S-TENSION"), null).every((r) => r.obtained === null && !r.ok), "before a run : nothing obtained");
   /* the same examples were run in CalculiX 2.21, from these very decks, at the same mesh (tools/fea_ccx_check.mjs) : Orbit must keep finding its numbers */
-  for (const b of BENCHES) { const got = b.ccx.read(run(b).result); assert.ok(Math.abs(got - b.ccx.value) <= (b.ccx.tol || 2e-6) * Math.abs(b.ccx.value) + 1e-7, `${b.id} : Orbit ${got} vs CalculiX ${b.ccx.value}`); assert.ok(!b.ccx.tol || b.ccx.note, `${b.id} : a gap to CalculiX is said`); }
+  for (const b of MESHED) { const got = b.ccx.read(run(b).result); assert.ok(Math.abs(got - b.ccx.value) <= (b.ccx.tol || 2e-6) * Math.abs(b.ccx.value) + 1e-7, `${b.id} : Orbit ${got} vs CalculiX ${b.ccx.value}`); assert.ok(!b.ccx.tol || b.ccx.note, `${b.id} : a gap to CalculiX is said`); }
 });
 
 /* ---------- the decks : read back with Orbit's own element, they give Orbit's answer ---------- */
@@ -166,8 +167,8 @@ test("one example per physics on the screen, all on JP's beam, which every platf
   /* JP, 29 novembre 2026 : « des exemples FEA simples de thermique aussi et stress thermique… des cas simples de l'industrie plus parlants… je ne
      t'ai pas demandé de rester sur la poutre » : the beam for the stress only */
   assert.deepEqual(Object.keys(BENCH_SHOWN), BENCH_GROUPS.map((g) => g.kind), "one per physics, in the order of the groups"); assert.equal(BENCH_MAIN, BENCH_SHOWN.structure);
-  assert.deepEqual(Object.values(BENCH_SHOWN), ["S-CANTILEVER", "T-HEATSINK", "M-CANTILEVER"], "the cantilever, the fin of a heat sink, the flat cantilever and its natural frequencies");
-  for (const [kind, id] of Object.entries(BENCH_SHOWN)) { const x = benchById(id), cells = x.features[0].size.reduce((a, v) => a * v / x.case.h, 1); assert.equal(x.kind, kind); assert.ok(!(x.case.cuts || []).length, `${id} : no symmetry`); assert.ok(x.case.h > 0 && cells <= 10000, `${id} : a typed mesh, small enough for a deck (${cells} cubes)`); }
+  assert.deepEqual(Object.values(BENCH_SHOWN), ["S-CANTILEVER", "T-HEATSINK", "M-CANTILEVER", "F-COLDPLATE"], "the cantilever, the fin of a heat sink, the flat cantilever and its natural frequencies, the cold plate and its channel");
+  for (const [kind, id] of Object.entries(BENCH_SHOWN).filter(([k]) => k !== "fluid")) { const x = benchById(id), cells = x.features[0].size.reduce((a, v) => a * v / x.case.h, 1); assert.equal(x.kind, kind); assert.ok(!(x.case.cuts || []).length, `${id} : no symmetry`); assert.ok(x.case.h > 0 && cells <= 10000, `${id} : a typed mesh, small enough for a deck (${cells} cubes)`); }
   const { props } = await import("../../web/js/analysis/physics/props.js");
   for (const id of Object.values(BENCH_SHOWN)) { const x = benchById(id), part = benchPart(id).part, lib = props(part.material); assert.equal(lib.E * 1000, x.material.E, `${id} : the grade of the library its part names is its own (${part.material})`); assert.equal(lib.k, x.material.k); }      // the copper busbar was shown « Steel 1018 »
   const fin = run(benchById("T-HEATSINK")).result;

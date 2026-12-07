@@ -596,7 +596,7 @@ code de simulation pour une autre plateforme et aller le faire tourner ailleurs 
 cas simples de l'industrie plus parlants en fait, je ne t'ai pas demandé de rester sur la poutre… c'est un cas simple pour le stress
 seulement ».
 
-Sous le maillage, dans le groupe « Modèle », **trois boutons — Structure, Thermique, Modal** — chargent chacun un exemple
+Sous le maillage, dans le groupe « Modèle », **quatre boutons — Structure, Thermique, Modal, Fluide** — chargent chacun un exemple
 (`BENCH_SHOWN` de `analysis/fea/bench.js`), un cas simple que l'on rencontre en conception, avec une réponse de manuel, sans symétrie
 (toute plateforme les refait), le maillage tapé :
 
@@ -604,6 +604,7 @@ Sous le maillage, dans le groupe « Modèle », **trois boutons — Structure, T
 |---|---|---|---|---|
 | **Structure** | **la poutre console de JP** (« fait alu 6061-T6, 100 × 100 × 1000 mm avec 1000 N en bout, je sais le résultat attendu, 0,58 mm ») : encastrée en −X, 1000 N vers −Z sur la face +X ; cubes de 10 mm | flèche 0,58 mm (F L³ / 3 E I = 0,5797 mm) | 0,5806 mm (+0,1 %) | 0,5806495 mm |
 | **Thermique** | **l'ailette d'un dissipateur extrudé** : 40 mm de haut, 50 mm dans le flux d'air, 2 mm d'épaisseur, aluminium 6063-T5 (k = 209 W/m·K) ; base à 80 °C (sur le module de puissance), air forcé à 25 °C, h = 25 W/m²·K ; cubes de 1 mm | bout à 74,72 °C (ailette à bout convectif, Incropera § 3.6) ; 5,5 W évacués, efficacité 94 % | 74,67 °C (−0,07 %) | 74,67267 °C |
+| **Fluide** | **une plaque froide** (v0.352.0) : aluminium 6063, 500 × 42 × 12 mm, percée d'un canal de 10 × 4 mm ; eau à 25 °C, 3 L/min, 300 W pris, Σ K = 1,5 | 3,43 kPa (0,498 psi) par Swamee-Jain ; Re 8 129 ; l'eau sort à 26,44 °C | 3,418 kPa (−0,44 %), 0,4957 psi | le débit de 0,0498451 kg/s pour le frottement d'Orbit imposé (Orbit : 0,0498444, 0,0013 %) |
 | **Modal** | **une barre d'aluminium en console** (v0.351.0) : 1000 × 100 × 50 mm, aluminium, encastrée en −X, six modes ; cubes de 10 mm | f₁ = 40,83 Hz (flexion dans l'épaisseur, Euler-Bernoulli), f₂ = 81,66 Hz (dans la largeur) ; 61,3 % de la masse dans le premier mode | 40,9956 Hz (+0,4 %), 81,356 Hz | 40,99588 Hz, 81,3568 Hz ; les six modes à 0,04 % au plus |
 
 (Le busbar en cuivre bridé, exemple de la thermo-mécanique, est parti avec elle en v0.350.0.) **Le modal et CalculiX** (`*FREQUENCY`, C3D8I, masse cohérente) : les deux premiers modes à 0,001 %, les modes hauts à 0,04 % au plus — probablement la masse que C3D8I donne à ses nœuds internes, à vérifier. Les fichiers APDL (`ANTYPE,MODAL`, `MODOPT,LANB`, `LUMPM,OFF`) et Nastran (`SOL 103`, `EIGRL`, `PARAM,COUPMASS,1`) n'ont pas tourné. L'effort sur chaque appui se lit
@@ -730,6 +731,42 @@ lecture de l'aide : à essayer), les loads, ce qui n'a pas d'équivalent, les va
 Code : `web/js/analysis/fea/deck.js` (le cas résolu sur le maillage), `deck_apdl.js`, `deck_ccx.js`, `deck_nastran.js`,
 `deck_sheet.js` ; écran `web/js/modules/fea_deck.js`.
 
+## 5 quater bis. Le réseau 1D d'un liquide, et son couplage à la Thermique
+
+JP, 7 décembre 2026 : « du fluidique simple (ex. tuyau de cooling rectangulaire avec flow d'eau unidirectionnel comme un waterjacket) pour
+jauger des pertes de charge en PSI (kPa) » ; par menu : « Réseau 1D + couplage ». La physique **« Fluide — réseau 1D, perte de charge »**
+(v0.352.0, `analysis/fea/hydro.js`, écran `modules/fea_fluid.js`) ne maille rien : un liquide (eau, eau-glycol, huiles, de la base des
+fluides) traverse des **passages en série**, chacun rectangulaire (a × b) ou rond (Ø d), sa longueur, sa rugosité ε, ses pertes
+singulières Σ K et le nombre de passages identiques côte à côte (le débit partagé également) ; chacun se met à On ou à Off, se copie (la
+copie naît à Off), se retire. Le réseau se lit à mesure qu'on l'écrit : aucun bouton « Lancer ».
+
+| | Laminaire (Re ≤ 2 300) | Turbulent (Re ≥ 4 000) |
+|---|---|---|
+| Frottement (Darcy) | f Re de Shah & London pour un rectangle (96 pour deux plaques, 56,91 pour un carré), 64 pour un rond | Colebrook sur le diamètre hydraulique Dh = 4 A / P, résolu par itération |
+| Échange (Nu) | Shah & London, flux de chaleur constant (H1), 4,364 pour un rond | Gnielinski |
+
+Entre 2 300 et 4 000, une droite de l'un à l'autre, dite « transition, incertaine ». La perte de charge est
+Δp = f (L / Dh) ρ v² / 2 + Σ K ρ v² / 2, en Pa, kPa et psi ; les propriétés du liquide sont celles de sa température moyenne (l'entrée
+plus la moitié de son échauffement P / ṁ cp). Les K d'usage (entrée vive 0,5, sortie 1,0, coude…) sont offerts et dits d'usage.
+
+**Le couplage** : en Thermique, la condition **« Eau du canal »** (W1, W2… ; `coolant` du cas) se pose sur les parois d'un canal comme une
+source ou une température — un clic droit, ou « Choisir dans la vue » — et y met le h et la température moyenne du réseau du même cas
+(`coolantFilm`) ; **une face refroidie par l'eau n'est plus dans l'air** de « Toutes les faces exposées » (le solveur, les zones de
+raffinement et les fichiers pour d'autres logiciels l'écartent). L'estimation à la main lit le canal en premier : T ≈ T_eau + P / (h A).
+Un seul h et une seule température pour tout un canal : l'échauffement le long du canal n'est pas suivi.
+
+**L'exemple « plaque froide »** (bouton « Fluide ») : la plaque, son canal, son réseau — et, passé en Thermique, 300 W sur le dessus et
+« Eau du canal » sur les parois déjà posés (une région nommée de l'exemple, `study.regions`). Vu dans Chromium : 28,79 °C à la main,
+28,78 °C par la simulation, les 300 W sortis par l'eau.
+
+**CalculiX** : « Enregistrer (.inp) » écrit le réseau en éléments de fluide (type D, PIPE WHITE-COLEBROOK entre deux PIPE INOUT,
+`analysis/fea/deck_net.js`) ; le frottement d'Orbit y est imposé, CalculiX rend le débit. Son facteur de forme multiplie le frottement
+laminaire seulement (essayé : 1,5 divise le débit laminaire par 1,5, sans effet en turbulent) : φ = f Re / 64 y porte Shah & London.
+Trois réseaux ont tourné dans ccx 2.21 — laminaire, turbulent, deux passages à l'eau-glycol dont trois côte à côte — : le débit d'Orbit
+à 0,006 % au plus. Les pertes singulières ne sont pas dans le fichier (les raccords de CalculiX suivent leurs propres corrélations) ;
+elles s'ajoutent à la main. Ce qui n'est pas fait : un réseau qui se ramifie, un gaz, l'écoulement qui s'établit à l'entrée (dit quand il
+pèse), l'ébullition, une pompe et sa courbe.
+
 ## 5 quinquies. Le script Orbit, et le surrogate d'une pièce
 
 Demande de JP (28 novembre 2026) : « beeing able to change the code underneath the analysis dynamically in our own FEA would be very
@@ -853,8 +890,10 @@ Ce que la Simulation ne fait pas, et ce qu'aucune source lue ne couvre, a sa pro
 - **Concentrations de contrainte** : la contrainte de pointe d'un maillage grossier est indicative. Au bord d'un
   encastrement, autour d'un trou ou dans un congé, la valeur locale réelle peut être deux à trois fois plus élevée.
   Une **zone de raffinement** (§ 5) la regarde de plus près, sans la garantir : des cubes, même petits, restent des cubes.
-- **Linéaire, statique, petits déplacements** : pas de plasticité, de flambage, de contact qui s'ouvre, de fatigue,
-  de dynamique.
+- **Linéaire, statique, petits déplacements** : pas de plasticité, de flambage, de contact qui s'ouvre, de fatigue. En
+  dynamique, les fréquences propres seulement (v0.351.0) : aucune réponse forcée, aucun amortissement.
+- **Fluide** : un réseau 1D de passages en série (v0.352.0), écoulement établi ; aucune CFD, aucun écoulement en 3D, ni gaz, ni
+  branche qui se partage, ni ébullition ; un seul h et une seule température pour tout un canal dans la Thermique.
 - **Thermique en régime permanent** seulement ; pas de rayonnement. **Plus de thermo-mécanique** (retirée en v0.350.0).
 - **Matériaux isotropes**, valeurs typiques : la fiche de la nuance fait foi.
 - **Parois minces** : il faut au moins un cube dans l'épaisseur, donc beaucoup de cubes pour une grande pièce mince.

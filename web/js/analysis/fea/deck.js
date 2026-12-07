@@ -39,7 +39,8 @@ export function deckData(model, kind, load, o = {}) {
       const q = sys.b[i] - sys.filmT[i]; if (Math.abs(q) > 1e-15) out.heat.push([i, q]);
     }
     const faces = exposedFaces(model);
-    for (const c of setup.convection || []) for (const f of regionFaces(model, c.region)) out.films.push([faces.elem[f], faces.dir[f], c.h / 1e6, c.Tamb]);
+    const lists = (setup.convection || []).map((c) => regionFaces(model, c.region)), own = new Set((setup.convection || []).flatMap((c, j) => (c.region === "exterior" ? [] : lists[j])));      // the walls of a channel : its water only, not the air too
+    (setup.convection || []).forEach((c, j) => { for (const f of lists[j]) if (c.region !== "exterior" || !own.has(f)) out.films.push([faces.elem[f], faces.dir[f], c.h / 1e6, c.Tamb]); });
     return out;
   }
   if (kind === "modal") out.modes = Math.max(1, Math.round(Number(load.modes) || 6));      // the natural frequencies : the supports only, no load

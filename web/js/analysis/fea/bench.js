@@ -10,12 +10,15 @@
    it with the simplified models. Pure : no page, no store. */
 
 import { blankCase } from "./case_store.js";
+import { FLUIDS } from "../physics/props.js";
+import { PSI } from "./hydro.js";
 
 const OX = (book, page, where) => ({ name: `OpenStax, ${book}`, where, url: `https://openstax.org/books/${page}`, read: "read", licence: "CC BY-NC-SA 4.0" });
 export const BENCH_GROUPS = [
   { kind: "structure", label: "Structure", icon: "physics", color: "#2563eb", hint: "appuis, forces, pressions — déplacements et contraintes" },
   { kind: "thermal", label: "Thermique", icon: "thermal", color: "#f97316", hint: "températures imposées, sources, convection" },
-  { kind: "modal", label: "Modal", icon: "flow", color: "#7c3aed", hint: "appuis et matière — fréquences propres et masses effectives" },
+  { kind: "modal", label: "Modal", icon: "sensor", color: "#7c3aed", hint: "appuis et matière — fréquences propres et masses effectives" },
+  { kind: "fluid", label: "Fluide", icon: "flow", color: "#0891b2", hint: "un canal d'eau — perte de charge en kPa et en psi, h pour la Thermique" },
 ];
 const slide = (face, axis) => ({ region: `face:${face}`, dofs: [0, 1, 2].map((d) => d === axis) });      // a face held along one axis only
 const force = (face, F, dir) => ({ region: `face:${face}`, mode: "force", F, dir, p: 0.1 });
@@ -37,6 +40,15 @@ const nz = (v, f) => (v === null || v === undefined ? null : f(v));
 const ebF = (lam, I, E = 69000, rho = 2700, A = 5000, L = 1000) => (lam * lam / (2 * Math.PI)) * Math.sqrt(E * I / (rho * 1e-12 * A * L ** 4));
 const IZ = 100 * 50 ** 3 / 12, IY = 50 * 100 ** 3 / 12, CCX_MODAL = [40.99588, 81.35679, 254.0092, 487.7762, 584.7584, 699.0646];      // what CalculiX 2.21 printed (*FREQUENCY, C3D8I, the same mesh)
 const AL6061 = { name: "Aluminium 6061-T6 (bibliothèque)", E: 69000, nu: 0.33, k: 167, rho: 2700, Re: 276 }, BEAM = [{ op: "box", id: "beam", name: "Poutre", size: [1000, 100, 100] }];      // A : the OpenStax rod, 0,30 cm² of section, as a square of 5,477 mm ; CCX_JP : what CalculiX 2.21 printed on JP's beam
+/* the cold plate of the fluid example : its network, and the expected values worked out here by an explicit friction factor (Swamee-Jain), not by the
+   network's Colebrook iteration ; CCX_NET : the mass flow CalculiX 2.21 gave back for the friction Orbit imposed (tools/fea_ccx_check.mjs) */
+const COLDPLATE = { fluid: "water", T: 25, Q: 3, P: 300, segs: [{ id: "C1", name: "Canal de la plaque", shape: "rect", a: 10, b: 4, L: 500, eps: 1.5, K: 1.5, n: 1, heated: true }] }, CCX_NET = 0.04984505;
+function coldPlate() {
+  const w = FLUIDS.water, Q = 3 / 60000, A = 40e-6, Dh = 4 * A / 0.028; let Tm = 25, F = w.at(Tm), dT = 0;
+  for (let k = 0; k < 6; k++) { dT = 300 / (F.rho * Q * F.cp); Tm = 25 + dT / 2; F = w.at(Tm); }
+  const v = Q / A, Re = F.rho * v * Dh / F.mu, f = 0.25 / Math.log10(1.5e-6 / (3.7 * Dh) + 5.74 / Re ** 0.9) ** 2, q = F.rho * v * v / 2;
+  return { Re, kPa: (f * 0.5 / Dh * q + 1.5 * q) / 1000, Tout: 25 + dT };
+}
 export const BENCHES = [
   { id: "S-TENSION", ccx: { label: "Déplacement max", unit: "mm", value: 1.795938, read: (r) => r.maxU && r.maxU.value }, kind: "structure", short: "TENSION", title: "Traction — tige d'acier de 2 m qui porte 550 kg", icon: "ruler",
     checks: "Trois appuis de glissement (chaque face −X, −Y, −Z tenue dans son seul axe : la section reste libre de se contracter), une force répartie sur une face ; contrainte et allongement uniformes.",
@@ -101,6 +113,22 @@ export const BENCHES = [
     expect: [{ key: "f1", label: "Premier mode (flexion en Z)", unit: "Hz", value: ebF(1.87510, IZ), closed: "(λ₁² / 2π) √(E I_y / ρ A L⁴)", tol: 0.02, read: (r) => r.modes && r.modes[0] && r.modes[0].f },
       { key: "f2", label: "Deuxième mode (flexion en Y)", unit: "Hz", value: ebF(1.87510, IY), closed: "(λ₁² / 2π) √(E I_z / ρ A L⁴)", tol: 0.02, read: (r) => r.modes && r.modes[1] && r.modes[1].f },
       { key: "meff", label: "Masse effective du premier mode, selon Z", unit: "%", value: 61.31, closed: "0,6131 m (poutre encastrée-libre)", tol: 0.01, read: (r) => r.modes && r.modes[0] && 100 * r.modes[0].part[2] }] },
+  /* the example of the screen in fluid (JP, 7 décembre 2026 : « tuyau de cooling rectangulaire avec flow d'eau unidirectionnel comme un waterjacket… pertes
+     de charge en PSI (kPa) ») : a cold plate drilled through by one rectangular channel, water at 3 L/min — its network, and the walls of its channel
+     named for the Thermique (the coupling) */
+  { id: "F-COLDPLATE", ccx: { label: "Débit massique, frottement d'Orbit imposé", unit: "kg/s", value: CCX_NET, tol: 1e-4, read: (r) => r.m, note: "CalculiX reçoit la perte de charge de frottement qu'Orbit trouve et rend le débit : 0,0013 % d'écart (Colebrook des deux côtés, sur le même diamètre hydraulique)" },
+    kind: "fluid", short: "COLDPLATE", title: "Fluide — plaque froide, un canal d'eau rectangulaire de 10 × 4 mm", icon: "flow",
+    checks: "Un passage rectangulaire de 500 mm, de l'eau à 3 L/min, une entrée et une sortie (Σ K = 1,5) ; turbulent (Re ≈ 8 100). La perte de charge en kPa et en psi, l'échauffement de l'eau, et le h que la Thermique pose sur les parois du canal (passez la Physique en « Thermique » : la condition « Eau du canal » y est déjà, avec 300 W sur le dessus).",
+    formula: { name: "Darcy-Weisbach, Δp = f (L / Dh) ρ v² / 2 + Σ K ρ v² / 2, f de Swamee-Jain (la forme explicite de Colebrook, à ± 1 %) sur Dh = 4 A / P ; bilan d'énergie ΔT = P / (ṁ cp)", where: "White, Fluid Mechanics, chap. 6 (écoulement en conduite, diamètre hydraulique) ; Swamee & Jain (1976) — formules fermées de manuel, citées de mémoire", leaves: "L'écoulement qui s'établit à l'entrée, la variation des propriétés de l'eau le long du canal (prises à sa température moyenne), la rugosité réelle de la paroi." },
+    given: "Plaque d'aluminium 6063 de 500 × 42 × 12 mm, percée de bout en bout d'un canal de 10 × 4 mm (Dh = 5,714 mm). Eau à 25 °C, 3 L/min (v = 1,25 m/s), 300 W pris par l'eau ; rugosité 1,5 µm (tube étiré) ; entrée à arête vive 0,5 et sortie 1,0. Attendu (Swamee-Jain) : 3,43 kPa (0,498 psi), dont 2,26 kPa de frottement et 1,17 kPa à l'entrée et à la sortie ; l'eau sort 1,44 K plus chaude.",
+    lib: "AL6063-T5", material: { name: "Aluminium 6063-T5 (bibliothèque)", E: 69000, nu: 0.33, k: 209, rho: 2700, Re: 145 },
+    features: [{ op: "box", id: "plate", name: "Plaque", size: [500, 42, 12] }, { op: "box", id: "channel", name: "Canal", mode: "cut", at: [-1, 16, 4], size: [502, 10, 4] }],
+    regions: [{ key: "zone:canal", label: "Parois du canal (10 × 4 mm)", box: [0, 16, 4, 500, 26, 8] }],
+    case: { kind: "fluid", h: 2, net: COLDPLATE, coolant: [{ region: "zone:canal" }], power: [{ region: "face:+Z", P: 300 }], fixedT: [], conv: { on: false, h: 10, Tamb: 25 } },
+    expect: [{ key: "kPa", label: "Perte de charge, entrée → sortie", unit: "kPa", value: coldPlate().kPa, closed: "f (L / Dh) ρ v² / 2 + Σ K ρ v² / 2, Swamee-Jain", tol: 0.015, read: (r) => r.kPa },
+      { key: "psi", label: "La même, en psi", unit: "psi", value: coldPlate().kPa * 1000 / PSI, closed: "1 psi = 6 894,757 Pa", tol: 0.015, read: (r) => r.psi },
+      { key: "Re", label: "Nombre de Reynolds", unit: "", value: coldPlate().Re, closed: "ρ v Dh / μ", tol: 0.001, read: (r) => r.rows && r.rows[0] && r.rows[0].Re },
+      { key: "Tout", label: "Température de sortie de l'eau", unit: "°C", value: coldPlate().Tout, closed: "Tin + P / (ṁ cp) (bilan d'énergie)", tol: 0.0005, read: (r) => r.Tout }] },
   { id: "T-CONDUCTION", ccx: { label: "Température max", unit: "°C", value: 71.37248, read: (r) => r.maxT && r.maxT.value }, kind: "thermal", short: "CONDUCTION", title: "Conduction — barreau chauffé en bout, l'autre bout à 20 °C", icon: "thermal",
     checks: "Une température imposée (face −X), une source de chaleur (face +X), aucune convection : toute la chaleur traverse le barreau.",
     formula: { name: "Loi de Fourier en une dimension, T(+X) = T(−X) + P L / (k A)", where: "Incropera, Fundamentals of Heat and Mass Transfer, chap. 3 (paroi plane, formule fermée)", leaves: "Rien dans ce cas : la conduction y est exactement à une dimension." },
@@ -129,7 +157,7 @@ export const benchById = (id) => BENCHES.find((b) => b.id === id) || null;
     de thermique aussi et stress thermique… des cas simples de l'industrie plus parlants… c'est un cas simple pour le stress seulement ») : the
     cantilever (structure — Onshape and SolidWorks redo it), the fin of a heat sink (heat) — the copper busbar of the thermal stress left
     with the thermo-mechanics in v0.350.0 (JP, 7 décembre 2026) ; no symmetry, so that every platform can redo them. The others stay here : the tests and tools/fea_ccx_check.mjs replay them. */
-export const BENCH_SHOWN = { structure: "S-CANTILEVER", thermal: "T-HEATSINK", modal: "M-CANTILEVER" };
+export const BENCH_SHOWN = { structure: "S-CANTILEVER", thermal: "T-HEATSINK", modal: "M-CANTILEVER", fluid: "F-COLDPLATE" };
 export const BENCH_MAIN = BENCH_SHOWN.structure;
 /** The id of the part of an example. */
 export const benchPartId = (b) => `MS-BENCH-${b.short}`;
@@ -147,7 +175,7 @@ export function benchPart(id) {
   const pid = benchPartId(b), steel = b.material.E > 100000,      /* the grade of the library the part names (its list, its lines) : the example's own, or steel / aluminium by E — the copper busbar was shown « Steel 1018 » (29 novembre 2026) */
     notes = ["Exemple de validation du solveur : il n'entre dans aucun assemblage. Ses valeurs de matière sont celles de l'exemple, pas celles de la bibliothèque."];
   const part = { dw: "part/1", id: pid, name: `Exemple de validation — ${b.title}`, family: "prismatic", process: "cnc_milling", material: b.lib || (steel ? "STEEL-1018" : "AL6061-T6"),
-    function: `Exemple de validation de la Simulation : ${b.checks} Ce n'est pas une pièce du produit.`, study: { bench: b.id, material: { ...b.material } }, params: {}, interfaces: [], features: JSON.parse(JSON.stringify(b.features)), notes };
+    function: `Exemple de validation de la Simulation : ${b.checks} Ce n'est pas une pièce du produit.`, study: { bench: b.id, material: { ...b.material }, ...(b.regions ? { regions: JSON.parse(JSON.stringify(b.regions)) } : {}) }, params: {}, interfaces: [], features: JSON.parse(JSON.stringify(b.features)), notes };
   const c = { ...blankCase(), ...JSON.parse(JSON.stringify(b.case)), cells: blankCase().cells };
   return { id: pid, part, case: { id: pid, name: "Exemple", ...c } };
 }
@@ -159,7 +187,8 @@ const pickKeys = (x, keys) => (typeof x === "string" ? x : Object.fromEntries(ke
 const sameList = (a, b, keys) => JSON.stringify(live(a).map((x) => pickKeys(x, keys))) === JSON.stringify(live(b).map((x) => pickKeys(x, keys)));
 const fr = (v) => String(Math.round(v * 1000) / 1000).replace(".", ",");
 const one = (list) => { const l = live(list); return l.length === 1 ? l[0] : null; };
-const KIND_FR = { structure: "structure", thermal: "thermique", modal: "modal" };
+const KIND_FR = { structure: "structure", thermal: "thermique", modal: "modal", fluid: "fluide" };
+const netKey = (n) => (n ? { fluid: n.fluid, T: n.T, Q: n.Q, P: n.P, segs: live(n.segs).map(({ name, ...s }) => s) } : null);
 /** What differs between the example and what the screen holds — the part and its case. → [{ level: "case" | "mesh", key, text }] : « case »,
     the result is no longer the example's (its expected value does not hold) ; « mesh », only the size of the cubes changed (the expected value
     holds, CalculiX's is that of the example's mesh). part : the part in the project ; st : the case on the screen. Pure. */
@@ -170,6 +199,7 @@ export function benchDrift(b, part, st) {
   if (!st) return out;
   if (st.kind !== c.kind) { add("case", "kind", `physique ${KIND_FR[st.kind] || st.kind} au lieu de ${KIND_FR[c.kind]}`); return out; }
   if (!sameList(st.fixed, c.fixed, ["region", "dofs"])) add("case", "fixed", "les appuis ont changé");
+  if (c.kind === "fluid") { const a = netKey(st.net), x = netKey(c.net); if (JSON.stringify(a) !== JSON.stringify(x)) add("case", "net", a && a.Q !== x.Q && JSON.stringify({ ...a, Q: 0 }) === JSON.stringify({ ...x, Q: 0 }) ? `débit de ${fr(a.Q)} L/min au lieu de ${fr(x.Q)} L/min` : "le réseau n'est plus celui de l'exemple"); return out; }      // a network has no mesh
   if (c.kind === "modal" && (Number(st.modes) || 6) !== c.modes) add("case", "modes", `${st.modes} modes cherchés au lieu de ${c.modes}`);
   if (c.kind === "structure" && !sameList(st.loads, c.loads, ["region", "mode", "F", "dir"])) { const a = one(st.loads), x = one(c.loads); add("case", "loads", a && x && a.region === x.region && a.dir === x.dir && a.mode === x.mode ? `effort de ${fr(a.F)} N au lieu de ${fr(x.F)} N` : "les efforts ont changé"); }
   if (c.kind === "thermal") {

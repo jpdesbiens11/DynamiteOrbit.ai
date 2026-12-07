@@ -3,7 +3,7 @@
    Now the cases of a part or an assembly are in the file of the project — one entry per document, holding the case IN USE and,
    beside it, the other cases kept under a name (demande de JP : « plusieurs cas de charge nommés par pièce ») :
      project.cases = [{ id (the part or the assembly), name?, kind, cells, h, fsTarget, fixed, loads, power, fixedT, conv,
-                        cuts, zones, places, placeSeq, sensors, others?: [{ name, …the same keys }], at? }]
+                        cuts, zones, places, placeSeq, sensors, modes, net, coolant, others?: [{ name, …the same keys }], at? }]
    `sensors` : the instruments put on the product (sensors.js) — they are read on a result and change nothing in the calculation.
    `h` : the size of the cubes typed by the analyst, in mm — 0 when the mesh follows `cells`, the number of cubes aimed at (mesh_plan.js).
    `name` is the name of the case in use (« Cas 1 » when nobody named it) ; `at` is its place among the others, so that the list
@@ -13,8 +13,10 @@
    A case nobody touched is not written : visiting the Simulation does not change the project. Pure : no page, no store. */
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
+/** The coolant network of a case nobody has set (hydro.js reads it) : water at 25 °C, 2 L/min, a straight rectangular passage with its entrance and its exit. */
+export const blankNet = () => ({ fluid: "water", T: 25, Q: 2, P: 0, segs: [{ id: "C1", name: "Canal", shape: "rect", a: 20, b: 5, L: 300, eps: 1.5, K: 1.5, n: 1, heated: true }] });
 /** The case of a model nobody has set yet. */
-export const blankCase = () => ({ kind: "structure", cells: 3000, h: 0, fsTarget: 1.5, fixed: [], loads: [], power: [], fixedT: [], conv: { on: true, h: 10, Tamb: 25 }, cuts: [], zones: [], places: {}, placeSeq: 0, sensors: [], modes: 6 });      // modes : how many natural frequencies a modal case asks (v0.351.0)
+export const blankCase = () => ({ kind: "structure", cells: 3000, h: 0, fsTarget: 1.5, fixed: [], loads: [], power: [], fixedT: [], conv: { on: true, h: 10, Tamb: 25 }, cuts: [], zones: [], places: {}, placeSeq: 0, sensors: [], modes: 6, net: blankNet(), coolant: [] });      // net : the coolant network of a fluid case, coolant : the channel walls of a thermal case it cools (v0.352.0) ; modes : how many natural frequencies a modal case asks (v0.351.0)
 export const CASE_KEYS = Object.keys(blankCase());
 
 /** The case a screen state holds, as it is written : a copy, without the working marks of the screen — what a place was found to

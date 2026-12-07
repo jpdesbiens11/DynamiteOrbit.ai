@@ -309,15 +309,17 @@ export function thermalSystem(model, { fixedT = [], power = [], convection = [] 
     let got = 0; for (const i of sel) { const q = (item.P / share) * (w ? w[i] : 1); b[i] += q; got += q; }
     powerIn += w ? got : item.P;   // on a reduced model : what its side receives
   }
-  const faces = exposedFaces(model);
-  for (const item of convection) {
+  const faces = exposedFaces(model), own = new Set();      // a face that a region of its own cools (the walls of a channel) is not also in the air of "exterior" (v0.352.0)
+  const lists = convection.map((item) => { const l = pickFaces(model, item.region); if (item.region !== "exterior") for (const f of l) own.add(f); return l; });
+  convection.forEach((item, j) => {
     if (!(item.h >= 0) || !Number.isFinite(item.Tamb)) throw new Error("Convection invalide : donnez h (W/m².K) et la température ambiante Tamb (°C).");
     const quarter = ((item.h / 1e6) * h * h) / 4;   // W/m2.K -> W/mm2.K, a quarter of the face on each corner
-    for (const face of pickFaces(model, item.region)) {
+    for (const face of lists[j]) {
+      if (item.region === "exterior" && own.has(face)) continue;
       for (let c = 0; c < 4; c++) { film[faces.nodes[4 * face + c]] += quarter; filmT[faces.nodes[4 * face + c]] += quarter * item.Tamb; }
       guess += 4 * quarter * item.Tamb; weight += 4 * quarter;
     }
-  }
+  });
   for (const item of fixedT) {
     if (!Number.isFinite(item.T)) throw new Error("Température imposée invalide : donnez T en °C.");
     const sel = pickNodes(model, item.region);

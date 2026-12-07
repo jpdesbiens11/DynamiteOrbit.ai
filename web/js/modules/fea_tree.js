@@ -46,6 +46,7 @@ export function bcSection(o) {
     }
     if (g.key === "power") rows.push(el("div", { class: "bc-row" }, num(x, "P", "W")));
     if (g.key === "fixedT") rows.push(el("div", { class: "bc-row" }, num(x, "T", "°C")));
+    if (g.key === "coolant") rows.push(el("p", { class: "muted small", "data-field": "net" }, "Son h et sa température sont ceux du réseau 1D du cas : la physique « Fluide » les calcule (débit, section, liquide, chaleur prise). Changer le réseau les change ici."));
     const e = el("div", { class: "bc-edit" }, rows); e.style.borderColor = it.color; return e;
   }
   for (const g of tree) {
