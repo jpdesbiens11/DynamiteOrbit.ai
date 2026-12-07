@@ -30,14 +30,12 @@ const WHAT = { force: "un effort", pressure: "une pression", power: "une source 
 function nodesOf(model, region) { try { return selectNodes(model, region); } catch (e) { return []; } }
 
 /** The conditions of a case as the solver reads them (the planes of the cuts included) : what holds the product, the faces where air
-    takes the heat (which hold a thermal piece too), and what is set on it. kind : "structure" | "thermal" | "thermo" ; load : what the worker
+    takes the heat (which hold a thermal piece too), and what is set on it. kind : "structure" | "thermal" ; load : what the worker
     receives — an entry may carry `tag` (E2, Q1, T1 : its name in the tree). → { held, films, carried: [{ tag, what, region | nodal }] } */
 function conditions(model, kind, load = {}) {
   const tagged = (list, what) => (list || []).map((x) => ({ tag: x.tag || null, what: x.pressure !== undefined && what === "force" ? "pressure" : what, region: x.region, nodal: x.nodal || null }));
   if (kind === "thermal") { const t = cutSetup(model, load, "thermal"); return { held: (t.fixedT || []).map((x) => x.region), films: (t.convection || []).map((x) => x.region), carried: tagged(t.power, "power") }; }
-  const s = cutSetup(model, kind === "thermo" ? { fixed: load.fixed, loads: load.loads || [] } : load, "structure"), out = { held: s.fixed || [], films: [], carried: tagged(s.loads, "force") };
-  const heat = kind === "thermo" && load.thermal && load.thermal.case;      // a temperature field computed first : its sources and its imposed temperatures are set on the product too
-  if (heat) out.carried.push(...tagged(heat.power, "power"), ...tagged(heat.fixedT, "fixedT"));
+  const s = cutSetup(model, load, "structure"), out = { held: s.fixed || [], films: [], carried: tagged(s.loads, "force") };
   return out;
 }
 

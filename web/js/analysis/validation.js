@@ -26,7 +26,7 @@ export const HOW = {
   table: { label: "coefficients comparés", text: "Les coefficients du modèle sont comparés à ceux d'une table publiée ; aucun exemple chiffré complet n'a été rejoué." },
 };
 /** The three families of the simulation, beside the analytical models. */
-export const FEA_KINDS = [{ id: "fea:structure", title: "Simulation — structure", short: "Structure" }, { id: "fea:thermal", title: "Simulation — thermique", short: "Thermique" }, { id: "fea:thermo", title: "Simulation — thermo-mécanique", short: "Thermo-mécanique" }];
+export const FEA_KINDS = [{ id: "fea:structure", title: "Simulation — structure", short: "Structure" }, { id: "fea:thermal", title: "Simulation — thermique", short: "Thermique" }];
 const gapOf = (got, want) => (want === 0 ? (got === 0 ? 0 : Infinity) : (got - want) / Math.abs(want));
 const same = (a, b) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)) : String(a) === String(b));
 
@@ -48,7 +48,7 @@ export function runCase(c, solvers = {}) {
     return { key: e.key, label: e.label || outOf(e.key).label || e.key, unit: e.unit !== undefined ? e.unit : outOf(e.key).unit || "", expected: e.value, printed: e.printed, obtained: got, gap, tol: e.tol, ok: Number.isFinite(gap) && Math.abs(gap) <= e.tol, note: e.note || "" }; });
   return { id: c.id, ok: rows.length > 0 && rows.every((x) => x.ok) && !unfaithful.length, ran: true, rows, warnings, unfaithful };
 }
-/** The cases of a model (an analytical model by its id ; the simulation by "fea:structure", "fea:thermal", "fea:thermo"). */
+/** The cases of a model (an analytical model by its id ; the simulation by "fea:structure", "fea:thermal"). */
 export const casesFor = (cases, modelId) => (cases || []).filter((c) => c.model === modelId);
 /** What is covered and what is not, among the analytical models and the families of the simulation.
     → { models: [{ id, title, cases, fea }], total, covered, missing: [{ id, title }], cases, read (cases whose source page was read) } */

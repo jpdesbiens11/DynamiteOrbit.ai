@@ -23,7 +23,6 @@ function orbit(b) {
   const made = benchPart(b.id), c = made.case, cuts = c.cuts || [], whole = buildModel({ bodies: [{ name: b.short, ...boxMesh(0, 0, 0, ...made.part.features[0].size), material: studyMaterial(made.part) }], h: c.h, planes: cuts }), model = reduceModel(whole, cuts);
   const fixed = (c.fixed || []).map((x) => (typeof x === "string" ? face(x) : { region: face(x.region), dofs: x.dofs }));
   if (c.kind === "thermal") { const load = { power: c.power.map((x) => ({ region: face(x.region), P: x.P })), fixedT: c.fixedT.map((x) => ({ region: face(x.region), T: x.T })), convection: c.conv.on ? [{ region: "exterior", h: c.conv.h, Tamb: c.conv.Tamb }] : [] }; return { model, load, kind: c.kind, r: solveThermal(model, cutSetup(model, load, "thermal")) }; }
-  if (c.kind === "thermo") { const load = { fixed, loads: [], Tref: c.thermo.Tref, thermal: { uniform: c.thermo.T } }; return { model, load, kind: c.kind, r: solveStructure(model, cutSetup(model, { fixed, loads: [], thermal: { T: c.thermo.T, Tref: c.thermo.Tref } }, "structure")) }; }
   const load = { fixed, loads: c.loads.map((l) => (l.mode === "pressure" ? { region: face(l.region), pressure: l.p } : { region: face(l.region), force: DIRS[l.dir].map((v) => v * l.F) })) };
   return { model, load, kind: c.kind, r: solveStructure(model, cutSetup(model, load, "structure")) };
 }

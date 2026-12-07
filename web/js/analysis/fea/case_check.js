@@ -13,13 +13,13 @@ export const asks = (x) => (x && typeof x === "object" && Array.isArray(x.ask) ?
 export const ASK_WORDS = { F: ["la force", "N"], p: ["la pression", "MPa"], P: ["la puissance", "W"], T: ["la température", "°C"] };
 
 /** @param st  the load case : { kind, fixed: [regionKey], loads: [{ region, mode, F, dir, p, ask }], power: [{ region, P, ask }],
- *             fixedT: [{ region, T, ask }], conv: { on, h, Tamb }, thermo: { uniform, T, Tref } }
+ *             fixedT: [{ region, T, ask }], conv: { on, h, Tamb } }
  *             A condition that is off ({ off: true }) is not looked at : it keeps its number, and counts for nothing.
  *  @param o   { regionOk(key) → false when the place no longer exists on the mesh, regionName(key) }
  *  @returns   the entries, the most serious first */
 export function caseIssues(st, o = {}) {
   const out = [], ok = o.regionOk || (() => true), name = o.regionName || ((k) => k), add = (level, id, text, field) => out.push({ level, id, text, ...(field ? { field } : {}) });
-  const heat = st.kind === "thermal" || (st.kind === "thermo" && !(st.thermo && st.thermo.uniform)), mech = st.kind !== "thermal";
+  const heat = st.kind === "thermal", mech = st.kind !== "thermal";
   const gone = (id, key) => { if (!ok(key)) add("error", id, `${id} : sa face n'existe plus sur ce maillage. Correctif : « Choisir dans la vue », puis cliquez la face.`); };
   const fixed = onOf(st.fixed), loads = onOf(st.loads), power = onOf(st.power), fixedT = onOf(st.fixedT), put = (list, word) => ((list || []).length ? ` ${word} est à Off : remettez-le à On, ou` : "");
   const todo = (id, x) => { for (const f of asks(x)) { const w = ASK_WORDS[f] || [f, ""]; add("todo", id, `${id} : entrez ${w[0]} (${n(x[f])} ${w[1]} est un exemple).`, f); } };
@@ -39,7 +39,6 @@ export function caseIssues(st, o = {}) {
       else if (l.F === 0) add("warn", id, `${id} : force nulle, elle ne fait rien.`, "F"); else if (l.F < 0) add("tip", id, `${id} : force négative — elle agit à l'opposé de la direction donnée. Plus clair : une valeur positive et l'autre sens.`, "F");
     });
   }
-  if (st.kind === "thermo" && st.thermo && st.thermo.uniform && st.thermo.T === st.thermo.Tref) add("warn", null, "La température en service est celle du montage : rien ne se dilate, aucune contrainte.");
   if (heat) {
     /* a fixed temperature and the air are enough : the heat goes from one to the other — a fin (the validation example T-FIN, 29 novembre 2026,
        was held by this rule, which asked a source of any case with a single fixed temperature) */

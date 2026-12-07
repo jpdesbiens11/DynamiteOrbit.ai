@@ -13,7 +13,7 @@ export const ONSHAPE_HELP = "https://cad.onshape.com/help/Content/simulation.htm
 /** The Markdown sheet for Onshape. d : deckData ; o : { conditions: [text], settings: [text], size: [dx, dy, dz], part (its id), name } */
 export function onshapeSheet(d, o = {}) {
   const heat = d.kind !== "structure", whole = d.copies > 1.01, L = [`# Onshape — ${d.title || d.name}`, ""];
-  if (heat) return [...L, `**Ce cas ne se refait pas dans Onshape.** C'est un cas ${d.kind === "thermal" ? "thermique" : "thermo-mécanique"} ; l'aide d'Onshape dit : « Simulation does not support fluid or thermal analysis » (${ONSHAPE_HELP}).`, "",
+  if (heat) return [...L, `**Ce cas ne se refait pas dans Onshape.** C'est un cas thermique ; l'aide d'Onshape dit : « Simulation does not support fluid or thermal analysis » (${ONSHAPE_HELP}).`, "",
     "Pour le refaire ailleurs, au même maillage : le fichier **CalculiX** (logiciel libre) ou **Ansys APDL** de « Code pour un autre logiciel ».", ""].join("\n") + "\n";
   L.push("Onshape ne lit pas de script de simulation : la **géométrie** part en FeatureScript (bouton « Onshape · FeatureScript »), la **simulation** se pose à la main dans un Assembly, en suivant cette fiche. Plans Professional et Enterprise.", "",
     "## 1. Part Studio — la pièce",

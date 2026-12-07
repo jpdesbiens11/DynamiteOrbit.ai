@@ -17,7 +17,7 @@ export function apdlDeck(d) {
   for (const m of d.mats) {
     L.push(`! Materiau ${m.id} : ${String(m.name).replace(/[^\x20-\x7e]/g, "?")}`);
     if (heat) L.push(`MP,KXX,${m.id},${num((m.k || 0) / 1000)}`);
-    else { L.push(`MP,EX,${m.id},${num(m.E)}`, `MP,PRXY,${m.id},${num(m.nu)}`, `MP,DENS,${m.id},${num((m.rho || 0) * 1e-12)}`); if (d.kind === "thermo") L.push(`MP,ALPX,${m.id},${num(m.alpha || 0)}`); }
+    else { L.push(`MP,EX,${m.id},${num(m.E)}`, `MP,PRXY,${m.id},${num(m.nu)}`, `MP,DENS,${m.id},${num((m.rho || 0) * 1e-12)}`); }
   }
   L.push("! Noeuds (mm)");
   for (let i = 0; i < d.nNodes; i++) L.push(`N,${i + 1},${num(d.nodes[3 * i])},${num(d.nodes[3 * i + 1])},${num(d.nodes[3 * i + 2])}`);
@@ -35,11 +35,6 @@ export function apdlDeck(d) {
   } else {
     L.push("! Directions tenues (appuis, et plans de symetrie)"); for (const [i, ...dd] of d.fixed) dd.forEach((on, k) => { if (on) L.push(`D,${i + 1},${DOF[k]},0`); });
     L.push("! Forces aux noeuds (N), telles qu'Orbit les repartit"); for (const [i, ...f] of d.forces) f.forEach((v, k) => { if (Math.abs(v) > 1e-12) L.push(`F,${i + 1},${FOR[k]},${num(v)}`); });
-    if (d.kind === "thermo") {
-      L.push(`TREF,${num(d.Tref)}`);
-      if (d.uniformT !== null) L.push(`BFUNIF,TEMP,${num(d.uniformT)}`);
-      else { L.push("! Temperatures aux noeuds : le champ calcule par Orbit (degC)"); for (let i = 0; i < d.nNodes; i++) L.push(`BF,${i + 1},TEMP,${num(d.temps[i])}`); }
-    }
   }
   L.push("FINISH", "/SOLU", "ANTYPE,STATIC", "SOLVE", "FINISH", "/POST1", "SET,LAST", "ALLSEL");
   if (heat) L.push("NSORT,TEMP", "*GET,TMAX,SORT,0,MAX", "*GET,TMIN,SORT,0,MIN", "*MSG,INFO,TMAX,TMIN", "T max = %G degC ; T min = %G degC", "PRRSOL,HEAT");

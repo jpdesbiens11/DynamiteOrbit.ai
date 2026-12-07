@@ -32,7 +32,7 @@ import { makeSurrogate, surrogateDiff, applySurrogate, surrogateOf } from "../an
 import { ownParams } from "../analysis/fea/script.js";
 import { addPoint, contextOf } from "../core/history.js";
 import { cutsSection, cutMenu, fraction } from "./fea_cuts.js";
-import { precheckStructure, precheckThermal, precheckThermo, compare } from "../analysis/fea/precheck.js";
+import { precheckStructure, precheckThermal, compare } from "../analysis/fea/precheck.js";
 import { VERDICT, show } from "../analysis/fea/summary.js";
 import { lightSide, sidePoints, arrow, clamp, gem, SIDES, LIT } from "../core/view_marks.js";
 import { bakeMesh, clipMesh } from "../core/mesh_clip.js";
@@ -56,13 +56,13 @@ import { undeform } from "../analysis/fea/probe.js";
 import { fieldColours, isInfrared } from "../analysis/fea/palette.js";
 
 const FACES = [["-X", "gauche (−X)"], ["+X", "droite (+X)"], ["-Y", "avant (−Y)"], ["+Y", "arrière (+Y)"], ["-Z", "dessous (−Z)"], ["+Z", "dessus (+Z)"]];
-const st = { target: null, kind: "structure", cells: 3000, cuts: [], zones: [], places: {}, placeSeq: 0, fixed: [], loads: [], power: [], fixedT: [], conv: { on: true, h: 10, Tamb: 25 }, thermo: { uniform: true, T: 80, Tref: 20 }, sensors: [], sel: null, show: {}, view: "model", quantity: "stress", palette: "rainbow", fsTarget: 1.5 };      // sensors : the instruments, read on the result ; palette : the colour scale of a thermal result (an infrared one, or the one of a calculation) ; places : the faces, edges and points of the part that carry a condition (fea_places.js) ; sel : the item of the load case that is selected (A1, E2…) ; show : the labels of a type, on or off ; view : the model with its conditions, or the last result ; quantity : what the colours of a result show (stress or safety factor, against fsTarget)
+const st = { target: null, kind: "structure", cells: 3000, cuts: [], zones: [], places: {}, placeSeq: 0, fixed: [], loads: [], power: [], fixedT: [], conv: { on: true, h: 10, Tamb: 25 }, sensors: [], sel: null, show: {}, view: "model", quantity: "stress", palette: "rainbow", fsTarget: 1.5 };      // sensors : the instruments, read on the result ; palette : the colour scale of a thermal result (an infrared one, or the one of a calculation) ; places : the faces, edges and points of the part that carry a condition (fea_places.js) ; sel : the item of the load case that is selected (A1, E2…) ; show : the labels of a type, on or off ; view : the model with its conditions, or the last result ; quantity : what the colours of a result show (stress or safety factor, against fsTarget)
 let seq = 0;
 
 /** Material of a body for the simulation (typical values; the data sheet of the grade prevails). */
 export function feaMaterial(id) {
   const p = props(id) || {}, E = p.E ? (p.E < 2000 ? p.E * 1000 : p.E) : 3000;
-  return { id: id || "?", name: p.name || id || "matériau inconnu", E, nu: p.nu || 0.33, k: p.k || 0.3, rho: p.rho || 1200, Re: p.Re || null, alpha: (p.cte || 0) * 1e-6, known: !!p.E };
+  return { id: id || "?", name: p.name || id || "matériau inconnu", E, nu: p.nu || 0.33, k: p.k || 0.3, rho: p.rho || 1200, Re: p.Re || null, known: !!p.E };
 }
 
 function render(main, args) {
@@ -72,7 +72,7 @@ function render(main, args) {
   if (!targets.length) { root.replaceWith(el("div", { class: "page" }, el("div", { class: "empty" }, el("h2", null, "Rien à simuler"), el("p", null, "Créez d'abord une pièce dans l'Atelier."), el("a", { class: "btn btn-primary", href: "#/shop" }, "Aller à l'Atelier")))); return null; }
   if (args[0] && targets.some((t) => t.id === args[0])) st.target = targets.find((t) => t.id === args[0]);
   if (!st.target || !targets.some((t) => t.id === st.target.id)) st.target = targets[0];
-  { const key = `${p.id}:${st.target.id}`; if (st.from !== key) st.sel = null; st.from = key; takeCase(st, caseOf(p, st.target.id)); }      // the case as the project keeps it : what an earlier visit set, or a teammate
+  { const key = `${p.id}:${st.target.id}`; if (st.from !== key) st.sel = null; st.from = key; takeCase(st, caseOf(p, st.target.id)); if ((caseOf(p, st.target.id) || {}).kind === "thermo") toast("Ce cas était thermo-mécanique : la dilatation a été retirée de la Simulation (v0.350.0). Il s'ouvre en Thermique ; ses appuis et ses efforts restent pour un calcul de structure.", "info", 9000); }      // the case as the project keeps it : what an earlier visit set, or a teammate
   const vp = createViewport(view, { name: () => `${st.target.id}_simulation`,
     menuFor: (hit, x, sel) => { const inst = model && hit && hit.point ? sensorMenu(sensorKinds(), (k) => putSensor(k, hit)) : [];      // an instrument is put on the model or on the result
       if (st.view === "result") return [{ title: `Résultat ${last ? last.n : ""} affiché` }, { label: "Revenir au modèle pour modifier le cas", icon: "edit", run: () => setView("model") }, ...(inst.length ? ["—", ...inst] : [])];
@@ -90,8 +90,8 @@ function render(main, args) {
   const showZones = () => drawZones(vp.viewer, st.zones.filter((z) => z === litZone || (zonesOn() && !z.off)), litZone, (z) => nudge(left.querySelector(`[data-zone="${z.id}"]`)));
   const zoneInfo = (z) => { const p = zonePreps.find((x) => x.id === z.id); return !p || !model ? null : p.prep ? { cells: p.prep.local.nCells, block: p.prep.block.count, h: model.grid.h, walls: normZone(z) ? zoneWalls(model, normZone(z)).length : 0 } : { error: p.error }; };
   /* ---------- instruments : read on the result that is kept — putting one, moving it, turning a gauge solves nothing again ---------- */
-  const sensorKinds = () => sensorKindsFor(st.kind, st.kind === "thermal" || (st.kind === "thermo" && !st.thermo.uniform)), probeNow = () => (last && last.probe) || null, readings = () => readSensors(probeNow(), st.sensors);
-  const cardOf = (id) => left.querySelector(`[data-sensor="${id}"]`), showSensors = () => drawSensors(vp.viewer, st.sensors, readings(), { shown: st.show.sensors !== false, lit: litSensor, result: st.view === "result", kinds: st.view === "result" && last ? sensorKindsFor(last.kind, true) : sensorKinds(), onClick: (s) => nudge(cardOf(s.id)) });
+  const sensorKinds = () => sensorKindsFor(st.kind), probeNow = () => (last && last.probe) || null, readings = () => readSensors(probeNow(), st.sensors);
+  const cardOf = (id) => left.querySelector(`[data-sensor="${id}"]`), showSensors = () => drawSensors(vp.viewer, st.sensors, readings(), { shown: st.show.sensors !== false, lit: litSensor, result: st.view === "result", kinds: st.view === "result" && last ? sensorKindsFor(last.kind) : sensorKinds(), onClick: (s) => nudge(cardOf(s.id)) });
   const sensorsChanged = (s) => { saveCase(); drawLeft(); showSensors(); if (last) drawRight(); if (s) setTimeout(() => { if (alive) nudge((cardOf(s.id) || left).querySelector("input.need") || cardOf(s.id)); }, 90); };
   /* a point of the view as a point of the product : a click on the result lands on the deformed shape, and is brought back */
   const onProduct = (hit) => ({ at: st.view === "result" && probeNow() ? undeform(probeNow(), hit.point) : hit.point, normal: hit.normal, body: bodyOf(hit.id) >= 0 ? geo.bodies[bodyOf(hit.id)].name : null });
@@ -140,7 +140,7 @@ function render(main, args) {
   function placeMenu(hit, sel) {
     if (!model || !sel) return [];
     const items = sel.items().map((x) => placeItem(x, geo)).filter(Boolean); if (!items.length) return [];
-    const name = placeLabel(items, geo), faces = placeHasFace({ items }), heat = st.kind === "thermal" || (st.kind === "thermo" && !st.thermo.uniform), sig = items.map((x) => x.sig).sort().join("|");
+    const name = placeLabel(items, geo), faces = placeHasFace({ items }), heat = st.kind === "thermal", sig = items.map((x) => x.sig).sort().join("|");
     const found = (Object.entries(st.places).find(([, p]) => p.items.map((x) => x.sig).sort().join("|") === sig) || [])[0], out = placeNormal({ items }, geo), cutItem = items.find((x) => x.kind === "cut"), cut = cutItem ? cuts().find((c) => c.axis === cutItem.axis) : null;
     const into = out ? pushInto(out) : cut ? { dir: `${cut.keep < 0 ? "-" : "+"}${"XYZ"[cut.axis]}` } : { dir: "-Z" };      // a new load pushes into the face it is put on
     const add = (list, fn, text, group) => () => { const k = placeKey(st, list, geo); fn(k); if (group) st.sel = `${group[0]}${st[group[1]].length}`; changed(); flash(k); toast(text, "success", 2500); toEnter(); };
@@ -159,12 +159,12 @@ function render(main, args) {
       each in the colour of its type, with its number ; the labels of a type show when its eye is open, the selected item always. */
   const regionName = (k) => (regionOf(k) || { label: k }).label, loadTree = () => bcTree(st, regionName);
   /** What the case still lacks or gets wrong, as the guide lists it. */
-  const heated = () => st.kind === "thermal" || (st.kind === "thermo" && !st.thermo.uniform), fineCubes = () => zonePreps.reduce((n, p) => n + (p.prep ? p.prep.local.nCells : 0), 0);
+  const heated = () => st.kind === "thermal", fineCubes = () => zonePreps.reduce((n, p) => n + (p.prep ? p.prep.local.nCells : 0), 0);
   const issues = () => (whole ? [...caseIssues(st, { regionOk: (k) => { const r = regionOf(k); return !!r && !r.gone; }, regionName }), ...meshSays(), ...meshIssues(model, st, { heated: heated(), zones: fineCubes() }), ...driftIssues(), ...zoneIssues(st.zones, zoneInfo), ...sensorIssues(st.sensors, readings())].sort((a, b) => RANK[a.level] - RANK[b.level]) : []);
   /* what the mesh says of the case : a place that holds no node, a piece nothing holds — the run waits (pieces.js) ; read again when the mesh or the case changes */
   let said = { model: null, key: "", list: [] };
   function meshSays() {
-    const key = JSON.stringify([st.kind, st.fixed, st.loads, st.power, st.fixedT, st.conv, st.thermo, Object.keys(st.places).map((k) => [k, !!st.places[k].gone])]); if (said.model === model && said.key === key) return said.list;
+    const key = JSON.stringify([st.kind, st.fixed, st.loads, st.power, st.fixedT, st.conv, Object.keys(st.places).map((k) => [k, !!st.places[k].gone])]); if (said.model === model && said.key === key) return said.list;
     const conds = [], put = (list, letter, what, keyOf) => onOf(list).forEach(([x, i]) => { const r = regionOf(keyOf(x)); if (r && !r.gone) conds.push({ id: `${letter}${i + 1}`, what: what(x), where: r.label, regions: r.list }); });
     if (st.kind !== "thermal") put(st.fixed, "A", () => "l'appui", supportKey); if (st.kind === "structure") put(st.loads, "E", (l) => (l.mode === "pressure" ? "la pression" : "l'effort"), (l) => l.region);
     if (heated()) { put(st.power, "Q", () => "la source", (x) => x.region); put(st.fixedT, "T", () => "la température imposée", (x) => x.region); }
@@ -310,7 +310,6 @@ function render(main, args) {
   const supports = () => onOf(st.fixed).flatMap(([x]) => { const d = supportDofs(x); return listOf(supportKey(x)).map((region) => (d.every(Boolean) ? region : { region, dofs: d })); });
   const pushOf = (l, share) => (loadDir(l) || [0, 0, 0]).map((c) => c * l.F / share);
   function loadCase() {
-    if (st.kind === "thermo") return { fixed: supports(), loads: [], Tref: st.thermo.Tref, thermal: st.thermo.uniform ? { uniform: st.thermo.T } : { case: thermalCase() } };
     return st.kind === "thermal" ? thermalCase() : structureCase();
   }
   function thermalCase() {
@@ -322,7 +321,7 @@ function render(main, args) {
   }
   /** Is the case the same on both sides of a plane ? */
   function symmetric(plane) {
-    const heat = st.kind === "thermal" || (st.kind === "thermo" && !st.thermo.uniform), entries = [];
+    const heat = st.kind === "thermal", entries = [];
     if (st.kind !== "thermal") { onOf(st.fixed).forEach(([x, i]) => listOf(supportKey(x)).forEach((region) => entries.push({ what: "appui", label: `Appui ${i + 1}`, region })));
       if (st.kind === "structure") onOf(st.loads).forEach(([l, i]) => listOf(l.region).forEach((region, j, all) => entries.push({ what: `effort ${l.mode}`, label: `Effort ${i + 1}`, region, vector: l.mode === "pressure" ? null : pushOf(l, all.length) }))); }
     if (heat) { onOf(st.power).forEach(([x, i]) => listOf(x.region).forEach((region) => entries.push({ what: "chaleur", label: `Source ${i + 1}`, region }))); onOf(st.fixedT).forEach(([x, i]) => listOf(x.region).forEach((region) => entries.push({ what: "température", label: `Température ${i + 1}`, region }))); }
@@ -331,7 +330,7 @@ function render(main, args) {
   function refreshEstimate() {
     if (!model) return;
     const mat = geo.bodies[0].material;
-    try { estimate = st.kind === "thermal" ? precheckThermal(whole, loadCase(), mat) : st.kind === "thermo" ? precheckThermo(whole, loadCase(), mat) : precheckStructure(whole, loadCase(), mat); }      // by hand, on the product entire : a cut changes the cost, not the answer
+    try { estimate = st.kind === "thermal" ? precheckThermal(whole, loadCase(), mat) : precheckStructure(whole, loadCase(), mat); }      // by hand, on the product entire : a cut changes the cost, not the answer
     catch (e) { estimate = { kind: "none", title: "Cas incomplet", steps: [e.message], values: {}, warnings: [] }; }
     const v = vp.viewer; v.clearOverlays("bc");
     if (estimate.where) v.addMarker(estimate.where, "#0c66e4", "bc", 1.6);
@@ -354,7 +353,7 @@ function render(main, args) {
     const scroll = el("div", { class: "side-scroll" });
     left.append(scroll);
     scroll.append(el("div", { class: "subtabs" }, el("a", { class: "subtab", href: "#/physics" }, "Modèles analytiques"), el("a", { class: "subtab active", href: "#/fea" }, "Simulation")),
-      el("div", { class: "side-section", "data-fold-note": `${st.target.name} · ${{ structure: "structure", thermal: "thermique", thermo: "thermo-mécanique" }[st.kind]}` }, el("h3", null, "Modèle"), field("Physique", sel(st.kind, [["structure", "Structure — efforts et déformations"], ["thermal", "Thermique — régime permanent"], ["thermo", "Thermo-mécanique — dilatation et contraintes"]], (k) => { st.kind = k; changed(); })),
+      el("div", { class: "side-section", "data-fold-note": `${st.target.name} · ${{ structure: "structure", thermal: "thermique" }[st.kind]}` }, el("h3", null, "Modèle"), field("Physique", sel(st.kind, [["structure", "Structure — efforts et déformations"], ["thermal", "Thermique — régime permanent"]], (k) => { st.kind = k; changed(); })),
         ...meshFields({ st, model, kind: st.kind, heated: heated(), zones: fineCubes(), apply: () => { outdate(); remesh(false); } }),
         benchButtons(openBench)));      // one example per physics, on the same beam (JP, 29 novembre 2026)
     const sec = el("div", { class: "side-section" }); caseSig = sig();
@@ -363,7 +362,7 @@ function render(main, args) {
       zonesSection({ st, preps: zonePreps, h: model.grid.h, model, apply: applyZones, shown: zonesOn(), result: st.view === "result", show: (on) => { st.show[st.view === "result" ? "zonesResult" : "zones"] = on; showZones(); drawLeft(); }, hover: (z) => { if (litZone !== z) { litZone = z; showZones(); } },
         aim: (set) => { if (st.view === "result") setView("model"); asking = null; askingPoint = set; view.style.cursor = "crosshair"; toast("Cliquez sur la pièce le point où centrer la zone.", "info", 4200); } }),
       sensorsSection({ st, kinds: sensorKinds(), rows: readings(), has: !!probeNow(), stale: !!(last && last.stale), shown: st.show.sensors !== false, show: (on) => { st.show.sensors = on; showSensors(); drawLeft(); }, apply: sensorsChanged, aim: aimSensor, hover: (s) => { if (litSensor !== s) { litSensor = s; showSensors(); } } }));
-    const heat = st.kind === "thermal" || (st.kind === "thermo" && !st.thermo.uniform);
+    const heat = st.kind === "thermal";
     if (st.sel && !bcFind(loadTree(), st.sel)) st.sel = null;
     const DEFAULT = { fixed: () => regions[0].key, loads: () => ({ region: regions[1].key, mode: "force", F: 100, dir: "-Z", p: 0.1, ask: ["F"] }), power: () => ({ region: regions[0].key, P: 5, ask: ["P"] }), fixedT: () => ({ region: regions[5].key, T: 25, ask: ["T"] }) };
     const aim = (set) => { if (st.view === "result") setView("model"); asking = set; view.style.cursor = "crosshair"; toast("Cliquez une face, une arête ou un point de la pièce : il s'allume sous le curseur. Caché ? Tournez la vue ou coupez-la.", "info", 4200); };
@@ -376,16 +375,12 @@ function render(main, args) {
       toggle: (key, i, alone) => { if (alone) st[key] = soloOn(st[key], i, key); else st[key][i] = withOff(st[key][i], !isOff(st[key][i]), key); changed(); },
       copy: (key, i) => { st[key].splice(i + 1, 0, copyOf(st[key][i])); const it = loadTree().find((g) => g.key === key).items.find((x) => x.index === i + 1 && !x.locked); st.sel = it ? it.id : null; changed(); toast(`${it ? it.id : "La copie"} est une copie à Off : changez-y une valeur, puis mettez-la à On à la place de l'original.`, "info", 5200); } }),
       el("p", { class: "muted small" }, "La vue montre la pièce elle-même : un clic droit sur n'importe quelle face, arête ou point — intérieur aussi : tournez la vue, ou coupez-la — y pose un appui, un effort ou une source, et règle ou retire ce qui s'y trouve. Ctrl + clic en choisit plusieurs, pour une seule condition. Sur un modèle coupé, la face de coupe se pointe de même. Un effort prend la direction que vous lui donnez ; un appui bloque les directions cochées. Une valeur qui clignote est un exemple : entrez la vôtre."));
-    if (st.kind === "thermo") sec.append(el("h3", { style: { marginTop: ".7rem" } }, "Température"),
-      el("div", { class: "bc-row" }, el("small", null, "Montage sans contrainte à"), num(st.thermo.Tref, (v) => { st.thermo.Tref = v; changed(); }), el("small", null, "°C")),
-      el("label", { class: "check" }, el("input", { type: "checkbox", checked: st.thermo.uniform, onChange: (e) => { st.thermo.uniform = e.target.checked; changed(); } }), "Pièce à température uniforme"),
-      st.thermo.uniform ? el("div", { class: "bc-row" }, num(st.thermo.T, (v) => { st.thermo.T = v; changed(); }), el("small", null, "°C en service")) : el("p", { class: "muted small" }, "Le champ de température est d'abord calculé avec les sources ci-dessus, puis appliqué à la structure."));
     if (heat) sec.append(...[el("h3", { style: { marginTop: ".7rem" } }, "Convection sur l'extérieur"), el("label", { class: "check" }, el("input", { type: "checkbox", checked: st.conv.on, onChange: (e) => { st.conv.on = e.target.checked; changed(); } }), "Toutes les faces exposées"),
       st.conv.on ? el("div", { class: "bc-row" }, num(st.conv.h, (v) => { st.conv.h = v; changed(); }), el("small", null, "W/m²·K"), num(st.conv.Tamb, (v) => { st.conv.Tamb = v; changed(); }), el("small", null, "°C")) : null,
       el("p", { class: "muted small" }, "Air calme : 5 à 15 W/m²·K ; air soufflé : 25 à 100 ; plaque froide à eau : 500 et plus.")].filter(Boolean));
     const m = geo.bodies[0].material, nbc = loadTree().reduce((n, g) => n + g.items.filter((it) => !it.off).length, 0), nOff = loadTree().reduce((n, g) => n + g.items.filter((it) => it.off).length, 0);
     sec.setAttribute("data-fold-note", `${nbc ? `${nbc} condition${nbc > 1 ? "s" : ""}` : "aucune condition"}${nOff ? ` · ${nOff} à Off` : ""}`);      // what the group holds, read beside its title while it is folded
-    scroll.append(el("div", { class: "side-section", "data-fold-note": geo.bodies.length > 1 ? `${geo.bodies.length} corps` : m.name }, el("h3", null, "Matériau"), el("p", { class: "small" }, geo.bodies.length > 1 ? `${geo.bodies.length} corps, chacun avec son matériau ; contacts collés, conduction parfaite.` : `${m.name} — E ${fmt(m.E / 1000, 1)} GPa, ν ${m.nu}, k ${fmt(m.k, 1)} W/m·K${m.alpha ? `, α ${fmt(m.alpha * 1e6, 1)} µm/m·K` : ""}${m.Re ? `, Re ${fmt(m.Re, 0)} MPa` : ""}.`),
+    scroll.append(el("div", { class: "side-section", "data-fold-note": geo.bodies.length > 1 ? `${geo.bodies.length} corps` : m.name }, el("h3", null, "Matériau"), el("p", { class: "small" }, geo.bodies.length > 1 ? `${geo.bodies.length} corps, chacun avec son matériau ; contacts collés, conduction parfaite.` : `${m.name} — E ${fmt(m.E / 1000, 1)} GPa, ν ${m.nu}, k ${fmt(m.k, 1)} W/m·K${m.Re ? `, Re ${fmt(m.Re, 0)} MPa` : ""}.`),
       el("p", { class: "muted small" }, "Valeurs typiques : la fiche de la nuance fait foi.")));
   }
 
@@ -394,7 +389,7 @@ function render(main, args) {
   /* what the decks for other codes are made of : the case as the worker gets it, the words of the tree, Orbit's result of this very case */
   const deckOf = () => ({ model, kind: st.kind, load: loadCase(), name: st.target.id, title: st.target.name, zones: liveZones().length, part: st.target.id, spec: partNow(), size: [0, 1, 2].map((d) => whole.bbox[d + 3] - whole.bbox[d]),
     result: last && !last.stale && last.kind === st.kind && !liveZones().length ? last.result : null, conditions: loadTree().flatMap((g) => g.items.filter((it) => !it.off).map((it) => `${it.id} · ${it.text} — ${it.where}`)),
-    settings: [...(heated() ? [st.conv.on ? `Convection (h = ${st.conv.h} W/m²·K, T∞ = ${st.conv.Tamb} °C) sur toutes les faces exposées` : "Aucune convection"] : []), ...(st.kind === "thermo" ? [`Montage sans contrainte à ${st.thermo.Tref} °C ; ${st.thermo.uniform ? `pièce à ${st.thermo.T} °C partout (thermal load uniforme)` : "températures calculées par Orbit, imposées nœud par nœud dans les fichiers d'entrée"}`] : [])] });
+    settings: [...(heated() ? [st.conv.on ? `Convection (h = ${st.conv.h} W/m²·K, T∞ = ${st.conv.Tamb} °C) sur toutes les faces exposées` : "Aucune convection"] : [])] });
   /* the Orbit script : the case changed in place, or — a parameter, the matter — a surrogate made and opened ; a surrogate goes back to its source as a variant */
   const partNow = () => (st.target.type === "part" ? store.part(st.target.id) : null);
   const scriptCtx = () => ({ id: st.target.id, name: st.target.name, part: partNow(), st, material: geo.bodies[0].material, where: regionName, regionOk: (k) => { const r = regionOf(k); return !!r && !r.gone; }, diff: surrogateOf(partNow()) ? surrogateDiff(store.project, st.target.id) : null,
@@ -428,7 +423,7 @@ function render(main, args) {
     if (bench) body.append(benchSection(bench, last && last.kind === st.kind ? last.result : null, !!(last && last.stale), { decks: deckButtons(deckO), h: model.grid.h, typed: Number(st.h) > 0, cells: model.nCells, drift: benchDrift(bench, partNow(), st), reload: () => openBench(bench.id), st }));      // the example : loaded, run, its code, run elsewhere
     if (!last) { body.append(hand, method, scriptSection(scriptCtx()), ...(decks ? [decks] : []), feaRefsSection()); return; }
     const before = runs.filter((x) => x !== last && x.kind === last.kind && x.probe && x.n < last.n).pop();      // the trial before, of the same physics : what each instrument read then
-    resultPanel(body, { last, st, runs, named: named(), mat: geo.bodies[0].material, keep, setView, saveCase, sensors: { sensors: st.sensors, rows: readings(), prev: before ? readSensors(before.probe, st.sensors) : null, prevN: before ? before.n : 0, thermo: last.kind === "thermo" },
+    resultPanel(body, { last, st, runs, named: named(), mat: geo.bodies[0].material, keep, setView, saveCase, sensors: { sensors: st.sensors, rows: readings(), prev: before ? readSensors(before.probe, st.sensors) : null, prevN: before ? before.n : 0 },
       repaint: (only) => { if (st.view !== "result") { setView("result"); return; } paint(); peak(); if (!only) drawRight(); },
       pick: (x) => { last = x; setView("result"); } });
     body.append(hand, method, scriptSection(scriptCtx()), ...(decks ? [decks] : []), feaRefsSection());
@@ -471,8 +466,8 @@ function render(main, args) {
     const r = last.result, mat = geo.bodies[0].material, thermal = last.kind === "thermal", nominal = r.nominalVm ? r.nominalVm.value : null, read = keptSensors(readSensors(last.probe, st.sensors));
     store.commit(`Simulation gardée : ${st.target.id}`, (x) => { x.simulations = x.simulations || []; x.simulations.push({ id: `S${x.simulations.length + 1}`, kind: last.kind, target: st.target.id, ...(named() ? { case: last.case.name } : {}), cells: last.info.cells, h: last.info.h, ...(last.info.cuts ? { cuts: last.info.cuts, copies: last.info.copies } : {}),
       ...((r.zones || []).some((z) => !z.error) ? { zones: r.zones.filter((z) => !z.error).map((z) => ({ id: z.id, shape: z.shape, axis: z.axis, size: z.size, length: z.length, at: z.at, ratio: z.ratio, h: z.h, cells: z.cells, peak: z.peak.value, alone: z.alone ? z.alone.value : null })) } : {}),
-      estimate: thermal ? { Tmax: last.estimate.values.Tmax } : { sigma: (last.kind === "thermo" && last.estimate.values.sigmaPlate) || last.estimate.values.sigma, delta: last.estimate.values.delta },
-      result: thermal ? { Tmax: r.maxT.value, Tmin: r.minT.value } : { sigma: r.maxVm.value, nominal, delta: r.maxU.value, sf: mat.Re ? mat.Re / r.maxVm.value : null, ...(last.kind === "thermo" ? { Tmax: r.maxT.value, core: r.coreVm ? r.coreVm.value : null } : {}) },
+      estimate: thermal ? { Tmax: last.estimate.values.Tmax } : { sigma: last.estimate.values.sigma, delta: last.estimate.values.delta },
+      result: thermal ? { Tmax: r.maxT.value, Tmin: r.minT.value } : { sigma: r.maxVm.value, nominal, delta: r.maxU.value, sf: mat.Re ? mat.Re / r.maxVm.value : null },
       ...(read.length ? { sensors: read } : {}), worst: last.compare.rows.length ? last.compare.worst : null, verdict: last.compare.verdict, when: new Date().toISOString() }); });
     toast("Simulation ajoutée au rapport de revue.", "success");
   }

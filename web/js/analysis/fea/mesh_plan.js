@@ -24,11 +24,9 @@ export const meshSpec = (st) => (Number(st && st.h) > 0 ? { target: st.cells, h:
 /** Is the size typed ? */
 export const typedH = (st) => Number(st && st.h) > 0;
 
-/** The unknowns the solver has to find : 3 displacements per node in structure, 1 temperature per node in heat — both when a
-    thermo-mechanical case first computes its temperature field. */
-export function dofsOf(kind, nNodes, heated = false) {
-  if (kind === "thermal") return nNodes;
-  return 3 * nNodes + (kind === "thermo" && heated ? nNodes : 0);
+/** The unknowns the solver has to find : 3 displacements per node in structure, 1 temperature per node in heat. */
+export function dofsOf(kind, nNodes) {
+  return kind === "thermal" ? nNodes : 3 * nNodes;
 }
 /* measured on this solver (Node.js, one core) : one iteration costs 0,65 µs per cube in structure, 0,14 µs in heat. The iterations
    of the conjugate gradient follow the slenderness of the part : a 200 × 40 × 20 mm beam took 442 iterations at 14 580 cubes, 685 at
@@ -37,10 +35,10 @@ export function dofsOf(kind, nNodes, heated = false) {
 const PER = { structure: 0.65e-6, thermal: 0.14e-6 };
 /** Seconds the solver should take, an order of magnitude. mesh : { cells, h, box: [dx, dy, dz] } (the model : modelSize) ;
     zones : the fine cubes of the refinement zones — the model is solved twice then, the second time with them. */
-export function solveSeconds(kind, mesh, { heated = false, zones = 0 } = {}) {
+export function solveSeconds(kind, mesh, { zones = 0 } = {}) {
   const { cells = 0, h = 1, box = [1, 1, 1] } = mesh || {}, L = Math.max(...box), t = Math.max(h, Math.min(...box)), n = L / Math.max(1e-9, h);
   const it = { structure: Math.max(20, 0.6 * n * L / t), thermal: Math.max(10, 1.5 * n) };
-  const one = (k, c, x = 1) => PER[k] * c * it[k] * x, each = (c, x) => (kind === "thermal" ? one("thermal", c, x) : one("structure", c, x) + (kind === "thermo" && heated ? one("thermal", c, x) : 0));
+  const one = (k, c, x = 1) => PER[k] * c * it[k] * x, each = (c, x) => one(kind === "thermal" ? "thermal" : "structure", c, x);
   return each(cells) + (zones > 0 ? each(cells + zones, 1.5) : 0);
 }
 /** What solveSeconds reads of a model. */

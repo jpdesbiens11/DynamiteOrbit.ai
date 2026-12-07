@@ -15,14 +15,13 @@ const OX = (book, page, where) => ({ name: `OpenStax, ${book}`, where, url: `htt
 export const BENCH_GROUPS = [
   { kind: "structure", label: "Structure", icon: "physics", color: "#2563eb", hint: "appuis, forces, pressions — déplacements et contraintes" },
   { kind: "thermal", label: "Thermique", icon: "thermal", color: "#f97316", hint: "températures imposées, sources, convection" },
-  { kind: "thermo", label: "Thermo-mécanique", icon: "bolt", color: "#a855f7", hint: "dilatation libre ou empêchée" },
 ];
 const slide = (face, axis) => ({ region: `face:${face}`, dofs: [0, 1, 2].map((d) => d === axis) });      // a face held along one axis only
 const force = (face, F, dir) => ({ region: `face:${face}`, mode: "force", F, dir, p: 0.1 });
-const STEEL = { name: "Acier (valeurs de l'exemple)", E: 210000, nu: 0.3, k: 50, rho: 7850, alpha: 12e-6, Re: 250 };
+const STEEL = { name: "Acier (valeurs de l'exemple)", E: 210000, nu: 0.3, k: 50, rho: 7850, Re: 250 };
 
 const A = Math.sqrt(30), CCX_JP = 0.5806495;
-const CCX_FIN = 74.67267, CCX_TM = 0.04156960;      // what CalculiX 2.21 printed on the fin (T at its tip) and on the busbar (U max)
+const CCX_FIN = 74.67267;      // what CalculiX 2.21 printed on the fin (T at its tip)
 const CCX_FILM = "0,0002 % d'écart : Orbit pose la convection d'une face par quarts sur ses coins, CalculiX l'intègre sur la face (*FILM) — le long d'une ailette, la température varie d'un coin à l'autre";
 /* the tip of the fin of a heat sink : T∞ + θb / [cosh mL + (h / m k) sinh mL] — h = 25 W/m²·K, P = 2 (w + t), A = w t, k = 209 W/m·K, L = 40 mm */
 function finTip(Tb = 80, Ta = 25, hc = 25) { const P = 2 * (0.05 + 0.002), A = 0.05 * 0.002, m = Math.sqrt(hc * P / (209 * A)), hk = hc / (m * 209); return Ta + (Tb - Ta) / (Math.cosh(m * 0.04) + hk * Math.sinh(m * 0.04)); }
@@ -31,9 +30,8 @@ function finTip(Tb = 80, Ta = 25, hc = 25) { const P = 2 * (0.05 + 0.002), A = 0
 const live1 = (list) => { const l = (list || []).filter((x) => x && !x.off); return l.length === 1 ? l[0] : null; };
 const tipForce = (c) => { const l = live1(c.loads); return l && l.region === "face:+X" && l.mode === "force" && l.dir === "-Z" ? l.F : null; };
 const finCase = (c) => { const t = live1(c.fixedT); return t && t.region === "face:-X" && c.conv && c.conv.on && c.conv.h > 0 ? { Tb: t.T, Ta: c.conv.Tamb, hc: c.conv.h } : null; };
-const heatUp = (c) => (c.thermo && c.thermo.uniform ? Math.abs(c.thermo.T - c.thermo.Tref) : null);
 const nz = (v, f) => (v === null || v === undefined ? null : f(v));
-const AL6061 = { name: "Aluminium 6061-T6 (bibliothèque)", E: 69000, nu: 0.33, k: 167, rho: 2700, alpha: 23.6e-6, Re: 276 }, BEAM = [{ op: "box", id: "beam", name: "Poutre", size: [1000, 100, 100] }];      // A : the OpenStax rod, 0,30 cm² of section, as a square of 5,477 mm ; CCX_JP : what CalculiX 2.21 printed on JP's beam
+const AL6061 = { name: "Aluminium 6061-T6 (bibliothèque)", E: 69000, nu: 0.33, k: 167, rho: 2700, Re: 276 }, BEAM = [{ op: "box", id: "beam", name: "Poutre", size: [1000, 100, 100] }];      // A : the OpenStax rod, 0,30 cm² of section, as a square of 5,477 mm ; CCX_JP : what CalculiX 2.21 printed on JP's beam
 export const BENCHES = [
   { id: "S-TENSION", ccx: { label: "Déplacement max", unit: "mm", value: 1.795938, read: (r) => r.maxU && r.maxU.value }, kind: "structure", short: "TENSION", title: "Traction — tige d'acier de 2 m qui porte 550 kg", icon: "ruler",
     checks: "Trois appuis de glissement (chaque face −X, −Y, −Z tenue dans son seul axe : la section reste libre de se contracter), une force répartie sur une face ; contrainte et allongement uniformes.",
@@ -80,7 +78,7 @@ export const BENCHES = [
     checks: "Une température imposée (la base de l'ailette, face −X), une convection sur toutes les autres faces, bout compris ; deux cubes dans l'épaisseur. Toute plateforme thermique la refait : une température sur une face, un coefficient d'échange sur les autres.",
     formula: { name: "Ailette droite à section constante, bout convectif : θ(L) / θb = 1 / [cosh mL + (h / m k) sinh mL], m = √(h P / k A), θ = T − T∞", where: "Incropera, Fundamentals of Heat and Mass Transfer, § 3.6 (ailette de section uniforme, table 3.4, cas A — formule fermée de manuel, citée de mémoire)", leaves: "L'ailette est à une dimension : le nombre de Biot h (t / 2) / k vaut 0,0001, l'épaisseur est isotherme. Le coefficient h est supposé uniforme sur toute l'ailette ; un vrai flux d'air le fait varier." },
     given: "Une ailette plate d'un dissipateur extrudé : 40 mm de haut (L), 50 mm de long dans le flux d'air, 2 mm d'épaisseur, en aluminium 6063-T5 (k = 209 W/m·K, valeur typique de la bibliothèque). Sa base, sur le module de puissance, à 80 °C ; air forcé à 25 °C, h = 25 W/m²·K sur toutes ses autres faces. m = 11,15 /m, mL = 0,446 : le bout est à 74,72 °C ; l'ailette évacue 5,5 W, efficacité 94 %.",
-    lib: "AL6063-T5", material: { name: "Aluminium 6063-T5 (bibliothèque)", E: 69000, nu: 0.33, k: 209, rho: 2700, alpha: 23.4e-6, Re: 145 },
+    lib: "AL6063-T5", material: { name: "Aluminium 6063-T5 (bibliothèque)", E: 69000, nu: 0.33, k: 209, rho: 2700, Re: 145 },
     features: [{ op: "box", id: "fin", name: "Ailette", size: [40, 50, 2] }],
     case: { kind: "thermal", h: 1, power: [], fixedT: [{ region: "face:-X", T: 80 }], conv: { on: true, h: 25, Tamb: 25 } },
     expect: [{ key: "Ttip", label: "Température en bout d'ailette", unit: "°C", value: finTip(), closed: "T∞ + θb / [cosh mL + (h / m k) sinh mL]", tol: 0.005, read: (r) => r.minT && r.minT.value,
@@ -90,7 +88,7 @@ export const BENCHES = [
     checks: "Une température imposée (face −X), une source de chaleur (face +X), aucune convection : toute la chaleur traverse le barreau.",
     formula: { name: "Loi de Fourier en une dimension, T(+X) = T(−X) + P L / (k A)", where: "Incropera, Fundamentals of Heat and Mass Transfer, chap. 3 (paroi plane, formule fermée)", leaves: "Rien dans ce cas : la conduction y est exactement à une dimension." },
     given: "Barreau de 100 × 10 × 10 mm, k = 200 W/m·K, 10 W sur la face +X, 20 °C sur la face −X : R = L / k A = 50 K/W.",
-    material: { name: "Matière de l'exemple, k = 200 W/m·K", E: 70000, nu: 0.33, k: 200, rho: 2700, alpha: 23e-6, Re: null },
+    material: { name: "Matière de l'exemple, k = 200 W/m·K", E: 70000, nu: 0.33, k: 200, rho: 2700, Re: null },
     features: [{ op: "box", id: "bar", name: "Barreau", size: [100, 10, 10] }],
     case: { kind: "thermal", h: 2, power: [{ region: "face:+X", P: 10 }], fixedT: [{ region: "face:-X", T: 20 }], conv: { on: false, h: 10, Tamb: 25 } },
     expect: [{ key: "Tmax", label: "Température du bout chauffé", unit: "°C", value: 70, closed: "20 + P L / k A", tol: 0.03, note: "la puissance est partagée à parts égales entre les nœuds de la face : ses coins, qui portent moins de matière, chauffent un peu plus que la moyenne — environ 2 % ici", read: (r) => r.maxT && r.maxT.value },
@@ -99,39 +97,11 @@ export const BENCHES = [
     checks: "Une source de chaleur (face −Z), une convection sur toutes les faces exposées, aucune température imposée : la convection seule fixe le niveau.",
     formula: { name: "Bilan de Newton, T = T∞ + P / (h A) ; nombre de Biot ≪ 1, le bloc est presque isotherme", where: "Incropera, Fundamentals of Heat and Mass Transfer, chap. 1 et 5 (loi de refroidissement de Newton, capacité globale)", leaves: "Le petit écart de température dans le bloc (Biot ≈ 0,0002)." },
     given: "Bloc de 50 × 50 × 10 mm, k = 200 W/m·K, 5 W sur la face −Z, h = 10 W/m²·K et T∞ = 25 °C sur ses 7 000 mm² de faces.",
-    material: { name: "Matière de l'exemple, k = 200 W/m·K", E: 70000, nu: 0.33, k: 200, rho: 2700, alpha: 23e-6, Re: null },
+    material: { name: "Matière de l'exemple, k = 200 W/m·K", E: 70000, nu: 0.33, k: 200, rho: 2700, Re: null },
     features: [{ op: "box", id: "block", name: "Bloc", size: [50, 50, 10] }],
     case: { kind: "thermal", h: 2.5, power: [{ region: "face:-Z", P: 5 }], fixedT: [], conv: { on: true, h: 10, Tamb: 25 } },
     expect: [{ key: "Tmax", label: "Température du bloc", unit: "°C", value: 25 + 5 / (10 * 7000e-6), closed: "T∞ + P / h A", tol: 0.01, read: (r) => r.maxT && r.maxT.value },
       { key: "out", label: "Chaleur évacuée par l'air", unit: "W", value: 5, closed: "P (bilan)", tol: 0.001, read: (r) => r.balance && r.balance.out }] },
-  /* the example of the screen in thermal stress : a copper busbar held between two terminals (JP, même message) */
-  { id: "TM-BUSBAR", ccx: { label: "Déplacement max", unit: "mm", value: CCX_TM, read: (r) => r.maxU && r.maxU.value }, kind: "thermo", short: "BUSBAR", title: "Thermo-mécanique — busbar en cuivre bridé entre deux bornes, chauffé de 60 K", icon: "bolt",
-    checks: "Les deux bouts tenus dans l'axe X par les bornes (appuis de glissement : la section reste libre de s'élargir), une face −Y et une face −Z tenues chacune dans leur axe ; une température uniforme et une température de montage. Toute plateforme thermo-mécanique la refait : des appuis « roller / slider » et une charge thermique.",
-    formula: { name: "Contrainte thermique d'une barre bridée, σ = −E α ΔT (compression) ; l'effort sur chaque borne F = σ A ; la section s'élargit librement de (1 + ν) α ΔT", where: "OpenStax, University Physics, Volume 2, § 1.3 (contrainte thermique, F / A = Y α ΔT — la page lue de l'exemple des dalles) ; l'élargissement par la loi de Hooke en trois dimensions", leaves: "Des bornes parfaitement rigides : une vraie borne cède un peu, et l'effort baisse d'autant. Rien d'autre : la contrainte est uniforme et la solution exacte est dans l'espace de l'élément." },
-    given: "Un busbar de 200 × 30 × 5 mm en cuivre C110 (E = 117 GPa, ν = 0,34, α = 17 µm/m·K, valeurs typiques de la bibliothèque), serré à 25 °C entre deux bornes qui ne bougent pas, à 85 °C en service. σ = 117 000 × 17 × 10⁻⁶ × 60 = 119,3 MPa en compression — sous la limite typique de 250 MPa du demi-dur ; mais chaque borne reçoit σ A = 119,3 × 150 = 17,9 kN, de quoi arracher la borne d'une cellule ou d'un module : d'où les tresses, les lyres et les busbars souples.",
-    lib: "CU-C110", material: { name: "Cuivre C110 (bibliothèque)", E: 117000, nu: 0.34, k: 388, rho: 8890, alpha: 17e-6, Re: 250 },
-    features: [{ op: "box", id: "bar", name: "Busbar", size: [200, 30, 5] }],
-    case: { kind: "thermo", h: 2.5, fixed: [slide("-X", 0), slide("+X", 0), slide("-Y", 1), slide("-Z", 2)], thermo: { uniform: true, T: 85, Tref: 25 } },
-    expect: [{ key: "sigma", label: "Contrainte de compression (Von Mises)", unit: "MPa", value: 117000 * 17e-6 * 60, closed: "E α ΔT", tol: 0.005, read: (r) => r.maxVm && r.maxVm.value, follows: ["thermo"], forCase: (c) => nz(heatUp(c), (d) => 117000 * 17e-6 * d) },
-      { key: "F", label: "Effort sur chaque borne (selon X)", unit: "N", value: 117000 * 17e-6 * 60 * 150, closed: "E α ΔT A", tol: 0.005, read: (r) => r.reactions && r.reactions[0] && Math.abs(r.reactions[0][0]), follows: ["thermo"], forCase: (c) => nz(heatUp(c), (d) => 117000 * 17e-6 * d * 150) },
-      { key: "u", label: "Déplacement max (coin libre, en Y et Z)", unit: "mm", value: 1.34 * 17e-6 * 60 * Math.hypot(30, 5), closed: "(1 + ν) α ΔT √(b² + t²)", tol: 0.005, read: (r) => r.maxU && r.maxU.value, follows: ["thermo"], forCase: (c) => nz(heatUp(c), (d) => 1.34 * 17e-6 * d * Math.hypot(30, 5)) }] },
-  { id: "TM-BLOCKED", ccx: { label: "Déplacement max", unit: "mm", value: 0.1344069, read: (r) => r.maxU && r.maxU.value }, kind: "thermo", short: "BLOCKED", title: "Dilatation empêchée — dalles de béton posées sans jeu, de 5 °C à 38 °C", icon: "bolt",
-    checks: "Les deux bouts tenus dans l'axe (glissement), deux faces tenues chacune dans leur axe : la dilatation est empêchée selon X seulement ; température uniforme et température de montage.",
-    source: OX("University Physics, Volume 2", "university-physics-volume-2/pages/1-3-thermal-expansion", "§ 1.3, Example 1.4"),
-    given: "Dalles qui ne peuvent pas se dilater, posées à 5 °C, à 38 °C en été ; Y = 20 × 10⁹ N/m², α = 12 × 10⁻⁶ /°C. Ici un bloc de 1 000 × 200 × 200 mm ; la contrainte ne dépend pas des dimensions (ν n'est pas donné : 0,2).",
-    material: { name: "Béton, Y = 20 GPa, α = 12 µm/m·K (la source)", E: 20000, nu: 0.2, k: 1, rho: 2400, alpha: 12e-6, Re: null },
-    features: [{ op: "box", id: "slab", name: "Dalle", size: [1000, 200, 200] }],
-    case: { kind: "thermo", h: 50, fixed: [slide("-X", 0), slide("+X", 0), slide("-Y", 1), slide("-Z", 2)], thermo: { uniform: true, T: 38, Tref: 5 } },
-    expect: [{ key: "sigma", label: "Contrainte de compression", unit: "MPa", value: 7.9, printed: "7.9 × 10⁶ N/m²", tol: 0.02, read: (r) => r.maxVm && r.maxVm.value }] },
-  { id: "TM-FREE", ccx: { label: "Déplacement max", unit: "mm", value: 0.2680445, read: (r) => r.maxU && r.maxU.value }, kind: "thermo", short: "FREE", title: "Dilatation libre — bloc chauffé de 100 K, tenu sans être bridé", icon: "thermal",
-    checks: "Un appui isostatique : trois faces (−X, −Y, −Z) tenues chacune dans leur seul axe — le bloc ne peut ni glisser ni tourner, et rien ne l'empêche de se dilater ; aucune contrainte ne doit naître.",
-    formula: { name: "Dilatation libre, δ = α ΔT L dans chaque direction, σ = 0", where: "Loi de dilatation linéaire (formule fermée de manuel)", leaves: "Rien : la solution exacte est dans l'espace de l'élément." },
-    given: "Bloc de 100 × 50 × 20 mm, α = 23,6 µm/m·K, monté à 20 °C, porté à 120 °C ; le coin opposé aux trois faces tenues s'écarte de (0,236 ; 0,118 ; 0,047) mm.",
-    material: { name: "Aluminium (valeurs de l'exemple)", E: 69000, nu: 0.33, k: 167, rho: 2700, alpha: 23.6e-6, Re: 276 },
-    features: [{ op: "box", id: "block", name: "Bloc", size: [100, 50, 20] }],
-    case: { kind: "thermo", h: 5, fixed: [slide("-X", 0), slide("-Y", 1), slide("-Z", 2)], thermo: { uniform: true, T: 120, Tref: 20 } },
-    expect: [{ key: "u", label: "Déplacement du coin opposé", unit: "mm", value: 23.6e-6 * 100 * Math.hypot(100, 50, 20), closed: "α ΔT √(Lx² + Ly² + Lz²)", tol: 0.005, read: (r) => r.maxU && r.maxU.value },
-      { key: "sigma", label: "Contrainte (aucune)", unit: "MPa", value: 0, closed: "0", abs: 0.05, read: (r) => r.maxVm && r.maxVm.value }] },
 ];
 /** How the examples were replayed in another code : CalculiX 2.21 (C3D8I in structure, C3D8 in heat), the deck of this platform, the same
     mesh — run during the development (tools/fea_ccx_check.mjs) ; `ccx.value` is what CalculiX printed, to 7 significant digits. */
@@ -140,9 +110,9 @@ export const benchById = (id) => BENCHES.find((b) => b.id === id) || null;
 /** The examples the Simulation offers, one per physics (JP, 28 novembre 2026 : « mettre 1 seul exemple, qu'on loade avec ses conditions FEA, sa
     géométrie 3D et son mesh, faire rouler dans Orbit, puis prendre le code pour une autre plateforme » ; 29 novembre : « des exemples FEA simples
     de thermique aussi et stress thermique… des cas simples de l'industrie plus parlants… c'est un cas simple pour le stress seulement ») : the
-    cantilever (structure — Onshape and SolidWorks redo it), the fin of a heat sink (heat), the copper busbar held between two terminals
-    (thermal stress) ; no symmetry, so that every platform can redo them. The others stay here : the tests and tools/fea_ccx_check.mjs replay them. */
-export const BENCH_SHOWN = { structure: "S-CANTILEVER", thermal: "T-HEATSINK", thermo: "TM-BUSBAR" };
+    cantilever (structure — Onshape and SolidWorks redo it), the fin of a heat sink (heat) — the copper busbar of the thermal stress left
+    with the thermo-mechanics in v0.350.0 (JP, 7 décembre 2026) ; no symmetry, so that every platform can redo them. The others stay here : the tests and tools/fea_ccx_check.mjs replay them. */
+export const BENCH_SHOWN = { structure: "S-CANTILEVER", thermal: "T-HEATSINK" };
 export const BENCH_MAIN = BENCH_SHOWN.structure;
 /** The id of the part of an example. */
 export const benchPartId = (b) => `MS-BENCH-${b.short}`;
@@ -151,7 +121,7 @@ export const benchOf = (part) => (part && part.study && part.study.bench ? bench
 /** The material the Simulation takes for a simplified model that brings its own values (an example), or null : the library's. */
 export function studyMaterial(part) {
   const m = part && part.study && part.study.material; if (!m || !(m.E > 0)) return null;
-  return { id: "study", name: m.name || "Matière de l'exemple", E: m.E, nu: m.nu, k: m.k, rho: m.rho, Re: m.Re || null, alpha: m.alpha || 0, known: true, own: true };
+  return { id: "study", name: m.name || "Matière de l'exemple", E: m.E, nu: m.nu, k: m.k, rho: m.rho, Re: m.Re || null, known: true, own: true };
 }
 
 /** An example made into a part and its load case, as putStudy (analysis/physics/to_fea.js) puts them in a project. → { id, part, case } */
@@ -172,14 +142,14 @@ const pickKeys = (x, keys) => (typeof x === "string" ? x : Object.fromEntries(ke
 const sameList = (a, b, keys) => JSON.stringify(live(a).map((x) => pickKeys(x, keys))) === JSON.stringify(live(b).map((x) => pickKeys(x, keys)));
 const fr = (v) => String(Math.round(v * 1000) / 1000).replace(".", ",");
 const one = (list) => { const l = live(list); return l.length === 1 ? l[0] : null; };
-const KIND_FR = { structure: "structure", thermal: "thermique", thermo: "thermo-mécanique" };
+const KIND_FR = { structure: "structure", thermal: "thermique" };
 /** What differs between the example and what the screen holds — the part and its case. → [{ level: "case" | "mesh", key, text }] : « case »,
     the result is no longer the example's (its expected value does not hold) ; « mesh », only the size of the cubes changed (the expected value
     holds, CalculiX's is that of the example's mesh). part : the part in the project ; st : the case on the screen. Pure. */
 export function benchDrift(b, part, st) {
   const out = [], add = (level, key, text) => out.push({ level, key, text }), c = b.case;
   if (part && JSON.stringify((part.features || []).map(({ off, ...f }) => f)) !== JSON.stringify(b.features)) add("case", "shape", "la géométrie de la pièce n'est plus celle de l'exemple");
-  const m = part && part.study && part.study.material; if (!m || ["E", "nu", "k", "alpha"].some((k) => m[k] !== b.material[k])) add("case", "matter", "la matière n'est plus celle de l'exemple");
+  const m = part && part.study && part.study.material; if (!m || ["E", "nu", "k"].some((k) => m[k] !== b.material[k])) add("case", "matter", "la matière n'est plus celle de l'exemple");
   if (!st) return out;
   if (st.kind !== c.kind) { add("case", "kind", `physique ${KIND_FR[st.kind] || st.kind} au lieu de ${KIND_FR[c.kind]}`); return out; }
   if (!sameList(st.fixed, c.fixed, ["region", "dofs"])) add("case", "fixed", "les appuis ont changé");
@@ -189,7 +159,6 @@ export function benchDrift(b, part, st) {
     if (!sameList(st.fixedT, c.fixedT, ["region", "T"])) { const a = one(st.fixedT), x = one(c.fixedT); add("case", "fixedT", a && x && a.region === x.region ? `température imposée de ${fr(a.T)} °C au lieu de ${fr(x.T)} °C` : "les températures imposées ont changé"); }
     const v = st.conv || {}, w = c.conv; if (!!v.on !== !!w.on || (w.on && (v.h !== w.h || v.Tamb !== w.Tamb))) add("case", "conv", w.on ? `convection ${v.on ? `h = ${fr(v.h)} W/m²·K, T∞ = ${fr(v.Tamb)} °C` : "à Off"} au lieu de h = ${fr(w.h)} W/m²·K, T∞ = ${fr(w.Tamb)} °C` : "une convection a été ajoutée");
   }
-  if (c.kind === "thermo") { const v = st.thermo || {}, w = c.thermo; if (v.uniform !== w.uniform || v.T !== w.T || v.Tref !== w.Tref) add("case", "thermo", v.uniform ? `pièce à ${fr(v.T)} °C montée à ${fr(v.Tref)} °C au lieu de ${fr(w.T)} °C montée à ${fr(w.Tref)} °C` : "la charge thermique n'est plus uniforme"); }
   if (live(st.cuts).length !== live(c.cuts).length || !sameList(st.cuts, c.cuts, ["axis", "at", "keep", "bc"])) add("case", "cuts", "des plans de coupe ou de symétrie ont changé");
   if (live(st.zones).length) add("case", "zones", "une zone de raffinement est à On : le maillage n'est plus uniforme");
   if (Number(st.h) !== c.h) add("mesh", "h", `maillage ${Number(st.h) > 0 ? `de h = ${fr(st.h)} mm` : "automatique"} au lieu de h = ${fr(c.h)} mm — la valeur de CalculiX est celle de h = ${fr(c.h)} mm`);

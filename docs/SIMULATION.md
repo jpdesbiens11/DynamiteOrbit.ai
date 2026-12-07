@@ -1,9 +1,15 @@
 # Simulation — des éléments finis volontairement simples
 
 La brique **Simulation** (onglet Physique → Simulation) calcule en quelques secondes les déformations, les contraintes
-ou les températures d'une pièce ou d'un assemblage — et, en **thermo-mécanique**, ce que la température fait à une
-pièce tenue. Elle vise **80 % de la réalité ou mieux**, pas la dernière
+ou les températures d'une pièce ou d'un assemblage. Elle vise **80 % de la réalité ou mieux**, pas la dernière
 décimale : assez pour décider de commander le prototype, pas pour signer une note de calcul.
+
+**La thermo-mécanique a été retirée en v0.350.0** (JP, 7 décembre 2026 : « Tu peux enlever la partie thermal dilation please, the
+exemple and function is confusing and not used that much in the industry »). Plus de physique « Thermo-mécanique », plus d'exemple du
+busbar ni des dalles, plus de charge α ΔT dans le solveur, ni dans le script ni dans les fichiers APDL, CalculiX et Nastran. Un cas
+gardé avant s'ouvre en Thermique, et l'écran le dit ; ses appuis et ses efforts restent pour un calcul de structure ; une simulation
+thermo-mécanique gardée au rapport y reste, marquée « calcul gardé avant v0.350.0 ». Le mot `KIND thermo` et le mot `THERMAL` du
+script sont refusés avec cette phrase.
 
 Elle ne remplace pas le calcul à la main ; elle le suit. L'écran écrit d'abord **l'estimation analytique** du modèle
 simple équivalent, puis lance la simulation, puis compare les deux.
@@ -26,10 +32,6 @@ raffinement » ; les types du cas de charge (Appuis, Efforts, Sources…) se rep
    - thermique : **conduction 1-D** vers une face tenue en température (ΔT = P L / k A), ou **bilan global de
      convection** (T = T∞ + P / h A) avec le **nombre de Biot**, qui dit si la pièce est quasi isotherme — auquel cas
      le bilan à la main suffit presque ;
-   - thermo-mécanique : la **dilatation libre** (δ = α ΔT L), la **borne de bridage** (σ = E α ΔT si la dilatation
-     est totalement empêchée dans une direction, E α ΔT / (1 − ν) dans deux), la contrainte due au seul **écart de
-     température interne** (σ ≈ E α ΔT / 2 (1 − ν)) et, entre matériaux différents collés, le **bilame de
-     Timoshenko** : contrainte à la jonction (σ ≈ E Δα ΔT / 2) et courbure de l'empilage (κ ≤ 3 Δα ΔT / 2 t).
 2. **La simulation.** Un clic ; le solveur tourne à côté de la page, qui reste utilisable.
 3. **Le recoupement.** Un tableau « à la main / simulation / écart » et un verdict :
    - écart de 20 % ou moins : **concordant**, le résultat est crédible ;
@@ -39,18 +41,7 @@ raffinement » ; les types du cas de charge (Appuis, Efforts, Sources…) se rep
 Une simulation gardée (« Ajouter au rapport ») entre dans le rapport de revue avec son estimation, son résultat et
 son écart.
 
-Trois précisions qui comptent :
-
-- **Une borne se lit comme une borne.** En thermo-mécanique, E α ΔT / (1 − ν) est le maximum possible **au cœur de
-  la pièce**, loin des appuis : la simulation doit rester dessous, et le rapport contrainte au cœur / borne donne le
-  **taux de bridage** réel de la pièce. Une pièce tenue d'un seul côté doit, elle, se dilater de α ΔT L à 20 % près.
-- **Près d'un appui qui bloque la dilatation, la contrainte dépasse cette borne** : l'effort de bridage de toute la
-  pièce passe par quelques vis. L'écran l'affiche à part, avec la pointe, et rappelle le remède : un trou de passage
-  ou un appui glissant.
-- **Plusieurs matériaux : une fourchette.** Le déplacement attendu va de la dilatation du matériau le plus stable à
-  celle du matériau qui se dilate le plus, augmentée de la flèche du bilame le plus défavorable (κ L² / 2, avec
-  l'épaisseur moyenne de matière de l'empilage). La simulation **colle** les pièces : l'effet bilame y est entier,
-  alors que des pièces vissées glissent un peu — la courbure réelle est plus faible.
+Deux précisions qui comptent :
 
 - **Une fourchette quand les appuis sont vissés.** Une pièce tenue par des vis de part et d'autre de l'effort est une
   poutre sur deux appuis, quelque part entre l'appui simple et l'encastrement : l'estimation donne les deux bornes, et
@@ -314,7 +305,7 @@ corps auquel on pense (`faceOn`).
 | Élément | hexaèdre à 8 nœuds **à modes incompatibles** (Wilson, Taylor) | hexaèdre à 8 nœuds trilinéaire |
 | Inconnues | 3 déplacements par nœud | 1 température par nœud |
 | Pourquoi | l'hexaèdre ordinaire est beaucoup trop raide en flexion ; les modes incompatibles rendent la flexion juste **même avec un seul élément dans l'épaisseur** | suffisant pour la conduction |
-| Conditions aux frontières | encastrement, ou appui par direction ; force de direction quelconque répartie sur une région ; pression sur une face ; **champ de température** (dilatation α (T − T de montage)) | température imposée ; puissance sur une région ; convection (h, T∞) sur les faces exposées |
+| Conditions aux frontières | encastrement, ou appui par direction ; force de direction quelconque répartie sur une région ; pression sur une face | température imposée ; puissance sur une région ; convection (h, T∞) sur les faces exposées |
 | Résultat | déplacements, contrainte de von Mises aux nœuds, réaction d'appui | températures, bilan de puissance |
 
 Le système est résolu par un **gradient conjugué préconditionné** (diagonale), sans jamais assembler la matrice :
@@ -470,8 +461,8 @@ thermique montrera, dit avant que le banc existe : de quoi choisir où instrumen
 
 | Instrument | Étiquette | Se lit sur | Lecture |
 |---|---|---|---|
-| **Temperature sensor** (capteur de température) | TC1, TC2… | un résultat thermique, ou thermo-mécanique avec sources | la température au point, en °C |
-| **Strain gauge** (jauge de déformation) | SG1, SG2… | un résultat de structure ou thermo-mécanique | l'allongement le long de son axe, en µm/m (10⁻⁶, la « microdéformation » des instruments) ; positif : la matière s'allonge |
+| **Temperature sensor** (capteur de température) | TC1, TC2… | un résultat thermique | la température au point, en °C |
+| **Strain gauge** (jauge de déformation) | SG1, SG2… | un résultat de structure | l'allongement le long de son axe, en µm/m (10⁻⁶, la « microdéformation » des instruments) ; positif : la matière s'allonge |
 | **Rosette 0°/45°/90°** (rosette rectangulaire) | une jauge à trois grilles | les mêmes | les deux déformations principales ε1, ε2, l'angle de ε1 depuis la grille à 0° ; en structure, les contraintes σ1, σ2 et von Mises de la surface |
 
 ### Poser, régler
@@ -498,8 +489,7 @@ devient pas « d'avant ». Ctrl + Z ramène l'instrument, pas le résultat.
   produit, ils ne sont pas le produit — par l'interpolation trilinéaire de ses huit nœuds, celle que le solveur suppose.
   La carte dit quand la lecture vient d'un cube voisin, et à quelle distance.
 - Une jauge lit `d · ∇u · d` : l'allongement d'une courte ligne le long de son axe `d`, tiré des déplacements des
-  nœuds. C'est la **déformation totale** — en thermo-mécanique, la dilatation y est comprise, comme sur une vraie jauge
-  non compensée.
+  nœuds. C'est la **déformation totale** — comme sur une vraie jauge.
 - Derrière un **plan de symétrie**, l'instrument est lu à son image (et l'axe d'une jauge avec lui) ; derrière une
   **coupe** simple, rien n'est calculé : la carte le dit.
 - Dans une **zone de raffinement**, il est lu sur les cubes fins.
@@ -586,7 +576,7 @@ code de simulation pour une autre plateforme et aller le faire tourner ailleurs 
 cas simples de l'industrie plus parlants en fait, je ne t'ai pas demandé de rester sur la poutre… c'est un cas simple pour le stress
 seulement ».
 
-Sous le maillage, dans le groupe « Modèle », **trois boutons — Structure, Thermique, Thermo-mécanique** — chargent chacun un exemple
+Sous le maillage, dans le groupe « Modèle », **deux boutons — Structure, Thermique** — chargent chacun un exemple
 (`BENCH_SHOWN` de `analysis/fea/bench.js`), un cas simple que l'on rencontre en conception, avec une réponse de manuel, sans symétrie
 (toute plateforme les refait), le maillage tapé :
 
@@ -594,14 +584,12 @@ Sous le maillage, dans le groupe « Modèle », **trois boutons — Structure, T
 |---|---|---|---|---|
 | **Structure** | **la poutre console de JP** (« fait alu 6061-T6, 100 × 100 × 1000 mm avec 1000 N en bout, je sais le résultat attendu, 0,58 mm ») : encastrée en −X, 1000 N vers −Z sur la face +X ; cubes de 10 mm | flèche 0,58 mm (F L³ / 3 E I = 0,5797 mm) | 0,5806 mm (+0,1 %) | 0,5806495 mm |
 | **Thermique** | **l'ailette d'un dissipateur extrudé** : 40 mm de haut, 50 mm dans le flux d'air, 2 mm d'épaisseur, aluminium 6063-T5 (k = 209 W/m·K) ; base à 80 °C (sur le module de puissance), air forcé à 25 °C, h = 25 W/m²·K ; cubes de 1 mm | bout à 74,72 °C (ailette à bout convectif, Incropera § 3.6) ; 5,5 W évacués, efficacité 94 % | 74,67 °C (−0,07 %) | 74,67267 °C |
-| **Thermo-mécanique** | **un busbar en cuivre C110 bridé entre deux bornes** : 200 × 30 × 5 mm, serré à 25 °C, 85 °C en service ; cubes de 2,5 mm | σ = E α ΔT = 119,3 MPa ; **17,9 kN sur chaque borne** (σ A) ; la section s'élargit de (1 + ν) α ΔT | 119,3 MPa ; 17 901 N ; 0,04157 mm | 0,0415696 mm |
 
-Le busbar dit pourquoi l'industrie met des tresses, des lyres et des busbars souples : 119 MPa restent sous la limite typique du cuivre
-demi-dur (250 MPa), mais 17,9 kN arracheraient la borne d'une cellule ou d'un module. L'effort par borne se lit sur l'appui de la face −X :
-le résultat de la Simulation porte désormais les réactions appui par appui (`reactions`), pas seulement leur somme.
+(Le busbar en cuivre bridé, exemple de la thermo-mécanique, est parti avec elle en v0.350.0.) L'effort sur chaque appui se lit
+dans le résultat (`reactions`), pas seulement leur somme.
 
-Toutes les plateformes refont la structure (Onshape ne fait ni thermique ni symétrie) ; la thermique et la thermo-mécanique se refont
-dans Ansys (APDL ou Workbench), CalculiX, SolidWorks Simulation (Thermal), Altair Inspire — la thermo-mécanique aussi dans Nastran.
+Toutes les plateformes refont la structure (Onshape ne fait ni thermique ni symétrie) ; la thermique se refait
+dans Ansys (APDL ou Workbench), CalculiX, SolidWorks Simulation (Thermal), Altair Inspire.
 **L'ailette et CalculiX diffèrent de 0,0002 %** : Orbit pose la convection d'une face par quarts sur ses quatre coins, CalculiX l'intègre
 sur la face (`*FILM`) ; sur un bloc presque isotherme (l'exemple de convection) les deux coïncident, le long d'une ailette la
 température varie d'un coin à l'autre. C'est dit sous l'exemple.
@@ -623,14 +611,14 @@ chaque grandeur passe à « cas changé » au lieu d'un pourcentage, et le guide
 10 mm, ou le maillage automatique) : la valeur attendue reste, celle de CalculiX est celle de h = 10 mm. « Remettre l'exemple » recharge
 la pièce, son cas et son maillage, en une étape annulable.
 
-**L'attendu suit vos valeurs** (JP, 30 novembre 2026, sur le busbar porté à 60 °C au lieu de 85 °C : « je ne vois pas la force finale de ce
+**L'attendu suit vos valeurs** (JP, 30 novembre 2026, sur le busbar — exemple retiré depuis — porté à 60 °C au lieu de 85 °C : « je ne vois pas la force finale de ce
 modèle… et je ne vois pas d'erreur ») : quand le cas change seulement là où la formule de l'exemple peut suivre (`follows`, `forCase` de
-chaque attendu) — l'échauffement du busbar (σ = E α ΔT, F = σ A), l'effort en bout de la poutre (F L³ / 3 E I), la base et l'air de l'ailette —,
+chaque attendu) — l'effort en bout de la poutre (F L³ / 3 E I), la base et l'air de l'ailette —,
 l'attendu est recalculé avec les valeurs du cas, « attendu pour ce cas », et l'écart reste lisible ; un autre changement (un appui retiré, la
 géométrie, la matière) rend la ligne « cas changé », non comparable. Le changement est dit à côté de l'écart, à l'étape 2, et en tête du
-volet. Les 69,6 MPa et 10 442 N de la capture étaient justes : 117 000 × 17 × 10⁻⁶ × 35 K.
+volet.
 
-**L'effort sur chaque appui** est dans tout résultat de structure ou thermo-mécanique : le plus grand en chiffre (« Effort sur un appui »),
+**L'effort sur chaque appui** est dans tout résultat de structure : le plus grand en chiffre (« Effort sur un appui »),
 puis chacun selon X, Y et Z (`supportForces` de `analysis/fea/summary.js`, les réactions appui par appui du solveur) — ce que la pièce reçoit
 de chaque appui ; une borne, une vis ou un mur en reçoit autant, en sens inverse.
 
@@ -639,9 +627,9 @@ faisant : une température imposée et une convection à une autre température 
 
 **Les cas publiés que le solveur rejoue en petit maillage** (la tige d'OpenStax, le barreau rond de MechaniCalc…) ont quitté la marge
 de la Simulation : ils sont dans l'Aide (`#/help/validation`), un lien du groupe « La méthode » y mène, et les Modèles analytiques
-gardent les leurs. **Les sept autres exemples** (traction, la petite poutre d'acier de 200 × 20 × 10 mm — l'exemple d'avant —, plaque sur un quart
-par deux symétries, conduction, convection, dilatation empêchée des dalles et libre) restent dans le code (`BENCHES` de `analysis/fea/bench.js`) : les essais et `tools/fea_ccx_check.mjs` les rejouent,
-contre leur valeur attendue et contre CalculiX ; l'écran en montre trois (`BENCH_SHOWN`).
+gardent les leurs. **Les cinq autres exemples** (traction, la petite poutre d'acier de 200 × 20 × 10 mm — l'exemple d'avant —, plaque sur un quart
+par deux symétries, conduction, convection) restent dans le code (`BENCHES` de `analysis/fea/bench.js`) : les essais et `tools/fea_ccx_check.mjs` les rejouent,
+contre leur valeur attendue et contre CalculiX ; l'écran en montre deux (`BENCH_SHOWN`).
 
 Les valeurs de matière de l'exemple sont les siennes (`study.material`) ; c'est un modèle simplifié (`study.bench`), rangé avec les
 autres dans l'Atelier ; le recharger le remet à neuf. Code : `web/js/analysis/fea/bench.js`, écran `web/js/modules/fea_bench.js`.
@@ -650,14 +638,14 @@ autres dans l'Atelier ; le recharger le remet à neuf. Code : `web/js/analysis/f
 
 Le groupe « Code pour un autre logiciel », dans le volet de droite de toute simulation, écrit le cas **tel qu'Orbit le résout** —
 mêmes nœuds, mêmes cubes, chaque direction tenue de chaque nœud (appuis et plans de symétrie), chaque force nodale, chaque
-température imposée, flux et face convectée, les températures d'un cas thermo-mécanique — dans le langage d'un autre code. Ce qui
+température imposée, flux et face convectée, — dans le langage d'un autre code. Ce qui
 diffère alors est l'élément et le solveur : c'est ce que l'on vérifie.
 
 | Cible | Fichier | Élément | Physiques |
 |---|---|---|---|
 | **Ansys Mechanical APDL** | `.mac` (batch, ou `/INPUT`) | SOLID185, KEYOPT(2) = 3 (simplified enhanced strain : modes incompatibles) ; SOLID70 en thermique | les trois |
 | **CalculiX** (libre) · proche d'Abaqus/Standard | `.inp` | C3D8I (modes incompatibles) ; C3D8 en thermique, la température au ddl 11 (Abaqus : DC3D8) | les trois |
-| **Nastran** (MSC, Simcenter) · **Altair OptiStruct** | `.bdf` (SOL 101) | CHEXA — la formulation se choisit dans PSOLID, selon le solveur | structure, thermo-mécanique |
+| **Nastran** (MSC, Simcenter) · **Altair OptiStruct** | `.bdf` (SOL 101) | CHEXA — la formulation se choisit dans PSOLID, selon le solveur | structure |
 | **Onshape** | FeatureScript `.fs` (la pièce) + fiche `.md` (la simulation, à la main) | (maillage de l'outil) | structure |
 | **SolidWorks Simulation, Altair Inspire, Ansys Workbench** | fiche `.md` | (maillage en tétraèdres de l'outil) | les trois |
 
@@ -682,7 +670,7 @@ lecture de l'aide : à essayer), les loads, ce qui n'a pas d'équivalent, les va
 - **Les outils à interface** maillent en tétraèdres : la même taille h ne fait pas le même maillage. La fiche le dit ; pour un
   maillage identique nœud pour nœud, prendre les fichiers d'entrée. Altair : OptiStruct lit le `.bdf`, HyperMesh l'importe.
 - **Vérifié** (`tests/node/fea_bench_deck.test.mjs`) : chaque fichier APDL, **relu par le solveur d'Orbit**, redonne son résultat à
-  10⁻⁶ près — en structure, en thermo-mécanique, sur un quart par deux symétries, en thermique avec convection : il porte bien le
+  10⁻⁶ près — en structure, sur un quart par deux symétries, en thermique avec convection : il porte bien le
   même problème discret. Les fichiers CalculiX et Nastran portent les mêmes nœuds, cubes, appuis et forces ; ceux de Nastran tiennent
   dans les 80 colonnes du format fixe.
 - **Lu** pour écrire les fichiers : l'aide d'Ansys 18.2 (copie publique) — la numérotation des faces de SOLID185 et SOLID70, `SFE,CONV`
@@ -690,14 +678,13 @@ lecture de l'aide : à essayer), les loads, ce qui n'a pas d'équivalent, les va
   la 2 (« enhanced strain ») y est décrite — 9 ddl internes contre le shear locking, soit les modes incompatibles, et 4 contre le
   volumetric locking ; le fichier dit d'essayer les deux. Le manuel de CalculiX (copies publiques des versions 2.5 et 2.7) — C3D8I
   (« incompatible mode eight-node brick », version de Taylor), les faces F1 à F6, `*FILM`, `*CFLUX` et `*BOUNDARY` (ddl 11),
-  `*EXPANSION, ZERO`, `*NODE PRINT, TOTALS=ONLY`. **Non lu** : la documentation de Nastran et d'OptiStruct (aucune copie publique
+  `*NODE PRINT, TOTALS=ONLY`. **Non lu** : la documentation de Nastran et d'OptiStruct (aucune copie publique
   n'a pu être ouverte) — le fichier Nastran est écrit de l'usage, de mémoire, et le dit.
 - **Refait dans CalculiX 2.21** (le 28 novembre 2026, paquet `calculix-ccx` d'Ubuntu, dans la session de développement) : les
-  fichiers `.inp` des **sept exemples**, lancés par `ccx`, redonnent les **mêmes déplacements et les mêmes températures qu'Orbit — au
+  fichiers `.inp` des exemples (dix avant v0.350.0, sept depuis), lancés par `ccx`, redonnent les **mêmes déplacements et les mêmes températures qu'Orbit — au
   plus 0,00002 % d'écart**, et les mêmes sommes RF par direction (−5 390 N pour la tige, 245,025 N pour le quart de plaque). Même
-  élément (C3D8I, modes incompatibles ; C3D8 en thermique), même maillage : le solveur d'Orbit, ses appuis, ses symétries, sa
-  convection et sa dilatation se comportent comme ceux d'un code du métier. Les quelques centièmes de newton qu'Orbit laisse sur
-  les réactions des cas thermo-mécaniques viennent de la tolérance de son gradient conjugué (10⁻⁶) ; CalculiX résout en direct.
+  élément (C3D8I, modes incompatibles ; C3D8 en thermique), même maillage : le solveur d'Orbit, ses appuis, ses symétries et sa
+  convection se comportent comme ceux d'un code du métier.
 
   | Exemple | Grandeur | Orbit | CalculiX 2.21 |
   |---|---|---|---|
@@ -736,7 +723,7 @@ Le groupe « Script Orbit » du volet de droite ouvre le cas en texte — une li
 
 ```
 PART DRV-BASE
-KIND structure                     # structure | thermal | thermo
+KIND structure                     # structure | thermal
 PARAM L = 160                      # un paramètre de la pièce (un paramètre calculé ne s'écrit pas)
 MATERIAL PC-ABS                    # un nom de la bibliothèque, ou E= nu= k= alpha= rho= Re=
 MESH h=3                           # ou MESH cells=3000
@@ -799,12 +786,6 @@ y est celle que la source imprime. C'est peu, et tout en barreaux : ce que ces c
 | Barre en conduction, 10 W, une face à 20 °C — température de l'autre face | 70,4 °C | 70 °C | +0,5 % |
 | Bloc refroidi par convection — température moyenne | 129,2 °C | 129,2 °C | 0 |
 | Deux matériaux en série — températures d'interface et de bout | — | résistances en série | moins de 2 % |
-| Bloc libre chauffé de 100 K — dilatation selon X, Y, Z | 0,0920 · 0,0460 · 0,0230 mm | α ΔT L | 0 (aucune contrainte) |
-| Barre aluminium bridée entre deux murs, + 100 K — contrainte | 158,7 MPa | E α ΔT = 158,7 MPa | 0 |
-| Lame libre, écart de température dans l'épaisseur — flèche, **un seul cube dans l'épaisseur** | −2,300 mm | κ = α ΔT / t → −2,3 mm | 0 |
-| Bilame, deux couches égales — flèche en bout | 1,534 mm | Timoshenko, 1,5 mm | +2,3 % |
-| Même bilame — contrainte à la jonction | 71,4 MPa | E Δα ΔT / 2 (1 − ν) = 71,4 MPa | 0 |
-| Barre chauffée en bout (champ de température calculé, puis dilatation) — allongement | 0,05746 mm | 0,0575 mm | −0,1 % |
 | Poutre fléchie dans son plan de symétrie, **demi-modèle** — flèche et contrainte de pointe | celles du modèle entier | modèle entier, mêmes cubes | moins de 0,5 % |
 | Plaque encastrée sous pression, **quart de modèle** — flèche au centre | celle du modèle entier | modèle entier, mêmes cubes | moins de 0,2 % |
 | Bloc chauffé, refroidi par convection, **demi-modèle** — températures et bilan | celles du modèle entier, 2,5 W sur 5 | modèle entier | moins de 0,2 % |
@@ -826,14 +807,6 @@ y est celle que la source imprime. C'est peu, et tout en barreaux : ce que ces c
 Un cas de 3 400 cubes (13 400 inconnues) se résout en environ 0,6 s ; une plaque mince tenue par des vis demande
 plus d'itérations (quelques secondes).
 
-Sur le projet de démonstration, en thermo-mécanique (navigateur, de 2 800 à 4 100 cubes, une à deux secondes) :
-
-| Cas | À la main | Simulation | Lecture |
-|---|---|---|---|
-| Capot plastique tenu par quatre vis, porté de 20 à 80 °C | au cœur ≤ 17,6 MPa ; déplacement ≤ 0,83 mm | au cœur 7,2 MPa ; 0,29 mm | bridage 41 % ; 32 MPa près des vis, pointe 52 MPa |
-| Dissipateur tenu par quatre vis, champ de température calculé | au cœur ≤ 37,9 MPa ; ≤ 0,039 mm | au cœur 21,0 MPa ; 0,031 mm | bridage 55 % |
-| Assemblage complet (cuivre, aluminium, FR-4, plastique) tenu par une face, à 80 °C | déplacement de 0,16 à 4,9 mm | 2,6 mm | dans la fourchette ; 13 petits composants laissés de côté |
-
 ## 6 bis. Références : d'où vient la mécanique
 
 Demande de JP (28 novembre 2026) : « a reference section to better understand where you have taken the mechanic of FEA (structural,
@@ -842,7 +815,7 @@ thermal, fluid/CFD, etc.) ». Le groupe « Références », au pied du volet de 
 
 | Étape | Ce que fait le solveur | Sources (et comment elles ont été lues) |
 |---|---|---|
-| Les équations | élasticité linéaire, petits déplacements ; Fourier et Newton en thermique ; dilatation imposée | Zienkiewicz et al. (non lu) ; Incropera (testé) |
+| Les équations | élasticité linéaire, petits déplacements ; Fourier et Newton en thermique | Zienkiewicz et al. (non lu) ; Incropera (testé) |
 | L'élément | hexaèdre à 8 nœuds, neuf modes incompatibles condensés, Gauss 2 × 2 × 2 | Taylor, Beresford, Wilson 1976 et Wilson et al. 1973 (non lus : éditeur fermé) ; le C3D8I de CalculiX et SOLID185 d'Ansys (**lus**, copies publiques) |
 | Le maillage | cubes identiques (voxels), zones de raffinement liées | choix de la plateforme (aucune source revendiquée) |
 | Le solveur | gradient conjugué préconditionné par la diagonale, sans assembler | Shewchuk 1994, § 12 et annexe B3 (**lu**) ; Hestenes et Stiefel 1952 (non lu) |
@@ -861,8 +834,7 @@ Ce que la Simulation ne fait pas, et ce qu'aucune source lue ne couvre, a sa pro
   Une **zone de raffinement** (§ 5) la regarde de plus près, sans la garantir : des cubes, même petits, restent des cubes.
 - **Linéaire, statique, petits déplacements** : pas de plasticité, de flambage, de contact qui s'ouvre, de fatigue,
   de dynamique.
-- **Thermique en régime permanent** seulement ; pas de rayonnement. En thermo-mécanique, les propriétés ne varient
-  pas avec la température et le coefficient de dilatation est isotrope.
+- **Thermique en régime permanent** seulement ; pas de rayonnement. **Plus de thermo-mécanique** (retirée en v0.350.0).
 - **Matériaux isotropes**, valeurs typiques : la fiche de la nuance fait foi.
 - **Parois minces** : il faut au moins un cube dans l'épaisseur, donc beaucoup de cubes pour une grande pièce mince.
 - **Symétries** : planes et parallèles aux faces de l'enveloppe, un plan par axe (jusqu'à un huitième) ; pas de symétrie

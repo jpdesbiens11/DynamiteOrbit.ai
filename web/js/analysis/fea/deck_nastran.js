@@ -1,6 +1,6 @@
 /* DynamiteOrbit.ai — the case of the Simulation as a Nastran bulk data deck (MSC / Simcenter Nastran ; Altair OptiStruct reads the same
-   cards). From deckData (deck.js) : the same nodes and hexahedra as Orbit, the same nodal conditions. Structure and thermo-mechanics
-   (SOL 101, the temperatures as a thermal load) ; a steady heat case is not written in this language here — the APDL and CalculiX
+   cards). From deckData (deck.js) : the same nodes and hexahedra as Orbit, the same nodal conditions. Structure
+   (SOL 101) ; a steady heat case is not written in this language here — the APDL and CalculiX
    decks carry it. The CHEXA formulation (and PSOLID's options for it) differ from one solver to the next : the deck says to choose the
    one closest to an incompatible-modes brick. Real values go in large-field cards (16 characters), integers in small-field ones. Pure. */
 
@@ -16,16 +16,16 @@ export function largeCard(name, fields, mark) {
   fields.forEach((f, i) => { if (i && i % 4 === 0) { const c = `*${mark()}`.slice(0, 8); out.push((line + c).trimEnd()); line = F8(c); } line += F16(f); });
   out.push(line.trimEnd()); return out;
 }
-/** The Nastran bulk data deck (.bdf) of a resolved structural or thermo-mechanical case ; null for a heat case. */
+/** The Nastran bulk data deck (.bdf) of a resolved structural case ; null for a heat case. */
 export function nastranDeck(d) {
   if (d.kind === "thermal") return null;
   let seq = 0; const mark = () => (++seq).toString(36).toUpperCase();      // continuation markers, unique in the deck
   const L = [...deckHead(d, "$", "Nastran (MSC / Simcenter) - Altair OptiStruct"), ...orbitLines(d, "$"),
     "$ Element : CHEXA a 8 noeuds. Choisissez dans PSOLID la formulation la plus proche d'une brique a modes incompatibles (l'element d'Orbit) :",
     "$ les options different d'un solveur a l'autre - voyez sa documentation. Ecrit de memoire, a verifier.",
-    "SOL 101", "CEND", `TITLE = DynamiteOrbit.ai - ${d.name}`, "ECHO = NONE", "SUBCASE 1", "  SPC = 1", "  LOAD = 1", ...(d.kind === "thermo" ? ["  TEMPERATURE(LOAD) = 2"] : []),
+    "SOL 101", "CEND", `TITLE = DynamiteOrbit.ai - ${d.name}`, "ECHO = NONE", "SUBCASE 1", "  SPC = 1", "  LOAD = 1",
     "  DISPLACEMENT = ALL", "  STRESS(PLOT) = ALL", "  SPCFORCES = ALL", "BEGIN BULK", "PARAM   POST    -1"];
-  for (const m of d.mats) L.push(...largeCard("MAT1", [m.id, r16(m.E), "", r16(m.nu), r16((m.rho || 0) * 1e-12), r16(d.kind === "thermo" ? m.alpha || 0 : 0), r16(d.kind === "thermo" ? d.Tref : 0)], mark), `${F8("PSOLID")}${F8(m.id)}${F8(m.id)}`);
+  for (const m of d.mats) L.push(...largeCard("MAT1", [m.id, r16(m.E), "", r16(m.nu), r16((m.rho || 0) * 1e-12), r16(0), r16(0)], mark), `${F8("PSOLID")}${F8(m.id)}${F8(m.id)}`);
   for (let i = 0; i < d.nNodes; i++) L.push(...largeCard("GRID", [i + 1, "", r16(d.nodes[3 * i]), r16(d.nodes[3 * i + 1]), r16(d.nodes[3 * i + 2])], mark));
   for (let e = 0; e < d.nCells; e++) {
     const n = Array.from(d.elems.subarray(8 * e, 8 * e + 8), (k) => k + 1), c = `+H${e + 1}`.slice(0, 8);
@@ -33,10 +33,6 @@ export function nastranDeck(d) {
   }
   for (const [i, ...dd] of d.fixed) { const comp = dd.map((on, k) => (on ? k + 1 : "")).join(""); if (comp) L.push(`${F8("SPC1")}${F8(1)}${F8(comp)}${F8(i + 1)}`); }
   for (const [i, ...f] of d.forces) L.push(...largeCard("FORCE", [1, i + 1, 0, r16(1), r16(f[0]), r16(f[1]), r16(f[2])], mark));
-  if (d.kind === "thermo") {
-    if (d.uniformT !== null) L.push(...largeCard("TEMPD", [2, r16(d.uniformT)], mark));
-    else for (let i = 0; i < d.nNodes; i++) L.push(...largeCard("TEMP", [2, i + 1, r16(d.temps[i])], mark));
-  }
   L.push("ENDDATA");
   return wrapComments(L, "$").join("\n") + "\n";
 }

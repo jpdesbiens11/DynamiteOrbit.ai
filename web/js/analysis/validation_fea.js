@@ -59,22 +59,11 @@ export const FEA_CASES = [
       const g = 1000 * LBF / (alu.rho * 1e-9 * m.volume), r = solveStructure(m, { fixed: [{ face: "-X" }], gravity: [0, 0, -g] });      // the weight of the meshed bar is the load of the source, exactly
       return { tip: -mean(r.u, selectNodes(m, { face: "+X" }), 3, 2), cells: m.nCells };
     } },
-  { id: "fea-blocked-concrete", kind: "fea", model: "fea:thermo", how: "direct", title: "Dalles de béton posées sans jeu, de 5 °C à 38 °C",
-    source: OX("University Physics, Volume 2", "university-physics-volume-2/pages/1-3-thermal-expansion", "§ 1.3, Example 1.4"),
-    given: ["dalles qui ne peuvent pas se dilater", "5 °C à la pose, 38 °C en été", "Y = 20 × 10⁹ N/m²", "α = 12 × 10⁻⁶ /°C"],
-    mesh: "Un bloc de 1000 × 200 × 200 mm, mailles de 100 mm : 40 mailles. Les deux bouts sont tenus dans l'axe, les côtés restent libres ; la source ne donne pas de dimensions, et la contrainte n'en dépend pas.",
-    expect: [{ key: "sigma", label: "Contrainte de compression", unit: "MPa", value: 7.9, printed: "7.9 × 10⁶ N/m²", tol: 0.02, note: "la source imprime deux chiffres" }],
-    solve() {
-      const c = { name: "Concrete", E: 20000, nu: 0.2, k: 1, rho: 2400, alpha: 12e-6 }, m = buildModel({ bodies: [{ name: "Block", ...boxMesh(0, 0, 0, 1000, 200, 200), material: c }], h: 100 });
-      const r = solveStructure(m, { fixed: [slide("-X", 0), slide("+X", 0), slide("-Y", 1), slide("-Z", 2)], thermal: { T: 38, Tref: 5 }, tol: 1e-10 });
-      return { sigma: mean(r.vm, selectNodes(m, { box: [500, 0, 0, 500, 200, 200] })), cells: m.nCells };
-    } },
 ];
 /** What the cases of a family of the simulation leave out. */
 export const FEA_GAPS = {
-  "fea:structure": "La flexion n'est rejouée que sur une section ronde, que les mailles cubiques dessinent en escalier ; aucune plaque, aucune concentration de contrainte, aucun assemblage de plusieurs pièces n'a de cas publié rejoué. Les essais du solveur contre les formules (traction, flexion, plaque, bilame) sont dans tests/node/fea.test.mjs — ce sont des recoupements internes, pas des cas publiés.",
+  "fea:structure": "La flexion n'est rejouée que sur une section ronde, que les mailles cubiques dessinent en escalier ; aucune plaque, aucune concentration de contrainte, aucun assemblage de plusieurs pièces n'a de cas publié rejoué. Les essais du solveur contre les formules (traction, flexion, plaque) sont dans tests/node/fea.test.mjs — ce sont des recoupements internes, pas des cas publiés.",
   "fea:thermal": "La convection n'a pas de cas publié rejoué ; la conduction est rejouée dans une seule direction.",
-  "fea:thermo": "La dilatation libre et le bilame n'ont pas de cas publié rejoué (le solveur les recoupe contre les formules dans ses essais).",
 };
 /** Replay a case of the simulation : what validation.runCase asks for as `solvers.fea`. */
 export const solveFea = (c) => c.solve();

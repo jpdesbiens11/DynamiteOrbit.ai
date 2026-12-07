@@ -28,7 +28,7 @@ test("a size h typed wins over the number of cubes, and builds exactly that size
   const bodies = [{ name: "B", ...boxMesh(0, 0, 0, 100, 20, 10), material: steel }];
   const m = buildModel({ bodies, ...meshSpec({ cells: 500, h: 2.5 }) }); assert.equal(m.grid.h, 2.5); assert.equal(m.nCells, 40 * 8 * 4, "100 × 20 × 10 in cubes of 2,5 mm");
   const fine = buildModel({ bodies, ...meshSpec({ cells: 100000 }) }); assert.ok(fine.nCells > 70000 && fine.nCells < 140000, `the end of the slider : ${fine.nCells} cubes`);
-  assert.deepEqual([dofsOf("structure", 10), dofsOf("thermal", 10), dofsOf("thermo", 10), dofsOf("thermo", 10, true)], [30, 10, 30, 40]);
+  assert.deepEqual([dofsOf("structure", 10), dofsOf("thermal", 10)], [30, 10]);
 });
 
 test("what it costs : an order of magnitude within a factor of two of what was measured, and the guide says it", () => {

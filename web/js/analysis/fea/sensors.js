@@ -27,9 +27,8 @@ export function nextSensorId(list, kind) {
   const tag = SENSOR_KINDS[kind].tag;
   return `${tag}${1 + Math.max(0, ...(list || []).filter((s) => s && String(s.id).startsWith(tag)).map((s) => parseInt(String(s.id).slice(tag.length), 10) || 0))}`;
 }
-/** What the physics of a case can read : a thermal result holds temperatures, a structural one displacements. heat : the case solves a
-    temperature field (thermal, or thermo-mechanical with sources). */
-export const sensorKindsFor = (kind, heat) => (kind === "thermal" ? ["temp"] : kind === "thermo" && heat ? ["gauge", "temp"] : ["gauge"]);
+/** What the physics of a case can read : a thermal result holds temperatures, a structural one displacements. */
+export const sensorKindsFor = (kind) => (kind === "thermal" ? ["temp"] : ["gauge"]);
 /** A new instrument at a point. o : { normal (the face under the point), body (its name) }. The axis of a gauge is an example —
     along the first direction of the face — until the designer turns it or confirms it. */
 export function newSensor(list, kind, at, o = {}) {

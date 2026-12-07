@@ -138,7 +138,7 @@ const reqs = { fr: "Exigences", en: "Requirements", module: "Exigences", brick: 
     ["À quelle discipline — mécanique, électronique, logiciel ; sure : confirmé par une personne", ["alloc"]], ["Lues par la machine, décidées au projet", ["oracles", "decided"]], ["Ses lectures", ["loads"]]],
   kids: { rows: { word: "req", head: ["key"], first: ["external_id", "kind", "title", "statement", "status"] }, alloc: { word: "alloc", keyed: true }, loads: { word: "load" } } };
 const loadcase = { fr: "Cas de charge", en: "Load case", module: "Simulation", brick: "B7",
-  sections: [["Le cas — physique, maillage, coefficient visé", ["name", "kind", "cells", "h", "fsTarget"]], ["Les appuis et les efforts", ["fixed", "loads", "power", "fixedT", "conv", "thermo"]], ["Ce qu'on regarde", ["cuts", "zones", "places", "placeSeq", "sensors"]], ["Les autres cas gardés", ["others", "at"]]],
+  sections: [["Le cas — physique, maillage, coefficient visé", ["name", "kind", "cells", "h", "fsTarget"]], ["Les appuis et les efforts", ["fixed", "loads", "power", "fixedT", "conv"]], ["Ce qu'on regarde", ["cuts", "zones", "places", "placeSeq", "sensors"]], ["Les autres cas gardés", ["others", "at"]]],
   kids: { ...CASE_KIDS, others: { word: "other_case", head: ["name", "kind"], kids: CASE_KIDS } } };
 const physics = { fr: "Calculs gardés", en: "Kept calculations", module: "Physique", brick: "B5", sections: [["Les calculs gardés pour la revue — un par ligne : modèle, pièce, entrées, résultats, verdict", ["runs"]]],
   kids: { runs: { word: "run", head: ["id", "model"], first: ["name", "part", "verdict", "when"], kids: { inputs: {}, values: {} } } } };

@@ -12,7 +12,7 @@
 //        | { tris } : a face of the product itself, by its triangles | { path: [[x, y, z]…] } : one of its edges | { near, r: 0 } : a point (entity.js)
 //        | { cut: axis } : the face a cut leaves (a reduced model) | { any: [regions] } : several of the above, as one place
 //        | { nodes: [...] } | { faceList: [...] } : already resolved on this very mesh — the nodes, or the exposed faces (refine.js)
-// material = { name, E (MPa), nu, k (W/m.K), rho (kg/m3), Re (MPa or null), alpha (1/K, thermal expansion, optional) }
+// material = { name, E (MPa), nu, k (W/m.K), rho (kg/m3), Re (MPa or null) }
 
 import { cutFaces } from "./symmetry.js";
 import { patchNodes } from "./patch.js";
@@ -176,31 +176,15 @@ function supportError(weak) {
   return `Le corps « ${weak.body} » ${how} : il peut encore ${moves.join(", ") || "bouger"}. Ajoutez des appuis qui bloquent ces mouvements (une face fixée, ou trois plans de glissement perpendiculaires).`;
 }
 
-/** Nodal temperature rise T - Tref of a thermal load { T: number | one value per node, Tref = 20 }, or a French error. */
-function temperatureRise(model, thermal) {
-  const Tref = Number.isFinite(thermal.Tref) ? thermal.Tref : 20, { T } = thermal, theta = new Float64Array(model.nNodes);
-  if (typeof T === "number" && Number.isFinite(T)) return theta.fill(T - Tref);
-  if (!T || T.length !== model.nNodes) {
-    throw new Error(`Charge thermique invalide : il faut une température uniforme ou une température par nœud (${model.nNodes} valeurs attendues, ${T?.length ?? 0} reçues). Refaites le calcul thermique sur ce maillage.`);
-  }
-  for (let i = 0; i < theta.length; i++) {
-    theta[i] = T[i] - Tref;
-    if (!Number.isFinite(theta[i])) throw new Error("Charge thermique invalide : une température n'est pas un nombre. Refaites le calcul thermique.");
-  }
-  return theta;
-}
-
 /**
- * Linear static analysis, with optional thermal expansion.
+ * Linear static analysis.
  * @param setup fixed: supports, each a region (the three directions are held) or { region, dofs: [bx, by, bz] } (only the
  *   directions that are true: [true, false, false] is a sliding plane normal to X);
  *   loads: [{ region, force: [Fx, Fy, Fz] }] (total N spread equally on the nodes) or [{ region, pressure }] (MPa on the
  *   exposed faces, pushing into the material); gravity: [gx, gy, gz] in m/s2;
- *   thermal: { T, Tref = 20 } — T in degrees C, one number or one value per node (the T of solveThermal); every body expands
- *   by its material.alpha (1/K) times (T - Tref), T being trilinear in each cell;
  *   loads may also be [{ nodal: { nodes, f } }] — forces already shared out, 3 per node.
  * @returns u (mm), vm (von Mises at the nodes, MPa), vmElem, maxU, maxVm, reaction (N, sum on the held dofs), reactions (the
- *   same per entry of `fixed`), energy (elastic strain energy, N.mm), dofs, iterations, residual, ms, thermal (true when applied).
+ *   same per entry of `fixed`), energy (elastic strain energy, N.mm), dofs, iterations, residual, ms.
  */
 export function solveStructure(model, setup = {}, onProgress) {
   const t0 = clock(), { tol = 1e-6, maxIter = 20000 } = setup;
@@ -215,6 +199,7 @@ export function solveStructure(model, setup = {}, onProgress) {
 /** The structural case of a model, assembled and not yet solved : forces `f`, held dofs `isFixed` (and the support that owns each),
     the element of each body, the operator K (never assembled). A part of a larger mesh is assembled the same way (composite.js). */
 export function structureSystem(model, { fixed = [], loads = [], gravity, thermal } = {}) {
+  if (thermal) throw new Error("La dilatation thermique a été retirée de la Simulation (v0.350.0) : ce cas ne se calcule plus en structure.");
   const { nNodes, nCells, elems, elemBody, grid: { h } } = model, n = 3 * nNodes;
   const isFixed = new Uint8Array(n), owner = new Int32Array(n).fill(-1), f = new Float64Array(n);
   fixed.forEach((entry, k) => {   // a dof held by several supports reports its reaction to the first one
@@ -253,50 +238,30 @@ export function structureSystem(model, { fixed = [], loads = [], gravity, therma
     if (!(E > 0) || !(nu > -1 && nu < 0.5)) throw new Error(`Matériau du corps « ${body.name} » incomplet : il faut un module E > 0 (MPa) et un coefficient de Poisson nu entre -1 et 0,5.`);
     return structureElement(h, E, nu);
   });
-  // Thermal expansion: every cell pushes its 8 nodes with alpha Q theta_e (incompatible modes condensed, see hex8.js).
-  const theta = thermal ? temperatureRise(model, thermal) : null, fth = theta ? new Float64Array(n) : null;
-  const expansion = model.bodies.map((body) => (theta ? Number(body.material?.alpha) || 0 : 0)), te = new Float64Array(8);
-  let energy = 0;   // starts with the part of the elastic energy that does not depend on u
-  for (let e = 0; theta && e < nCells; e++) {
-    const el = elements[elemBody[e]], alpha = expansion[elemBody[e]];
-    if (!alpha) continue;
-    for (let a = 0; a < 8; a++) te[a] = theta[elems[8 * e + a]];
-    for (let i = 0; i < 24; i++) {
-      let s = 0;
-      for (let b = 0; b < 8; b++) s += el.Q[8 * i + b] * te[b];
-      fth[3 * elems[8 * e + Math.floor(i / 3)] + i % 3] += alpha * s;
-    }
-    for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) energy += alpha * alpha * te[a] * el.W[8 * a + b] * te[b];
-  }
-  if (fth) for (let i = 0; i < n; i++) f[i] += fth[i];
-  return { n, isFixed, owner, f, fth, theta, te, expansion, elements, energy, supports: fixed.length, op: structureOperator(model, elements.map((el) => el.K)) };
+  return { n, isFixed, owner, f, elements, energy: 0, supports: fixed.length, op: structureOperator(model, elements.map((el) => el.K)) };
 }
 
 /** What a solved structural case says : displacements, stresses, reactions, energy. x : the 3 displacements of every node. */
 export function structureResults(model, sys, x) {
-  const { nNodes, nCells, elems, elemBody } = model, { n, isFixed, owner, f, fth, theta, te, expansion, elements, op } = sys;
+  const { nNodes, nCells, elems, elemBody } = model, { n, isFixed, owner, f, elements, op } = sys;
   let energy = sys.energy;
   // Reactions (K u - f on the held dofs) and elastic energy; stresses at the 8 corners of every element, averaged at the nodes.
   const Ku = new Float64Array(n), reaction = [0, 0, 0], reactions = Array.from({ length: sys.supports }, () => [0, 0, 0]);
   op.apply(x, Ku);
   for (let i = 0; i < n; i++) {
-    energy += 0.5 * x[i] * Ku[i] - (fth ? x[i] * fth[i] : 0);
+    energy += 0.5 * x[i] * Ku[i];
     if (isFixed[i]) { reaction[i % 3] += Ku[i] - f[i]; if (owner[i] >= 0) reactions[owner[i]][i % 3] += Ku[i] - f[i]; }      // no owner : a node tied to another mesh, not a support
   }
   const u = Float32Array.from(x), vm = new Float32Array(nNodes), vmElem = new Float32Array(nCells);
   const sum = new Float64Array(nNodes), share = new Uint8Array(nNodes), ue = new Float64Array(24), stress = new Float64Array(6);
   for (let e = 0; e < nCells; e++) {
-    const { S, St } = elements[elemBody[e]], alpha = expansion[elemBody[e]];
-    for (let a = 0; a < 8; a++) {
-      for (let d = 0; d < 3; d++) ue[3 * a + d] = x[3 * elems[8 * e + a] + d];
-      if (alpha) te[a] = theta[elems[8 * e + a]];
-    }
+    const { S } = elements[elemBody[e]];
+    for (let a = 0; a < 8; a++) for (let d = 0; d < 3; d++) ue[3 * a + d] = x[3 * elems[8 * e + a] + d];
     let top = 0;
     for (let c = 0; c < 8; c++) {
-      for (let r = 0; r < 6; r++) {   // sigma = D (B u + G a - eps_th) at corner c
+      for (let r = 0; r < 6; r++) {   // sigma = D (B u + G a) at corner c
         let s = 0;
         for (let j = 0, row = (6 * c + r) * 24; j < 24; j++) s += S[row + j] * ue[j];
-        if (alpha) for (let b = 0, row = (6 * c + r) * 8; b < 8; b++) s += alpha * St[row + b] * te[b];
         stress[r] = s;
       }
       const v = vonMises(stress);
@@ -307,7 +272,7 @@ export function structureResults(model, sys, x) {
   }
   const mag = new Float32Array(nNodes);
   for (let i = 0; i < nNodes; i++) { vm[i] = sum[i] / share[i]; mag[i] = Math.hypot(x[3 * i], x[3 * i + 1], x[3 * i + 2]); }
-  return { u, vm, vmElem, mag, maxU: extreme(model, mag), maxVm: extreme(model, vm), reaction, reactions, energy, dofs: n - isFixed.reduce((s, v) => s + v, 0), ...(theta ? { thermal: true } : {}) };
+  return { u, vm, vmElem, mag, maxU: extreme(model, mag), maxVm: extreme(model, vm), reaction, reactions, energy, dofs: n - isFixed.reduce((s, v) => s + v, 0) };
 }
 
 /**

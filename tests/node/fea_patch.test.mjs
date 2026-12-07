@@ -61,7 +61,7 @@ test("the solver takes a pointed face : a pressure on the inner floor, a force o
 });
 
 test("the load case says what it lacks or gets wrong, the most serious first — and what blocks a run", () => {
-  const base = { kind: "structure", fixed: ["face:-X"], loads: [{ region: "face:+X", mode: "force", F: 100, dir: "-Z", p: 0.1 }], power: [], fixedT: [], conv: { on: true, h: 10, Tamb: 25 }, thermo: { uniform: true, T: 80, Tref: 20 } };
+  const base = { kind: "structure", fixed: ["face:-X"], loads: [{ region: "face:+X", mode: "force", F: 100, dir: "-Z", p: 0.1 }], power: [], fixedT: [], conv: { on: true, h: 10, Tamb: 25 } };
   const ids = (st, o) => caseIssues(st, o).map((x) => `${x.level}:${x.id || "-"}`);
   assert.deepEqual(caseIssues(base), [], "a complete case has nothing to say");
   assert.deepEqual(ids({ ...base, fixed: [], loads: [] }), ["error:-", "error:-"]); assert.match(caseIssues({ ...base, fixed: [] })[0].text, /tenu nulle part/);
@@ -77,11 +77,10 @@ test("the load case says what it lacks or gets wrong, the most serious first —
   assert.deepEqual(ids(heat), ["error:-", "todo:Q1"]); assert.match(caseIssues(heat)[0].text, /aucune sortie/);
   assert.deepEqual(ids({ ...heat, power: [{ region: "face:-Z", P: 0 }], fixedT: [{ region: "face:-Z", T: -300 }] }), ["error:T1", "warn:Q1", "warn:Q1"]);
   assert.deepEqual(ids({ ...heat, power: [], fixedT: [], conv: { on: true, h: 0 } }), ["error:-", "error:-"]);
-  assert.deepEqual(ids({ ...base, kind: "thermo", thermo: { uniform: true, T: 20, Tref: 20 } }), ["warn:-"]);
 });
 
 test("the tree carries what each item still asks ; the guide sorts, counts and sums up a list the same way everywhere", () => {
-  const st = { kind: "structure", fixed: ["face:-X"], loads: [{ region: "face:+X", mode: "force", F: 100, dir: "-Z", p: 0.1, ask: ["F"] }, { region: "face:+Z", mode: "pressure", F: 1, dir: "-Z", p: 0.2 }], power: [], fixedT: [], thermo: { uniform: true } };
+  const st = { kind: "structure", fixed: ["face:-X"], loads: [{ region: "face:+X", mode: "force", F: 100, dir: "-Z", p: 0.1, ask: ["F"] }, { region: "face:+Z", mode: "pressure", F: 1, dir: "-Z", p: 0.2 }], power: [], fixedT: [] };
   const tree = bcTree(st); assert.deepEqual(tree.map((g) => g.items.map((it) => it.ask)), [[[]], [["F"], []]]);
   const list = [{ level: "tip", text: "c" }, { level: "todo", text: "b" }, { level: "error", text: "a" }, { level: "warn", text: "d" }, { level: "odd", text: "e" }, { level: "warn" }];
   assert.deepEqual(guideSort(list).map((x) => x.text), ["a", "b", "d", "c", "e"], "an entry without words is dropped, an unknown level is a tip");

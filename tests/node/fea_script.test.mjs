@@ -13,7 +13,7 @@ import { stampText, isMarked } from "../../web/js/core/brand.js";
 
 const part = () => ({ dw: "part/1", id: "DW-007", name: "Support", material: "AL6061-T6", family: "prismatic", features: [{ op: "box", id: "b", size: ["L", 40, "t"] }, { op: "hole", id: "h", suppressed: true }],
   params: { L: { value: 200, min: 100, max: 300, label: "Longueur" }, t: 10, half: { expr: "L/2" } }, interfaces: [] });
-const mat = { id: "AL6061-T6", name: "Aluminium 6061-T6", E: 69000, nu: 0.33, k: 167, rho: 2700, alpha: 23.6e-6, Re: 276 };
+const mat = { id: "AL6061-T6", name: "Aluminium 6061-T6", E: 69000, nu: 0.33, k: 167, rho: 2700, Re: 276 };
 const caseNow = () => ({ ...blankCase(), kind: "structure", h: 2.5, power: [{ region: "face:-Z", P: 5, ask: ["P"] }], fixed: ["face:-X", { region: "face:-Y", dofs: [false, true, false] }], loads: [{ region: "face:+X", mode: "force", F: 100, dir: "-Z", p: 0.1, ask: ["F"] }, { region: "place:P1", mode: "pressure", F: 100, dir: "free", vec: [0.6, 0, -0.8], p: 0.004, off: true }],
   cuts: [{ axis: 1, at: 20, keep: 1, bc: "sym" }], zones: [{ id: "Z1", shape: "cyl" }], sensors: [{ id: "TC1" }], places: { "place:P1": { label: "Face 3", items: [] } }, placeSeq: 1 });
 const ctx = (st = caseNow(), p = part()) => ({ id: p.id, name: p.name, part: p, st, material: mat, regionOk: (k) => /^face:/.test(k) || k === "place:P1" });
@@ -40,7 +40,7 @@ test("a line changed changes the case ; the example values become the designer's
 
 test("a wrong line is said with its number, and nothing is applied", () => {
   const o = ctx(), r = readScript("PART DW-007\nKIND fluid\nFORCE face:+X F=abc dir=-Z\nFIX side:-X\nFORCE face:+X F=5 dir=up\nGRAVITY 9.81\nMESH h=-1\nCUT X at=5\nCUT X at=8\n");
-  assert.deepEqual(r.errors.map((e) => e.line), [2, 3, 4, 5, 6, 7, 0]); assert.match(r.errors[0].text, /structure, thermal ou thermo/); assert.match(r.errors[4].text, /« GRAVITY » n'est pas un mot du script/);
+  assert.deepEqual(r.errors.map((e) => e.line), [2, 3, 4, 5, 6, 7, 0]); assert.match(r.errors[0].text, /structure ou thermal/); assert.match(r.errors[4].text, /« GRAVITY » n'est pas un mot du script/);
   const gone = planScript(readScript(scriptOf(o).replace("FIX face:-X", "FIX place:P9")), o); assert.match(gone.errors[0].text, /place:P9 : cet endroit n'existe pas/);
   const other = planScript(readScript(scriptOf(o).replace("PART DW-007", "PART DW-999")), o); assert.match(other.errors[0].text, /celui d'une autre pièce/);
   const asm = planScript(readScript("PART ASM-1\nKIND structure\nPARAM L = 3\nFIX face:-X\n"), { ...ctx(), id: "ASM-1", part: null }); assert.ok(asm.errors.some((e) => /Un assemblage n'a pas de surrogate/.test(e.text)));
@@ -49,7 +49,7 @@ test("a wrong line is said with its number, and nothing is applied", () => {
 test("a parameter or the matter changed makes a surrogate : the part does not move", () => {
   const o = ctx(), plan = planScript(readScript(scriptOf(o).replace("PARAM L = 200", "PARAM L = 240")), o);
   assert.deepEqual(plan.changes, ["Paramètre L : 200 → 240"]); assert.equal(plan.surrogate, true); assert.deepEqual(plan.params, { L: 240 });
-  const own = planScript(readScript(scriptOf(o).replace("MATERIAL AL6061-T6", "MATERIAL E=70000 nu=0.3 k=150")), o); assert.equal(own.surrogate, true); assert.deepEqual(own.material, { E: 70000, nu: 0.3, k: 150, alpha: 0, rho: 0, Re: null });
+  const own = planScript(readScript(scriptOf(o).replace("MATERIAL AL6061-T6", "MATERIAL E=70000 nu=0.3 k=150")), o); assert.equal(own.surrogate, true); assert.deepEqual(own.material, { E: 70000, nu: 0.3, k: 150, rho: 0, Re: null });
   assert.match(planScript(readScript(scriptOf(o).replace("PARAM L = 200", "PARAM W = 5")), o).errors[0].text, /PARAM W : la pièce n'a pas ce paramètre/);
   const src = part(), made = makeSurrogate(src, { params: plan.params, script: "…", when: "2026-11-28T20:00:00Z", case: plan.case });
   assert.equal(made.id, "SG-DW-007"); assert.equal(surrogateId("DW-007"), made.id); assert.deepEqual(made.part.params.L, { value: 240, min: 100, max: 300, label: "Longueur" }); assert.equal(made.part.params.t, 10);
@@ -76,6 +76,6 @@ test("stable : the parameters of the surrogate come back to the part as a new va
 
 test("an example of validation, scripted : the script reads back to its case", () => {
   const made = benchPart("S-PLATE-QUARTER"), st = made.case, o = { id: made.id, name: made.part.name, part: made.part, st, material: studyMaterial(made.part), regionOk: () => true };
-  const text = scriptOf(o); assert.match(text, /^MATERIAL E=210000 nu=0\.3 k=50 alpha=0\.000012 rho=7850 Re=250/m); assert.match(text, /^SYMMETRY X at=50 keep=\+$/m); assert.match(text, /^SYMMETRY Y at=50 keep=\+$/m);
+  const text = scriptOf(o); assert.match(text, /^MATERIAL E=210000 nu=0\.3 k=50 rho=7850 Re=250/m); assert.match(text, /^SYMMETRY X at=50 keep=\+$/m); assert.match(text, /^SYMMETRY Y at=50 keep=\+$/m);
   const plan = planScript(readScript(text), o); assert.deepEqual(plan.errors, []); assert.deepEqual(plan.changes, []);
 });

@@ -2,7 +2,7 @@
    efforts, the zones, the planes, their copies and what is Off lived for the time of a visit : closing the page lost them.
    Now the cases of a part or an assembly are in the file of the project — one entry per document, holding the case IN USE and,
    beside it, the other cases kept under a name (demande de JP : « plusieurs cas de charge nommés par pièce ») :
-     project.cases = [{ id (the part or the assembly), name?, kind, cells, h, fsTarget, fixed, loads, power, fixedT, conv, thermo,
+     project.cases = [{ id (the part or the assembly), name?, kind, cells, h, fsTarget, fixed, loads, power, fixedT, conv,
                         cuts, zones, places, placeSeq, sensors, others?: [{ name, …the same keys }], at? }]
    `sensors` : the instruments put on the product (sensors.js) — they are read on a result and change nothing in the calculation.
    `h` : the size of the cubes typed by the analyst, in mm — 0 when the mesh follows `cells`, the number of cubes aimed at (mesh_plan.js).
@@ -14,7 +14,7 @@
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 /** The case of a model nobody has set yet. */
-export const blankCase = () => ({ kind: "structure", cells: 3000, h: 0, fsTarget: 1.5, fixed: [], loads: [], power: [], fixedT: [], conv: { on: true, h: 10, Tamb: 25 }, thermo: { uniform: true, T: 80, Tref: 20 }, cuts: [], zones: [], places: {}, placeSeq: 0, sensors: [] });
+export const blankCase = () => ({ kind: "structure", cells: 3000, h: 0, fsTarget: 1.5, fixed: [], loads: [], power: [], fixedT: [], conv: { on: true, h: 10, Tamb: 25 }, cuts: [], zones: [], places: {}, placeSeq: 0, sensors: [] });
 export const CASE_KEYS = Object.keys(blankCase());
 
 /** The case a screen state holds, as it is written : a copy, without the working marks of the screen — what a place was found to
@@ -34,7 +34,10 @@ export const sameSolve = (a, b) => JSON.stringify({ ...caseFrom(a), sensors: 0 }
 /** The case kept for a part or an assembly — a copy, or null. */
 export function caseOf(project, id) { const c = ((project && project.cases) || []).find((x) => x.id === id); return c ? clone(c) : null; }
 /** Puts a case into the state of the screen (null : a blank one) ; what the state holds besides — its target, its view — is left. */
-export function takeCase(st, c) { const b = blankCase(), from = c || {}; for (const k of CASE_KEYS) st[k] = clone(from[k] ?? b[k]); return st; }
+export function takeCase(st, c) { const b = blankCase(), from = liveKind(c || {}); for (const k of CASE_KEYS) st[k] = clone(from[k] ?? b[k]); return st; }
+/** A case written before v0.350.0 as thermo-mechanical (the expansion α ΔT, removed : JP, 7 décembre 2026) reads as a thermal case — its
+    sources, imposed temperatures and convection are kept ; its supports and efforts wait in the case, for a structural run. */
+export const liveKind = (c) => (c && c.kind === "thermo" ? { ...c, kind: "thermal", was: "thermo" } : c);
 /* ---------- several cases under a name : one in use, the others beside it ---------- */
 export const FIRST_CASE = "Cas 1";
 const tidy = (name) => String(name || "").replace(/\s+/g, " ").trim();

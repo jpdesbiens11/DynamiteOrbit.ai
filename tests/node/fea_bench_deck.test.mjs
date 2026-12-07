@@ -24,7 +24,6 @@ const face = (key) => ({ face: key.replace("face:", "") });
 function workerLoad(c) {
   const fixed = (c.fixed || []).filter((x) => !x.off).map((x) => (typeof x === "string" ? face(x) : { region: face(x.region), dofs: x.dofs }));
   if (c.kind === "thermal") return { power: c.power.map((x) => ({ region: face(x.region), P: x.P })), fixedT: c.fixedT.map((x) => ({ region: face(x.region), T: x.T })), convection: c.conv.on ? [{ region: "exterior", h: c.conv.h, Tamb: c.conv.Tamb }] : [] };
-  if (c.kind === "thermo") return { fixed, loads: [], Tref: c.thermo.Tref, thermal: { uniform: c.thermo.T } };
   return { fixed, loads: c.loads.map((l) => (l.mode === "pressure" ? { region: face(l.region), pressure: l.p } : { region: face(l.region), force: DIRS[l.dir].map((v) => v * l.F) })) };
 }
 /** The model of an example and what Orbit finds on it, as the worker would. */
@@ -33,13 +32,13 @@ function run(b) {
   const whole = buildModel({ bodies: [{ name: b.short, ...boxMesh(0, 0, 0, ...size), material: mat }], h: c.h, planes: cuts }), model = reduceModel(whole, cuts), load = workerLoad(c);
   let result;
   if (c.kind === "thermal") result = solveThermal(model, cutSetup(model, load, "thermal"));
-  else if (c.kind === "thermo") result = solveStructure(model, cutSetup(model, { fixed: load.fixed, loads: [], thermal: { T: load.thermal.uniform, Tref: load.Tref } }, "structure"));
   else result = solveStructure(model, cutSetup(model, load, "structure"));
   return { made, model, load, result };
 }
 
 test("an example for each physics, each says what it checks and where its expected values come from", () => {
-  assert.deepEqual(BENCH_GROUPS.map((g) => g.kind), ["structure", "thermal", "thermo"]);
+  assert.deepEqual(BENCH_GROUPS.map((g) => g.kind), ["structure", "thermal"], "the thermo-mechanics left in v0.350.0");
+  assert.ok(!BENCHES.some((b) => b.kind === "thermo" || b.case.thermo), "no example of expansion is left");
   for (const g of BENCH_GROUPS) assert.ok(BENCHES.filter((b) => b.kind === g.kind).length >= 2, `${g.label} has examples`);
   assert.equal(new Set(BENCHES.map((b) => b.id)).size, BENCHES.length);
   for (const b of BENCHES) {
@@ -56,7 +55,7 @@ test("an example is a simplified model with its own matter, and its case is a ca
   const made = benchPart("S-CANTILEVER-STEEL"), p = { parts: [], cases: [] };
   assert.equal(made.id, "MS-BENCH-CANTILEVER-STEEL"); assert.equal(benchPartId(benchById("S-CANTILEVER-STEEL")), made.id);
   assert.equal(made.part.dw, "part/1"); assert.equal(made.part.study.bench, "S-CANTILEVER-STEEL"); assert.equal(benchOf(made.part).id, "S-CANTILEVER-STEEL"); assert.equal(benchOf({ study: { model: "x" } }), null);
-  assert.deepEqual(studyMaterial(made.part), { id: "study", name: "Acier (valeurs de l'exemple)", E: 210000, nu: 0.3, k: 50, rho: 7850, Re: 250, alpha: 12e-6, known: true, own: true }); assert.equal(studyMaterial({ study: { model: "x" } }), null);
+  assert.deepEqual(studyMaterial(made.part), { id: "study", name: "Acier (valeurs de l'exemple)", E: 210000, nu: 0.3, k: 50, rho: 7850, Re: 250, known: true, own: true }); assert.equal(studyMaterial({ study: { model: "x" } }), null);
   for (const k of CASE_KEYS) assert.ok(k in made.case, `the case has ${k}`); assert.equal(made.case.h, 2.5, "the mesh size is typed : the same mesh elsewhere");
   putStudy(p, made); putStudy(p, made); assert.equal(p.parts.length, 1, "opened again : renewed, not doubled"); assert.equal(p.cases.length, 1);
   for (const b of BENCHES) assert.ok(benchPart(b.id).case.loads.every((l) => !l.ask) && benchPart(b.id).case.power.every((x) => !x.ask), `${b.id} : its values are the example's, nothing waits to be entered`);
@@ -95,16 +94,16 @@ function readApdl(text, h) {
 }
 
 test("the APDL deck read back with Orbit's element gives Orbit's answer — the same discrete problem, node for node", () => {
-  for (const id of ["S-CANTILEVER", "S-PLATE-QUARTER", "TM-FREE", "TM-BLOCKED"]) {
+  for (const id of ["S-CANTILEVER", "S-PLATE-QUARTER", "S-TENSION"]) {
     const b = benchById(id), { model, load, result } = run(b), d = deckData(model, b.kind, load, { name: id, result }), text = apdlDeck(d), back = readApdl(text, model.grid.h);
     assert.equal(back.model.nNodes, model.nNodes); assert.equal(back.model.nCells, model.nCells);
     const setup = { fixed: [0, 1, 2].map((k) => ({ region: { nodes: back.fixed.filter((x) => x[1] === k).map((x) => x[0]) }, dofs: [0, 1, 2].map((j) => j === k) })).filter((x) => x.region.nodes.length),
-      loads: back.forces.length ? [{ nodal: { nodes: back.forces.map((x) => x[0]), f: back.forces.flatMap((x) => x[1]) } }] : [], ...(b.kind === "thermo" ? { thermal: { T: back.T, Tref: back.Tref } } : {}) };
+      loads: back.forces.length ? [{ nodal: { nodes: back.forces.map((x) => x[0]), f: back.forces.flatMap((x) => x[1]) } }] : [] };
     const again = solveStructure(back.model, setup);
     assert.ok(Math.abs(again.maxU.value - result.maxU.value) <= 1e-6 * Math.max(1e-9, result.maxU.value) + 1e-9, `${id} : deflection ${again.maxU.value} vs ${result.maxU.value}`);
     assert.ok(Math.abs(again.maxVm.value - result.maxVm.value) <= 1e-5 * Math.max(1, result.maxVm.value), `${id} : stress ${again.maxVm.value} vs ${result.maxVm.value}`);
     assert.match(text, /^ET,1,SOLID185$/m); assert.match(text, /^KEYOPT,1,2,3$/m); assert.match(text, /^\/SOLU$/m);
-    if (b.kind === "thermo") { assert.match(text, /^MP,ALPX,1,/m); assert.match(text, /^TREF,/m); assert.match(text, /^BFUNIF,TEMP,/m); }
+    assert.ok(!/ALPX|TREF|BFUNIF/.test(text), "no thermal load is written any more");
   }
   const q = run(benchById("S-PLATE-QUARTER")), dq = deckData(q.model, "structure", q.load, { result: q.result });
   assert.equal(dq.copies, 4); assert.match(apdlDeck(dq), /le modele resolu est 1\/4 du produit/, "the deck says it is a quarter, and its planes are in the held dofs");
@@ -160,12 +159,12 @@ test("one example per physics on the screen, all on JP's beam, which every platf
   /* JP, 29 novembre 2026 : « des exemples FEA simples de thermique aussi et stress thermique… des cas simples de l'industrie plus parlants… je ne
      t'ai pas demandé de rester sur la poutre » : the beam for the stress only */
   assert.deepEqual(Object.keys(BENCH_SHOWN), BENCH_GROUPS.map((g) => g.kind), "one per physics, in the order of the groups"); assert.equal(BENCH_MAIN, BENCH_SHOWN.structure);
-  assert.deepEqual(Object.values(BENCH_SHOWN), ["S-CANTILEVER", "T-HEATSINK", "TM-BUSBAR"], "the cantilever, the fin of a heat sink, a copper busbar between two terminals");
+  assert.deepEqual(Object.values(BENCH_SHOWN), ["S-CANTILEVER", "T-HEATSINK"], "the cantilever, the fin of a heat sink");
   for (const [kind, id] of Object.entries(BENCH_SHOWN)) { const x = benchById(id), cells = x.features[0].size.reduce((a, v) => a * v / x.case.h, 1); assert.equal(x.kind, kind); assert.ok(!(x.case.cuts || []).length, `${id} : no symmetry`); assert.ok(x.case.h > 0 && cells <= 10000, `${id} : a typed mesh, small enough for a deck (${cells} cubes)`); }
   const { props } = await import("../../web/js/analysis/physics/props.js");
-  for (const id of Object.values(BENCH_SHOWN)) { const x = benchById(id), part = benchPart(id).part, lib = props(part.material); assert.equal(lib.E * 1000, x.material.E, `${id} : the grade of the library its part names is its own (${part.material})`); assert.equal(lib.k, x.material.k); assert.ok(Math.abs(lib.cte * 1e-6 - x.material.alpha) < 1e-12); }      // the copper busbar was shown « Steel 1018 »
-  const fin = run(benchById("T-HEATSINK")).result, bus = run(benchById("TM-BUSBAR")).result;
-  assert.ok(Math.abs(fin.minT.value - 74.72) < 0.1, "the tip of the fin, 74,72 °C by the formula"); assert.ok(Math.abs(Math.abs(bus.reactions[0][0]) - 17901) < 20, "17,9 kN on each terminal");
+  for (const id of Object.values(BENCH_SHOWN)) { const x = benchById(id), part = benchPart(id).part, lib = props(part.material); assert.equal(lib.E * 1000, x.material.E, `${id} : the grade of the library its part names is its own (${part.material})`); assert.equal(lib.k, x.material.k); }      // the copper busbar was shown « Steel 1018 »
+  const fin = run(benchById("T-HEATSINK")).result;
+  assert.ok(Math.abs(fin.minT.value - 74.72) < 0.1, "the tip of the fin, 74,72 °C by the formula");
   const ui2 = readFileSync(new URL("../../web/js/modules/fea_bench.js", import.meta.url), "utf8"); assert.match(ui2, /BENCH_GROUPS\.map\(/, "a button per physics, its colour and its picture"); assert.match(ui2, /bench-reload/);
 });
 
@@ -181,25 +180,19 @@ test("a case that is no longer the example's is said, before the gap — JP's ca
   const f = benchById("T-HEATSINK"), fm = benchPart(f.id);
   assert.match(benchDrift(f, fm.part, { ...fm.case, conv: { on: true, h: 40, Tamb: 25 } })[0].text, /h = 40 W\/m²·K, T∞ = 25 °C au lieu de h = 25/);
   assert.match(benchDrift(f, fm.part, { ...fm.case, fixedT: [{ region: "face:-X", T: 60 }] })[0].text, /60 °C au lieu de 80 °C/);
-  const t = benchById("TM-BUSBAR"), tm = benchPart(t.id); assert.match(benchDrift(t, tm.part, { ...tm.case, thermo: { uniform: true, T: 120, Tref: 25 } })[0].text, /120 °C montée à 25 °C au lieu de 85 °C/);
-  assert.equal(benchDrift(t, tm.part, { ...tm.case, loads: [{ region: "face:+X", mode: "force", F: 10, dir: "-Z" }] })[0].key, "loads", "an effort added to a thermal stress case is seen");
 });
 
-test("a case changed where the formula can follow : the expected value is the formula with its values — JP's busbar at 60 °C (« je ne vois pas d'erreur »)", async () => {
+test("a case changed where the formula can follow : the expected value is the formula with its values (« je ne vois pas d'erreur »)", async () => {
   const { supportForces } = await import("../../web/js/analysis/fea/summary.js");
-  const t = benchById("TM-BUSBAR"), tm = benchPart(t.id), hot = { ...tm.case, thermo: { uniform: true, T: 60, Tref: 25 } }, d = benchDrift(t, tm.part, hot);
-  const rows = benchRows(t, { maxVm: { value: 69.6 }, reactions: [[10442, 0, 0]], maxU: { value: 0.024249 } }, hot, d);
-  assert.ok(rows.every((r) => r.adjusted && r.comparable && r.ok), "what JP's screen showed : 69,6 MPa, 10 442 N, 0,0242 mm — right for 35 K");
-  assert.ok(Math.abs(rows[0].expected - 117000 * 17e-6 * 35) < 1e-9);
-  const off = benchRows(t, { maxVm: { value: 69.6 } }, { ...hot, fixed: hot.fixed.slice(1) }, benchDrift(t, tm.part, { ...hot, fixed: hot.fixed.slice(1) }));
-  assert.ok(off.every((r) => !r.comparable && !r.adjusted && r.gap === null), "a support taken away : the formula does not follow, not comparable");
   const c = benchById("S-CANTILEVER"), cm = benchPart(c.id), half = { ...cm.case, loads: [{ ...cm.case.loads[0], F: 500 }] }, cr = benchRows(c, { maxU: { value: 0.29 }, reaction: [0, 0, 500] }, half, benchDrift(c, cm.part, half));
   assert.ok(cr.every((r) => r.adjusted && r.ok), "the cantilever under 500 N : F L³ / 3 E I"); assert.ok(Math.abs(cr[0].expected - 0.5797 / 2) < 1e-3);
   const f = benchById("T-HEATSINK"), fm = benchPart(f.id), warm = { ...fm.case, fixedT: [{ region: "face:-X", T: 60 }] }, fr = benchRows(f, null, warm, benchDrift(f, fm.part, warm));
   assert.ok(fr.every((r) => r.adjusted)); assert.ok(Math.abs(fr[0].expected - (25 + 35 * (74.72298506601577 - 25) / 55)) < 1e-6, "the tip follows the base, linearly");
-  /* the forces at the supports : what each terminal takes */
-  const bus = run(t).result, F = supportForces(bus.reactions, ["A1", "A2", "A3", "A4"]);
-  assert.deepEqual(F.map((x) => x.id), ["A1", "A2", "A3", "A4"]); assert.ok(Math.abs(F[0].mag - 17901) < 2 && F[0].axis === "X" && Math.abs(F[1].mag - 17901) < 2);
+  const off = benchRows(c, { maxU: { value: 0.29 } }, { ...half, fixed: [] }, benchDrift(c, cm.part, { ...half, fixed: [] }));
+  assert.ok(off.every((r) => !r.comparable && !r.adjusted && r.gap === null), "a support taken away : the formula does not follow, not comparable");
+  /* the forces at the supports : what the clamp of the cantilever takes */
+  const beam = run(c).result, F = supportForces(beam.reactions, ["A1"]);
+  assert.deepEqual(F.map((x) => x.id), ["A1"]); assert.ok(Math.abs(F[0].mag - 1000) < 1 && F[0].axis === "Z");
   assert.deepEqual(supportForces([[1, 0, 0], [2, 0, 0], [0, 3, 0]], ["A1", "A1", undefined]).map((x) => [x.id, x.F[0]]), [["A1", 3]], "a support of several regions summed, a plane of symmetry left out");
   const ui = readFileSync(new URL("../../web/js/modules/fea_result.js", import.meta.url), "utf8"); assert.match(ui, /data-kpi": "reaction"/); assert.match(ui, /data-reactions/);
 });

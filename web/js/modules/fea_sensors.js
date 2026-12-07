@@ -88,7 +88,7 @@ export function drawSensors(viewer, sensors, rows, o = {}) {
 }
 
 /** What the result panel says of the instruments of a run. o : { sensors, rows (read on the run shown), prev (read on the trial before, or null),
-    prevN (its number), thermo (the part is heated : a gauge reads the expansion too) } → element, or null when the run reads none */
+    prevN (its number) } → element, or null when the run reads none */
 export function sensorsResult(o) {
   const shown = (o.sensors || []).map((s, i) => ({ s, row: o.rows[i], was: o.prev ? o.prev[i] : null })).filter((x) => x.row && !["off", "idle", "none", "bad"].includes(x.row.state)); if (!shown.length) return null;
   const gap = (x) => { if (!x.was || x.was.state !== "ok" || x.row.state !== "ok") return "—"; const d = x.row.value - x.was.value, pct = Math.abs(x.was.value) > 1e-9 ? ` (${d > 0 ? "+" : ""}${Math.round(100 * d / Math.abs(x.was.value))} %)` : ""; return `${d > 0 ? "+" : d < 0 ? "−" : ""}${fr(Math.abs(d), x.row.kind === "temp" ? 1 : 0)} ${x.row.unit}${x.row.kind === "temp" ? "" : pct}`; };
@@ -96,5 +96,5 @@ export function sensorsResult(o) {
   return el("div", { class: "side-section", "data-fold-note": `${shown.length} lecture${shown.length > 1 ? "s" : ""}` }, el("h3", null, "Instrumentation"),
     table(head, shown.map((x) => [el("span", null, el("b", { style: { color: SENSOR_KINDS[x.s.kind].color } }, x.s.id), x.s.name ? el("small", { class: "muted", style: { display: "block" } }, x.s.name) : null), el("span", { class: x.row.state === "ok" ? "" : "muted" }, sensorText(x.row)), ...(o.prev ? [x.was ? sensorText(x.was) : "—", gap(x)] : [])])),
     ...shown.flatMap((x) => rosetteLines(x.row).map((t, k) => el("p", { class: "muted small", style: { margin: ".1rem 0 0" } }, k ? t : `${x.s.id} — ${t}`))),
-    el("p", { class: "muted small" }, `Lu au point de l'instrument, dans le cube du maillage qui le contient${gauges ? ` ; une jauge lit la déformation totale le long de son axe, en µm/m (10⁻⁶) — positive : la matière s'allonge${o.thermo ? " ; la dilatation thermique y est comprise" : ""}` : ""}. Sur un maillage grossier, une lecture près d'un détail (trou, congé, bord d'appui) est indicative : une zone de raffinement l'affine.`));
+    el("p", { class: "muted small" }, `Lu au point de l'instrument, dans le cube du maillage qui le contient${gauges ? ` ; une jauge lit la déformation totale le long de son axe, en µm/m (10⁻⁶) — positive : la matière s'allonge` : ""}. Sur un maillage grossier, une lecture près d'un détail (trou, congé, bord d'appui) est indicative : une zone de raffinement l'affine.`));
 }

@@ -40,7 +40,7 @@ Trois façons de rejouer un exemple :
 
 ## Où l'on en est
 
-**19 des 29 modèles** ont au moins un exemple publié rejoué — 28 cas, dont 26 lus sur la page de leur source.
+**18 des 28 modèles** ont au moins un exemple publié rejoué — 27 cas, dont 25 lus sur la page de leur source.
 Sans cas : `spring_stop`, `louvre_strip`, `plastic_screw`, `lever_cam`, `junction_temperature`, `heatsink_natural`, `heatsink_forced`, `lumped_mass`, `pcb_trace`, `adiabatic_pulse`.
 
 ## Structure
@@ -256,7 +256,7 @@ chaque cas dit le sien.
 
 - *Tige d'acier de 2 m qui porte 550 kg* — maillage : Tige carrée de même section (5,477 mm de côté, 30,0 mm²), une maille dans la section : 365 mailles. Un bout tenu dans l'axe, l'autre tiré ; la section reste libre de se contracter.
 - *Barreau rond de 1 in encastré, 100 lbf/in sur 10 in* — maillage : Barreau rond de 25,4 mm, 10 mailles dans le diamètre (2,54 mm) : 8000 mailles. La charge répartie est appliquée comme un poids propre de 1000 lbf. Une section ronde est dessinée en escalier par les mailles cubiques, et l'écart vient surtout de là : mesuré ici, −23 % avec 6 mailles dans le diamètre, −8 % avec 8, −5 % avec 10, +1 % avec 12.
-- **Ce que ces cas ne couvrent pas** : La flexion n'est rejouée que sur une section ronde, que les mailles cubiques dessinent en escalier ; aucune plaque, aucune concentration de contrainte, aucun assemblage de plusieurs pièces n'a de cas publié rejoué. Les essais du solveur contre les formules (traction, flexion, plaque, bilame) sont dans tests/node/fea.test.mjs — ce sont des recoupements internes, pas des cas publiés.
+- **Ce que ces cas ne couvrent pas** : La flexion n'est rejouée que sur une section ronde, que les mailles cubiques dessinent en escalier ; aucune plaque, aucune concentration de contrainte, aucun assemblage de plusieurs pièces n'a de cas publié rejoué. Les essais du solveur contre les formules (traction, flexion, plaque) sont dans tests/node/fea.test.mjs — ce sont des recoupements internes, pas des cas publiés.
 
 ### Thermique — Simulation — thermique
 
@@ -267,15 +267,6 @@ chaque cas dit le sien.
 
 - *Barreau d'acier et barreau d'aluminium bout à bout, de 100 °C à 20 °C* — maillage : Deux barreaux carrés de même aire à 0,3 % près (8,85 mm de côté, 78,3 mm²), mailles de 2,21 mm : 3616 mailles. La section ronde de la source ne change rien à une conduction dans une seule direction.
 - **Ce que ces cas ne couvrent pas** : La convection n'a pas de cas publié rejoué ; la conduction est rejouée dans une seule direction.
-
-### Thermo-mécanique — Simulation — thermo-mécanique
-
-| Cas | Source | Grandeur | La source imprime | L'outil trouve | Écart | Tolérance |
-|---|---|---|---|---|---|---|
-| Dalles de béton posées sans jeu, de 5 °C à 38 °C *(rejoué tel quel)* | [OpenStax, University Physics, Volume 2](https://openstax.org/books/university-physics-volume-2/pages/1-3-thermal-expansion) — § 1.3, Example 1.4 · page lue | Contrainte de compression | 7.9 × 10⁶ N/m² | 7,92 MPa | +0,3 % | ± 2 % |
-
-- *Dalles de béton posées sans jeu, de 5 °C à 38 °C* — maillage : Un bloc de 1000 × 200 × 200 mm, mailles de 100 mm : 40 mailles. Les deux bouts sont tenus dans l'axe, les côtés restent libres ; la source ne donne pas de dimensions, et la contrainte n'en dépend pas.
-- **Ce que ces cas ne couvrent pas** : La dilatation libre et le bilame n'ont pas de cas publié rejoué (le solveur les recoupe contre les formules dans ses essais).
 
 ## Les sources et leurs licences
 

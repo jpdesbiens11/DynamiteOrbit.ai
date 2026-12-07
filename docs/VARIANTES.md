@@ -85,7 +85,7 @@ Ne sont pas gardés : les résultats (les essais de la séance — « Ajouter au
 uniforme (une case à cocher chacune).
 
 Dans le fichier : `cases: [{ id (la pièce ou l'assemblage), kind, cells, fsTarget, fixed, loads, power, fixedT, conv,
-thermo, cuts, zones, places, placeSeq }]` sur le projet. Code : `web/js/analysis/fea/case_store.js` (`caseOf`,
+cuts, zones, places, placeSeq }]` sur le projet. Code : `web/js/analysis/fea/case_store.js` (`caseOf`,
 `takeCase`, `withCase`, sans import), `bc_tree.js` (`isOff`, `onOf`, `withOff`, `copyOf`, `soloOn`, `liveCuts`, `cutOn`,
 `caseWords`), `case_check.js` ; écran `web/js/modules/fea.js`, `fea_tree.js`, `fea_zones.js`, `fea_cuts.js`,
 `fea_result.js`.

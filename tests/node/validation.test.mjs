@@ -56,7 +56,7 @@ test("the solver of the simulation finds the published examples again, each on t
     for (const x of r.rows) assert.ok(x.ok, `${c.id} · ${x.label} : source ${x.printed}, solver ${x.obtained}, gap ${gapText(x.gap)} for ± ${x.tol * 100} %`); }
   const gap = (id, key) => got[id].rows.find((x) => x.key === key).gap;
   assert.ok(Math.abs(gap("fea-two-rods", "joint")) < 0.002 && Math.abs(gap("fea-two-rods", "P")) < 0.005, "conduction in series : to a few tenths of a percent");
-  assert.ok(Math.abs(gap("fea-rod-tension", "sigma")) < 0.005 && Math.abs(gap("fea-blocked-concrete", "sigma")) < 0.005);
+  assert.ok(Math.abs(gap("fea-rod-tension", "sigma")) < 0.005);
   // the round bar is the honest one : cubes draw a round section in steps, and the case says the gap it has — it is not hidden by a finer mesh
   const round = gap("fea-cantilever-round", "tip"); assert.ok(round < -0.02 && round > -0.08, `round cantilever ${gapText(round)}`); assert.match(FEA_CASES.find((c) => c.id === "fea-cantilever-round").mesh, /en escalier/);
   console.log(`  simulation : ${FEA_CASES.map((c) => `${c.id} ${got[c.id].rows.map((x) => gapText(x.gap)).join(" / ")}`).join(" ; ")}`);

@@ -81,7 +81,7 @@ function unheld(model, out, parts, mark, offset, D) {
 
 /**
  * Solves the model with its zones, as one mesh.
- * @param kind  "structure" | "thermal" | "thermo"
+ * @param kind  "structure" | "thermal"
  * @param preps the zones, prepared (prepareZones of refine.js : only those that have a `prep`)
  * @param load  the case of the whole model, as the worker receives it (before the cut planes add their conditions)
  * @returns { out (the outside), r / rt (its results : structure / thermal), parts: [{ prep, r, rt }], iterations, residual, dofs, ms }
@@ -103,11 +103,8 @@ export function solveComposite(kind, model, preps, load, onProgress) {
   };
   if (kind === "thermal") rt = heat(load);
   else {
-    let fields = null;      // the temperature of every part, when the case is thermo-mechanical
-    if (kind === "thermo") { const th = load.thermal || {}, Tref = load.Tref ?? 20;
-      if (typeof th.uniform === "number") fields = [out, ...preps.map((p) => p.local)].map(() => ({ T: th.uniform, Tref })); else { rt = heat(th.case || {}); fields = [{ T: rt.T, Tref }, ...parts.map((p) => ({ T: p.rt.T, Tref }))]; } }
-    const base = { fixed: load.fixed, loads: load.loads || [] }, sysOut = structureSystem(out, cutSetup(out, { ...base, ...(fields ? { thermal: fields[0] } : {}) }, "structure"));
-    parts.forEach((p, k) => { p.sys = structureSystem(p.prep.local, structureSetup(p.prep, model, base, fields ? fields[k + 1] : null)); });
+    const base = { fixed: load.fixed, loads: load.loads || [] }, sysOut = structureSystem(out, cutSetup(out, base, "structure"));
+    parts.forEach((p) => { p.sys = structureSystem(p.prep.local, structureSetup(p.prep, model, base)); });
     const t = tiedSolve(3, model, out, sysOut, parts, { onProgress, held: check(3, "n'est plus reliée à aucun appui") });
     if (!t.run.converged) throw new Error(`Le calcul avec les zones n'a pas convergé après ${t.run.iterations} itérations (résidu ${t.run.residual.toExponential(1)}). Une partie du maillage fin ne tient peut-être que par une arête : agrandissez la zone ou déplacez-la.`);
     iterations += t.run.iterations; residual = t.run.residual; dofs = t.dofs;

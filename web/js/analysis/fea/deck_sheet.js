@@ -10,13 +10,13 @@ import { num } from "./deck.js";
 const fr = (v, d = 4) => String(Number(Number(v).toPrecision(d))).replace(".", ",");
 /** The Markdown sheet. d : deckData ; o : { conditions: [text], settings: [text], size: [dx, dy, dz] of the part, part (its id) } */
 export function guiSheet(d, o = {}) {
-  const heat = d.kind === "thermal", kind = { structure: "Static (linear)", thermal: "Thermal — steady state", thermo: "Static (linear) avec un thermal load" }[d.kind];
+  const heat = d.kind === "thermal", kind = { structure: "Static (linear)", thermal: "Thermal — steady state" }[d.kind];
   const L = [`# Fiche pas à pas — ${d.title || d.name}`, "",
     "Pour refaire ce cas dans un outil à interface : **SolidWorks Simulation**, **Altair Inspire**, **Ansys Workbench (Mechanical)** (Onshape a sa propre fiche). Chaque outil a ses écrans ; les mots du métier sont en anglais, comme dans ces outils.", "",
     "## 1. Study", `- Type : **${kind}**.`, `- Unités : ${heat ? "mm, W, °C" : "mm, N, MPa"} (SI).`, "",
     "## 2. Geometry", `- La pièce ${o.part ? `\`${o.part}\` ` : ""}: enveloppe ${o.size ? o.size.map((v) => fr(v)).join(" × ") : "—"} mm. Dans Orbit : **Partager → STEP** sur la pièce, puis importer le STEP dans l'outil.`,
     d.copies > 1.01 ? `- Orbit résout **1/${fr(d.copies, 2)}** du produit par ${d.planes.length > 1 ? "des plans" : "un plan"} : ${d.planes.map((p) => `${p.axis} = ${fr(p.at)} mm (${p.bc === "sym" ? "symmetry" : p.bc})`).join(", ")}. Dans l'outil : un **Symmetry fixture** par plan si l'outil en a ; sinon, simulez le produit entier — les forces et les réactions sont alors ${fr(d.copies, 2)} fois celles d'Orbit.` : "- Le produit entier (aucune symétrie).", "",
-    "## 3. Material", ...d.mats.map((m) => `- ${m.name} : ${heat ? `thermal conductivity k = ${fr(m.k)} W/m·K` : `Young's modulus E = ${fr(m.E / 1000)} GPa, Poisson's ratio ν = ${fr(m.nu, 3)}${d.kind === "thermo" ? `, thermal expansion α = ${fr((m.alpha || 0) * 1e6)} µm/m·K` : ""}, density ${fr(m.rho || 0)} kg/m³`}. Tapez ces valeurs (custom material) : celles de la bibliothèque de l'outil diffèrent.`), "",
+    "## 3. Material", ...d.mats.map((m) => `- ${m.name} : ${heat ? `thermal conductivity k = ${fr(m.k)} W/m·K` : `Young's modulus E = ${fr(m.E / 1000)} GPa, Poisson's ratio ν = ${fr(m.nu, 3)}, density ${fr(m.rho || 0)} kg/m³`}. Tapez ces valeurs (custom material) : celles de la bibliothèque de l'outil diffèrent.`), "",
     "## 4. Fixtures et loads", ...(o.conditions || []).map((t) => `- ${t}`), ...(o.settings || []).map((t) => `- ${t}`), "",
     "## 5. Mesh", `- **Global element size h = ${fr(d.h)} mm** (Orbit : ${d.nCells} cubes de ${fr(d.h)} mm, ${d.nNodes} nœuds).`,
     "- Ces outils maillent en **tetrahedra** (souvent du 2e ordre) : la même taille ne fait pas le même maillage. Comptez sur une concordance de quelques pour cent sur les déplacements ; les pointes de contrainte dépendent du maillage des deux côtés.",

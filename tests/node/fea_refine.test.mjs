@@ -124,19 +124,13 @@ test("zone — a region of the product found again on the fine mesh : a face car
   assert.equal(localRegion(prep, model, { near: [5, 5, 5], r: 2 }).nodes.length, 0);
 });
 
-test("composite — heat : a straight line of temperature stays straight, a source balances its convection, and expansion follows", () => {
+test("composite — heat : a straight line of temperature stays straight, a source balances its convection, nothing is lost", () => {
   const model = buildModel({ bodies: barBodies, h: 5 }), z = [zone({ shape: "prism", axis: 0, size: 10, length: 20, at: [50, 5, 5] })];
   const line = composite("thermal", model, barBodies, z, { fixedT: [{ region: { face: "-X" }, T: 100 }, { region: { face: "+X" }, T: 20 }] });
   for (const [m, T] of [[line.out, line.rt.T], [line.parts[0].prep.local, line.parts[0].rt.T]]) for (let i = 0; i < m.nNodes; i++) assert.ok(Math.abs(T[i] - (100 - 0.8 * m.nodes[3 * i])) < 1e-3, "on the line");
   const load = { power: [{ region: { face: "-X" }, P: 3 }], convection: [{ region: "exterior", h: 20, Tamb: 25 }] }, plain = solveThermal(model, load), c = composite("thermal", model, barBodies, z, load);
   near(c.rt.balance.in + c.parts[0].rt.balance.in, 3, 1e-6, "watts in"); near(c.rt.balance.out + c.parts[0].rt.balance.out, 3, 1e-4, "watts out");
   near(peakOf([c.out, c.parts[0].prep.local], [c.rt.T, c.parts[0].rt.T]).value, plain.maxT.value, 0.01, "hottest point"); near(peakOf([c.out, c.parts[0].prep.local], [c.rt.T, c.parts[0].rt.T], -1).value, plain.minT.value, 0.01, "coldest point");
-  /* a bar held at both ends and warmed evenly : the zone, in the middle, carries the stress of the middle of the bar */
-  const thermo = { fixed: [{ face: "-X" }, { face: "+X" }], loads: [], Tref: 20, thermal: { uniform: 80 } }, t = composite("thermo", model, barBodies, z, thermo), ref = solveStructure(model, { fixed: thermo.fixed, thermal: { T: 80, Tref: 20 } });
-  near(t.parts[0].r.maxVm.value, blockPeak(t.parts[0].prep, model, ref.vm).value, 0.01, "stress in the zone"); near(t.r.maxVm.value, ref.maxVm.value, 0.01, "stress at the clamps"); assert.equal(t.rt, null, "an even temperature needs no thermal solve");
-  /* … and with a temperature field computed first */
-  const field = composite("thermo", model, barBodies, z, { ...thermo, thermal: { case: { fixedT: [{ region: { face: "-X" }, T: 100 }, { region: { face: "+X" }, T: 20 }] } } });
-  assert.ok(field.rt && field.parts[0].rt && field.parts[0].r.maxVm.value > 0); near(field.rt.maxT.value, 100, 1e-6, "the field was solved");
 });
 
 test("composite — the skin : the cubes the zones took are hidden in place, the fine cubes follow, the values come along", () => {

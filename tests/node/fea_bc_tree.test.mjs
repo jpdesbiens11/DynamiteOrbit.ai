@@ -4,12 +4,11 @@ import assert from "node:assert/strict";
 import { BC_COLORS, BC_GROUPS, bcGroups, bcTree, bcFind, bcLabels } from "../../web/js/analysis/fea/bc_tree.js";
 
 const st = (kind, more = {}) => ({ kind, fixed: ["iface:IF1", "face:-Z"], loads: [{ region: "face:+Z", mode: "force", F: 120.04, dir: "-Z", p: 0.1 }, { region: "face:+X", mode: "pressure", F: 100, dir: "-X", p: 0.0925 }],
-  power: [{ region: "face:+Z", P: 5 }], fixedT: [{ region: "face:-Z", T: 25 }], thermo: { uniform: true }, ...more });
+  power: [{ region: "face:+Z", P: 5 }], fixedT: [{ region: "face:-Z", T: 25 }], ...more });
 const names = { "iface:IF1": "Interface IF1 « Fixation »", "face:-Z": "Face dessous (−Z)", "face:+Z": "Face dessus (+Z)", "face:+X": "Face droite (+X)" }, labelOf = (k) => names[k] || k;
 
 test("a type per physics : supports and loads for a structure, sources and temperatures for heat", () => {
   assert.deepEqual(bcGroups(st("structure")).map((g) => g.key), ["fixed", "loads"]); assert.deepEqual(bcGroups(st("thermal")).map((g) => g.key), ["power", "fixedT"]);
-  assert.deepEqual(bcGroups(st("thermo")).map((g) => g.key), ["fixed"], "a part at a uniform temperature needs no source"); assert.deepEqual(bcGroups(st("thermo", { thermo: { uniform: false } })).map((g) => g.key), ["fixed", "power", "fixedT"]);
   assert.equal(new Set(Object.values(BC_COLORS)).size, 5, "one colour per type, none shared"); assert.deepEqual(BC_GROUPS.map((g) => g.tag), ["A", "E", "Q", "T"]);
 });
 

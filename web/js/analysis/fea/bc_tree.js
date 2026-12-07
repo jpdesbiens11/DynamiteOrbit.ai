@@ -10,7 +10,7 @@ export const BC_GROUPS = [
   { key: "power", fr: "Sources de chaleur", one: "une source", tag: "Q", color: BC_COLORS.power, tip: "Puissance dissipée sur une face" },
   { key: "fixedT", fr: "Températures imposées", one: "une température", tag: "T", color: BC_COLORS.fixedT, tip: "Face tenue à une température" },
 ];
-const heated = (st) => st.kind === "thermal" || (st.kind === "thermo" && !(st.thermo && st.thermo.uniform));
+const heated = (st) => st.kind === "thermal";
 /** The groups a physics shows : a structure has supports and loads, a thermal case sources and temperatures. */
 export function bcGroups(st) { const heat = heated(st); return BC_GROUPS.filter((g) => (g.key === "fixed" ? st.kind !== "thermal" : g.key === "loads" ? st.kind === "structure" : heat)); }
 const n = (v, d = 3) => String(Math.round(v * 10 ** d) / 10 ** d).replace(".", ","), dirFr = (d) => `${d[0] === "-" ? "−" : "+"}${d[1]}`;

@@ -195,7 +195,7 @@ function spread(prep, nodes, total, share) {
 
 /** The structural case of a zone : the supports and the loads that fall in it, and the conditions of the cut planes. load : the case
     of the whole model, before the cut planes add theirs. What happens on its edge is not here : the ties do it (composite.js). */
-export function structureSetup(prep, model, load, thermal) {
+export function structureSetup(prep, model, load) {
   const fixed = [], loads = [];
   for (const entry of load.fixed || []) {
     const split = entry && entry.region !== undefined, nodes = localRegion(prep, model, split ? entry.region : entry).nodes;
@@ -206,7 +206,7 @@ export function structureSetup(prep, model, load, thermal) {
     if (l.force) { const nodes = localRegion(prep, model, l.region).nodes, share = shareIn(prep, model, l.region); if (nodes.length && share > 0) loads.push({ nodal: { nodes, f: spread(prep, nodes, l.force, share) } }); }
     else if (Number.isFinite(l.pressure)) { const list = localRegion(prep, model, l.region).faces; if (list.length) loads.push({ region: { faceList: list }, pressure: l.pressure }); }
   }
-  return { fixed, loads, ...(thermal ? { thermal } : {}) };
+  return { fixed, loads };
 }
 /** The thermal case of a zone : its share of the sources, the imposed temperatures and the convection that fall in it. */
 export function thermalSetup(prep, model, load) {

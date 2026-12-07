@@ -7,7 +7,7 @@
    Nothing is copied : our words, and the place to read. Pure : no page. */
 
 export const FEA_REF_TOPICS = [
-  { id: "equations", label: "Les équations", icon: "physics", color: "#2563eb", what: "Structure : équilibre, élasticité linéaire (loi de Hooke), petits déplacements. Thermique : loi de Fourier en régime permanent, convection par la loi de Newton. Thermo-mécanique : la dilatation α (T − Tref) comme une déformation imposée." },
+  { id: "equations", label: "Les équations", icon: "physics", color: "#2563eb", what: "Structure : équilibre, élasticité linéaire (loi de Hooke), petits déplacements. Thermique : loi de Fourier en régime permanent, convection par la loi de Newton. (La thermo-mécanique — la dilatation α ΔT — a été retirée en v0.350.0.)" },
   { id: "element", label: "L'élément", icon: "section", color: "#7c3aed", what: "Un hexaèdre à 8 nœuds, trilinéaire ; en structure, neuf modes incompatibles (« bubble ») condensés dans chaque élément, qui rendent la flexion juste avec un ou deux éléments dans l'épaisseur ; intégration de Gauss 2 × 2 × 2. Sa matrice se calcule une fois par matériau : tous les cubes sont identiques." },
   { id: "mesh", label: "Le maillage", icon: "ruler", color: "#0891b2", what: "Une grille de cubes identiques posée sur la pièce (voxels) : un cube est gardé si son centre est dans la matière. Une surface courbe devient un escalier ; les zones de raffinement recoupent des cubes en 8, 27 ou 64, liés au reste nœud par nœud." },
   { id: "solver", label: "Le solveur", icon: "play", color: "#16a34a", what: "Gradient conjugué préconditionné par la diagonale (Jacobi), sans jamais assembler la matrice : le produit K u se fait élément par élément. Les conditions imposées (appuis, températures) restent fixes dans les itérations." },
@@ -39,21 +39,19 @@ export const FEA_REFS = [
   R("von-mises", "results", "usual", "Critère de von Mises", "usage de la résistance des matériaux", "tout manuel de RDM (Shigley, Roark)", "",
     ["σvm = √(½ [(σx − σy)² + (σy − σz)² + (σz − σx)²] + 3 (τxy² + τyz² + τzx²)) : la contrainte affichée et celle du facteur de sécurité. Moyennée aux nœuds comme le font les codes du métier dans leur tracé « nodal »."]),
   R("openstax", "checks", "read", "OpenStax — University Physics, Volume 1 (§ 12.3) et Volume 2 (§ 1.3, § 1.6)", "OpenStax, Rice University", "CC BY-NC-SA 4.0", "https://openstax.org/books/university-physics-volume-1/pages/12-3-stress-strain-and-elastic-modulus",
-    ["Des exemples chiffrés lus sur leur page : une tige d'acier en traction, des dalles de béton dont la dilatation est empêchée, deux barreaux en conduction. La valeur attendue est celle qu'ils impriment ; ils sont rejoués par les cas de référence et par les exemples de validation."]),
+    ["Des exemples chiffrés lus sur leur page : une tige d'acier en traction, deux barreaux en conduction. La valeur attendue est celle qu'ils impriment ; ils sont rejoués par les cas de référence et par les exemples de validation."]),
   R("roark", "checks", "tested", "Roark's Formulas for Stress and Strain", "W. C. Young, R. G. Budynas, A. M. Sadegh", "McGraw-Hill", "",
     ["La flèche d'une poutre console (table 8.1, cas 1a) : la valeur attendue de l'exemple « poutre console ». Au registre comme « testé » ; le livre n'a pas été relu pendant ce développement."]),
   R("timoshenko-plates", "checks", "typed", "Theory of Plates and Shells", "S. Timoshenko, S. Woinowsky-Krieger", "McGraw-Hill, 2e éd. 1959 — table 35", "",
     ["Le coefficient 0,00126 de la flèche au centre d'une plaque carrée encastrée : la valeur attendue de l'exemple « plaque, un quart ». Cité de mémoire, à vérifier sur un exemplaire."]),
-  R("timoshenko-1925", "checks", "unread", "Analysis of Bi-Metal Thermostats", "S. Timoshenko", "Journal of the Optical Society of America 11 (1925)", "",
-    ["La courbure d'un bilame chauffé : l'estimation à la main des empilements de matériaux en thermo-mécanique. Cité par sa désignation ; non lu."]),
   R("nafems", "checks", "unread", "The Standard NAFEMS Benchmarks", "NAFEMS", "1990", "",
     ["La référence d'usage pour comparer les codes d'éléments finis entre eux. Non lue, non rejouée : aucun de ses cas n'est dans l'outil. La comparaison proposée ici passe par les codes du métier, au même maillage."]),
-  R("ccx-manual", "codes", "read", "CalculiX CrunchiX User's Manual — mots-clés *FILM, *CFLUX, *BOUNDARY, *EXPANSION, *NODE PRINT", "G. Dhondt (CalculiX)", "versions 2.5 et 2.7, copies publiques", "https://web.mit.edu/calculix_v2.7/CalculiX/ccx_2.7/doc/ccx/node203.html",
-    ["Faces F1 à F6 de la brique, *FILM (élément, face, température ambiante, h), *CFLUX et *BOUNDARY au ddl 11 (température), *EXPANSION, ZERO (température de référence), *NODE PRINT, TOTALS=ONLY (la somme des réactions, dans le .dat) : ce qu'écrit le fichier CalculiX."]),
+  R("ccx-manual", "codes", "read", "CalculiX CrunchiX User's Manual — mots-clés *FILM, *CFLUX, *BOUNDARY, *NODE PRINT", "G. Dhondt (CalculiX)", "versions 2.5 et 2.7, copies publiques", "https://web.mit.edu/calculix_v2.7/CalculiX/ccx_2.7/doc/ccx/node203.html",
+    ["Faces F1 à F6 de la brique, *FILM (élément, face, température ambiante, h), *CFLUX et *BOUNDARY au ddl 11 (température), *NODE PRINT, TOTALS=ONLY (la somme des réactions, dans le .dat) : ce qu'écrit le fichier CalculiX."]),
   R("ansys-sfe", "codes", "read", "Ansys Mechanical APDL Command Reference — SFE", "Ansys, Inc.", "aide de la version 18.2, copie publique", "https://www.mm.bme.hu/~gyebro/files/ans_help_v182/ans_cmd/Hlp_C_SFE.html",
     ["SFE, Lab = CONV : KVAL 0 ou 1, le coefficient de film ; KVAL 2, la température ambiante ; une seule valeur vaut pour tous les nœuds de la face. C'est la convection du fichier APDL."]),
   R("nastran-qrg", "codes", "unread", "Nastran Quick Reference Guide (MSC, Simcenter) ; OptiStruct Reference Guide (Altair)", "MSC Software, Siemens, Altair", "", "",
-    ["Les cartes GRID, CHEXA, PSOLID, MAT1, SPC1, FORCE, TEMP, TEMPD et le format à champs larges du fichier Nastran. Non lus : aucune copie publique n'a pu être ouverte ; le fichier est écrit de l'usage et le dit."]),
+    ["Les cartes GRID, CHEXA, PSOLID, MAT1, SPC1, FORCE et le format à champs larges du fichier Nastran. Non lus : aucune copie publique n'a pu être ouverte ; le fichier est écrit de l'usage et le dit."]),
   R("white", "fluid", "tested", "Fluid Mechanics", "F. M. White", "McGraw-Hill", "",
     ["Les écoulements des Modèles analytiques (Hagen-Poiseuille, Blasius, orifice), pas ceux de la Simulation, qui n'en calcule aucun. Au registre comme « testé »."]),
   R("patankar", "fluid", "unread", "Numerical Heat Transfer and Fluid Flow", "S. V. Patankar", "Hemisphere, 1980", "",
@@ -63,7 +61,7 @@ export const FEA_REFS = [
 export const FEA_REF_GAPS = [
   "Aucune CFD : pas d'écoulement, ni laminaire ni turbulent, ni d'air qui s'échauffe en traversant un produit. Une convection forcée se donne par son h, à prendre d'une corrélation (Modèles analytiques) ou d'un essai.",
   "Pas de rayonnement, pas de régime transitoire, pas de contact qui s'ouvre, pas de plasticité, pas de flambage, pas de dynamique.",
-  "Aucun cas NAFEMS rejoué. Les dix exemples de validation ont été refaits dans CalculiX 2.21 au même maillage (même résultat ; l'ailette du dissipateur à 0,0002 % près, la convection d'une face étant posée par quarts sur ses coins dans Orbit et intégrée sur la face dans CalculiX) ; aucun fichier n'a été lancé dans Ansys ni dans Nastran.",
+  "Aucun cas NAFEMS rejoué. Les exemples de validation ont été refaits dans CalculiX 2.21 au même maillage (même résultat ; l'ailette du dissipateur à 0,0002 % près, la convection d'une face étant posée par quarts sur ses coins dans Orbit et intégrée sur la face dans CalculiX) ; aucun fichier n'a été lancé dans Ansys ni dans Nastran.",
 ];
 export const feaRefOf = (id) => FEA_REFS.find((r) => r.id === id) || null;
 /** The number of a reference, as the screens cite it : [n]. */

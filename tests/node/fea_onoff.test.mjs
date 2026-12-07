@@ -7,7 +7,7 @@ import { caseIssues, blocking } from "../../web/js/analysis/fea/case_check.js";
 import { zoneIssues } from "../../web/js/analysis/fea/refine.js";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
-const base = () => ({ kind: "structure", fixed: ["face:-X"], loads: [{ region: "face:+X", mode: "force", F: 100, dir: "-Z", p: 0.1 }], power: [], fixedT: [], cuts: [], conv: { on: true, h: 10, Tamb: 25 }, thermo: { uniform: true, T: 80, Tref: 20 } });
+const base = () => ({ kind: "structure", fixed: ["face:-X"], loads: [{ region: "face:+X", mode: "force", F: 100, dir: "-Z", p: 0.1 }], power: [], fixedT: [], cuts: [], conv: { on: true, h: 10, Tamb: 25 } });
 
 test("on / off : a condition put aside keeps its values, and a support keeps its plain form while it is on and holds everything", () => {
   const load = { region: "face:+X", mode: "force", F: 100, dir: "-Z" }, off = withOff(load, true, "loads");
