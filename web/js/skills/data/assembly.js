@@ -68,6 +68,7 @@ export default {
       R("ASM-25", "should", "Place locating pins as far apart as the part allows; press them in one part and slip-fit them in the other.", "Close pins amplify angular error; pins loose in both parts do not locate.", ["practice"]),
       R("ASM-26", "must", "Let bolts clamp and dowels, pilots or shear pins carry shear and position; add shear pins when friction at limit load cannot prevent slip.", "Bolts in clearance holes slip and loosen under cyclic shear; threads in the shear plane fail in fatigue.", ["nasa-std-5020b"], { at: "4.3.1, 4.4.6" }),
       R("ASM-27", "must", "Check that no two parts share volume at nominal, and that the worst-case clearance of moving or close parts stays positive.", "Interference found at first build costs a re-machined part and a schedule slip.", ["practice"], { check: "ASM-01" }),
+      R("ASM-71", "must", "Couple the output of every part that drives (motor, servo, gearbox) and follow its chain to what it must drive: a coupling, a fit that carries torque (interference, key, flat, set screw) or a gear or belt relation with its ratio; a clearance fit turns free, and the output must not be tied rigidly to the frame that holds the part.", "An assembly can mount, solve and pass every joint check while its motor turns nothing; only a chain followed link by link shows it.", ["practice", "amesweb-fits"], { check: "DFA-12", ai: "Declare each output as an interface of type drive, side A, with what it must drive (drives); couple it by a drive coupling, a torque-carrying fit or a gear relation with its ratio." }),
     ] },
     { id: "threaded-fasteners", title: "Threaded fasteners", rules: [
       R("ASM-28", "must", "Size clearance holes to ISO 273: medium series by default (M3 3.4, M4 4.5, M5 5.5, M6 6.6, M8 9, M10 11, M12 13.5 mm); fine for precise location, coarse for loose structures.", "Non-standard holes need special drills and give unknown position tolerance for the bolt pattern.", ["iso-273","is-1821"], { at: "ISO 273 clause 2 table", check: "IF-05", ai: "Pick the medium hole from the table; tolerance H13 (fine H12, coarse H14)." }),
@@ -150,6 +151,7 @@ export default {
     "Are mass and CG computed and within budget, with maturity of each mass?",
     "Can wear items be serviced with standard tools without unrelated disassembly?",
     "Is there no interference at nominal and positive clearance at worst case?",
+    "Is the output of every motor and servo coupled, and does its chain reach what it must drive?",
   ],
   deliverables: [
     "Assembly CAD with every part mated to the base part and every interface mated",

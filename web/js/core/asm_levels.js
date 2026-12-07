@@ -31,12 +31,12 @@ export const canHold = (parent, sub, find) => !!(parent && sub) && sub.id !== pa
 /** The assembly as it counts, OPENED : without what is put aside, each sub-assembly replaced by its parts and its joints.
     → the same object when there is nothing to open ; else { ...asm, instances (every part : id, part, group — the instance of
     this assembly it came through —, sub — the assembly it belongs to), mates (those of this level, then those of each
-    sub-assembly, marked `of`), groups: { S: { asm, name, placement, fixed, hidden, parts } }, lost: [{ inst, asm, why }] }
+    sub-assembly, marked `of` — and so its geometric mates and its relations), groups: { S: { asm, name, placement, fixed, hidden, parts } }, lost: [{ inst, asm, why }] }
     lost : a sub-assembly that is gone from the project (« missing ») or that would contain itself (« cycle ») — left out. */
 export function flatAsm(asm, find, trail = []) {
   const live = liveAsm(asm);
   if (!live || !(live.instances || []).some(isSub)) return live;
-  const instances = [], mates = [...(live.mates || [])], groups = {}, lost = [], here = [...trail, live.id];
+  const instances = [], mates = [...(live.mates || [])], relations = [...(live.relations || [])], geomates = [...(live.geomates || [])], groups = {}, lost = [], here = [...trail, live.id];
   for (const i of live.instances) {
     if (!isSub(i)) { instances.push(i); continue; }
     const sub = find(i.asm);
@@ -50,9 +50,12 @@ export function flatAsm(asm, find, trail = []) {
       if (i.look) c.look = overLook(c.look, i.look);      // what this assembly says of the look of the block covers what the block says of its own parts
       instances.push(c);
     }
-    for (const m of inner.mates || []) mates.push({ ...m, id: `${i.id}${SEP}${m.id}`, a: { ...m.a, inst: `${i.id}${SEP}${m.a.inst}` }, b: { ...m.b, inst: `${i.id}${SEP}${m.b.inst}` }, of: i.id });
+    const open = (m) => ({ ...m, id: `${i.id}${SEP}${m.id}`, a: { ...m.a, inst: `${i.id}${SEP}${m.a.inst}` }, b: { ...m.b, inst: `${i.id}${SEP}${m.b.inst}` }, of: i.id });
+    for (const m of inner.mates || []) mates.push(open(m));
+    for (const m of inner.relations || []) relations.push(open(m));      // a gear relation inside a block (core/drive_chain.js) : a chain may run through the levels
+    for (const m of inner.geomates || []) geomates.push(open(m));        // its geometric mates too, marked `of` : solved in the block (core/geo_mates.js readGeoMates leaves them), read by what follows the parts
   }
-  return { ...live, instances, mates, groups, ...(lost.length ? { lost } : {}) };
+  return { ...live, instances, mates, ...(relations.length ? { relations } : {}), ...(geomates.length ? { geomates } : {}), groups, ...(lost.length ? { lost } : {}) };
 }
 /** The instances of the assembly opened : every part through every level (what is put aside left out). */
 export const openInstances = (asm, find) => ((flatAsm(asm, find) || {}).instances || []);
@@ -91,7 +94,7 @@ export function dropInstances(assemblies, gone) {
   for (const a of assemblies || []) { const out = [...lost.get(a.id)]; if (!out.length) continue;
     const hit = (id) => out.some((g) => id === g || String(id).startsWith(g + SEP));
     const keep = (a.instances || []).filter((i) => !out.includes(i.id)); n += (a.instances || []).length - keep.length; a.instances = keep;
-    a.mates = (a.mates || []).filter((m) => !hit(m.a.inst) && !hit(m.b.inst)); if (a.geomates) a.geomates = a.geomates.filter((m) => !hit(m.a.inst) && !hit(m.b.inst)); }
+    a.mates = (a.mates || []).filter((m) => !hit(m.a.inst) && !hit(m.b.inst)); if (a.geomates) a.geomates = a.geomates.filter((m) => !hit(m.a.inst) && !hit(m.b.inst)); if (a.relations) a.relations = a.relations.filter((m) => !hit(m.a.inst) && !hit(m.b.inst)); }
   return n;
 }
 /** How deep the assembly goes : 0 without a sub-assembly. */

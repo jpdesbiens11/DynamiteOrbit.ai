@@ -34,7 +34,7 @@ export function looseIn(asm, chosen) {
     that go inside), across (joints kept between the block and the rest), loose, variants (names of those that let go of a part), ground }. */
 export function formPlan(asm, chosen) {
   const ids = (asm.instances || []).filter((i) => (chosen || []).includes(i.id)).map((i) => i.id), set = new Set(ids), inSet = (e) => set.has(topOf(e.inst));
-  const all = [...(asm.mates || []), ...(asm.geomates || [])], inner = all.filter((m) => inSet(m.a) && inSet(m.b)).map((m) => m.id), across = all.filter((m) => inSet(m.a) !== inSet(m.b)).map((m) => m.id);      // a geometric mate goes in or stays like a joint
+  const all = [...(asm.mates || []), ...(asm.geomates || []), ...(asm.relations || [])], inner = all.filter((m) => inSet(m.a) && inSet(m.b)).map((m) => m.id), across = all.filter((m) => inSet(m.a) !== inSet(m.b)).map((m) => m.id);      // a geometric mate goes in or stays like a joint
   return { ids, inner, across, loose: looseIn(asm, ids), variants: (asm.variants || []).filter((v) => (v.off || []).some((x) => set.has(x))).map((v) => v.name), ground: (asm.instances || []).some((i) => set.has(i.id) && i.fixed) };
 }
 
@@ -53,6 +53,8 @@ export function formSub(project, parentId, chosen, o = {}) {
   const sub = { dw: "assembly/1", id: o.id, name: o.name || o.id, instances: moved, mates: (parent.mates || []).filter((m) => inSet(m.a) && inSet(m.b)) }, geoIn = (parent.geomates || []).filter((m) => inSet(m.a) && inSet(m.b));
   if (geoIn.length) sub.geomates = clone(geoIn);
   if (parent.geomates) parent.geomates = parent.geomates.filter((m) => !(inSet(m.a) && inSet(m.b))).map((m) => ({ ...m, a: path(m.a), b: path(m.b) }));
+  const relIn = (parent.relations || []).filter((m) => inSet(m.a) && inSet(m.b)); if (relIn.length) sub.relations = clone(relIn);      // a gear relation (core/drive_chain.js) goes in or stays like a joint
+  if (parent.relations) parent.relations = parent.relations.filter((m) => !(inSet(m.a) && inSet(m.b))).map((m) => ({ ...m, a: path(m.a), b: path(m.b) }));
   const at = parent.instances.findIndex((i) => set.has(i.id)), block = { id: sid, asm: o.id, ...(plan.ground ? { fixed: true } : {}), placement: { t: [0, 0, 0], r: [0, 0, 0] } };      // it is built in the frame of the parent : it sits where the parent starts
   parent.mates = (parent.mates || []).filter((m) => !(inSet(m.a) && inSet(m.b))).map((m) => ({ ...m, a: path(m.a), b: path(m.b) }));
   parent.instances = parent.instances.flatMap((i, k) => (k === at ? [block] : set.has(i.id) ? [] : [i]));
@@ -82,6 +84,8 @@ export function dissolveSub(project, parentId, instId, o = {}) {
   parent.mates = [...(parent.mates || []).map((m) => ({ ...m, a: { ...m.a, inst: through(m.a.inst) }, b: { ...m.b, inst: through(m.b.inst) } })), ...came];
   const geoIds = new Set([...(parent.mates || []), ...(parent.geomates || [])].map((m) => m.id)), geoCame = (sub.geomates || []).map((m) => { let mid = m.id, k = 1; while (geoIds.has(mid)) mid = `${instId}_${m.id}${k++ > 1 ? `_${k - 1}` : ""}`; geoIds.add(mid); const c = clone(m); return { ...c, id: mid, a: { ...c.a, inst: up(c.a.inst) }, b: { ...c.b, inst: up(c.b.inst) } }; });
   if (parent.geomates || geoCame.length) parent.geomates = [...(parent.geomates || []).map((m) => ({ ...m, a: { ...m.a, inst: through(m.a.inst) }, b: { ...m.b, inst: through(m.b.inst) } })), ...geoCame];      // the geometric mates come up and go through like the joints
+  const relIds = new Set([...(parent.mates || []), ...(parent.geomates || []), ...(parent.relations || [])].map((m) => m.id)), relCame = (sub.relations || []).map((m) => { let mid = m.id, k = 1; while (relIds.has(mid)) mid = `${instId}_${m.id}${k++ > 1 ? `_${k - 1}` : ""}`; relIds.add(mid); const c = clone(m); return { ...c, id: mid, a: { ...c.a, inst: up(c.a.inst) }, b: { ...c.b, inst: up(c.b.inst) } }; });
+  if (parent.relations || relCame.length) parent.relations = [...(parent.relations || []).map((m) => ({ ...m, a: { ...m.a, inst: through(m.a.inst) }, b: { ...m.b, inst: through(m.b.inst) } })), ...relCame];      // the gear relations too
   parent.instances = parent.instances.flatMap((i) => (i.id === instId ? copies : [i]));
   const inOrder = ((sub.plan && sub.plan.order) || []).filter((x) => rename.has(x)), all = [...inOrder, ...(sub.instances || []).map((i) => i.id).filter((x) => !inOrder.includes(x))].map((x) => rename.get(x));
   if (parent.plan && Array.isArray(parent.plan.order)) parent.plan = { ...parent.plan, order: parent.plan.order.flatMap((x) => (x === instId ? all : [x])) };

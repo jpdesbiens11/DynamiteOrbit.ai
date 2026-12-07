@@ -14,6 +14,7 @@ import { buildAssembly } from "../core/asm_scene.js";
 import { PROCESSES, processName } from "../cad/materials.js";
 import { nudge } from "../core/guide.js";
 import { DFX_FILTERS, DFX_STATES, PROCESS_ICON, dfxItems, dfxCounts, dfxView, dfxHash, ruleOf, measureText, fixOutcome } from "../analysis/dfx_board.js";
+import { dofOf } from "../core/drive_chain.js";
 
 /** DFM findings of every part and DFA findings of every assembly (used by this page and by the report). */
 export async function projectDfx(onProgress) {
@@ -27,7 +28,7 @@ export async function projectDfx(onProgress) {
     if (onProgress) onProgress(`DFA ${n + 1} / ${total} : ${a.id}`, n, total); n++;
     try {
       const ctx = await buildAssembly(a);
-      const res = await runDfa(ctx.asm, { parts: Object.fromEntries(Object.keys(ctx.built).map((k) => [k, { spec: store.part(k), built: ctx.built[k] }])), hardware: ctx.hardware, interference: null, placements: ctx.sol.placements });
+      const res = await runDfa(ctx.asm, { parts: Object.fromEntries(Object.keys(ctx.built).map((k) => [k, { spec: store.part(k), built: ctx.built[k] }])), hardware: ctx.hardware, interference: null, placements: ctx.sol.placements, dof: dofOf(ctx.sol.geo) });
       asms.push({ asm: a, ctx, res });
     } catch (e) { if (e && e.cancelled) throw e; asms.push({ asm: a, ctx: null, res: { findings: [], summary: null, metrics: {} }, error: e.message }); }
   }

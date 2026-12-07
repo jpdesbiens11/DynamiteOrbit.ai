@@ -377,6 +377,20 @@
       "check": "ASM-01"
     },
     {
+      "id": "ASM-71",
+      "section": "interfaces-locating",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Couple the output of every part that drives (motor, servo, gearbox) and follow its chain to what it must drive: a coupling, a fit that carries torque (interference, key, flat, set screw) or a gear or belt relation with its ratio; a clearance fit turns free, and the output must not be tied rigidly to the frame that holds the part.",
+      "why": "An assembly can mount, solve and pass every joint check while its motor turns nothing; only a chain followed link by link shows it.",
+      "src": [
+        "practice",
+        "amesweb-fits"
+      ],
+      "check": "DFA-12"
+    },
+    {
       "id": "ASM-28",
       "section": "threaded-fasteners",
       "level": "must",

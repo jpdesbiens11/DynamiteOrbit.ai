@@ -46,7 +46,7 @@ export const RULE_TITLES = {
   /* assembly */
   "Aucune interférence": "No interference", "Pièces reliées à une pièce fixe": "Parts tied to a fixed part", "Interfaces toutes appariées": "All interfaces mated", "Interfaces liées identiques": "Linked interfaces identical",
   "Variété de la visserie": "Fastener variety", "Nombre de fixations": "Fastener count", "Nombre de pièces (minimum théorique)": "Part count (theoretical minimum)", "Directions d'assemblage": "Assembly directions",
-  "Assemblage par le dessus (top-down)": "Top-down assembly", "Pièces lourdes et centrage": "Heavy parts and locating", "Détrompage (poka-yoke)": "Mistake-proofing (poka-yoke)", "Liaisons valides": "Valid mates",
+  "Assemblage par le dessus (top-down)": "Top-down assembly", "Pièces lourdes et centrage": "Heavy parts and locating", "Détrompage (poka-yoke)": "Mistake-proofing (poka-yoke)", "Liaisons valides": "Valid mates", "Chaîne cinématique": "Kinematic chain",
   "Moteur de règles": "Rule engine", "Assemblage impossible à évaluer": "Assembly cannot be evaluated",
   /* board : design rules of the layout (DRC) */
   "Court-circuit": "Short circuit", "Isolement entre nets": "Net-to-net clearance", "Largeur de piste": "Trace width", "Connexions à router": "Unrouted connections", "Perçage trop petit": "Drill too small",

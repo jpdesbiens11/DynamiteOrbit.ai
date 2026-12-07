@@ -28,6 +28,21 @@ export const STEP_WORDS = [
   { label: "Snap (drag onto a feature)", fr: "emboîter en glissant", note: "glisser une pièce devant une interface compatible : l'accouplement se fait au relâchement" },
 ];
 
+/** Is each type of interface read in a STEP file ? (rule « un nouveau type d'interface dit s'il se lit dans un fichier ») — read : proposed by
+    proposeInterfaces ; no : never, and why. A new type of cad/interfaces.js has its line here (tests/node/drive_chain.test.mjs). */
+export const STEP_READ = {
+  bolt_pattern: { read: true, why: "un motif de trous d'une taille sur une face : passage ou taraudage d'après la table des vis" },
+  pins: { read: true, why: "deux trous lisses d'un diamètre de goupille" },
+  fit: { read: true, why: "un alésage qu'aucune vis n'explique (côté B), un arbre sur un épaulement (côté A) ; la classe d'ajustement est un exemple" },
+  planar: { read: true, why: "la plus grande face plane du dehors, à Off d'office" },
+  drive: { read: false, why: "un STEP dit la forme d'un arbre ou d'un pignon, jamais qu'il tourne, ni ce qu'il entraîne : la sortie se déclare dans la fiche de la pièce" },
+  bond: { read: false, why: "une plage de colle ne se distingue pas d'une face plane dans un solide" },
+  cutout: { read: false, why: "une découpe se lit comme un trou de forme ; son composant n'est pas dans le fichier" },
+  rail: { read: false, why: "une rainure ne dit pas la languette qui y glisse" },
+  weld: { read: false, why: "une soudure n'est pas une forme du solide" },
+  contact: { read: false, why: "une lamelle de contact électrique n'est pas reconnue dans un solide" },
+};
+
 const TOL = 0.01, DIA = 0.05, FULL = 2 * Math.PI - 0.02, DOWELS = [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12];
 const r2 = (x) => Math.round(x * 100) / 100 + 0;
 const near = (a, b, t = TOL) => Math.abs(a - b) <= t;

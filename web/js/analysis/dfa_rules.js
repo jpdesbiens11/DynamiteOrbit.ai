@@ -11,8 +11,9 @@ import { liveAsm } from "../core/asm_live.js";
 import { THREADS } from "../cad/standards.js";
 import { IDENTITY, matPoint, matDir, matFromPlacement } from "../cad/vec.js";
 import { rule, num, round, makeFinding, sortFindings, summarize } from "./dfx_core.js";
+import { driveChains, chainFindings, relationFindings } from "../core/drive_chain.js";
 
-const S = { bd: "Boothroyd-Dewhurst — Product Design for Manufacture and Assembly", thumb: "Règle de pouce DFA (rule of thumb)", pk: "Poka-yoke (Shingo) — détrompage", lang: "DynamiteOrbit.ai part language (interfaces partagées)" };
+const S = { kin: "Mechanical mates — SolidWorks Gear mate, Inventor Motion constraints, Onshape Gear relation ; ISO 286 (fits)", bd: "Boothroyd-Dewhurst — Product Design for Manufacture and Assembly", thumb: "Règle de pouce DFA (rule of thumb)", pk: "Poka-yoke (Shingo) — détrompage", lang: "DynamiteOrbit.ai part language (interfaces partagées)" };
 const RULES = [
   rule("ASM-01", "Aucune interférence", "Aucun volume commun entre deux pièces", "error", "Les pièces ne peuvent pas être assemblées.", "Contrôle d'interférence de l'assemblage"),
   rule("DFA-01", "Pièces reliées à une pièce fixe", "Chaque instance est reliée par des liaisons (mates) à une instance fixe", "warn", "Une pièce flottante n'a ni position ni fixation définies.", S.lang),
@@ -26,10 +27,11 @@ const RULES = [
   rule("DFA-09", "Pièces lourdes et centrage", "Pièce > 2 kg : deux éléments de positionnement (goupilles, centrage) avant vissage", "warn", "Sans centrage, l'opérateur porte la pièce pendant qu'il cherche les trous.", S.thumb),
   rule("DFA-10", "Détrompage (poka-yoke)", "Un motif de vis symétrique sur une pièce qui ne l'est pas doit être détrompé", "info", "La pièce peut être montée tournée de 180° (ou 90°).", S.pk),
   rule("DFA-11", "Liaisons valides", "Chaque liaison désigne deux interfaces existantes, de même type et de côtés opposés (A / B)", "error", "Une liaison invalide ne positionne rien.", S.lang, { fix: true }),
+  rule("DFA-12", "Chaîne cinématique", "La sortie d'une pièce qui entraîne (moteur, servo) est accouplée, et sa chaîne d'accouplements mène à ce qu'elle doit entraîner", "error", "Un moteur dont la sortie n'entraîne rien ne fait rien avancer, même quand tout le reste se monte.", S.kin),
 ];
 export const BOOK_ASSEMBLY = [{ process: "assembly", title: "Assembly (DFA)", fr: "Assemblage (DFA)", category: "DFA",
   steps: ["Fixer une pièce de base, poser chaque pièce sur celle qui la porte", "Assembler par le dessus (−Z), en une seule direction si possible", "Réduire le nombre de pièces et de vis ; une seule taille de vis",
-    "Centrer les pièces lourdes avant de les visser, détromper les pièces symétriques", "Vérifier les interférences, la masse et le centre de gravité"], rules: RULES }];
+    "Centrer les pièces lourdes avant de les visser, détromper les pièces symétriques", "Accoupler la sortie de chaque moteur jusqu'à ce qu'elle entraîne", "Vérifier les interférences, la masse et le centre de gravité"], rules: RULES }];
 const BY_ID = new Map(RULES.map((r) => [r.id, r]));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const SIZES = Object.keys(THREADS);
@@ -126,12 +128,17 @@ export function checkAssembly(asm, ctx = {}) {
       message: `L'instance ${nameOf(i.id)} est flottante : ${(adj.get(i.id) || []).length} liaison(s), aucune chaîne de liaisons ne la relie à une pièce fixe (limite : au moins une). Correctif : lier une de ses interfaces à une pièce déjà fixée, ou la marquer « fixed ».` });
   });
   run("DFA-02", () => {
-    const used = new Set(mates.flatMap((m) => [m.a, m.b].filter(Boolean).map((r) => `${r.inst}|${r.iface}`)));
+    const used = new Set([...mates, ...(asm.relations || [])].flatMap((m) => [m.a, m.b].filter((r) => r && r.iface).map((r) => `${r.inst}|${r.iface}`)));      // a pinion that meshes by a gear relation is used
     for (const i of instances) {
-      const p = partOf(i.id), list = ((p && p.built && p.built.interfaces) || (p && p.spec && p.spec.interfaces) || []).map((x, k) => ({ ...x, id: x.id || `IF${k + 1}` })).filter((x) => !x.external && !used.has(`${i.id}|${x.id}`));        // an external interface waits for nothing inside the product
+      const p = partOf(i.id), list = ((p && p.built && p.built.interfaces) || (p && p.spec && p.spec.interfaces) || []).map((x, k) => ({ ...x, id: x.id || `IF${k + 1}` })).filter((x) => !x.external && !used.has(`${i.id}|${x.id}`) && !(x.type === "drive" && x.side !== "B"));        // an external interface waits for nothing inside the product ; the output of a part that drives is DFA-12's
       if (list.length) add("DFA-02", { severity: list.some((x) => x.key || x.partner) ? "warn" : "info", value: list.length, limit: 0, unit: "interfaces libres", feature: i.id,
         message: `${nameOf(i.id)} : ${list.length} interface(s) sans liaison — ${list.map((x) => `${x.id} (${x.type}${x.partner ? ` → ${x.partner}` : ""})`).join(", ")} ; limite : 0. Correctif : ajouter la pièce partenaire et la liaison, ou supprimer l'interface si elle ne sert pas.` });
     }
+  });
+  run("DFA-12", () => {      // the kinematic chain of each part that drives (core/drive_chain.js) — PF 12-07
+    const specOf = (pid) => (parts[pid] && parts[pid].spec) || null, sev = { error: "error", todo: "warn", warn: "warn", tip: "info" }, cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    for (const c of driveChains(asm, specOf, { dof: ctx.dof || null })) for (const f of chainFindings(c, nameOf)) add("DFA-12", { severity: sev[f.level], value: c.state, limit: "ok", feature: c.inst, iface: c.iface, where: matPoint(matrix(c.inst), [0, 0, 0]), message: cap(f.text) });
+    for (const f of relationFindings(asm)) add("DFA-12", { severity: sev[f.level], value: f.code, limit: "ok", message: cap(f.text) });
   });
   run("DFA-04", () => {
     if (screwTypes.size <= 3) return;

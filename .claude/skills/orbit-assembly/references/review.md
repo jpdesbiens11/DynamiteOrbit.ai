@@ -26,6 +26,7 @@
 - [ ] Are mass and CG computed and within budget, with maturity of each mass?
 - [ ] Can wear items be serviced with standard tools without unrelated disassembly?
 - [ ] Is there no interference at nominal and positive clearance at worst case?
+- [ ] Is the output of every motor and servo coupled, and does its chain reach what it must drive?
 
 ## Deliverables
 

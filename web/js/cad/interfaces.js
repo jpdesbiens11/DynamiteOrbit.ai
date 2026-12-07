@@ -49,6 +49,11 @@ export const BOND_PREPS = {
   plasma: "Dégraisser, traiter au plasma ou à la flamme, coller dans l'heure",
 };
 
+/** What the output of a drive interface is (params.kind), as the trade says it — the glossary of the Help reads it (core/terms.js). */
+export const DRIVE_KINDS = {
+  shaft: { label: "Output shaft", fr: "arbre de sortie" }, pinion: { label: "Pinion", fr: "pignon" },
+  pulley: { label: "Pulley / sprocket", fr: "poulie ou pignon de chaîne" }, spline: { label: "Output spline / horn", fr: "cannelure de sortie, palonnier" },
+};
 export const INTERFACE_TYPES = {
   bolt_pattern: {
     label: "Bolt pattern", fr: "Motif de vis",
@@ -131,6 +136,17 @@ export const INTERFACE_TYPES = {
     },
     hardware: () => [],
     gdt: (p) => ({ symbol: "perpendicularity", tolerance: 0.05, diameter: true, fit: p.fit || "H7/g6" }),
+    signature: (p) => `d${round2(p.d)}`,
+  },
+  /* the output of a part that drives (motor, servo, gearbox) and the input of what it drives — PF 12-07 (JP : « le moteur n'est pas couplé
+     à l'axe des roues ») ; the chain they start is read by core/drive_chain.js */
+  drive: {
+    label: "Drive coupling", fr: "Accouplement d'entraînement",
+    doc: "La sortie d'une pièce qui entraîne (moteur, servo, réducteur) et l'entrée de ce qu'elle entraîne. A = la sortie (« kind » : shaft, pinion, pulley, spline) ; B = l'entrée (moyeu, alésage d'un accouplement). Accouplées, elles tournent ensemble, tour pour tour (coupling). « drives » sur la sortie dit ce qu'elle doit entraîner — une pièce, une interface —, à confirmer par une personne. Un engrenage ou une courroie ne s'accouple pas par clé : c'est une relation de l'assemblage, avec son rapport (Gear relation). La forme est celle de la pièce : l'interface n'ajoute ni ne perce rien.",
+    params: { d: 3, kind: "shaft" }, optsA: {}, optsB: {},
+    compile: () => [],      // the shaft, the pinion, the bore are the part's own features : nothing is added nor drilled
+    hardware: () => [],
+    gdt: () => null,        // what holds the output (its runout) is the maker's : nothing is put on a drawing for it
     signature: (p) => `d${round2(p.d)}`,
   },
   cutout: {

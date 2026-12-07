@@ -81,6 +81,7 @@ function compileIface(G, typeName, side, p, o) {
     }
     return [{ op: "hole", pat, d: K(hd), depth }];
   }
+  if (typeName === "drive") return [];      // the shaft, the pinion, the bore are the part's own features (cad/interfaces.js)
   if (typeName === "planar") return side === "B" && G.truthy(o.pad) && G.num(o.pad) > 0 ? [{ op: "pad", w: S(p.w, "w"), h: S(p.h, "h"), t: S(o.pad, "pad") }] : [];
   if (typeName === "fit") {
     if (side === "A") return [{ op: "boss", pat: SINGLE(), d: S(p.d, "d"), h: S(p.length, "length") }];

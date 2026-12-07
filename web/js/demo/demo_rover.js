@@ -22,6 +22,7 @@ const part = (id, name, fn, material, o = {}) => ({ dw: "part/1", id, name, func
 const comp = (label, color) => ({ material: "GENERIC-COMPONENT", kind: "insulator", label, ...(color ? { color } : {}) });
 const bolt = (id, name, key, partner, side, face, at, screw, pattern, o = {}) => ({ id, type: "bolt_pattern", name, key, partner, side, face, at, params: { screw, pattern }, ...o });
 const planar = (id, name, key, partner, side, face, at, w, h, o = {}) => ({ id, type: "planar", name, key, partner, side, face, at, params: { w, h }, ...o });
+const drive = (id, name, key, partner, face, at, level, params, drives, o = {}) => ({ id, type: "drive", name, key, partner, side: "A", face, at, level, params, drives, ...o });      // the output of a part that drives (core/drive_chain.js)
 const rect = (dx, dy) => ({ type: "rect", nx: 2, ny: 2, dx, dy }), ONE = { type: "single" };
 /* a parameter of a part : what differs from one variant to the other is written with one (CLAUDE.md « On / Off et copies ») — v0.287.0 */
 const P = (value, min, max, label, group = "Variante") => ({ value, min, max, step: 1, unit: "mm", label, group });
@@ -90,12 +91,15 @@ const WHEEL = part("RVR-1010-W", "Roue tout-terrain", "Transmet l'effort au sol 
 
 const MOTOR = part("RVR-1020-01", "Moteur à balais type 390", "Entraîne les quatre roues par la transmission du châssis.", "STEEL-1018", { elec: { kind: "conductor", net: "Chassis" },
   bodies: { arbre: { material: "STEEL-1018", kind: "conductor", label: "Arbre et pignon" }, flasque: comp("Flasque et balais", "#3a3d42") },
-  interfaces: [bolt("IF1", "Face avant du moteur", "rover_motor", "Châssis", "B", "-Z", [0, 0], "M3", { type: "points", pts: [[-8, 0], [8, 0]] }, { level: 0, opts: { thread: "tapped", depth: 4 } })],
+  interfaces: [bolt("IF1", "Face avant du moteur", "rover_motor", "Châssis", "B", "-Z", [0, 0], "M3", { type: "points", pts: [[-8, 0], [8, 0]] }, { level: 0, opts: { thread: "tapped", depth: 4 } }),
+    /* its output (PF 12-07, core/drive_chain.js) : declared, the shape unchanged — what it drives is read from its function, an example until a person confirms it */
+    drive("IF2", "Arbre de sortie et pignon", "rover_drive", "Transmission du châssis", "-Z", [0, 0], -9, { d: 2.3, kind: "pinion" }, [{ part: "RVR-1010-W", n: 4, sure: false, note: "Les quatre roues, par la transmission du châssis (fonction de la pièce)." }], { body: "arbre" })],
   features: [cyl(28, 34, [0, 0, 0], "Z", { id: "carcasse", name: "Carcasse" }), cyl(26, 5, [0, 0, 34], "Z", { id: "flasque", name: "Flasque arrière", body: "flasque" }), cyl(2.3, 9, [0, 0, -9], "Z", { id: "arbre", name: "Arbre", body: "arbre" }), cyl(7, 5, [0, 0, -8], "Z", { id: "pignon", name: "Pignon", body: "arbre" }), { op: "interfaces" }] });
 
 const SERVO = part("RVR-1040-02", "Servo de direction 9 kg·cm", "Braque les roues avant de ± 30°.", "GENERIC-COMPONENT", { elec: { kind: "insulator" }, look: { color: "#30343a" },
   bodies: { palonnier: { material: "ABS", kind: "insulator", label: "Palonnier", color: "#e8e3d8" } },
-  interfaces: [bolt("IF1", "Pattes du servo", "rover_servo", "Châssis", "A", "-Z", [0, 0], "M3", rect(48, 10), { level: 26, opts: { head: "none", depth: 2.5 } })],
+  interfaces: [bolt("IF1", "Pattes du servo", "rover_servo", "Châssis", "A", "-Z", [0, 0], "M3", rect(48, 10), { level: 26, opts: { head: "none", depth: 2.5 } }),
+    drive("IF2", "Sortie cannelée et palonnier", "rover_steer", "Biellette de direction", "+Z", [10, 0], 40, { d: 6, kind: "spline" }, [{ part: "RVR-1010-W", n: 2, sure: false, note: "Les deux roues avant, par la biellette de direction (fonction de la pièce)." }])],
   features: [box([40, 20, 36], [-20, -10, 0], { id: "corps", name: "Corps" }), box([54, 20, 2.5], [-27, -10, 26], { id: "pattes", name: "Pattes" }), cyl(6, 4, [10, 0, 36], "Z", { id: "sortie", name: "Sortie" }),
     box([32, 6, 2], [-6, -3, 40], { id: "palonnier", name: "Palonnier", body: "palonnier" }), { op: "interfaces" }] });
 

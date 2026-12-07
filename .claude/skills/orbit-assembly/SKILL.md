@@ -5,7 +5,7 @@ description: Assembly design: DFA, interfaces, fasteners, tolerance stack-ups. W
 
 # Assembly design: DFA, interfaces, fasteners, tolerance stack-ups
 
-> DynamiteOrbit.ai skill `assembly` — 70 rules applied (39 MUST, 29 SHOULD, 2 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
+> DynamiteOrbit.ai skill `assembly` — 71 rules applied (40 MUST, 29 SHOULD, 2 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
 
 ## When to use
 
@@ -56,6 +56,7 @@ When the AI designs or changes a mechanical or mechatronic assembly: part split,
 - **ASM-25** [SHOULD] Place locating pins as far apart as the part allows; press them in one part and slip-fit them in the other. — Why: Close pins amplify angular error; pins loose in both parts do not locate. · Sources: practice
 - **ASM-26** [MUST] Let bolts clamp and dowels, pilots or shear pins carry shear and position; add shear pins when friction at limit load cannot prevent slip. — Why: Bolts in clearance holes slip and loosen under cyclic shear; threads in the shear plane fail in fatigue. · Sources: nasa-std-5020b (4.3.1, 4.4.6)
 - **ASM-27** [MUST] Check that no two parts share volume at nominal, and that the worst-case clearance of moving or close parts stays positive. — Why: Interference found at first build costs a re-machined part and a schedule slip. · Sources: practice · Tool check: ASM-01
+- **ASM-71** [MUST] Couple the output of every part that drives (motor, servo, gearbox) and follow its chain to what it must drive: a coupling, a fit that carries torque (interference, key, flat, set screw) or a gear or belt relation with its ratio; a clearance fit turns free, and the output must not be tied rigidly to the frame that holds the part. — Why: An assembly can mount, solve and pass every joint check while its motor turns nothing; only a chain followed link by link shows it. · Sources: practice, amesweb-fits · Tool check: DFA-12
 
 ### Threaded fasteners
 

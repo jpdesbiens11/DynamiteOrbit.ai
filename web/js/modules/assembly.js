@@ -27,6 +27,8 @@ import { assemblyHealth, HEALTH } from "../core/joint_health.js";
 import { announceLinks } from "../core/part_edit.js";
 import { companionSpec } from "../core/companion.js";
 import { runDfa } from "../analysis/dfx_api.js";
+import { dofOf } from "../core/drive_chain.js";
+import { driveSection } from "./asm_drive.js";
 import { matPoint, matDir, bboxTransform } from "../cad/vec.js";
 import { INTERFACE_TYPES } from "../cad/interfaces.js";
 import { gammeTab, showWhole } from "./asm_gamme.js";
@@ -138,7 +140,7 @@ function render(main, args) {
         + (s.floating.length ? ` · ${s.floating.length} pièce(s) non matée(s)` : "") + (ctx.errors.length ? ` · ${ctx.errors.length} erreur(s)` : "");
       info.className = "chip" + (ctx.errors.length || s.problems.length ? " bad" : "");
       setStatus(`${id} assemblé`, "done");
-      st.dfa = await runDfa(ctx.asm, { parts: Object.fromEntries(Object.keys(ctx.built).map((k) => [k, { spec: store.part(k), built: ctx.built[k] }])), hardware: ctx.hardware, interference: st.interference, placements: s.placements });
+      st.dfa = await runDfa(ctx.asm, { parts: Object.fromEntries(Object.keys(ctx.built).map((k) => [k, { spec: store.part(k), built: ctx.built[k] }])), hardware: ctx.hardware, interference: st.interference, placements: s.placements, dof: dofOf(s.geo) });
       if (token !== st.token) return;
       overlays(); renderLeft(); renderRight(); showHealth(); setGuide(geo.guide());      // a geometric mate that does not hold, a face found only near : said by the guide of the screen
       if (ctx.asm.instances.length > 1 && ctx.asm.instances.length <= 14) checkInterference(true); else { clash.textContent = ctx.asm.instances.length > 14 ? "interférences : à lancer" : ""; clash.className = "chip"; }      // every solve is checked, quietly
@@ -223,7 +225,8 @@ function render(main, args) {
       mateSection({ tree: mateTree(liveAsm(a), (health() || { rows: [] }).rows, (i) => instName(a, i)), sel: st.mate, show: st.showMates, select: selectMate,
         hover: (it) => { if (!st.mate) vp.viewer.highlight(it ? [...keysOf(it.a.inst), ...keysOf(it.b.inst)] : []); },
         relabel: (k, on) => { st.showMates[k] = on; renderLeft(); overlays(); }, menu: (it) => (it.geo ? geo.menu(it.id) : null) }),
-      el("p", { class: "muted small" }, "Un clic sur un accouplement allume ses deux pièces et ouvre sa fiche à droite ; l'œil d'un état affiche ou masque ses étiquettes sur le modèle.")));
+      el("p", { class: "muted small" }, "Un clic sur un accouplement allume ses deux pièces et ouvre sa fiche à droite ; l'œil d'un état affiche ou masque ses étiquettes sur le modèle.")),
+      driveSection({ id, doc: a, flat: st.ctx, nameOf: (iid) => instName(a, iid), light: (ids) => vp.viewer.highlight(ids.flatMap(keysOf)) }));      // what each motor turns (core/drive_chain.js)
     scroll.append(el("div", { class: "side-section" }, el("h3", null, "Assemblage"),
       btn("STEP", () => exportStep(), { small: true, icon: "step", tip: "Télécharger le STEP AP214 de l'assemblage (pièces nommées, positions résolues)" }), " ",
       btn("STL", () => exportStl(), { small: true, icon: "stl", cls: "asm-stl-out", tip: "Télécharger le STL de l'assemblage : un seul fichier, chaque pièce à sa place — le produit entier, à regarder, à vérifier ou à imprimer en maquette (plastique ou métal). Le prototype d'une pièce : le STL de son studio, plus fin." }), " ",

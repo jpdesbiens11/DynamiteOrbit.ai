@@ -279,6 +279,84 @@ Quand l'identifiant stable des opérations (`uid`, session « AI exchange ») se
 - **On / Off** : une pièce à Off met ses mates en attente (`offOf`) ; un mate à Off ne compte pour rien.
 - **DFA-01** compte une pièce tenue par un mate géométrique comme reliée à la base.
 
-**Pas fait** : Tangent, Symmetric, Width, les mates de came et d'engrenage ; une boucle de mates entre plusieurs pièces
+**Pas fait** : Tangent, Symmetric, Width, les mates de came (l'engrenage est une relation qui ne place rien : « La chaîne
+cinématique », plus bas) ; une boucle de mates entre plusieurs pièces
 libres se résout pièce par pièce, pas d'un bloc ; un cône, une sphère ou une surface libre ne se choisissent pas. **Pas
 essayé** : le geste au toucher, sous Firefox et Safari.
+
+## La chaîne cinématique
+
+Le constat (JP, 7 décembre 2026, sur le Rover v0.348.0) : « le moteur n'est pas couplé à l'axe des roues, c'est voulu ? ça
+avancera pas fort ». Le pignon du moteur n'engrenait rien, et l'assemblage passait toutes les vérifications : un joint dit
+où une pièce est posée, jamais qu'elle en fait tourner une autre. Depuis v0.349.0, l'outil suit ce que la sortie d'un
+moteur fait tourner.
+
+**Convention** : les mates mécaniques des modeleurs — *Gear mate* de SolidWorks, *Motion constraints* d'Inventor, *Gear
+relation* d'Onshape. Une relation lie les tours de deux pièces, elle ne place rien ; le placement reste aux joints et aux
+mates géométriques.
+
+### La sortie d'une pièce qui entraîne
+
+Un moteur, un servo déclare sa sortie par une interface **« Drive coupling »** (type `drive` de
+`web/js/cad/interfaces.js`) : le côté A est la sortie, le côté B l'entrée de ce qu'elle entraîne ; `params.d` son
+diamètre, `params.kind` sa forme (`DRIVE_KINDS` : *shaft*, *pinion*, *pulley*, *spline* — arbre de sortie, pignon, poulie
+ou pignon de chaîne, sortie cannelée ou palonnier). L'interface n'ajoute aucune forme à la pièce. Un accouplement A ↔ B
+est rigide : l'entrée tourne avec la sortie, tour pour tour.
+
+Ce que la sortie doit entraîner est écrit sur elle, `drives: [{ part, iface?, n?, sure, note? }]` — une pièce, ou une
+interface d'une pièce, combien d'exemplaires (`n`, 1 d'office). C'est la fonction de la pièce, pas une donnée du fichier :
+**un exemple tant qu'une personne ne l'a pas confirmé** (`sure: false`) ; « Confirmer », dans la chaîne de l'Assemblage,
+l'écrit sur l'interface (une étape annulable). La fiche de l'interface (Pièces › Interfaces) a son champ « Entraîne ».
+
+**Un STEP ne la propose jamais** (`STEP_READ` de `web/js/core/step_interfaces.js`) : la forme dit un arbre, un alésage,
+jamais qu'une pièce tourne ni ce qu'elle doit entraîner. Chaque type d'interface y dit s'il se lit dans un fichier.
+
+### Les relations d'engrenage et de courroie
+
+`asm.relations` : `[{ id, kind: gear | belt, a: { inst, iface? }, b: { inst, iface? }, ratio, off? }]` — `ratio` est le
+nombre de tours de `a` pour un tour de `b` (4 : le pignon fait quatre tours pour un tour de la couronne). L'id suit la
+même suite que les joints (`nextJoint`) ; une relation se met à Off, se retire, suit un sous-assemblage formé ou dissous
+(`formSub`, `dissolveSub`), et `flatAsm` ouvre celles d'un sous-assemblage. Un bout qui nomme une interface l'occupe :
+elle n'attend plus d'accouplement. Assemblage › « Chaînes cinématiques » les liste et en ajoute (`modules/asm_drive.js`).
+
+### Ce que l'outil suit
+
+`web/js/core/drive_chain.js` (pur) part de la sortie et suit les liens, chacun d'une de quatre classes (rigide, rapport,
+libre, à vérifier). Un ajustement se lit par la lettre de l'arbre en alésage normal (H), par celle de l'alésage en arbre
+normal (h) ; les paramètres des deux côtés se fusionnent, le côté A l'emporte :
+
+| Lien | Passe | Pourquoi |
+|---|---|---|
+| Drive coupling, motif de vis, goupilles, collé, soudé, découpe de panneau | rigide | rien ne tourne entre les deux pièces |
+| Ajustement ISO 286, lettre `a` à `h` (avec jeu) | libre | la pièce y tourne : c'est un palier |
+| Ajustement, lettre `js` à `n` (incertain) | à vérifier | il ne tient un couple qu'avec un moyen déclaré |
+| Ajustement, lettre `p` à `zc` (serré) | rigide | l'ajustement serré tient le couple |
+| Ajustement avec `params.torque` (`TORQUE_MEANS` : clavette, méplat, vis de pression, cannelures, goupille transversale, emmanchement serré) | rigide | le moyen tient le couple |
+| Relation d'engrenage ou de courroie | rapport | le rapport se multiplie le long de la chaîne |
+| Mate géométrique | à vérifier, sauf si le solveur dit ses rotations libres | rotation libre 0 : rigide ; > 0 : libre |
+| Appui plan, contact, rail, autre | à vérifier | — |
+
+**Le bâti** est la carcasse de la pièce qui entraîne, les pièces fixées et ce qui leur est lié rigidement : une sortie qui
+y mène rigidement est **bloquée**. Deux chemins qui donnent deux rapports à la même pièce **coincent** la chaîne. Ce que
+l'outil ne sait pas suivre est **« à vérifier »**, jamais deviné.
+
+### Ce qui est dit
+
+- **DFA-12 « Chaîne cinématique »** (`analysis/dfa_rules.js`, sévérité error) : une sortie accouplée à rien, bloquée, qui
+  coince, ou qui n'atteint pas ce qu'elle doit entraîner ; à vérifier, un rapport à entrer, un but à confirmer, en
+  avertissement ou en conseil. DFA-02 ne compte plus une sortie comme une interface libre : c'est l'affaire de DFA-12.
+- **Le guide** (`assemblyIssues` de `core/guide_checks.js`) : les mêmes constats, sur l'assemblage de tête seulement (un
+  sous-assemblage est lu dans son parent, une fois), et une relation qui nomme une instance absente, sans rapport ou d'un
+  genre inconnu.
+- **Le skill assembly** : ASM-71 (MUST, `check: "DFA-12"`), et sa question de revue.
+- **L'Assemblage** : chaque chaîne en couleur (atteint son but, à vérifier, rompue), ce qu'elle fait tourner et à quel
+  rapport, un clic allume ces pièces dans la vue.
+
+### Pas fait
+
+Le sens de rotation (un engrenage extérieur l'inverse) ; le couple et la vitesse — l'outil dit qu'une chaîne mène, pas
+qu'elle suffit ; une relation de came, de crémaillère ou de vis (*Rack and pinion*, *Screw*) ; une relation ne place
+aucune pièce et n'est pas vérifiée contre la géométrie (entraxe, nombre de dents). Les moteurs du commerce : la
+bibliothèque mécanique (`cad/mech_parts.js`) n'en a pas ; ceux des démonstrations déclarent leur sortie (le Rover : le
+moteur et le servo, sans changer leur forme). **Essayé dans Chromium** (v0.349.0, le Rover) : la section, l'ajout d'une relation, « Confirmer ». **Pas essayé** : Firefox et Safari.
+

@@ -76,7 +76,7 @@ test("dowel pins are shown where they are : pressed in side B, a slip fit in sid
   assert.equal(section.items.filter((p) => p.t === "rect" && p.fill === MATE_COLORS.pin).length, 2);
 });
 
-test("the other kinds of interface have their definition too : fit, planar, bond, cut-out, rail, weld, pressure contact", async () => {
+test("the other kinds of interface have their definition too : fit, drive coupling, planar, bond, cut-out, rail, weld, pressure contact", async () => {
   const fit = await pair("fit", { d: 10, length: 6, fit: "H7/g6" });
   assert.match(fact(fit.def, "Fit"), /Ø 10 H7\/g6/); assert.match(fact(fit.def, "Side B — bore"), /6,5 mm/); assert.equal(cyls(fit.solids).length, 1); assert.equal(loops(fit.solids).length, 1); assert.deepEqual([cyls(fit.solids)[0].a[2], cyls(fit.solids)[0].b[2]], [12, 6], "the shaft goes 6 mm down into the bore"); inside(fit.section); assert.match(texts(fit.section), /bore H7/);
   const planar = await pair("planar", { w: 50, h: 20 }, {}, { pad: 2 });
@@ -94,8 +94,10 @@ test("the other kinds of interface have their definition too : fit, planar, bond
   const wire = await pair("weld", { process: "wirebond", w: 10, h: 5, n: 4, wire: 0.3, wireMat: "Al" }); assert.match(fact(wire.def, "Wires"), /4 × Ø 0,3 mm \(Al\)/);
   const contact = await pair("contact", { w: 24, h: 8, n: 6, gap: 0.6, force: 2, plating: "Ag", i: 40 });
   assert.match(fact(contact.def, "Contact points"), /6, écrasés de 0,6 mm/); assert.match(fact(contact.def, "Force"), /2 N par point/); assert.match(fact(contact.def, "Current"), /40 A/); assert.ok(fact(contact.def, "Form") && fact(contact.def, "Plating")); inside(contact.section); assert.equal(contact.section.items.filter((p) => p.t === "poly").length, 6);
+  const drive = await pair("drive", { d: 5, kind: "pinion" });      // PF 12-07 : the output of a part that drives (core/drive_chain.js)
+  assert.match(fact(drive.def, "Output"), /Pinion Ø 5/); assert.match(fact(drive.def, "Coupling"), /tour pour tour/); assert.match(fact(drive.def, "Drives"), /à entrer/); inside(drive.section); assert.match(texts(drive.section), /turns 1 : 1/);
   // no kind of interface is left without its picture
-  const seen = { fit, planar, bond, cutout: cut, rail, weld, contact };
+  const seen = { fit, drive, planar, bond, cutout: cut, rail, weld, contact };
   for (const type of Object.keys(INTERFACE_TYPES)) { if (type === "bolt_pattern" || type === "pins") continue; const s = seen[type]; assert.ok(s, `${type} is covered`); assert.equal(s.def.type, type); assert.equal(s.def.label, INTERFACE_TYPES[type].label); assert.ok(s.def.facts.length >= 3, `${type} : facts`); assert.ok(s.solids.length >= 1, `${type} : solids`); assert.ok(s.section.items.length >= 5, `${type} : section`); }
 });
 

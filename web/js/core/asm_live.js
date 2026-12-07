@@ -11,15 +11,15 @@ const top = (id) => String(id).split("~")[0];
 /** The assembly as it counts : without the instances put aside and the joints that hold to one of them. The same object when
     nothing is off. */
 export function liveAsm(asm) {
-  const inst = (asm && Array.isArray(asm.instances) ? asm.instances : null); if (!inst || (!inst.some(instOff) && !(asm.geomates || []).some((m) => m.off))) return asm;
+  const inst = (asm && Array.isArray(asm.instances) ? asm.instances : null); if (!inst || (!inst.some(instOff) && !(asm.geomates || []).some((m) => m.off) && !(asm.relations || []).some((m) => m.off))) return asm;
   const off = new Set(inst.filter(instOff).map((i) => i.id)), keep = (m) => !(m.a && off.has(top(m.a.inst))) && !(m.b && off.has(top(m.b.inst)));
-  return { ...asm, instances: inst.filter((i) => !instOff(i)), mates: (asm.mates || []).filter(keep), ...(asm.geomates ? { geomates: asm.geomates.filter((m) => !m.off && keep(m)) } : {}) };      // a geometric mate at Off counts for nothing either
+  return { ...asm, instances: inst.filter((i) => !instOff(i)), mates: (asm.mates || []).filter(keep), ...(asm.geomates ? { geomates: asm.geomates.filter((m) => !m.off && keep(m)) } : {}), ...(asm.relations ? { relations: asm.relations.filter((m) => !m.off && keep(m)) } : {}) };      // a geometric mate, a relation (core/drive_chain.js) at Off count for nothing either
 }
 /** What is put aside, to say it : { instances: [ids], mates: [ids of the joints that wait for them] }. */
 export function offOf(asm) {
   const inst = (asm && asm.instances) || [], off = new Set(inst.filter(instOff).map((i) => i.id));
   const waits = (m) => (m.a && off.has(top(m.a.inst))) || (m.b && off.has(top(m.b.inst)));
-  return { instances: [...off], mates: [...((asm && asm.mates) || []), ...((asm && asm.geomates) || [])].filter(waits).map((m) => m.id) };
+  return { instances: [...off], mates: [...((asm && asm.mates) || []), ...((asm && asm.geomates) || []), ...((asm && asm.relations) || [])].filter(waits).map((m) => m.id) };
 }
 /** An instance turned off, or on again — the assembly given is changed (inside store.updateAssembly). A part that was the fixed
     one and goes off leaves the others where the solver puts them : the first instance left is the ground. */

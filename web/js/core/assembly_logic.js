@@ -74,7 +74,8 @@ export function solve(asm, built) {
   propagate();
   /* then the geometric mates (core/geo_mates.js) : a part held by a face, an edge or a point of a part already placed — and from it, its joints again */
   const unitOf = (id) => { const i = instOf(asm, id); return i && i.group && groups[i.group] ? i.group : id; };
-  const geo = (asm.geomates || []).length ? geoStage({ asm, built, placements, unitOf, explodeOf: (u) => explode[u] || [0, 0, 0], propagate,
+  /* the geometric mates of a sub-assembly (`of`) were solved in it */
+  const geo = (asm.geomates || []).some((m) => !m.of) ? geoStage({ asm, built, placements, unitOf, explodeOf: (u) => explode[u] || [0, 0, 0], propagate,
     leavesOf: (u) => (groups[u] ? inGroup(u).map((j) => ({ id: j.id, part: j.part, local: j.local || IDENTITY })) : [{ id: u, part: (instOf(asm, u) || {}).part, local: IDENTITY }]),
     homeOf: (u) => matFromPlacement(groups[u] ? groups[u].placement : (instOf(asm, u) || {}).placement),
     place: (u, T, by, push) => { if (groups[u]) seat(u, T, by, push); else put(instOf(asm, u), T, by, push); } }) : { units: {}, rows: [] };
@@ -125,6 +126,7 @@ function deviation(A, B) {
 export function freeInterfaces(asm, built) {
   const used = new Set();
   for (const m of asm.mates || []) { used.add(`${m.a.inst}/${m.a.iface}`); used.add(`${m.b.inst}/${m.b.iface}`); }
+  for (const m of asm.relations || []) for (const e of [m.a, m.b]) if (e && e.iface) used.add(`${e.inst}/${e.iface}`);      // a pinion that meshes by a gear relation (core/drive_chain.js) waits for nothing
   const out = [];
   for (const inst of asm.instances) for (const it of (built[inst.part] && built[inst.part].interfaces) || []) if (!it.proposed && !used.has(`${inst.id}/${it.id}`)) out.push({ inst: inst.id, part: inst.part, iface: it, external: !!it.external, ...(inst.group ? { group: inst.group } : {}) });
   return out;
@@ -170,9 +172,9 @@ export function autoMate(asm, built, opened) {
 }
 /** The number the next joint takes : a joint keeps its number for ever, a joint removed does not give it back (asm.mseq). */
 export function nextJoint(asm) {
-  return Math.max(asm.mseq || 0, [...(asm.mates || []), ...(asm.geomates || [])].reduce((mx, m) => Math.max(mx, parseInt(String(m.id).replace(/\D/g, ""), 10) || 0), 0)) + 1;      // a geometric mate takes its number in the same sequence
+  return Math.max(asm.mseq || 0, [...(asm.mates || []), ...(asm.geomates || []), ...(asm.relations || [])].reduce((mx, m) => Math.max(mx, parseInt(String(m.id).replace(/\D/g, ""), 10) || 0), 0)) + 1;      // a geometric mate takes its number in the same sequence
 }
-const JOINT_KIND = { bolt_pattern: "Bolted", bond: "Bonded", fit: "Fitted", planar: "Seated", pins: "Pinned", cutout: "Panel mount", rail: "Guided", weld: "Welded", contact: "Pressure contact" };      // the kind of a joint, as the trade says it
+const JOINT_KIND = { bolt_pattern: "Bolted", bond: "Bonded", fit: "Fitted", planar: "Seated", pins: "Pinned", drive: "Coupled", cutout: "Panel mount", rail: "Guided", weld: "Welded", contact: "Pressure contact" };      // the kind of a joint, as the trade says it
 /** The joint register of an assembly : one row per mated pair of interfaces, with what holds it. specs : part id → spec (to tell a snapped joint).
     → [{ id, type, kind (in French), a, b (instance · part · interface name), key, by, hardware: [{ name, qty, unit }], process }] */
 export function joints(asm, built, specs = {}) {

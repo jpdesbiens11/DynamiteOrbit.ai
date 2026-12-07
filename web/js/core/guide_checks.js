@@ -15,6 +15,7 @@ import { productBoards, roleIssues } from "../pcba/board_role.js";
 import { markingChecks } from "./marking.js";
 import { harnessChecks } from "./harness.js";
 import { SERIES } from "../cad/connector_series.js";
+import { driveChains, chainFindings, relationFindings } from "./drive_chain.js";
 
 
 const paramValue = (p) => (p !== null && typeof p === "object" ? p.value : p);
@@ -52,7 +53,7 @@ export function partIssues(part, others = new Set()) {
     if (it.proposed) { add("warn", `interface ${it.id || ""} « ${it.name || it.type} » proposée par l'outil d'après le fichier : à confirmer — elle ne s'accouple à rien d'ici là.`); continue; }
     if (!it.key && it.found) continue;      // read in a file : it mates by its geometry (the same screw and pattern), no key is needed
     if (!it.key) add("todo", `interface ${it.id || ""} « ${it.name || it.type} » sans clé : aucune pièce voisine ne pourra s'y accoupler.`);
-    else if (!it.external && !others.has(it.key)) add("tip", `interface ${it.id || ""} « ${it.name || it.type} » libre : aucune autre pièce du projet ne porte sa clé. Créez la voisine dans l'Atelier (elle la reprendra), ou marquez l'interface « externe ».`);
+    else if (!it.external && !others.has(it.key) && !(it.type === "drive" && it.side !== "B")) add("tip", `interface ${it.id || ""} « ${it.name || it.type} » libre : aucune autre pièce du projet ne porte sa clé. Créez la voisine dans l'Atelier (elle la reprendra), ou marquez l'interface « externe ».`);
   }
   for (const g of moldGuide(moldPlan(part))) if (g.field) add(g.level === "check" ? "warn" : g.level, `mold : ${g.text}`);      // a moulded part : its gate to confirm, its slides, what marks a face that must stay clean
   if (!part.function && !bought) add("tip", "à quoi sert-elle ? Une phrase (« function ») aide la revue, et l'IA quand vous lui confiez la pièce.");
@@ -71,7 +72,7 @@ export function builtInterfaceIds(part) {
 
 /** The entries of one assembly. parts : Map(id → part) of the project ; find(id) → assembly : its sub-assemblies are opened — each
     of their parts is checked where it is, and their own joints are left to their own entry. */
-export function assemblyIssues(asm, parts = new Map(), find = () => null) {
+export function assemblyIssues(asm, parts = new Map(), find = () => null, o = {}) {
   const out = [], id = asm.id || "?", hash = `#/assembly/${encodeURIComponent(id)}`, add = (level, text) => out.push({ level, text: `${id} — ${text}`, screen: "assembly", ref: id, hash });
   const put = offOf(asm), live = flatAsm(asm, find), inst = live.instances || [], mates = (live.mates || []).filter((m) => !m.of), byId = new Map(inst.map((i) => [i.id, i])), groups = live.groups || {};      // what is put aside (off) is not checked, and is said
   for (const l of live.lost || []) add("error", l.why === "cycle" ? `le sous-assemblage « ${l.asm} » (${l.inst}) contient déjà cet assemblage : il se contiendrait lui-même, et il est laissé de côté. Correctif : retirez-le.` : `l'instance ${l.inst} renvoie au sous-assemblage « ${l.asm} », qui n'existe plus. Correctif : retirez l'instance (Ctrl + Z s'il vient d'être supprimé).`);
@@ -91,6 +92,11 @@ export function assemblyIssues(asm, parts = new Map(), find = () => null) {
   for (const m of live.geomates || []) for (const end of [m.a, m.b]) {      // a geometric mate holds its parts too (core/geo_mates.js) ; what it holds to on them is checked on the screen, where the parts are built
     const i = end && byId.get(end.inst); if (!i) { add("error", `le mate géométrique ${m.id} vise l'instance « ${end && end.inst} », qui n'existe plus. Correctif : supprimez-le.`); continue; }
     mated.add(i.id); if (i.group) mated.add(i.group);
+  }
+  if (o.chains !== false) {      // the kinematic chain of each part that drives, through every level (core/drive_chain.js) ; a sub-assembly held in another is read there
+    const nameOf = (iid) => { const i = byId.get(iid); return i ? `${i.part} (${iid})` : iid; };
+    for (const c of driveChains(live, (pid) => parts.get(pid) || null)) for (const f of chainFindings(c, nameOf)) add(f.level, f.text);
+    for (const f of relationFindings(live)) add(f.level, f.text);
   }
   for (const i of inst) if (!i.group && !i.fixed && !i.routed && !mated.has(i.id) && parts.has(i.part)) add("warn", `${i.part} (${i.id}) n'est accouplée à rien : elle reste où elle a été posée. Correctif : « Mates automatiques », ou vérifiez les clés de ses interfaces.`);      // a harness routed in the frame of the assembly stays at its origin (core/harness_attach.js harnessInstance) : nothing to mate
   for (const [g, def] of Object.entries(groups)) if (!def.fixed && !mated.has(g)) add("warn", `le sous-assemblage ${def.name} (${g}) n'est accouplé à rien : il reste où il a été posé. Correctif : « Mates automatiques », ou laissez-lui une interface libre.`);
@@ -116,7 +122,8 @@ export function projectIssues(project) {
     const others = new Set(); for (const q of parts) if (q !== p) for (const it of q.interfaces || []) if (it && it.key) others.add(it.key);
     out.push(...partIssues(p, others));
   }
-  for (const a of asms) out.push(...assemblyIssues(a, byId, (id) => asms.find((x) => x.id === id) || null));
+  const held = new Set(asms.flatMap((a) => (a.instances || []).filter(isSub).map((i) => i.asm)));      // a kinematic chain is read once, by the assembly that holds the others
+  for (const a of asms) out.push(...assemblyIssues(a, byId, (id) => asms.find((x) => x.id === id) || null, { chains: !held.has(a.id) }));
   for (const a of asms) out.push(...isolationGuide(a, netsOf(flatAsm(a, (id) => asms.find((x) => x.id === id) || null) || a, (id) => byId.get(id))).map((x) => ({ ...x, si: true, screen: "creepage", ref: a.id, hash: `#/creepage/${encodeURIComponent(a.id)}` })));      // a calculation : its lines stay in millimetres
   out.push(...roleIssues(project).map((x) => ({ ...x, screen: "pcba", hash: `#/pcba/${encodeURIComponent(x.ref)}` })));      // a bench board mounted in the product
   for (const b of productBoards(project)) out.push(...boardIsolationGuide(b).map((x) => ({ ...x, si: true, screen: "creepage", ref: b.id, hash: `#/creepage/board/${encodeURIComponent(b.id)}` })));      // a board analysed alone : what its last analysis left open

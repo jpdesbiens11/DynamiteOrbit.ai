@@ -15,7 +15,7 @@ These are the **industry rules** and the **base memory** (lessons learned, in Fr
 | Skill | Écran | Title | MUST · SHOULD · TIP | House | Sources |
 |---|---|---|---|---|---|
 | `orbit-mech-parts` | Pièces et procédés | Mechanical part design for manufacturing (DFM) and process plan | 16 · 22 · 0 | 0 | 22 |
-| `orbit-assembly` | Assemblage | Assembly design: DFA, interfaces, fasteners, tolerance stack-ups | 39 · 29 · 2 | 0 | 28 |
+| `orbit-assembly` | Assemblage | Assembly design: DFA, interfaces, fasteners, tolerance stack-ups | 40 · 29 · 2 | 0 | 28 |
 | `orbit-drawings` | Dessins et GD&T | Technical drawings, GD&T and part documentation | 34 · 25 · 5 | 0 | 30 |
 | `orbit-simulation` | Calcul et simulation | Engineering analysis: hand calculations and FEA | 39 · 29 · 2 | 0 | 26 |
 | `orbit-pcba-circuit` | Schéma et circuit | Schematic and circuit design of a PCBA | 74 · 34 · 1 | 0 | 40 |

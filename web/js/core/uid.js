@@ -58,7 +58,7 @@ const byId = (x) => (x && x.id !== undefined && x.id !== null ? String(x.id) : n
 /** The lists followed, by kind of artefact : the field, and the key that names an element that has no uid yet (null : its place in the list). */
 export const TRACKED = {
   part: { features: byId, interfaces: byId },
-  assembly: { instances: byId, mates: byId, geomates: byId },      // a geometric mate (core/geo_mates.js) is followed like a mate of interfaces : same sequence of ids
+  assembly: { instances: byId, mates: byId, geomates: byId, relations: byId },      // a geometric mate (core/geo_mates.js) is followed like a mate of interfaces : same sequence of ids
   board: { functions: byId, blocks: byId, parts: (x) => (x && x.ref ? String(x.ref) : null), nets: (x) => (x && x.name ? String(x.name) : null), tracks: () => null, vias: () => null, planes: (x) => (x && x.net ? `${x.net}@${x.layer || ""}` : null) },
   software: { objects: byId, wires: (x) => (x && x.from ? `${x.from}>${x.to}` : null) },
   case: {}, lca: {},

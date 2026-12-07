@@ -117,9 +117,12 @@ export function interfaceDialog(iface, onSave, isNew) {
   const name = txt(it.name), key = txt(it.key), partner = txt(it.partner), at = txt(it.at || [0, 0]), level = txt(it.level), rot = txt(it.rot);
   const params = el("textarea", { rows: 4, spellcheck: false }), opts = el("textarea", { rows: 3, spellcheck: false }), link = faceLink(face, level);
   const external = el("input", { type: "checkbox", checked: !!it.external });
+  /* the output of a part that drives says what it must drive (core/drive_chain.js) : [{ part, iface, n, sure }] — written here, it is a person's word */
+  const drives = el("textarea", { rows: 3, spellcheck: false, "aria-label": "Ce que la sortie doit entraîner" }), drivesRow = el("div", { class: "form-row drive-targets" }, field("Entraîne (drives) — [{ \"part\": …, \"iface\": …, \"n\": …, \"sure\": true }]", drives, "La pièce (et son interface) que cette sortie doit faire tourner ; « sure » : confirmé par une personne. L'Assemblage suit la chaîne jusqu'à elle (DFA-12)."));
+  drives.value = JSON.stringify(it.drives || [], null, 1);
   const fill = (reset) => {
     const t = INTERFACE_TYPES[type.value];
-    doc.textContent = t.doc;
+    doc.textContent = t.doc; drivesRow.hidden = type.value !== "drive";
     params.value = JSON.stringify(reset ? t.params : { ...t.params, ...(it.params || {}) }, null, 1);
     opts.value = JSON.stringify(reset ? (side.value === "A" ? t.optsA : t.optsB) : (it.opts || (side.value === "A" ? t.optsA : t.optsB)), null, 1);
   };
@@ -132,6 +135,7 @@ export function interfaceDialog(iface, onSave, isNew) {
       it.name = name.value.trim() || INTERFACE_TYPES[it.type].label;
       for (const [k, input, kind] of [["key", key, "text"], ["partner", partner, "text"], ["at", at, "json"], ["level", level, "num"], ["rot", rot, "num"]]) { const v = parseValue(input.value, kind); if (v === undefined) delete it[k]; else it[k] = v; }
       it.params = JSON.parse(params.value || "{}"); it.opts = JSON.parse(opts.value || "{}");
+      const d = it.type === "drive" ? JSON.parse(drives.value || "[]") : []; if (!Array.isArray(d)) throw new Error("« drives » est une liste"); if (d.length) it.drives = d; else delete it.drives;
       if (external.checked) it.external = true; else delete it.external;
       m.close(); onSave(it);
     } catch (e) { err.textContent = `Champ invalide : ${e.message}`; }
@@ -140,7 +144,7 @@ export function interfaceDialog(iface, onSave, isNew) {
     el("div", { class: "form-row" }, field("Type", type), field("Côté", side, "A et B se font face"), field("Face de la pièce", link.node, link.hint)),
     el("div", { class: "form-row" }, field("Nom", name), field("Clé partagée", key, "La même clé sur l'autre pièce = la même interface"), field("Voisin", partner)),
     el("div", { class: "form-row" }, field("Position sur la face", at, "[x,y] sur ±Z · [x,z] sur ±Y · [y,z] sur ±X"), field("Niveau du plan d'appui", level, "Vide = extérieur de la pièce"), field("Rotation (°)", rot)),
-    el("div", { class: "form-row" }, field("Paramètres partagés par les deux côtés", params), field("Options de ce côté", opts)),
+    el("div", { class: "form-row" }, field("Paramètres partagés par les deux côtés", params), field("Options de ce côté", opts)), drivesRow,
     el("label", { class: "check small" }, external, "Interface externe : elle regarde l'extérieur du produit (châssis du client, mur, opérateur) — aucune pièce du projet ne viendra s'y accoupler"),
     err, el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), btn(isNew ? "Ajouter" : "Appliquer", save, { primary: true }))], { wide: !link.float, float: link.float, onClose: () => link.stop() });
 }

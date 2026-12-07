@@ -1,5 +1,5 @@
 /* DynamiteOrbit.ai — what a mate is, shown : the definition of the joint between two parts, whatever its kind — bolt pattern,
-   dowel pins, shaft / bore fit, planar contact, bonded joint, panel cut-out, rail, weld, pressure contact. From the two
+   dowel pins, shaft / bore fit, drive coupling, planar contact, bonded joint, panel cut-out, rail, weld, pressure contact. From the two
    interfaces it ties, three things come out, all pure :
    · mateDefinition — the two sides, the plane they meet on (in the frame of the assembly), the shared parameters, the
      options of each side, the hardware it asks for, and the facts that define it, in words ;
@@ -9,7 +9,7 @@
    Side A is the side the screw enters, the shaft, the tongue, the panel ; side B the thread, the bore, the groove. */
 
 import { v3, matPoint, matDir } from "../cad/vec.js";
-import { interfaceType, patternPoints, ADHESIVES } from "../cad/interfaces.js";
+import { interfaceType, patternPoints, ADHESIVES, DRIVE_KINDS } from "../cad/interfaces.js";
 import { thread, clearanceHole } from "../cad/standards.js";
 import { WELD_PROCESSES, PLATINGS, CONTACT_FORMS, contactForm } from "../cad/interfaces_elec.js";
 import { ifaceOf, mateHardware } from "./assembly_logic.js";
@@ -37,6 +37,8 @@ export function mateDefinition(asm, built, placements, m, names = {}) {
   else if (A.type === "pins") { const s = hw("pin"); say("Dowel pins", s ? `${s.qty} × ${s.name}` : `${Math.round(p.n || 2)} × Ø ${fr(p.d)}`); say("Pitch", `${fr(p.pitch)} mm entre goupilles`);
     say("Side A — slip fit", `Ø ${fr(p.d)} F7${oA.depth === "through" || oA.depth === undefined ? ", débouchant" : `, ${fr(oA.depth)} mm`} : la pièce se pose et se retire`); say("Side B — press fit", `Ø ${fr(p.d)} P7, ${fr(oB.depth ?? (p.length || 12) * 0.5)} mm : la goupille y est chassée`); say("Position tolerance", "Ø 0,02 entre les deux alésages"); }
   else if (A.type === "fit") { say("Fit", `Ø ${fr(p.d)} ${p.fit || "H7/g6"}`); say("Side A — shaft", `portée de ${fr(p.length)} mm`); say("Side B — bore", `${fr(oB.depth ?? p.length + 0.5)} mm de profond`); say("Perpendicularity", "Ø 0,05 sur l'appui"); }
+  else if (A.type === "drive") { const K = DRIVE_KINDS[p.kind] || DRIVE_KINDS.shaft, to = (A.drives || []).map((t) => `${t.part || "?"}${t.iface ? ` · ${t.iface}` : ""}${t.sure ? "" : " (à confirmer)"}`);
+    say("Output", `${K.label} Ø ${fr(p.d)}`); say("Coupling", "rigide : l'entrée tourne avec la sortie, tour pour tour"); say("Side B — input", `Ø ${fr(p.d)}, ${B.name || B.id}`); say("Drives", to.join(", ") || "à entrer sur la sortie"); }
   else if (A.type === "planar") { say("Contact area", `${fr(p.w)} × ${fr(p.h)} mm`); if (oB.pad > 0) say("Side B — pad", `surélevé de ${fr(oB.pad)} mm`); say("Flatness", "à porter sur le dessin des deux faces"); }
   else if (A.type === "bond") { const g = ADHESIVES[p.adhesive || "epoxy"]; say("Adhesive", g ? g.label : p.adhesive); say("Bond area", `${fr(p.w)} × ${fr(p.h)} mm`); say("Bond line", `${fr(p.gap)} mm de film`);
     say("Side B", oB.well ? `glue well, lèvre d'appui de ${fr(p.lip ?? 3)} mm` : oB.pips === false ? "plage lisse" : "plots de calage (pips) à la hauteur du film"); for (const h of hardware) say("Quantity", `${String(h.qty).replace(".", ",")} ${h.unit || "×"} ${h.name}`); }
@@ -66,6 +68,7 @@ export function mateSolids(def) {
       if (B.opts.thread === "clearance") { const end = along(seat, L); cyl(along(end, -th.d * 0.8 - 0.5), along(end, -0.5), th.d * 0.9, MATE_COLORS.nut, `écrou ${p.screw}`); } } }
   else if (def.type === "pins") { const len = p.length || 12, inB = B.opts.depth ?? len * 0.5; for (const q of def.pts) cyl(along(q, inB), along(q, inB - len), p.d / 2, MATE_COLORS.pin, `goupille Ø ${fr(p.d)} × ${fr(len)}`); }
   else if (def.type === "fit") { cyl(F.o, along(F.o, p.length), p.d / 2 + 0.05, MATE_COLORS.shaft, `portée Ø ${fr(p.d)} ${p.fit || "H7/g6"}`); ring(p.d + 3, "alésage"); }
+  else if (def.type === "drive") { cyl(along(F.o, -3), along(F.o, 3), p.d / 2 + 0.05, MATE_COLORS.shaft, `sortie Ø ${fr(p.d)}`); ring(p.d + 3, "entrée"); }
   else if (def.type === "cutout") { if (p.shape === "round") ring(p.d, `ouverture Ø ${fr(p.d)}`); else loop(p.w, p.h, `ouverture ${fr(p.w)} × ${fr(p.h)}`); }
   else if (def.type === "rail") loop(p.length, p.t + 2 * (B.opts.clearance ?? 0.2), `rainure ${fr(p.length)} × ${fr(p.t)}`);
   else if (def.type === "bond") loop(p.w, p.h, `film de colle ${fr(p.gap)} mm`, MATE_COLORS.film);
@@ -97,6 +100,8 @@ export function mateSection(def) {
     for (const x of xs) it.push(R(x - 6, top, 12, mid - top, "#ffffff", { stroke: "none" }), LN(x - 6, top, x - 6, mid), LN(x + 6, top, x + 6, mid), R(x - 5.5, mid - 22, 11, 44, MATE_COLORS.pin));
     it.push(LN(xs[0], top - 8, xs[1], top - 8, { stroke: "#0c66e4" }), TX((xs[0] + xs[1]) / 2, top - 11, `pitch ${fr(p.pitch)}`, { anchor: "middle", size: 7.5, fill: "#0c66e4" })); note(top + 16, `A : Ø ${fr(p.d)} F7 slip`); note(mid + 16, `B : Ø ${fr(p.d)} P7 press`); it.push(TX(8, H - 6, `${Math.round(p.n || 2)} × dowel pin Ø ${fr(p.d)} × ${fr(p.length || 12)}`, { size: 7.5 })); }
   else if (def.type === "fit") { blocks(); it.push(R(cx - 22, mid, 44, 30, FA), LN(cx - 22, mid, cx + 22, mid, { stroke: FA }), TX(cx, mid + 18, `Ø ${fr(p.d)}`, { anchor: "middle", size: 8 })); note(top + 16, "A : shaft"); note(mid + 16, `B : bore ${String(p.fit || "H7/g6").split("/")[0]}`); it.push(TX(8, H - 6, `${p.fit || "H7/g6"} — portée ${fr(p.length)} mm`, { size: 7.5 })); }
+  else if (def.type === "drive") { blocks(); it.push(R(cx - 6, top + 8, 12, 52, FA), LN(cx - 22, mid - 26, cx + 22, mid - 26, { stroke: "#0c66e4" }), TX(cx, mid - 30, "⟳", { anchor: "middle", size: 10, fill: "#0c66e4" }), TX(cx, mid + 18, `Ø ${fr(p.d)}`, { anchor: "middle", size: 8 }));
+    note(top + 16, `A : ${((DRIVE_KINDS[p.kind] || DRIVE_KINDS.shaft).label).toLowerCase()}`); note(mid + 16, "B : input"); it.push(TX(8, H - 6, "coupling — turns 1 : 1", { size: 7.5 })); }
   else if (def.type === "cutout") { it.push(R(40, mid - 8, cx - 68, 8, FA), R(cx + 28, mid - 8, cx - 68, 8, FA), R(cx - 22, 40, 44, 74, FB), tag(mid - 12, "A"), TX(cx, 110, "B", { anchor: "middle", size: 9, weight: 700 }), LN(cx - 28, mid + 8, cx + 28, mid + 8, { stroke: "#0c66e4" }), TX(cx, mid + 18, p.shape === "round" ? `Ø ${fr(p.d)}` : `${fr(p.w)} × ${fr(p.h)}`, { anchor: "middle", size: 8, fill: "#0c66e4" })); it.push(TX(8, H - 6, `B — ${def.B.name}${p.fix && p.fix.screw ? ` · ${Math.round(p.fix.n || 2)} × ${p.fix.screw}` : ""}`, { size: 7.5 })); }
   else if (def.type === "rail") { it.push(R(40, mid, 150, bot - mid, FB), R(cx - 7, mid, 14, 26, "#ffffff"), R(cx - 5, 26, 10, mid + 24 - 26, FA), TX(cx + 10, 40, "A", { size: 9, weight: 700 }), tag(bot - 5, "B")); note(mid + 14, `groove ${fr(p.depth)} mm`); note(mid + 26, `jeu ${fr(oB.clearance ?? 0.2)} / face`); it.push(TX(8, H - 6, `tongue ${fr(p.t)} mm · ${fr(p.length)} mm de guidage`, { size: 7.5 })); }
   else { blocks(def.type === "weld" ? mid - 10 : top);
