@@ -52,7 +52,7 @@ test("On / Off, a copy born Off, dropped ; filed in the .dwiz and read back ; me
   const cp = copyLesson(p, e.id, { now }); assert.equal(cp.lesson.off, true); assert.equal(cp.lesson.state, "proposed"); assert.notEqual(cp.id, e.id);
   const back = fromDwiz(toDwiz(p)); const B = Array.isArray(back) ? back[0] : back;
   assert.deepEqual(B.memory.find((x) => x.id === e.id).lesson, memoryOf(p).find((x) => x.id === e.id).lesson, "the lesson goes through the .dwiz");
-  const theirs = JSON.parse(JSON.stringify(memoryOf(p))); theirs[0] = { ...theirs[0], lesson: { ...theirs[0].lesson, state: "confirmed", by: "JP", at: now, off: false }, edited: "2026-12-07T00:00:00.000Z" };
+  const theirs = JSON.parse(JSON.stringify(memoryOf(p))); theirs[0] = { ...theirs[0], lesson: { ...theirs[0].lesson, state: "confirmed", by: "JP", at: now, off: false }, edited: "9999-12-31T00:00:00.000Z" }      // later than any edit made here by the real clock (setLessonOn);
   const m = mergeMemory(memoryOf(p), theirs); assert.equal(m.list.find((x) => x.id === e.id).lesson.state, "confirmed", "a teammate's confirmation comes in, like any later edit");
   dropLesson(p, e.id); assert.equal(memoryOf(p).find((x) => x.id === e.id).lesson, undefined); assert.ok(memoryOf(p).find((x) => x.id === e.id), "the entry stays");
   assert.equal(tidyEntry({ id: "M-1", kind: "next", title: "t", lesson: { state: "confirmed", to: "nowhere" } }).lesson.to, "project");

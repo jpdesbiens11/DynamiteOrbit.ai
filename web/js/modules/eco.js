@@ -103,4 +103,4 @@ function render(main, args) {
   return () => { off(); mapView.destroy(); };
 }
 
-registerModule({ key: "eco", label: "Écosystème", icon: "branch", tip: "Tout le produit pour une IA : ce qui dépend de quoi, les vérifications, le cadre, la demande", render });
+registerModule({ key: "eco", label: "Écosystème", icon: "ecosystem", tip: "Tout le produit pour une IA : ce qui dépend de quoi, les vérifications, le cadre, la demande", render });

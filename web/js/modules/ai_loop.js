@@ -158,7 +158,7 @@ export function openAiLoop(opts) {
     el("h3", null, "1. Votre demande"), ask,
     el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, btn("Copier pour l'IA", async () => { await copyText(aiBrief(opts.doc, ask.value, opts.help || [], opts.context, aiBlock(store.project), opts.skills || "")); toast("Copié : collez-le dans votre assistant IA.", "success"); }, { primary: true, icon: "copy" }),
       btn("Télécharger l'artéfact (.dwiz)", () => download(dwizFileName(opts.doc), toDwiz(opts.doc), "text/plain"), { icon: "download" }),
-      opts.ecoKey ? btn("Tout le contexte (.zip)", () => { m.close(); location.hash = `#/eco/${encodeURIComponent(opts.ecoKey)}${opts.from ? `/${encodeURIComponent(opts.from)}` : ""}`; }, { icon: "branch", tip: "Le paquet d'écosystème : tout le produit, ce qui dépend de quoi, les vérifications, le cadre de conception et une entrevue — pour que l'IA voie les compromis" }) : null),
+      opts.ecoKey ? btn("Tout le contexte (.zip)", () => { m.close(); location.hash = `#/eco/${encodeURIComponent(opts.ecoKey)}${opts.from ? `/${encodeURIComponent(opts.from)}` : ""}`; }, { icon: "ecosystem", tip: "Le paquet d'écosystème : tout le produit, ce qui dépend de quoi, les vérifications, le cadre de conception et une entrevue — pour que l'IA voie les compromis" }) : null),
     el("h3", null, "2. Importer d'une IA"), answer, pickFile, out,
     el("div", { class: "form-actions" }, go), journalBox({ title: "Journal des réponses d'IA appliquées à ce projet" })), { wide: true });
   dropOn(m.box, pickFile.take);                                                  // a file dropped anywhere on the window

@@ -206,4 +206,4 @@ function render(main, args) {
   return () => { off(); tree.destroy(); };
 }
 
-registerModule({ key: "history", label: "Historique", icon: "history", tip: "Les points de restauration du produit et l'arbre de leurs branches : revenir, comparer, repartir", render });
+registerModule({ key: "history", label: "Historique", icon: "branch", tip: "Les points de restauration du produit et l'arbre de leurs branches : revenir, comparer, repartir", render });

@@ -36,7 +36,7 @@ export function linkGroups(p) {
   return [...partsGroups(p.parts || [], "part"), ...asmGroups(p.assemblies || [], "assembly"), ...boardGroups(p.boards || [], "board"),
     ...((p.software || []).length ? [{ label: "Logiciel", color: "#0891b2", items: [{ id: "sw", title: "Le logiciel du projet", sub: "sw", icon: "code" }] }] : []),
     ...(reqs.length ? [{ label: "Exigences", color: "#7c3aed", items: reqs.map((k) => ({ id: `req:${k}`, title: k, sub: "exigence", icon: "report" })) }] : []),
-    ...(pts.length ? [{ label: "Points de l'Historique", color: DONE.color, items: pts.map((q) => ({ id: `point:${q.id}`, title: `${q.id} — ${q.label || ""}`, sub: q.branch || "MAIN", icon: "history" })) }] : [])];
+    ...(pts.length ? [{ label: "Points de l'Historique", color: DONE.color, items: pts.map((q) => ({ id: `point:${q.id}`, title: `${q.id} — ${q.label || ""}`, sub: q.branch || "MAIN", icon: "branch" })) }] : [])];
 }
 
 function render(main, args) {
@@ -120,7 +120,7 @@ function render(main, args) {
       holder.append(el("div", { class: "mem-board" }, groups.map((k) => { const items = L.filter((e) => e.kind === k), K = MEM_KINDS[k];
         return el("section", { class: "mem-group", style: { "--g": K.color }, "data-memory-group": k }, el("div", { class: "mem-group-head" }, kindBadge(k, false), el("h3", null, K.group), el("span", { class: "mem-count" }, String(items.length))), items.map(row)); })));
       const pts = ((p.history || {}).points || []).slice().sort((a, b) => b.n - a.n).slice(0, 12);
-      if (pts.length) holder.append(el("section", { class: "mem-done", style: { "--g": DONE.color } }, el("div", { class: "mem-group-head" }, kindBadge("done", false), el("h3", null, DONE.group), el("a", { class: "btn btn-small", href: "#/history" }, icon("history"), "Historique")),
+      if (pts.length) holder.append(el("section", { class: "mem-done", style: { "--g": DONE.color } }, el("div", { class: "mem-group-head" }, kindBadge("done", false), el("h3", null, DONE.group), el("a", { class: "btn btn-small", href: "#/history" }, icon("branch"), "Historique")),
         el("div", { class: "mem-points" }, pts.map((q) => el("a", { class: `mem-point${q.id === (p.history || {}).head ? " here" : ""}`, href: `#/history/${enc(q.id)}`, "data-tip": q.label }, el("b", null, q.id), el("span", null, q.label || ""), el("small", null, `${shortDay(q.at)} · ${q.branch || "MAIN"}`))))));
     } else if (st.view === "day") {
       const D = byDay(p, L), cell = st.cell;
