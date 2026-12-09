@@ -25,9 +25,13 @@ export const MAKER_BAR = [
   { key: "parts", label: "Pièces", sub: "La pièce, ses cotes, ses vérifications" },
   { key: "assembly", label: "Assemblage", sub: "Les pièces ensemble" },
   { key: "drawings", label: "Dessins", sub: "Le plan à imprimer" },
-  { key: "fea", label: "ça tient ?", sub: "La pièce essayée sous l'effort, dite en clair" },
-  { key: "fab", label: "Fabriquer", sub: "Les étapes, de la matière à la pièce" },
+  { key: "check", label: "ça tient ?", sub: "Se fabrique-t-elle ? Tient-elle ? Dit en clair — la Simulation derrière" },
+  { key: "make", label: "Fabriquer", sub: "Les fichiers pour l'imprimante ou la découpe laser, le plan, les étapes" },
 ];
+/** The screens of the Bricoleur that are not in the bar of the Concepteur (modules/maker_screens.js) : reached from it by a link. */
+export const MAKER_ONLY = ["check", "make"];
+/** A screen of the Concepteur that stands, in the Bricoleur, under a tab of its short bar : that tab is lit on it. */
+export const MAKER_UNDER = { fea: "check", physics: "check", fab: "make" };
 /** What the Produit group keeps in the Bricoleur. */
 export const MAKER_PRODUCT = ["history", "backup"];
 
@@ -57,7 +61,7 @@ export function shownKeys(mode, nav) {
 /** A screen opened out of its mode : what the band says, or null (nothing to say). Only the Bricoleur has screens out of it. */
 export function outOfMode(mode, key, nav) {
   if (modeOf(mode) !== "maker" || ANY_MODE.includes(key)) return null;
-  const all = navAll(nav); if (!all.includes(key) || shownKeys("maker", nav).includes(key)) return null;      // a screen reached from another (Interfaces, Bibliothèque…) belongs to no mode
+  const all = navAll(nav); if (!all.includes(key) || shownKeys("maker", nav).includes(key) || MAKER_UNDER[key]) return null;      // the Simulation, the shop of fab : under a tab of the Bricoleur      // a screen reached from another (Interfaces, Bibliothèque…) belongs to no mode
   const frozen = frozenKeys(nav).includes(key);
   return { key, frozen, text: frozen
     ? "Cet écran est du mode Concepteur : la version détaillée, gelée pour l'instant. Il s'ouvre tel quel ; rien de votre projet ne change d'un mode à l'autre."

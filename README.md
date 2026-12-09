@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent cinquante-sixième itération (v0.356.0 : l'accueil du Bricoleur — la promesse, une pièce qui marche du premier coup avec une imprimante 3D, une découpe laser, une scie et une perceuse ; les exemples en tuiles, groupés par ce avec quoi ils se font, ceux qui ne sont pas encore là dits « à venir » ; ce que l'outil ne promet pas, en une ligne ; l'accueil du Concepteur, inchangé). Voir
+> Trois cent cinquante-septième itération (v0.357.0 : le parcours « Une pièce » du Bricoleur — Décrire, Proposer, Vérifier, Fabriquer, une bande de quatre étapes en tête de leurs écrans ; « ça tient ? » dit en clair — le verdict, la marge, ce qui n'est pas vérifié — sur le résultat de la Simulation ; « Fabriquer » donne les fichiers selon la façon dont la pièce se fait). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
 

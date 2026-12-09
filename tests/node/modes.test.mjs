@@ -4,12 +4,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NAV } from "../../web/js/core/app.js";
-import { MODES, DEFAULT_MODE, MAKER_BAR, FROZEN, shownKeys, navAll, frozenKeys, outOfMode, readMode, writeMode, modeOf } from "../../web/js/core/modes.js";
+import { MODES, DEFAULT_MODE, MAKER_BAR, MAKER_ONLY, FROZEN, shownKeys, navAll, frozenKeys, outOfMode, readMode, writeMode, modeOf } from "../../web/js/core/modes.js";
 
 test("the Concepteur shows every screen of the top bar ; the Bricoleur a subset", () => {
   const all = navAll(NAV), designer = shownKeys("designer", NAV), maker = shownKeys("maker", NAV);
   for (const k of NAV.flatMap((g) => g.keys)) assert.ok(designer.includes(k), `${k} is in the Concepteur`);
-  for (const k of maker) assert.ok(all.includes(k), `${k} of the Bricoleur is a screen of the top bar`);
+  for (const k of maker) assert.ok(all.includes(k) || MAKER_ONLY.includes(k), `${k} of the Bricoleur is a screen of the top bar, or one of its own`);
   assert.ok(maker.length < designer.length / 2, "the bar of the Bricoleur is short");
   assert.deepEqual(MAKER_BAR.map((x) => x.label), ["Atelier", "Pièces", "Assemblage", "Dessins", "ça tient ?", "Fabriquer"]);
 });

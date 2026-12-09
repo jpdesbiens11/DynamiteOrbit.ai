@@ -28,10 +28,11 @@ import { installUpdateCheck, versionChip, sayUpdated } from "./update_check.js";
 import { installWhatsNew, newsButton } from "./whats_new_ui.js";
 import { installMemory, memoryButton } from "./memory_ui.js";
 import { navKeys } from "../sw/sw_lean.js";
-import { MAKER_BAR, MAKER_PRODUCT, outOfMode } from "./modes.js";
+import { MAKER_BAR, MAKER_PRODUCT, MAKER_UNDER, outOfMode } from "./modes.js";
+import { makerPathBand } from "../modules/maker_path_ui.js";
 import { currentMode, modeSwitch, modeBand } from "./modes_ui.js";
 
-export const APP_VERSION = "0.356.0";
+export const APP_VERSION = "0.357.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();
@@ -222,13 +223,15 @@ function route() {
   setStatus(kernel.stage().text || "Prêt", kernel.stage().text ? "busy" : "");      // what the last screen said (« … construit en 300 ms ») is not about this one — but a kernel still arriving is
   document.documentElement.dataset.module = key;
   const shown = key === "mvp" || key === "team" || key === "plm" ? "review" : key === "render" || key === "labels" ? "assembly" : key === "media" ? "physics" : SHOP_SCREENS.has(key) ? "shop" : key;      // a screen reached from another lights the one it belongs to
-  document.querySelectorAll(".tab").forEach((t) => { if (!t.dataset.group) { t.classList.toggle("active", t.dataset.key === shown); return; }
+  const lit = currentMode() === "maker" ? MAKER_UNDER[shown] || shown : shown;      // the Bricoleur lights the tab a screen stands under (the Simulation under « ça tient ? »)
+  document.querySelectorAll(".tab").forEach((t) => { if (!t.dataset.group) { t.classList.toggle("active", t.dataset.key === lit); return; }
     const G = NAV.find((g) => g.id === t.dataset.group), on = !!G && (G.keys.includes(shown) || !!(G.also && G.also[shown])), n = t.querySelector(".nav-name"); t.classList.toggle("active", on); t.dataset.key = on ? (G.also && G.also[shown]) || shown : ""; if (n) n.textContent = on && modules.get(shown) ? `${G.label} · ${modules.get(shown).label}` : G ? G.label : ""; });
   document.querySelectorAll(".topbar .nav-pop").forEach((m) => m.remove());
   const m = modules.get(key);
   document.title = `${m.label} · DynamiteOrbit.ai`;
   if (app.levels) app.levels(key, parts.slice(1));      // where this screen stands (Shop → nature → part), before it is drawn : a studio then measures the room it really has
-  const out = outOfMode(currentMode(), key, NAV); if (out) main.append(modeBand(out, () => rebuildShell()));      // a screen of the Concepteur opened in the Bricoleur : it opens all the same, and says so
+  const out = outOfMode(currentMode(), key, NAV); if (out) main.append(modeBand(out, () => rebuildShell()));
+  if (currentMode() === "maker" && store.project) { const pb = makerPathBand(key, parts.slice(1)); if (pb) main.append(pb); }      // the path « Une pièce » : Décrire, Proposer, Vérifier, Fabriquer      // a screen of the Concepteur opened in the Bricoleur : it opens all the same, and says so
   if (!store.project && !["home", "help", "account"].includes(key)) {
     main.append(el("div", { class: "page" }, el("div", { class: "empty" }, el("h2", null, "Aucun projet ouvert"),
       el("p", null, "Ouvrez un projet ou chargez la démonstration pour utiliser cet outil."), el("a", { class: "btn btn-primary", href: "#/home" }, "Aller à l'accueil"))));

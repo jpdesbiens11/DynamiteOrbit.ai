@@ -29,8 +29,8 @@ est dans l'ordre de tabulation. Sous 1800 px de large, le mode qui n'est pas cho
 | Pièces | `#/parts` | la pièce, ses cotes, ses vérifications |
 | Assemblage | `#/assembly` | les pièces ensemble |
 | Dessins | `#/drawings` | le plan à imprimer |
-| ça tient ? | `#/fea` | la Simulation — dite en clair à l'étape 3 du chantier |
-| Fabriquer | `#/fab` | l'Atelier de fab : les étapes, de la matière à la pièce |
+| ça tient ? | `#/check` | se fabrique-t-elle ? tient-elle ? dit en clair (la Simulation `#/fea` derrière, l'onglet allumé sur elle) |
+| Fabriquer | `#/make` | les fichiers pour faire la pièce (l'atelier de fab `#/fab` derrière, l'onglet allumé sur lui) |
 | Produit › Historique, Sauvegarde | `#/history`, `#/backup` | ce qu'on a fait, et sa sauvegarde |
 
 Le menu « Onshape » n'est pas dans la barre du Bricoleur (il reste dans le Concepteur).
@@ -53,6 +53,33 @@ présentation guidée.
 - Puis les projets, la même liste que dans le Concepteur.
 
 **Un nouvel exemple du Bricoleur a sa ligne dans `MAKER_EXAMPLES`**, sa nature, et son chargeur quand il existe.
+
+## Le parcours « Une pièce »
+
+Quatre étapes, une bande de quatre cartes numérotées en tête de leurs écrans, en Bricoleur seulement
+(`web/js/modules/maker_path_ui.js`, pur : `web/js/core/maker_path.js`) — l'usage d'un *stepper* :
+
+| Étape | Écran | Ce qui s'y fait |
+|---|---|---|
+| 1 Décrire | `#/shop/new` (ou `#/shop/ai`) | « Nouvelle pièce » pas à pas, ou la porte « Avec l'IA » |
+| 2 Proposer | `#/parts/<pièce>` | la pièce construite, ses cotes aux curseurs, sa DFx en direct |
+| 3 Vérifier | `#/check/<pièce>` (« ça tient ? ») | se fabrique-t-elle ? tient-elle ? dit en clair ; la Simulation derrière |
+| 4 Fabriquer | `#/make/<pièce>` | les fichiers selon le procédé ; l'atelier de fab derrière |
+
+Une étape est cochée seulement quand le projet le montre (la pièce existe ; ni erreur, ni matière ou procédé manquants ;
+le dernier essai gardé tient) ; « Fabriquer » ne l'est jamais : l'outil ne sait pas si la pièce est faite.
+
+**« ça tient ? » dit en clair** (`holdsPlain`) : sur un résultat de structure — le dernier gardé, ou celui que la
+Simulation vient de calculer (l'événement `dw:fea-result` de `modules/fea.js`) —, le verdict (« Ça tient », « Ça tient,
+mais juste », « Ça ne tient pas », « On ne sait pas »), la marge en mots (« elle supporterait environ 5,7 fois cet
+effort avant de se déformer pour de bon ») contre la marge visée (2 d'office, celle de la Simulation sinon), le
+déplacement, un recoupement à la main qui ne concorde pas, et **ce qui n'est pas vérifié, toujours** (`NOT_CHECKED`) :
+la fixation, la faiblesse entre les couches d'une pièce imprimée, la fatigue, le choc et la chaleur, le maillage grossier,
+la matière typique. Aucun mot du métier (MPa, von Mises) : les mots d'une personne de 16 ans.
+
+**Fabriquer** (`makeFiles`) : imprimé (FDM, SLA, MJF, LPBF) → STL d'abord ; découpé au laser → contour de découpe
+d'abord ; bois → le dessin ; sinon le dessin, le STL, les vues DXF ; la gamme toujours. Chaque fichier passe par
+`makeArtifact` de `core/artifacts.js`, sous un voile qui s'annule.
 
 ## Les écrans gelés
 

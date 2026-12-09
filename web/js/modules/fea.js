@@ -463,6 +463,7 @@ function render(main, args) {
         fs: kind !== "thermal" && s.re ? safetyField(s.val, s.re) : null, case: { ...ran, name: caseNow() }, probe: m.probe || null, ...(m.skins ? { skins: m.skins, mode: 0 } : {}) };
       runs.push(last); if (runs.length > 6) { runs[runs.length - 7].skin = null; runs[runs.length - 7].skins = null; runs[runs.length - 7].probe = null; }      // the six last trials can be shown again ; the older ones keep their figures
       setStatus(`Simulation : ${m.result.iterations} itérations, ${fmt(m.result.ms / 1000, 2)} s`, "done");
+      if (kind === "structure" && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("dw:fea-result", { detail: { part: st.target.id, aim: st.fsTarget, verdict: last.compare.verdict, result: { sf: last.fs ? safetySummary(last.fs, st.fsTarget).min : null, sigma: m.result.maxVm.value, delta: m.result.maxU.value } } }));      // « ça tient ? » said in clear by the Bricoleur (modules/maker_path_ui.js)
       setView("result");
     };
     worker.onerror = (e) => { vp.setBusy(""); setStatus("Simulation impossible", "bad"); toast(`Le solveur s'est arrêté : ${e.message || "erreur inconnue"}.`, "error", 9000); };

@@ -57,6 +57,7 @@ export function stairOf(key, args, project, o = {}) {
     case "drawings": return a[0] === "asm" ? toAsm(asm(a[1]), "L'assemblage dessiné") : toPart(part(a[0]) || parts.find((p) => !p.step), "La pièce dessinée");
     case "dfx": return a[0] === "points" ? toPart(part(a[1]), "La pièce vérifiée") : null;
     case "dfe": return toAsm(asms.find((x) => x.id === (((project.lca || [])[0] || {}).settings || {}).scope) || asms.find((x) => x.name && x.name === project.name) || asms[0], "Le produit analysé");      // the life cycle assessment is made from the assembly it counts
+    case "check": case "make": return toPart(part(a[0]) || parts.find((p) => p.process !== "purchased"), key === "check" ? "La pièce vérifiée" : "La pièce à fabriquer");      // the path of the Bricoleur (modules/maker_screens.js)
     case "fab": return toPart(part(a[0]) || parts.find((p) => fabPlayable(p).ok), "La pièce que l'atelier fabrique");      // the part the workshop plays — never a bought one (v0.287.0 : « process: purchased » was missed)
     case "creepage": { const b = a[0] === "board" ? boards.find((x) => x.id === a[1]) : null; return b ? { hash: `#/pcba/${enc(b.id)}`, icon: "chip", color: "#16a34a", label: b.name || b.id, tip: "La carte analysée : l'ouvrir dans le PCBA" } : toAsm(asm(a[0]) || asms[0], "L'assemblage analysé"); }      // a board analysed alone hangs from its PCBA
     case "render": return toAsm(asm(a[0]) || asms[0], "Le produit photographié");
@@ -117,6 +118,7 @@ export function aiTargetOf(key, args, project) {
     case "drawings": return (a[0] === "asm" ? D("assembly", asm(a[1])) : D("part", part(a[0]) || parts.find((p) => !p.step))) || all;
     case "physics": return P(part(a[1])) || all;
     case "fab": return P(part(a[0]) || parts.find((p) => fabPlayable(p).ok)) || all;
+    case "check": case "make": return P(part(a[0]) || parts[0]) || all;
     case "dfx": return (a[0] === "points" ? P(part(a[1])) : null) || all;
     case "dfe": return { key: "dfe:lca", label: "l'analyse du cycle de vie (DFE)" };
     case "icd": return { key: "icd:all", label: "l'ICD (interface avec l'OEM)" };      // the ICD of the project (core/icd.js, core/ai_more.js)
