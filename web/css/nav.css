@@ -118,3 +118,15 @@ a.tw-floor:hover { background: color-mix(in srgb, var(--dom, var(--primary)) 12%
 .version-chip.checking i { animation: swb-blink .7s ease-in-out infinite alternate; }
 .version-chip.found { color: #fff; background: #ea580c; border-color: #ea580c; animation: need-edge-g 1.4s ease-in-out infinite; } .version-chip.found i { background: #fff; }
 .version-chip.busy { opacity: .7; cursor: progress; }
+
+/* the two modes (core/modes.js) : the switch « Bricoleur · Concepteur », the short bar of the Bricoleur, the band of a screen out of its mode */
+.mode-switch { display: inline-flex; flex: none; padding: 2px; gap: 2px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); }
+.mode-opt { display: inline-flex; align-items: center; gap: .3rem; padding: .22rem .62rem; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: .84rem; cursor: pointer; }
+.mode-opt .sk-icon { width: 1rem; height: 1rem; }
+.mode-opt:hover { color: var(--ink-strong); } .mode-opt:focus-visible { outline: 2px solid var(--mode); outline-offset: 1px; }
+.mode-opt.on { background: var(--mode); color: #fff; font-weight: 650; }
+.tabs .tab.maker-tab:not(.nav-group) span { display: inline; }
+.mode-band { display: flex; align-items: center; gap: .6rem; margin: .5rem 1rem; padding: .5rem .8rem; border-left: 5px solid #2563eb; border-radius: var(--r-small); background: color-mix(in srgb, #2563eb 10%, var(--surface)); font-size: .88rem; }
+.mode-band .grow { flex: 1; }
+@media (max-width: 1100px) { .mode-opt span { display: none; } .tabs .tab.maker-tab:not(.nav-group):not(.active) span { display: none; } }
+@media (max-width: 1800px) { .mode-opt:not(.on) span { display: none; } }
