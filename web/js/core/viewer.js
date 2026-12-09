@@ -8,6 +8,7 @@ import { snapDirection } from "./snap.js";
 import { mountOrbit, keyTurn } from "./view_orbit.js";
 import { paintLook } from "./look_paint.js";
 import { getUnits, measure, measures } from "./units.js";
+import { syncCap, dropCap, placeCaps, capsFrame } from "./section_caps.js";
 
 const GRAPHITE = 0x26323f;
 /** Colour of a design token (themes.css), read on the element so each theme draws its own edges. */
@@ -24,7 +25,7 @@ export class Viewer {
     this.scene = new THREE.Scene();
     this.root = new THREE.Group();
     this.scene.add(this.root, this.overlays);
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true });      // the stencil : the closed faces of a section (core/section_caps.js)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.localClippingEnabled = true;
     this.canvas = this.renderer.domElement;
@@ -48,7 +49,7 @@ export class Viewer {
     this.clip = null; this.explode = 0; this.xray = false; this.mode = "select"; this.measure = [];
     this.raycaster = new THREE.Raycaster();
     this.edgeColor = new THREE.Color(token(container, "--view-edge", "#26323f"));
-    this._theme = () => { this.edgeColor.set(token(container, "--view-edge", "#26323f")); for (const o of this.objects.values()) if (o.edges) o.edges.material.color.copy(this.edgeColor); this.dirty = true; };
+    this._theme = () => { this.edgeColor.set(token(container, "--view-edge", "#26323f")); for (const o of this.objects.values()) { if (o.edges) o.edges.material.color.copy(this.edgeColor); if (o.capLine) o.capLine.material.color.copy(this.edgeColor); } this.dirty = true; };
     window.addEventListener("dw:theme", this._theme);
     this.dirty = true; this.alive = true;
     this.orbit = mountOrbit(this);      // where the view pivots and which way it turns ; the automatic rotation (core/view_orbit.js)
@@ -65,7 +66,7 @@ export class Viewer {
     window.removeEventListener("dw:theme", this._theme);
     this.resizeObs.disconnect();
     this.clear();
-    this.renderer.dispose();
+    this.renderer.dispose(); if (this.capPlane) this.capPlane.dispose();
     this.canvas.remove(); this.labelLayer.remove(); this.triad.remove(); this.gridNote.remove(); this._dropGrid();
   }
   invalidate() { this.dirty = true; }
@@ -78,6 +79,7 @@ export class Viewer {
   remove(id) {
     const o = this.objects.get(id);
     if (!o) return;
+    dropCap(this, o);
     o.group.traverse((n) => { if (n.geometry) n.geometry.dispose(); if (n.material) n.material.dispose(); });
     this.root.remove(o.group);
     this.objects.delete(id);
@@ -111,9 +113,9 @@ export class Viewer {
     this._applyState(this.objects.get(def.id));
     this.dirty = true;
   }
-  setMatrix(id, m) { const o = this.objects.get(id); if (o) { o.base = m.slice(); this._place(o); this.dirty = true; } }
-  setVisible(id, on) { const o = this.objects.get(id); if (o) { o.group.visible = on; this.dirty = true; } }
-  setColor(id, color) { const o = this.objects.get(id); if (o) { o.mesh.material.color.set(color); this.dirty = true; } }
+  setMatrix(id, m) { const o = this.objects.get(id); if (o) { o.base = m.slice(); this._place(o); if (o.cap) this._capsStale = true; this.dirty = true; } }
+  setVisible(id, on) { const o = this.objects.get(id); if (o) { o.group.visible = on; syncCap(this, o); this.dirty = true; } }
+  setColor(id, color) { const o = this.objects.get(id); if (o) { o.mesh.material.color.set(color); syncCap(this, o); this.dirty = true; } }
   /** A coloured result field (simulation): f = {pos, idx, col (r, g, b per vertex, 0..1), epos}. Unlit, so a colour reads exactly as the legend.
       A field can also be laid over a part, as its mesh : opacity (its faces let the part show through), faces: false (its lines only),
       edgeOpacity (how strong its lines are), lift: true (drawn just above a face of the part it lies on). */
@@ -141,7 +143,7 @@ export class Viewer {
   setOpacity(id, op) { const o = this.objects.get(id); if (o) { o.opacity = op; this._applyState(o); this.dirty = true; } }
   highlight(ids, color = "#ffd23f") {
     const set = new Set([].concat(ids || []));
-    for (const [id, o] of this.objects) o.mesh.material.emissive.set(set.has(id) ? color : "#000000").multiplyScalar(set.has(id) ? 0.45 : 1);
+    for (const [id, o] of this.objects) { o.mesh.material.emissive.set(set.has(id) ? color : "#000000").multiplyScalar(set.has(id) ? 0.45 : 1); if (o.cap) o.cap.material.emissive.copy(o.mesh.material.emissive); }
     this.dirty = true;
   }
   _applyState(o) {
@@ -151,6 +153,7 @@ export class Viewer {
     o.edges.material.clippingPlanes = m.clippingPlanes;
     m.needsUpdate = true;
     this._place(o);
+    syncCap(this, o);      // a section closes the faces it cuts, in the colour of the part, paler
   }
   _place(o) {
     const m = new THREE.Matrix4();
@@ -162,7 +165,7 @@ export class Viewer {
     o.group.matrix.copy(m);
     o.group.matrixWorldNeedsUpdate = true;
   }
-  setExplode(k) { this.explode = k; for (const o of this.objects.values()) this._place(o); this._layoutLabels(); this.dirty = true; }
+  setExplode(k) { this.explode = k; for (const o of this.objects.values()) this._place(o); this._capsStale = true; this._layoutLabels(); this.dirty = true; }
   setXray(on) { this.xray = on; for (const o of this.objects.values()) this._applyState(o); this.dirty = true; }
   /** Section plane: axis "x"|"y"|"z"|null and a position 0..1 across the model box. */
   setSection(axis, t = 0.5, flip = false) {
@@ -174,6 +177,7 @@ export class Viewer {
       this.clip = new THREE.Plane(new THREE.Vector3(...n), flip ? -pos : pos);
     }
     for (const o of this.objects.values()) this._applyState(o);
+    placeCaps(this);
     this.dirty = true;
   }
   bbox() {
@@ -218,6 +222,7 @@ export class Viewer {
     this.dirty = false;
     this._cam();
     if (this.gridOn) this._layGrid();
+    if (this.caps) capsFrame(this);      // the outlines of a section, the step of its hatches for this zoom
     this.renderer.render(this.scene, this.camera);
     this._layoutLabels();
     this._drawTriad();

@@ -619,6 +619,52 @@ les deux flèches, l'orbite libre depuis une vue couchée, la table tournante et
 touches (15°, 5°, 90°, Alt), un outil armé qui garde le bord pour lui, une étiquette choisie qui garde ses flèches.
 Pas essayé au toucher (l'appui tenu et le bord y sont laissés au système), ni sur Firefox et Safari.
 
+## Une coupe ferme ce qu'elle coupe, et la hachure
+
+Demande de JP (9 décembre 2026, sur la capture d'un assemblage coupé où chaque pièce paraissait creuse) : « est-ce que ce
+serait possible de fermer les faces lors d'une vue de coupe et mettre la même couleur que la pièce en un peu plus pâle afin
+de voir que c'est coupé » ; puis, la même séance : « ce serait mieux de mettre un patron de la même couleur mais des hachures
+évidentes qui disent clairement "en vue de coupe" ». Usage suivi : la vue en coupe des modeleurs mécaniques (SolidWorks,
+Inventor, Onshape) — ce que le plan traverse est rempli et bordé d'un trait — et la hachure d'une coupe sur un dessin (des
+traits fins à 45°, deux pièces voisines hachurées dans des sens différents).
+
+- **La matière coupée est pleine et hachurée** : là où le plan de coupe (bouton « Coupe X / Y / Z », touche S) passe dans
+  une pièce, une face plane la ferme, à la couleur de la pièce un peu plus pâle (30 % de blanc, `CAP_LIGHT`), traversée de
+  traits à 45° de la même couleur, bien plus foncée (60 % de noir, `HATCH_DARK`) — un boîtier doré montre ses parois coupées
+  hachurées de brun doré, un châssis noir des traits noirs sur du gris. Un vide reste un vide : la cavité d'un réservoir,
+  l'alésage d'un moyeu, le dedans d'un boîtier restent ouverts.
+- **Le sens des traits alterne d'une pièce à l'autre** (45°, puis 135°) : un axe dans son châssis se lit d'un coup d'œil.
+  L'alternance suit l'ordre où les pièces sont posées dans la vue, pas leur voisinage : deux pièces voisines peuvent tomber
+  dans le même sens ; le contour les sépare alors.
+- **L'écart des traits suit le zoom** : environ 9 pixels à l'écran (`HATCH.px`), arrondi à une puissance de deux en
+  millimètres — en zoomant, un trait sur deux s'en va ou revient, les autres ne bougent pas. Les traits sont posés sur le plan,
+  dans les axes du modèle (le Z couché sur le plan, ou le Y pour une coupe horizontale).
+- **Le contour de chaque coupe est tracé**, à la couleur des arêtes.
+- Ce qui ferme les faces suit tout le reste de la vue : la coupe que l'on glisse, « Inverser la coupe », la vue éclatée, une
+  pièce déplacée à la main, une pièce cachée, sa couleur, sa transparence et les rayons X (la face coupée prend la même
+  transparence que sa pièce), la mise en évidence d'une pièce choisie. Un clic dans la vue choisit toujours la pièce, pas sa
+  face de coupe.
+- **Seule une pièce dont le maillage se ferme** reçoit sa face : une étiquette posée sur une pièce, un modèle déjà coupé par
+  un plan de symétrie (Simulation) ou une tôle sans épaisseur n'en ont pas — on ne saurait pas où est la matière.
+  L'outil le lit du maillage (`meshClosed` : ses triangles orientés ne laissent aucune aire, presque chaque arête sert deux
+  fois) : les 178 maillages du Rover et les 43 de la fusée sont reconnus fermés, en 30 et 90 ms, une fois par pièce.
+
+Comment : la technique de three.js (exemple `webgl_clipping_stencil`, r169, lu) — le moteur a un tampon stencil ; chaque
+pièce compte, sans rien peindre, les surfaces de sa moitié gardée derrière chaque pixel, et un plan à sa couleur n'est peint
+que là où le compte est impair, puis le compte est remis à zéro pour la pièce suivante. Les traits sont ajoutés au matériau
+éclairé de three.js (`hatchShader`, un seul programme pour toutes les faces de coupe ; l'encre et le sens à chacune, le pas et
+les axes du plan communs). Choix maison : le compte par parité (il ne dépend pas du sens des triangles), les parts de blanc et
+de noir, l'écart en pixels, le contour calculé du maillage (`sectionSegments`, un segment par triangle traversé) et posé un
+cheveu du côté coupé pour ne jamais se perdre dans la face. La hachure à 45° et le sens opposé de deux pièces voisines sont
+l'usage des dessins, repris de mémoire : ISO 128-50 et ASME Y14.2 n'ont pas été lues.
+
+Code : `web/js/core/section_caps.js` (fermeture, teintes, pas, axes, shader et contour purs, testés :
+`tests/node/section_caps.test.mjs`), branché dans `web/js/core/viewer.js` — toutes les vues 3D en héritent. Vérifié dans
+Chromium sur le Rover (coupes Y et X, de face et en iso, avant / après), la fusée (coupe Y), la volute du HPDC (coupe Z),
+les rayons X, la vue éclatée, le retrait de la coupe (plus rien ne reste) et un clic qui choisit la pièce à travers la coupe ;
+un pas du curseur de coupe coûte environ 5 à 10 ms sur le Rover. Pas essayé sur Firefox et Safari ; un maillage importé mal
+fermé n'a pas de face pleine, et rien ne le dit encore à l'écran.
+
 ## Tourner une pièce posée : une poignée dans la vue
 
 Demande de JP (18 novembre 2026), en même temps que la rotation de la vue : « tourner une pièce elle-même… avec une
