@@ -80,6 +80,34 @@ travers du fil entre 6 et 10 % (`seasonalMove`), le retrait, et les trous d'une 
 règles, chaque MUST tenu par une vérification de l'outil ou disant pourquoi pas (l'humidité se mesure à l'atelier ; l'avant-trou attend la
 vis comme assemblage ; l'usage d'une pièce n'est pas dans sa géométrie).
 
+## 2. Les assemblages du bois (v0.359.0)
+
+Quatre assemblages, chacun **une interface** de l'outil (`web/js/cad/interfaces_wood.js`, réunies dans `INTERFACE_TYPES`) : une seule
+définition donne les trous ou les entailles de chaque côté, l'accouplement et la quincaillerie de la nomenclature. L'usage suivi : les
+assemblages qu'un livre de menuiserie nomme.
+
+| Interface | Côté A | Côté B | Nomenclature | Source |
+|---|---|---|---|---|
+| `wood_screw` — Wood screw joint | trou de passage d + 0,5 mm (d'usage), fraisure Ø 2d pour une tête fraisée | avant-trou d'après le bois de B : 70 % du fond de filet (résineux), 90 % (feuillu), 85 % (panneau, d'usage) ; profondeur 7 × d | vis à bois, la longueur vendue suivante (pièce traversée + 7 × d) | Wood Handbook chap. 8, p. 8–11 (lu) |
+| `dowel` — Dowel joint | trou borgne du tourillon, ½ longueur + 1 mm | le même | tourillons, colle PVA | usage |
+| `finger_joint` — Finger joint (box joint) | le bout qui se voit : les entailles impaires | la face qui le reçoit : les entailles paires | colle PVA | usage |
+| `dado` — Dado, groove or rabbet | la planche qui entre (rien n'est coupé) | la rainure, t + jeu × profondeur | colle PVA | usage |
+
+**Un assemblage d'angle** ne se rencontre pas face à face aux faces que l'on voit : le repère du côté A est déplacé **dans** la pièce de
+l'épaisseur de B (`shift` d'un type d'interface, lu par `compileInterface`), pour que les deux repères se rencontrent où les pièces se
+touchent — le bout d'une tablette au fond de sa rainure, le bout d'une planche contre la face intérieure de l'autre. Vérifié dans le noyau
+(`tests/node/wood_joints.test.mjs`) : les doigts de A remplissent exactement les entailles de B (6 × 100 × 6 mm³ de coin, aucun volume
+commun), la tablette s'assied à 6 mm dans sa rainure, les vis et les tourillons s'accouplent par leur clé.
+
+**L'avant-trou suit le bois** de la pièce qui tient la pointe (`build.js` donne `opts.kind` d'après sa matière) ; **WD-08** dit un
+avant-trou fait pour un autre bois (correctif d'un clic) et une pointe qui n'a pas 7 × d de bois. Les entailles d'un joint à doigts et
+d'une rainure ne demandent pas le rayon d'une fraise (WD-04) : leurs angles sont ceux du joint. La colle à bois (PVA) entre dans les colles
+(`ADHESIVES.pva`, d'usage : sur le bois, c'est le bois qui cède d'abord). Chaque assemblage tient la rotation (`matePass`) et ne se lit pas
+dans un STEP (`STEP_READ`). La fiche d'une pièce de bois a ses quatre boutons (« Assemblages du bois »).
+
+**Ce qui n'est pas fait** : une entaille à mi-bois (half-lap), un tenon et sa mortaise, une queue d'aronde ; la résistance d'un
+assemblage collé ; une rainure arrêtée dessinée avec le rayon de la fraise à ses bouts.
+
 ## Ce que le bois ne promet pas
 
 Hors du bricolage, et dit (WOOD-12) : une pièce de bois qui transmet un mouvement dans un mécanisme, qui porte le secteur (120 V), ou qui
@@ -88,6 +116,6 @@ pièce.
 
 ## À venir
 
-2. Les assemblages du bois (finger joint, dowel, vis à bois avec avant-trou, dado, rabbet, colle). 3. Ce qu'on trouve en quincaillerie
+3. Ce qu'on trouve en quincaillerie
 (bois d'œuvre aux dimensions réelles, panneaux 4 × 8 pi, quincaillerie de base). 4. La liste de débit et la liste d'achat. 5. Le patron
 1:1 en mosaïque. 6. La notice de montage illustrée. 7. Trois exemples fictifs.

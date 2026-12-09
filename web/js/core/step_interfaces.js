@@ -15,6 +15,7 @@
    turned by a quarter, a half or three quarters, the proposal takes its pattern and the turn (`rot`) : it will mate with it.
    What is not read is said (`unread`), never guessed. Pure : no kernel, no page. */
 
+import { WOOD_JOINT_FACTS } from "../cad/interfaces_wood.js";
 import { THREADS, FITS } from "../cad/standards.js";
 import { FACES, v3 } from "../cad/vec.js";
 import { patternPoints, interfaceSignature } from "../cad/interfaces.js";
@@ -41,6 +42,7 @@ export const STEP_READ = {
   rail: { read: false, why: "une rainure ne dit pas la languette qui y glisse" },
   weld: { read: false, why: "une soudure n'est pas une forme du solide" },
   contact: { read: false, why: "une lamelle de contact électrique n'est pas reconnue dans un solide" },
+  ...Object.fromEntries(Object.entries(WOOD_JOINT_FACTS).map(([k, v]) => [k, { read: v.read, why: v.why }])),
 };
 
 const TOL = 0.01, DIA = 0.05, FULL = 2 * Math.PI - 0.02, DOWELS = [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12];

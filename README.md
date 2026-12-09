@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent cinquante-huitième itération (v0.358.0 : les deux premiers exemples du Bricoleur — le support de manette et de casque et le crochet de vélo, fictifs, imprimés en PETG couchés sur le côté, sans avertissement DFx ; le crochet tient par la Simulation, facteur de sécurité 18,8 pour 2 visé, la fixation au mur dite non vérifiée ; posés dans le projet d'un clic de l'accueil, retirés par « Retirer l'exemple »). Voir
+> Trois cent cinquante-neuvième itération (v0.359.0 : les assemblages du bois — vis à bois (trou de passage, avant-trou d'après le bois de la pièce qui tient la pointe, 7 × d), tourillons, assemblage à doigts et rainure (dado, groove, rabbet), chacun une interface à deux côtés, accouplée sans volume commun, sa quincaillerie et sa colle dans la nomenclature ; la règle WD-08 vérifie l'avant-trou et la pénétration ; v0.358.0 : les deux premiers exemples du Bricoleur — le support de manette et de casque et le crochet de vélo, fictifs, imprimés en PETG couchés sur le côté, sans avertissement DFx ; le crochet tient par la Simulation, facteur de sécurité 18,8 pour 2 visé, la fixation au mur dite non vérifiée ; posés dans le projet d'un clic de l'accueil, retirés par « Retirer l'exemple »). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
 

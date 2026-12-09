@@ -4,7 +4,7 @@
    part alone — the joints between two parts come with their interfaces. */
 
 import { rule, num, round, groupBy } from "./dfx_core.js";
-import { grainOf, acrossGrain, seasonalMove, species, panel, ROUTER_R, INDOOR_MC, END_GRAIN_SHARE, MDF_EDGE_SHARE, GRAIN_AXES } from "../cad/wood.js";
+import { grainOf, acrossGrain, seasonalMove, species, panel, screwHoles, ROUTER_R, INDOOR_MC, END_GRAIN_SHARE, MDF_EDGE_SHARE, GRAIN_AXES } from "../cad/wood.js";
 import { insideCorners, pocketRadiusPath } from "./dfx_rules_cnc.js";
 
 const S = { ch8: "Wood Handbook FPL-GTR-282 (2021), chap. 8, p. 8–11 (lu)", ch13: "Wood Handbook FPL-GTR-282 (2021), chap. 13, Table 13–2 et Éq. 13–3, p. 13–5 et 13–16 (lu)",
@@ -17,7 +17,7 @@ const R = {
   w05: rule("WD-05", "Vis : distance au bout et au bord", "Dans la pièce traversée par la vis : distance au bout (le long du fil) ≥ son épaisseur ; distance au bord ≥ la moitié de son épaisseur", "warn", "Plus près, le bois fend sous la vis.", S.ch8),
   w06: rule("WD-06", "Vis dans le bois de bout ou le chant d'un MDF", `Bois de bout : environ ${Math.round(END_GRAIN_SHARE * 100)} % de la tenue d'une vis dans le côté du fil ; chant d'un MDF : environ ${Math.round(MDF_EDGE_SHARE * 100)} % de celle de sa face — prévoir plus de vis, un tourillon ou une ferrure`, "info", "Une vis dans le bois de bout ou le chant d'un panneau de fibres tient moins, et fend un MDF près du bord.", S.ch8),
   w07: rule("WD-07", "Épaisseur de panneau vendue", "Un contreplaqué ou un MDF a l'épaisseur d'un panneau du commerce", "warn", "Une épaisseur qui n'existe pas se rabote d'un panneau plus épais : du travail et de la perte.", S.use),
-  w08: rule("WD-08", "Avant-trou d'une vis à bois", "Avant-trou ≈ 70 % du diamètre à fond de filet dans un résineux, ≈ 90 % dans un feuillu ; trou de passage dans la pièce traversée ; pénétration ≥ 7 × d", "warn", "Sans avant-trou le bois fend ; trop large, la vis ne tient pas.", S.ch8, { manual: true }),
+  w08: rule("WD-08", "Avant-trou d'une vis à bois", "Avant-trou ≈ 70 % du diamètre à fond de filet dans un résineux, ≈ 90 % dans un feuillu ; trou de passage dans la pièce traversée ; pénétration ≥ 7 × d", "warn", "Sans avant-trou le bois fend ; trop large, la vis ne tient pas.", S.ch8),
 };
 export const BOOK_WOOD = [{ process: "woodworking", category: "DFM", steps: ["Choisir le bois ou le panneau, et dire le sens du fil", "Débiter à la scie dans le brut vendu, le trait de scie compté",
   "Percer : avant-trou, trou de passage, loin du bout et du bord", "Défoncer : poches et rainures, l'angle au rayon de la fraise", "Laisser le bois bouger : rien de rigide en travers du fil"],
@@ -47,7 +47,9 @@ export function checkWood(ctx) {
       message: `${m.name} large de ${num(a.width)} mm en travers du fil : ${num(mv.mm)} mm de mouvement entre ${mv.range[0]} et ${mv.range[1]} % d'humidité (coefficient ${mv.how} ${num(mv.C, 5)}, Wood Handbook, Éq. 13–3).${Math.abs(mv.mm) >= 1 ? " Correctif : ne pas la coller ni la visser rigidement en travers du fil — trous oblongs, taquets, panneau flottant dans sa rainure." : " Rien à faire de particulier sous 1 mm."}` });
   });
   ctx.run("WD-04", () => {
+    const joint = new Set((ctx.built.interfaces || []).filter((i) => i.type === "finger_joint" || i.type === "dado").map((i) => i.id));      // their corners are the joint's : square by the saw, the jig or the laser
     for (const p of ctx.facts.pockets) {
+      if (p.iface && joint.has(p.iface)) continue;
       const small = Math.min(p.w, p.h);
       if (!(small > 0) || p.through || p.rMin >= ROUTER_R - 1e-6 || p.rMin >= small / 2 - 1e-3 || insideCorners(ctx, p) === 0) continue;
       const to = Math.min(ROUTER_R, Math.floor((small / 2 - 0.01) * 10) / 10), path = pocketRadiusPath(ctx, p);
@@ -72,11 +74,25 @@ export function checkWood(ctx) {
   });
   ctx.run("WD-06", () => {
     const gi = g ? GRAIN_AXES.indexOf(g) : -1;
-    const end = sp && gi >= 0 ? holes.filter((h) => !h.through && axisOf(h.axis) === gi) : [], edge = P && !P.face ? holes.filter((h) => !h.through && axisOf(h.axis) !== thickAx) : [];
+    const blind = holes.filter((h) => !h.through && h.fit !== "dowel"), end = sp && gi >= 0 ? blind.filter((h) => axisOf(h.axis) === gi) : [], edge = P && !P.face ? blind.filter((h) => axisOf(h.axis) !== thickAx) : [];
     if (end.length) ctx.add("WD-06", { value: end.length, limit: "côté du fil", feature: end[0].source, where: end[0].at,
       message: `${end.length} trou${end.length > 1 ? "s" : ""} borgne${end.length > 1 ? "s" : ""} dans le bois de bout : une vis y tient environ ${Math.round(END_GRAIN_SHARE * 100)} % de ce qu'elle tient dans le côté du fil (Wood Handbook, p. 8–11). Correctif : plus de vis, un tourillon collé en travers, ou une ferrure.` });
     if (edge.length) ctx.add("WD-06", { value: edge.length, limit: "face du panneau", feature: edge[0].source, where: edge[0].at,
       message: `${edge.length} trou${edge.length > 1 ? "s" : ""} dans le chant du ${m.name} : une vis y tient environ ${Math.round(MDF_EDGE_SHARE * 100)} % de ce qu'elle tient dans la face (Wood Handbook, Éq. 8–12), et fend le panneau près d'une face. Correctif : vis pour panneaux, avant-trou, à mi-épaisseur, ou un insert.` });
+  });
+  ctx.run("WD-08", () => {
+    const kind = sp ? sp.kind : "panel";
+    for (const it of (ctx.built.interfaces || []).filter((i) => i.type === "wood_screw" && i.side === "B")) {
+      const want = screwHoles(it.params.d, kind), got = it.opts.pilot || screwHoles(it.params.d, it.opts.kind || "softwood").pilot;
+      if (Math.abs(got - want.pilot) > 0.25 + 1e-6) ctx.add("WD-08", { value: got, limit: want.pilot, unit: "mm", iface: it.id,
+        message: `Vis à bois Ø${num(it.params.d)} « ${it.id} » : avant-trou Ø${num(got)} dans ${m.name}, ${kind === "hardwood" ? "un feuillu" : kind === "softwood" ? "un résineux" : "un panneau"} — l'avant-trou y est Ø${num(want.pilot)} (${Math.round(want.pilotShare * 100)} % du fond de filet, Wood Handbook p. 8–11). ${got < want.pilot ? "Trop petit, le bois fend" : "Trop grand, la vis ne tient pas"}. Correctif : avant-trou Ø${num(want.pilot)}.`,
+        fix: ctx.fix(`Avant-trou Ø${num(want.pilot)}`, { target: "interface", id: it.id, path: "opts.kind", value: kind }, ...(it.opts.pilot ? [{ target: "interface", id: it.id, path: "opts.pilot", value: want.pilot }] : [])) });
+      for (const h of ctx.facts.holes.filter((x) => x.iface === it.id && x.at && x.axis)) {
+        const k = axisOf(h.axis), exit = bb ? (h.axis[k] > 0 ? bb[3 + k] - h.at[k] : h.at[k] - bb[k]) : null;
+        if (h.through || (exit !== null && exit < want.penetration - 1e-6)) { ctx.add("WD-08", { severity: "warn", value: round(h.through ? 0 : exit), limit: round(want.penetration), unit: "mm", iface: it.id, where: h.at,
+          message: `Vis à bois Ø${num(it.params.d)} « ${it.id} » : ${num(exit ?? 0)} mm de bois pour la pointe, moins que 7 × d = ${num(want.penetration)} mm (Wood Handbook p. 8–11) — la vis ne prend pas toute sa charge, ou sort de l'autre côté. Correctif : une vis plus fine, une pièce plus épaisse, ou un tourillon.` }); break; }
+      }
+    }
   });
   ctx.run("WD-07", () => {
     if (!P) return;

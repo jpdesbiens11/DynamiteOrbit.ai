@@ -87,7 +87,7 @@
         "fpl-ch8"
       ],
       "at": "p. 8–11, 8–12",
-      "nocheck": "A screw is not yet a joint of the tool: the hole diameters are checked against a declared screw once wood-screw joints arrive; screwHoles() gives the sizes."
+      "check": "WD-08"
     },
     {
       "id": "WOOD-07",
@@ -151,6 +151,42 @@
       "on": true,
       "text": "Laser-cut plywood and MDF up to about 6 mm on a shop CO2 laser; draw nominal sizes, try a finger joint in scrap for the kerf (about 0.2 mm), sand the charred edge before gluing.",
       "why": "The kerf decides whether a finger joint is loose or tight; a charred edge glues badly.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "WOOD-13",
+      "section": "joints",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Join wood parts with the joints the tool knows (wood screw, dowel, finger joint, dado), each an interface with its side A and side B, so the holes, the notches, the mate and the bill of materials come from one definition.",
+      "why": "A joint drawn by hand on each part drifts apart; one definition keeps both sides and the hardware in step.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "WOOD-14",
+      "section": "joints",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Give a finger joint an odd number of fingers so both outer fingers belong to the same board, and a clearance of about 0.1 mm per finger on a laser (one kerf) or for the glue.",
+      "why": "Even fingers leave a weak short finger at one edge; without clearance the joint does not close.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "WOOD-15",
+      "section": "joints",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Cut a dado one third to one half of the thickness of the grooved board, and a dowel about one third to one half of the thickness it joins, its holes half its length plus 1 mm deep for the glue.",
+      "why": "Deeper weakens the grooved board; a dowel too thick splits the edge it enters.",
       "src": [
         "practice"
       ]

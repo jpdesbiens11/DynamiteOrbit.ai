@@ -3,6 +3,7 @@
 ## The review checklist
 
 - [ ] Grain declared on every solid-wood part, and along the long dimension?
+- [ ] Every joint an interface of the tool (wood screw, dowel, finger joint, dado), side A and side B?
 - [ ] Seasonal movement read for every wide part; nothing rigid across the grain above 1 mm?
 - [ ] Lead holes, clearance holes and penetration for every screw; end and edge distances kept?
 - [ ] Router corners at the bit radius, panel thicknesses that are sold, kerf counted?
@@ -17,7 +18,6 @@
 ## What is not verified
 
 - WOOD-04 the moisture content of the wood: measured in the shop, not read from the design.
-- WOOD-06 the lead holes: checked once a screw is a joint of the tool.
 - WOOD-12 the use of a part: not in its geometry.
 - Panel values (plywood, MDF) and laser figures are usage, not read: the composite chapter read gives no number.
 

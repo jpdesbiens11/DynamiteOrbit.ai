@@ -72,6 +72,12 @@ Types (params are shared, opts belong to one side):
 - "cutout": params { "shape": "rect"|"round", "w": 20, "h": 10, "r": 1, "d": 12, "fix": {"screw":"M3","n":2,"pitch":28} } — A = panel (opening + fixing holes; ALWAYS give opts {"depth": wall thickness + 0.5} on a hollow part), B = the component mounted in it.
 - "rail": params { "t": 1.6, "depth": 3, "length": 60 } — A = tongue (board edge, rib), B = groove; the rail runs along the first axis of "at".
 - "pins": params { "d": 4, "pitch": 40, "n": 2, "length": 12 } — A = slip-fit holes, B = press-fit holes.
+- Wood joints (material WOOD-*, PLY-*, MDF ; process woodworking) :
+  "wood_screw": params { "d": 4, "pattern": {...} } — A = the part the screw passes through (clearance hole, opts { "head": "csink|pan" }), B = the part that holds the point (lead hole from the wood of B : 70 % of the root diameter in a softwood, 90 % in a hardwood ; depth 7 × d).
+  "dowel": params { "d": 8, "length": 30, "pattern": {...} } — A and B : blind holes of the dowel, half its length + 1 mm deep.
+  "finger_joint": params { "w": 100, "t": 6, "T": 6, "fw": 10, "clear": 0.1 } — A = the board whose end shows (face = its end, thickness t ; "at" on mid-thickness), B = the board that receives it (face = its inner face near its end, thickness T ; "at" t/2 from its end) ; an odd number of fingers, the two outer ones on A.
+  "dado": params { "t": 18, "depth": 6, "length": 200, "clear": 0.2, "kind": "dado|groove|rabbet" } — A = the board that enters (face = its end), B = the board grooved (face = where the groove is cut) ; a rabbet is a dado placed astride the edge.
+  For finger_joint and dado the frame of A is moved INTO the part by the thickness of B (or the depth) : the two frames meet where the parts touch.
 On a hollow part, bolt_pattern side A must also give opts {"depth": ...} or the holes cross the whole part.
 
 ## 4. Raw stock and Shop operations — make the part the way a craftsman would

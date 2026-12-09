@@ -13,6 +13,7 @@ import { interfaceType, patternPoints, ADHESIVES, DRIVE_KINDS } from "../cad/int
 import { thread, clearanceHole } from "../cad/standards.js";
 import { WELD_PROCESSES, PLATINGS, CONTACT_FORMS, contactForm } from "../cad/interfaces_elec.js";
 import { ifaceOf, mateHardware } from "./assembly_logic.js";
+import { WOOD_TYPES, woodFacts, woodSolids, woodSection } from "./mate_view_wood.js";
 
 const r2 = (x) => Math.round(x * 100) / 100, fr = (x) => String(r2(x)).replace(".", ",");
 export const MATE_COLORS = { A: "#9b7bff", B: "#2ec4b6", screw: "#3a3f47", insert: "#c9a94f", nut: "#8d949a", pin: "#e0b422", shaft: "#9b7bff", film: "#f2c94c", area: "#ff8a3d" };
@@ -26,9 +27,10 @@ export function mateDefinition(asm, built, placements, m, names = {}) {
   const [A, B, iA, iB] = fa.side === "B" && fb.side !== "B" ? [fb, fa, ib, ia] : [fa, fb, ia, ib], T = interfaceType(A.type), p = { ...T.params, ...(A.params || {}) }, oA = { ...(T.optsA || {}), ...(A.opts || {}) }, oB = { ...(T.optsB || {}), ...(B.opts || {}) };
   const M = placements[iA.id], frame = { o: matPoint(M, A.frame.o), u: matDir(M, A.frame.u), v: matDir(M, A.frame.v), n: matDir(M, A.frame.n) };      // n : out of part A, toward part B
   const body = (built[iA.part].bodies || []).find((x) => x.name === A.body), bb = body ? body.bbox : built[iA.part].bbox, n0 = A.frame.n, extent = Math.abs(n0[0]) * (bb[3] - bb[0]) + Math.abs(n0[1]) * (bb[4] - bb[1]) + Math.abs(n0[2]) * (bb[5] - bb[2]);
-  const grip = r2(typeof oA.depth === "number" ? Math.min(oA.depth, extent) : extent), hardware = mateHardware(asm, built, m), uv = A.type === "bolt_pattern" ? patternPoints(p.pattern) : A.type === "pins" ? pinPoints(p) : [[0, 0]];
+  const grip = r2(typeof oA.depth === "number" ? Math.min(oA.depth, extent) : extent), hardware = mateHardware(asm, built, m), uv = A.type === "bolt_pattern" || A.type === "wood_screw" || A.type === "dowel" ? patternPoints(p.pattern) : A.type === "pins" ? pinPoints(p) : [[0, 0]];
   const facts = [], say = (k, v) => { if (v !== null && v !== undefined && v !== "") facts.push([k, String(v)]); }, hw = (kind) => hardware.find((h) => h.kind === kind);
-  if (A.type === "bolt_pattern") { const th = thread(p.screw), s = hw("screw"), g = T.gdt(p, oA, oB), so = oB.standoff && oB.standoff.h > 0 ? oB.standoff : null;
+  if (WOOD_TYPES.has(A.type)) woodFacts(A.type, p, oA, oB, say, hw);
+  else if (A.type === "bolt_pattern") { const th = thread(p.screw), s = hw("screw"), g = T.gdt(p, oA, oB), so = oB.standoff && oB.standoff.h > 0 ? oB.standoff : null;
     say("Screws", s ? `${s.qty} × ${s.name}` : p.screw); say("Pattern", PATTERN(p.pattern));
     say("Side A — clearance hole", `Ø ${fr(clearanceHole(p.screw, oA.fit || "medium"))} (${oA.fit || "medium"} fit)${oA.head === "cbore" ? `, counterbore Ø ${fr(th.cbore)}` : oA.head === "csink" ? `, countersink Ø ${fr(th.csk)} à 90°` : ""}${typeof oA.depth === "number" ? `, sur ${fr(oA.depth)} mm` : ", débouchant"}`);
     say("Side B — thread", oB.port ? "screw channel du profilé" : oB.thread === "insert" ? `heat-set insert ${p.screw} — trou Ø ${fr(th.insert[0])}, ${fr(oB.depth ?? th.insert[1] + 1)} mm` : oB.thread === "clearance" ? `clearance hole Ø ${fr(clearanceHole(p.screw, "medium"))} et hex nut ${p.screw}` : `tapped hole ${p.screw} — avant-trou Ø ${fr(th.tap)}, ${fr(oB.depth ?? 2.5 * th.d)} mm`);
@@ -60,7 +62,8 @@ export function mateSolids(def) {
   const { frame: F, params: p, A, B } = def, out = [], along = (q, d) => v3.add(q, v3.mul(F.n, d)), cyl = (a, b, r, color, what) => out.push({ shape: "cyl", a: a.map(r2), b: b.map(r2), r: r2(r), color, what });
   const P = (a, b, c = 0) => v3.add(v3.add(v3.add(F.o, v3.mul(F.u, a)), v3.mul(F.v, b)), v3.mul(F.n, c)), loop = (w, h, what, color = MATE_COLORS.area) => out.push({ shape: "loop", pts: [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2], [-w / 2, -h / 2]].map(([a, b]) => P(a, b).map(r2)), color, what });
   const ring = (d, what, color = MATE_COLORS.area) => out.push({ shape: "loop", pts: Array.from({ length: 33 }, (_, k) => P(Math.cos(k / 32 * 2 * Math.PI) * d / 2, Math.sin(k / 32 * 2 * Math.PI) * d / 2).map(r2)), color, what });
-  if (def.type === "bolt_pattern") { const th = thread(p.screw), s = def.hardware.find((h) => h.kind === "screw"), L = s ? s.length : 10, sunk = A.opts.head === "cbore" ? th.head[1] + 0.4 : 0, flat = A.opts.head === "csink";
+  if (WOOD_TYPES.has(def.type)) woodSolids(def, out);
+  else if (def.type === "bolt_pattern") { const th = thread(p.screw), s = def.hardware.find((h) => h.kind === "screw"), L = s ? s.length : 10, sunk = A.opts.head === "cbore" ? th.head[1] + 0.4 : 0, flat = A.opts.head === "csink";
     for (const q of def.pts) { const seat = along(q, -(def.grip - sunk));                              // under the head : the far face of part A, or the bottom of its counterbore
       if (!flat) cyl(seat, along(seat, -th.head[1]), th.head[0] / 2, MATE_COLORS.screw, `tête ${p.screw}`); else cyl(along(seat, 0.01), along(seat, th.d * 0.55), th.csk / 2, MATE_COLORS.screw, `tête fraisée ${p.screw}`);
       cyl(seat, along(seat, L), th.d / 2, MATE_COLORS.screw, `vis ${p.screw} × ${L}`);
@@ -87,6 +90,7 @@ export function mateSection(def) {
   const blocks = (aTop = top, bBot = bot) => { it.push(R(40, aTop, 150, mid - aTop, FA), R(40, mid, 150, bBot - mid, FB), tag(aTop + 11, "A"), tag(bBot - 5, "B")); };
   const note = (y, s) => it.push(TX(W - 6, y, s, { anchor: "end", size: 7.5 }));
   title(def.label);
+  if (WOOD_TYPES.has(def.type)) { it.push(...woodSection(def, { R, LN, TX, note: (y, s) => it.push(TX(W - 6, y, s, { anchor: "end", size: 7.5 })), tag, cx, top, mid, bot, FA, FB, INK, H })); return { w: W, h: H, items: it }; }
   if (def.type === "bolt_pattern") { const th = thread(p.screw), so = oB.standoff && oB.standoff.h > 0, s = def.hardware.find((h) => h.kind === "screw"), clr = oB.thread === "clearance", ins = oB.thread === "insert", cb = oA.head === "cbore", cs = oA.head === "csink";
     if (so) { it.push(R(40, top, 150, mid - top, FA), R(40, 104, 150, bot - 104, FB), R(cx - 22, mid, 44, 28, FB), tag(top + 11, "A"), tag(bot - 5, "B")); } else blocks();
     it.push(R(cx - 7, top, 14, mid - top, "#ffffff", { stroke: "none" }), LN(cx - 7, top, cx - 7, mid), LN(cx + 7, top, cx + 7, mid));                                 // the clearance hole in A

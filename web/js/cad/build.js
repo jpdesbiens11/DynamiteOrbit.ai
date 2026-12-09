@@ -61,6 +61,7 @@ export function buildPart(K, source, opts = {}) {
   for (const raw of E.interfaces) {
     if (raw.suppressed) continue;      // an interface at Off (v0.287.0 : a variant puts it aside — no hole, nothing to mate)
     const iface = { ...raw, id: raw.id || `IF${ifaces.length + 1}` };
+    if (iface.type === "wood_screw" && iface.side === "B" && !(iface.opts && iface.opts.kind)) { const w = materialOrDefault(spec.material).wood; if (w) iface.opts = { ...(iface.opts || {}), kind: w.kind }; }      // the lead hole of a wood screw follows the wood of the part that holds it (Wood Handbook, chap. 8)
     try {
       const type = interfaceType(iface.type), face = faceKey(iface.face || "+Z"), F = FACES[face];
       const body = iface.body || st.main;

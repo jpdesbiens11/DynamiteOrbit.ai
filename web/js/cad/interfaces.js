@@ -8,6 +8,7 @@
 import { v3, FACES, faceKey, facePoint, rotateFrame } from "./vec.js";
 import { thread, clearanceHole, screwLength } from "./standards.js";
 import { ELEC_INTERFACES } from "./interfaces_elec.js";
+import { WOOD_INTERFACES } from "./interfaces_wood.js";
 
 const round2 = (x) => Math.round(x * 100) / 100;
 
@@ -39,6 +40,7 @@ export const ADHESIVES = {
   polyurethane: { label: "Polyurethane adhesive", fr: "Colle polyuréthane", gap: [0.5, 3.0], shear: 8, hold: "2 h sous pinces", cure: "48 h à 23 °C", tool: "Pistolet à cartouche" },
   cyanoacrylate: { label: "Cyanoacrylate adhesive", fr: "Colle cyanoacrylate", gap: [0.02, 0.1], shear: 15, hold: "30 s à la main", cure: "24 h à 23 °C", tool: "Flacon doseur" },
   silicone: { label: "Silicone sealant", fr: "Mastic silicone (étanchéité)", gap: [0.5, 3.0], shear: 1.5, hold: "sans effort, pièce posée", cure: "24 h par 3 mm d'épaisseur", tool: "Pistolet à cartouche" },
+  pva: { label: "Wood glue (PVA)", fr: "Colle à bois (PVA, colle blanche ou jaune)", gap: [0.05, 0.2], shear: 3, hold: "30 à 60 min sous serre-joints", cure: "24 h à 20 °C", tool: "Flacon, pinceau ou spatule" },      // usage, not read : on wood the wood itself yields first (shear parallel to grain, Wood Handbook Table 5–3a) — 3 MPa keeps below the softest species
   tape: { label: "Double-sided acrylic tape", fr: "Ruban double face acrylique", gap: [0.25, 1.1], shear: 0.5, hold: "pression de 15 s au rouleau", cure: "72 h pour la tenue complète", tool: "Rouleau presseur" },
 };
 /** Surface preparations, in the words of the routing sheet. */
@@ -200,7 +202,7 @@ export const INTERFACE_TYPES = {
   },
 };
 
-Object.assign(INTERFACE_TYPES, ELEC_INTERFACES);                  // welded / wire-bonded joints and lamella pressure contacts (interfaces_elec.js)
+Object.assign(INTERFACE_TYPES, ELEC_INTERFACES, WOOD_INTERFACES);      // welded / wire-bonded joints and lamella contacts (interfaces_elec.js), the joints of woodworking (interfaces_wood.js)
 
 export function interfaceType(type) {
   const t = INTERFACE_TYPES[type];
@@ -238,11 +240,12 @@ export function compileInterface(iface, level) {
       if (d === undefined || d === null || d === "through" || d === "traversant") delete f.start; else f.start = typeof d === "number" ? round2(level - F.n[F.axis] * d) : `(${level}) - (${F.n[F.axis]}) * (${d})`;
     }
     if (raw.rectUV) {
-      const [w, h] = raw.rectUV, c = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(toFace);
-      f.profile = { poly: c, r: raw.r || 0 }; delete f.rectUV; delete f.r;
+      const [w, h] = raw.rectUV, [cu, cv] = raw.centerUV || [0, 0], c = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([a, b]) => toFace([a + cu, b + cv]));
+      f.profile = { poly: c, r: raw.r || 0 }; delete f.rectUV; delete f.r; delete f.centerUV;
     }
     out.push(f);
   });
+  if (type.shift) { const s = type.shift(side, p, o) || 0; if (s) fr.o = v3.add(fr.o, v3.mul(fr.n, s)); }      // a corner joint : the frame where the parts touch, inside the part (interfaces_wood.js)
   return { features: out, frame: fr, params: p, opts: o };
 }
 function padFeature(raw, fr, F, level) {

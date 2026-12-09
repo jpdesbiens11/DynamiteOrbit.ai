@@ -19,6 +19,7 @@
    give two ratios to one part : the chain binds — said. What cannot be followed is said (« à vérifier »), never guessed. Pure. */
 
 import { INTERFACE_TYPES } from "../cad/interfaces.js";
+import { WOOD_JOINT_FACTS } from "../cad/interfaces_wood.js";
 
 /** The relations of an assembly, as the trade says them. */
 export const RELATION_KINDS = {
@@ -30,8 +31,8 @@ export const TORQUE_MEANS = {
   key: { label: "Parallel key", fr: "clavette parallèle" }, flat: { label: "D-flat", fr: "méplat" }, setscrew: { label: "Set screw", fr: "vis de pression" },
   spline: { label: "Spline", fr: "cannelures" }, pin: { label: "Cross pin", fr: "goupille transversale" }, press: { label: "Press fit", fr: "emmanchement serré" },
 };
-const RIGID = new Set(["drive", "bolt_pattern", "pins", "bond", "weld", "cutout"]);
-const SAY = { drive: "accouplement d'entraînement", bolt_pattern: "motif de vis", pins: "goupilles", bond: "joint collé", weld: "soudure", cutout: "découpe de panneau", planar: "appui plan", rail: "rail", contact: "contact par pression", fit: "ajustement" };
+const RIGID = new Set(["drive", "bolt_pattern", "pins", "bond", "weld", "cutout", ...Object.keys(WOOD_JOINT_FACTS).filter((k) => WOOD_JOINT_FACTS[k].rigid)]);
+const SAY = { drive: "accouplement d'entraînement", bolt_pattern: "motif de vis", pins: "goupilles", bond: "joint collé", weld: "soudure", cutout: "découpe de panneau", planar: "appui plan", rail: "rail", contact: "contact par pression", fit: "ajustement", ...Object.fromEntries(Object.entries(WOOD_JOINT_FACTS).map(([k, v]) => [k, v.say])) };
 const LETTERS = ["a", "b", "c", "cd", "d", "e", "ef", "f", "fg", "g", "h", "js", "j", "k", "m", "n", "p", "r", "s", "t", "u", "v", "x", "y", "z", "za", "zb", "zc"];
 const r3 = (x) => Math.round(x * 1000) / 1000;
 const fr = (x) => String(r3(x)).replace(".", ",");

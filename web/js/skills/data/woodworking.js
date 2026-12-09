@@ -22,7 +22,7 @@ export default {
       R("WOOD-05", "tip", "Strength tables are for clear, straight-grained wood at 12 % MC; a real board with knots, checks or cross grain is weaker — size with margin and prove the part with a test piece.", "The handbook values are averages of clear specimens, not of the board you bought.", ["fpl-ch5"]),
     ] },
     { id: "fastening", title: "Screws and holes", rules: [
-      R("WOOD-06", "must", "Drill a lead hole for every wood screw: about 70 % of the root diameter in softwoods, about 90 % in hardwoods; a clearance hole in the part the screw passes through; thread penetration of at least 7 × the shank diameter in the part that holds the point.", "Without a lead hole the wood splits; too large a hole and the screw does not hold.", ["fpl-ch8"], { at: "p. 8–11, 8–12", nocheck: "A screw is not yet a joint of the tool: the hole diameters are checked against a declared screw once wood-screw joints arrive; screwHoles() gives the sizes." }),
+      R("WOOD-06", "must", "Drill a lead hole for every wood screw: about 70 % of the root diameter in softwoods, about 90 % in hardwoods; a clearance hole in the part the screw passes through; thread penetration of at least 7 × the shank diameter in the part that holds the point.", "Without a lead hole the wood splits; too large a hole and the screw does not hold.", ["fpl-ch8"], { at: "p. 8–11, 8–12", check: "WD-08" }),
       R("WOOD-07", "must", "Keep a screw at least the thickness of the part it passes through from the end (along the grain), and at least half that thickness from an edge.", "Closer, the wood splits under the screw.", ["fpl-ch8"], { at: "p. 8–11", check: "WD-05" }),
       R("WOOD-08", "should", "Do not count on a screw in end grain (about 75 % of side grain) or in the edge of MDF (about 77 % of its face): add screws, a dowel across the grain, a panel screw or an insert.", "End grain and fibreboard edges hold less and split near a face.", ["fpl-ch8"], { at: "p. 8–11, Eq. 8–12", check: "WD-06" }),
     ] },
@@ -31,12 +31,18 @@ export default {
       R("WOOD-10", "should", "Take plywood and MDF in a thickness that is sold (birch plywood 3 to 18 mm, MDF 3 to 19 mm); count the saw kerf (about 3 mm) between parts nested on a sheet.", "A thickness that does not exist means planing a thicker panel; a forgotten kerf makes the last part short.", ["practice"], { check: "WD-07" }),
       R("WOOD-11", "should", "Laser-cut plywood and MDF up to about 6 mm on a shop CO2 laser; draw nominal sizes, try a finger joint in scrap for the kerf (about 0.2 mm), sand the charred edge before gluing.", "The kerf decides whether a finger joint is loose or tight; a charred edge glues badly.", ["practice"]),
     ] },
+    { id: "joints", title: "Joints", rules: [
+      R("WOOD-13", "should", "Join wood parts with the joints the tool knows (wood screw, dowel, finger joint, dado), each an interface with its side A and side B, so the holes, the notches, the mate and the bill of materials come from one definition.", "A joint drawn by hand on each part drifts apart; one definition keeps both sides and the hardware in step.", ["practice"]),
+      R("WOOD-14", "should", "Give a finger joint an odd number of fingers so both outer fingers belong to the same board, and a clearance of about 0.1 mm per finger on a laser (one kerf) or for the glue.", "Even fingers leave a weak short finger at one edge; without clearance the joint does not close.", ["practice"]),
+      R("WOOD-15", "tip", "Cut a dado one third to one half of the thickness of the grooved board, and a dowel about one third to one half of the thickness it joins, its holes half its length plus 1 mm deep for the glue.", "Deeper weakens the grooved board; a dowel too thick splits the edge it enters.", ["practice"]),
+    ] },
     { id: "scope", title: "What this skill does not promise", rules: [
       R("WOOD-12", "must", "Say out of scope, and do not size, a wood part that transmits motion in a mechanism, carries mains power (120 V), or holds a person's safety (a ladder, a seat, a child's toy, a load overhead).", "The tool only checks what it can read from the part; these uses need a qualified design and tests.", ["practice"], { nocheck: "The use of a part is not in its geometry: the brief and the screens say what the tool does not cover." }),
     ] },
   ],
   review: [
     "Grain declared on every solid-wood part, and along the long dimension?",
+    "Every joint an interface of the tool (wood screw, dowel, finger joint, dado), side A and side B?",
     "Seasonal movement read for every wide part; nothing rigid across the grain above 1 mm?",
     "Lead holes, clearance holes and penetration for every screw; end and edge distances kept?",
     "Router corners at the bit radius, panel thicknesses that are sold, kerf counted?",
@@ -49,7 +55,6 @@ export default {
   ],
   gaps: [
     "WOOD-04 the moisture content of the wood: measured in the shop, not read from the design.",
-    "WOOD-06 the lead holes: checked once a screw is a joint of the tool.",
     "WOOD-12 the use of a part: not in its geometry.",
     "Panel values (plywood, MDF) and laser figures are usage, not read: the composite chapter read gives no number.",
   ],

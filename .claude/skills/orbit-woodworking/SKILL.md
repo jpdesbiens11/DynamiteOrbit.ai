@@ -5,7 +5,7 @@ description: Woodworking: solid wood and panels, saw, drill, router. When the AI
 
 # Woodworking: solid wood and panels, saw, drill, router
 
-> DynamiteOrbit.ai skill `woodworking` — 12 rules applied (6 MUST, 5 SHOULD, 1 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
+> DynamiteOrbit.ai skill `woodworking` — 15 rules applied (6 MUST, 7 SHOULD, 2 TIP), 0 house rule, 0 not applied. Exported 2026-12-01.
 
 ## When to use
 
@@ -31,7 +31,7 @@ When the AI designs, changes or reviews a part of solid wood or of a wood panel 
 
 ### Screws and holes
 
-- **WOOD-06** [MUST] Drill a lead hole for every wood screw: about 70 % of the root diameter in softwoods, about 90 % in hardwoods; a clearance hole in the part the screw passes through; thread penetration of at least 7 × the shank diameter in the part that holds the point. — Why: Without a lead hole the wood splits; too large a hole and the screw does not hold. · Sources: fpl-ch8 (p. 8–11, 8–12) · Not checked by the tool: A screw is not yet a joint of the tool: the hole diameters are checked against a declared screw once wood-screw joints arrive; screwHoles() gives the sizes.
+- **WOOD-06** [MUST] Drill a lead hole for every wood screw: about 70 % of the root diameter in softwoods, about 90 % in hardwoods; a clearance hole in the part the screw passes through; thread penetration of at least 7 × the shank diameter in the part that holds the point. — Why: Without a lead hole the wood splits; too large a hole and the screw does not hold. · Sources: fpl-ch8 (p. 8–11, 8–12) · Tool check: WD-08
 - **WOOD-07** [MUST] Keep a screw at least the thickness of the part it passes through from the end (along the grain), and at least half that thickness from an edge. — Why: Closer, the wood splits under the screw. · Sources: fpl-ch8 (p. 8–11) · Tool check: WD-05
 - **WOOD-08** [SHOULD] Do not count on a screw in end grain (about 75 % of side grain) or in the edge of MDF (about 77 % of its face): add screws, a dowel across the grain, a panel screw or an insert. — Why: End grain and fibreboard edges hold less and split near a face. · Sources: fpl-ch8 (p. 8–11, Eq. 8–12) · Tool check: WD-06
 
@@ -40,6 +40,12 @@ When the AI designs, changes or reviews a part of solid wood or of a wood panel 
 - **WOOD-09** [SHOULD] Give inside corners of pockets and closed grooves the radius of the router bit (R3 for a 6 mm bit), or plan to square them with a chisel. — Why: A round bit leaves its radius in the corner. · Sources: practice · Tool check: WD-04
 - **WOOD-10** [SHOULD] Take plywood and MDF in a thickness that is sold (birch plywood 3 to 18 mm, MDF 3 to 19 mm); count the saw kerf (about 3 mm) between parts nested on a sheet. — Why: A thickness that does not exist means planing a thicker panel; a forgotten kerf makes the last part short. · Sources: practice · Tool check: WD-07
 - **WOOD-11** [SHOULD] Laser-cut plywood and MDF up to about 6 mm on a shop CO2 laser; draw nominal sizes, try a finger joint in scrap for the kerf (about 0.2 mm), sand the charred edge before gluing. — Why: The kerf decides whether a finger joint is loose or tight; a charred edge glues badly. · Sources: practice
+
+### Joints
+
+- **WOOD-13** [SHOULD] Join wood parts with the joints the tool knows (wood screw, dowel, finger joint, dado), each an interface with its side A and side B, so the holes, the notches, the mate and the bill of materials come from one definition. — Why: A joint drawn by hand on each part drifts apart; one definition keeps both sides and the hardware in step. · Sources: practice
+- **WOOD-14** [SHOULD] Give a finger joint an odd number of fingers so both outer fingers belong to the same board, and a clearance of about 0.1 mm per finger on a laser (one kerf) or for the glue. — Why: Even fingers leave a weak short finger at one edge; without clearance the joint does not close. · Sources: practice
+- **WOOD-15** [TIP] Cut a dado one third to one half of the thickness of the grooved board, and a dowel about one third to one half of the thickness it joins, its holes half its length plus 1 mm deep for the glue. — Why: Deeper weakens the grooved board; a dowel too thick splits the edge it enters. · Sources: practice
 
 ### What this skill does not promise
 
