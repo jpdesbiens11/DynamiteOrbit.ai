@@ -74,15 +74,16 @@ transmettent un mouvement, ce qui se branche sur le 120 V, ce qui touche la séc
 jeune ; un module générique du commerce dit comment ses cotes ont été obtenues ; un support de jeu se nomme par ce qu'il tient, jamais
 par la marque d'une console. Le positionnement : Drive, « Marketing › Positionnement ».
 
-**Deux modes, un interrupteur : « Patenteux » et « Concepteur »** (JP, 9 décembre 2026 : « un mode "Bricoleur" avec un visuel simplifié de
+**Deux modes, un interrupteur : « Bricoleur » et « Concepteur »** (JP, 9 décembre 2026 : « un mode "Bricoleur" avec un visuel simplifié de
 l'interface et des exemples de la première page d'Accueil… agglutiner les fonctions experts dans un autre mode "Concepteur"… éventuellement,
 on recombinera les 2 » ; « la version bricoleur qu'on peut appeler avec un terme plus évocateur… a beaucoup de potentiel dans la
-communauté » ; à « C'est quoi le plus logique ? », Claude a conseillé deux modes vivants dans la même application, Patenteux d'office,
-lancés tout de suite en parallèle du bois ; le nom par menu : « Patenteux » — « Débrouillard » écarté : « Les Débrouillards » est la
-marque d'un magazine québécois de science pour les jeunes depuis 1982, le public même du bricolage ; en anglais : « Maker »). **Un seul
+communauté » ; à « C'est quoi le plus logique ? », Claude a conseillé deux modes vivants dans la même application, le bricolage d'office,
+lancés tout de suite en parallèle du bois ; le nom : « Bricoleur » — JP : « allons avec "Bricoleur" pour avoir un terme international »,
+après « Patenteux » choisi par menu puis remplacé ; « Débrouillard » écarté : « Les Débrouillards » est la marque d'un magazine québécois
+de science pour les jeunes depuis 1982, le public même du bricolage ; « Bricoleur » se dit aussi en anglais, en face de « Designer »). **Un seul
 moteur, un seul `.dwiz`, rien d'effacé** : un mode ne fait que choisir ce que l'accueil et la barre du haut montrent (comme les niveaux
-du Logiciel, `shown` de `NAV`) ; un projet commencé en Patenteux s'ouvre tel quel en Concepteur ; le mode est gardé par le navigateur
-de chaque personne. **Patenteux** : l'accueil du bricolage et ses exemples, une barre courte (Atelier, Pièces, Assemblage, Dessins,
+du Logiciel, `shown` de `NAV`) ; un projet commencé en Bricoleur s'ouvre tel quel en Concepteur ; le mode est gardé par le navigateur
+de chaque personne. **Bricoleur** : l'accueil du bricolage et ses exemples, une barre courte (Atelier, Pièces, Assemblage, Dessins,
 « ça tient ? », Fabriquer) ; c'est le mode d'office. **Concepteur** : la plateforme d'avant le virage, inchangée. Il n'y a jamais de
 seconde version à recombiner : la version détaillée revient en mettant fin au gel, pas en fusionnant.
 
