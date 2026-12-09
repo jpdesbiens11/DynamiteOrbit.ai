@@ -2,8 +2,8 @@
 
 > JP, 9 décembre 2026 : « On doit avoir un mode "Bricoleur" avec un visuel simplifié de l'interface et des exemples de la
 > première page d'Accueil et on peut agglutiner les fonctions experts dans un autre mode "Concepteur"… éventuellement, on
-> recombinera les 2. » Le nom : **Bricoleur** — JP : « allons avec "Bricoleur" pour avoir un terme international », après
-> « Patenteux » choisi par menu puis remplacé ; le même mot en anglais, en face de *Designer*. « Débrouillard » a été écarté :
+> recombinera les 2. » Le nom : **Bricoleur** — JP : « allons avec "Bricoleur" pour avoir un terme international » ; le
+> même mot en anglais, en face de *Designer*. « Débrouillard » a été écarté :
 > c'est la marque d'un magazine québécois de science pour les jeunes ; un essai tient que ce mot n'apparaît nulle part dans `web/`.
 
 ## Ce qu'un mode fait, et ce qu'il ne fait pas

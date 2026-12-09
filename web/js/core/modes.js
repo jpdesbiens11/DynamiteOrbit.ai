@@ -1,6 +1,6 @@
 /* DynamiteOrbit.ai — the two MODES of the application, one switch (JP, 9 décembre 2026 : « un mode "Bricoleur" avec un visuel simplifié
    de l'interface et des exemples de la première page d'Accueil… agglutiner les fonctions experts dans un autre mode "Concepteur"…
-   éventuellement, on recombinera les 2 » ; le nom, après « Patenteux » choisi par menu puis remplacé : « allons avec "Bricoleur" pour avoir un terme international » — le même mot en anglais, en face de « Designer »).
+   éventuellement, on recombinera les 2 » ; le nom : « allons avec "Bricoleur" pour avoir un terme international » — le même mot en anglais, en face de « Designer »).
    ONE ENGINE, ONE .dwiz, NOTHING ERASED : a mode only chooses what the home page and the top bar show — as the levels of the software
    already choose the screens of their group (`shown` of NAV, sw/sw_lean.js navKeys). A project begun in Bricoleur opens as it is in
    Concepteur ; a screen of the Concepteur reached by a link in Bricoleur opens all the same, with a band that says so (`outOfMode`) —
