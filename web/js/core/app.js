@@ -28,8 +28,10 @@ import { installUpdateCheck, versionChip, sayUpdated } from "./update_check.js";
 import { installWhatsNew, newsButton } from "./whats_new_ui.js";
 import { installMemory, memoryButton } from "./memory_ui.js";
 import { navKeys } from "../sw/sw_lean.js";
+import { MAKER_BAR, MAKER_PRODUCT, outOfMode } from "./modes.js";
+import { currentMode, modeSwitch, modeBand } from "./modes_ui.js";
 
-export const APP_VERSION = "0.354.0";
+export const APP_VERSION = "0.355.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();
@@ -97,7 +99,11 @@ function topbar() {
   shellOff.forEach((off) => off()); shellOff = [];
   const tabs = el("nav", { class: "tabs", "aria-label": "Outils" }), home = modules.get("home");
   if (home) tabs.append(el("a", { class: "tab", href: "#/home", "data-key": "home", "data-tip": home.tip }, icon(home.icon), el("span", null, home.label)));
-  for (const G of NAV) {
+  /* the mode (core/modes.js) chooses what the bar shows : the Concepteur, every group ; the Bricoleur, its short bar and its Produit */
+  const maker = currentMode() === "maker", P = NAV.find((g) => g.id === "product");
+  document.documentElement.dataset.mode = maker ? "maker" : "designer";
+  if (maker) for (const t of MAKER_BAR) { const m = modules.get(t.key); if (m) tabs.append(el("a", { class: "tab maker-tab", href: `#/${t.key}`, "data-key": t.key, "data-tip": `${t.label} — ${t.sub}` }, icon(m.icon), el("span", null, t.label))); }
+  for (const G of maker ? [{ ...P, keys: MAKER_PRODUCT, hint: "Ce que vous avez fait, et sa sauvegarde" }] : NAV) {
     const wrap = el("div", { class: "menu-wrap nav-wrap" }), close = () => { const m = wrap.querySelector(".menu"); if (m) m.remove(); b.setAttribute("aria-expanded", "false"); };
     const b = el("button", { class: "tab nav-group", type: "button", "data-group": G.id, "data-key": "", "aria-haspopup": "true", "aria-expanded": "false", "data-tip": `${G.label} — ${G.hint.toLowerCase()}`, style: `--tab-acc:${G.color}`, onClick: () => {
       const open = wrap.querySelector(".menu"); document.querySelectorAll(".menu").forEach((m) => m.remove()); document.querySelectorAll(".nav-group").forEach((x) => x.setAttribute("aria-expanded", "false")); if (open) return;
@@ -116,11 +122,11 @@ function topbar() {
   shellOff.push(store.on("saved", showSave), store.on("project", () => showSave(store.project ? store.saveState : null)), session.on(() => rebuildShell()));
   const wand = el("button", { class: "wand", type: "button", "data-tip": "La baguette (Ctrl + K) : tapez ce que vous voulez faire (« 4 trous M4 aux coins », « longueur 150 », « aller à Assemblage »…)", onClick: () => app.openPalette && app.openPalette() },
     icon("wizard"), el("span", { class: "wand-text" }, "Que voulez-vous faire ?"), el("kbd", null, "Ctrl K"));
-  const tools = el("div", { class: "top-tools" }, wand, chip, save, mountCodeSwitch(app),
+  const tools = el("div", { class: "top-tools" }, modeSwitch(() => rebuildShell()), wand, chip, save, mountCodeSwitch(app),
     btn("", () => app.aiLoop && app.aiLoop(), { icon: "sparkle", small: true, tip: "Confier à l'IA : exporter ce que montre l'écran (pièce, assemblage, carte) avec une demande, réimporter la réponse et voir les changements avant de les appliquer" }),
     btn("", () => store.undo() || toast("Rien à annuler."), { icon: "undo", small: true, tip: "Annuler (Ctrl+Z)" }),
     btn("", () => store.redo() || toast("Rien à rétablir."), { icon: "redo", small: true, tip: "Rétablir (Ctrl+Y)" }),
-    menuButton("Onshape", "onshape", onshapeMenu), menuButton("Projet", "folder", projectMenu),
+    maker ? null : menuButton("Onshape", "onshape", onshapeMenu), menuButton("Projet", "folder", projectMenu),
     menuButton("", session.account && session.account.admin ? "admin" : "user", accountMenu, session.account ? `Compte : ${session.account.email}` : "Compte Google, Drive et thème"),
     memoryButton(), newsButton(), guideButton(), el("a", { class: "btn btn-small", href: "#/help", "data-tip": "Aide, raccourcis et guide des collaborateurs" }, icon("help")));
   return el("header", { class: "topbar" },
@@ -222,6 +228,7 @@ function route() {
   const m = modules.get(key);
   document.title = `${m.label} · DynamiteOrbit.ai`;
   if (app.levels) app.levels(key, parts.slice(1));      // where this screen stands (Shop → nature → part), before it is drawn : a studio then measures the room it really has
+  const out = outOfMode(currentMode(), key, NAV); if (out) main.append(modeBand(out, () => rebuildShell()));      // a screen of the Concepteur opened in the Bricoleur : it opens all the same, and says so
   if (!store.project && !["home", "help", "account"].includes(key)) {
     main.append(el("div", { class: "page" }, el("div", { class: "empty" }, el("h2", null, "Aucun projet ouvert"),
       el("p", null, "Ouvrez un projet ou chargez la démonstration pour utiliser cet outil."), el("a", { class: "btn btn-primary", href: "#/home" }, "Aller à l'accueil"))));

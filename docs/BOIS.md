@@ -8,7 +8,7 @@
 Le bois est le premier procédé du bricolage (voir « Le virage vers le bricolage » dans `CLAUDE.md`). Ce document dit ce que l'outil sait
 du bois, d'où il le tient, et ce qu'il ne promet pas. Il grandit à chaque étape publiée.
 
-## 1. Le procédé et ses matières (v0.354.0)
+## 1. Le procédé et ses matières (v0.355.0)
 
 **Le procédé** `woodworking` — « Woodworking (saw, drill, router) » : débiter à la scie (le trait de scie compté), percer, défoncer
 (`cad/materials.js` `PROCESSES`, `cad/shop.js`, `cad/process_plan.js`, `cad/order.js`). La nature « Woodworking » range ces pièces dans
