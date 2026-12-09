@@ -16,8 +16,9 @@ Functions: min max abs sqrt floor ceil round sin cos tan (degrees) hypot clamp(v
   "name": "Short name of the part",
   "function": "One sentence: what the part does in the product.",
   "family": "prismatic | plate | sheet | enclosure | extrusion | pcb | busbar | turned | purchased",
-  "process": "cnc_milling | cnc_turning | sheet_metal | laser_cut | extrusion_al | extrusion_plastic | injection_molding | die_casting | lp_die_casting | permanent_mold | sand_casting | fdm | mjf | sla | lpbf | pcb | purchased",
-  "material": "AL6061-T6 | AL6063-T5 | AL5052-H32 | CU-C110 | BRASS-360 | SS-304 | STEEL-1018 | PA66-GF30 | PC | PC-ABS | ABS | PBT-GF30 | PPS-GF40 | POM | PEEK | PEI-9085 | PA12 | PVC-U | SILICONE | FR4 | FR4-CTI600",
+  "process": "cnc_milling | cnc_turning | sheet_metal | laser_cut | extrusion_al | extrusion_plastic | injection_molding | die_casting | lp_die_casting | permanent_mold | sand_casting | fdm | mjf | sla | lpbf | pcb | woodworking | purchased",
+  "material": "AL6061-T6 | AL6063-T5 | AL5052-H32 | CU-C110 | BRASS-360 | SS-304 | STEEL-1018 | PA66-GF30 | PC | PC-ABS | ABS | PBT-GF30 | PPS-GF40 | POM | PEEK | PEI-9085 | PA12 | PVC-U | SILICONE | FR4 | FR4-CTI600 | WOOD-PINE-EW | WOOD-SPRUCE-B | WOOD-DFIR | WOOD-BASSWOOD | WOOD-CHERRY | WOOD-MAPLE-S | WOOD-OAK-NR | WOOD-BIRCH-Y | WOOD-ASH-W | PLY-BIRCH | PLY-SOFTWOOD | MDF",
+  "grain": "x | y | z",                // wood only: the axis along the fibres (a solid-wood part, the face grain of a plywood part)
   "elec": { "kind": "conductor | insulator | chassis | none", "net": "HV+" },   // electrical role (isolation analysis); optional
   "intent": { "loads": "20 N at the tip, vibration", "environment": "-20..60 °C, indoor", "quantity": 50, "priority": "cost | mass | stiffness | lead_time" },   // optional: why the part exists
   "params": { ... },                    // section 2

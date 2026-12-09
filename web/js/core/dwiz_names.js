@@ -20,7 +20,7 @@ const part = {
   sections: [
     ["Pourquoi — l'intention de conception", ["function", "intent", "order"]],
     ["À quoi elle se raccorde — ses interfaces, le contrat avec les pièces voisines", ["interfaces"]],
-    ["De quoi elle est faite — matière, procédé, matière première, moulage", ["material", "process", "family", "finish", "elec", "stock", "mold", "print"]],
+    ["De quoi elle est faite — matière, procédé, matière première, moulage", ["material", "process", "family", "finish", "grain", "elec", "stock", "mold", "print"]],
     ["Sa tôle — la base et ses bords pliés", ["folded"]],
     ["Son harnais — un harnais de fils : ses connecteurs (end : repère, pôles, boîtier de l'assemblage inst, carte et référence), ses embranchements (breakout), ses segments (de, à, points de passage via — un point [x, y, z] ou un clip { inst } —, la ligne lue de l'assemblage pts), ses fils (de « P1.2 » à « P2.1 », awg, couleur IEC 60757, net, courant amps) et ses gaines (cover : sleeve, conduit, tape, heatshrink, sur des segments) ; le chemin s'écrit dans le repère de l'assemblage asm", ["harness"]],
     ["Ses poignées — les paramètres que l'on règle", ["params"]],

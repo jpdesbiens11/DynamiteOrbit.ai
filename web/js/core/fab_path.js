@@ -19,6 +19,7 @@ export function fabPlayable(spec) {
   if (spec.harness || spec.process === "harness") return { ok: false, short: "harnais", why: "un harnais se fait chez son fabricant de harnais — coupe, dénudage, sertissage, toronnage sur son plan à plat (formboard) — : l'atelier ne le joue pas" };
   if (spec.study) return { ok: false, short: "modèle simplifié", why: "un modèle simplifié est une aide au calcul, pas une pièce à fabriquer" };
   if (spec.purchased || spec.process === "purchased" || spec.step) return { ok: false, short: "achetée ou de spécialiste", why: "pièce achetée, ou faite par un spécialiste (laminé, composant, pièce importée) : sa gamme est celle de son fabricant" };
+  if (spec.process === "woodworking") return { ok: false, short: "bois", why: "travail du bois : scie, perceuse et défonceuse à la main — la pièce se lit dans sa liste de débit et sa notice de montage ; l'atelier virtuel ne la joue pas" };
   if (PRINTED.has(spec.process)) return { ok: false, short: "impression 3D", why: "impression 3D : la pièce monte couche par couche, avec ses supports et ses post-traitements — une image par étape la montrerait mal" };
   return PLAYED[spec.process] ? { ok: true, kind: PLAYED[spec.process] } : { ok: false, short: spec.process ? "procédé non montré" : "sans procédé", why: spec.process ? `procédé « ${spec.process} » : l'atelier ne sait pas le montrer juste` : "aucun procédé choisi" };
 }

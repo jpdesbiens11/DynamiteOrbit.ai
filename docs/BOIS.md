@@ -1,0 +1,93 @@
+# Le bois
+
+> JP, 9 décembre 2026 : « des racks ou des boîtes de rangement pour des ustensiles, des assemblages / outils en bois coupés / percés… pour
+> les jeunes aussi… des projets de fin d'année en science… des étudiants en lutherie… des gabarits, design simple avant de crafter à la
+> main en détail » ; puis « tu peux mettre des matériaux de base disponibles en quincaillerie, on peut aussi mettre la quincaillerie de base
+> (clous, vis, inserts, pentures, etc.) pour aider les bricoleurs à se faire une liste d'achat ».
+
+Le bois est le premier procédé du bricolage (voir « Le virage vers le bricolage » dans `CLAUDE.md`). Ce document dit ce que l'outil sait
+du bois, d'où il le tient, et ce qu'il ne promet pas. Il grandit à chaque étape publiée.
+
+## 1. Le procédé et ses matières (v0.355.0)
+
+**Le procédé** `woodworking` — « Woodworking (saw, drill, router) » : débiter à la scie (le trait de scie compté), percer, défoncer
+(`cad/materials.js` `PROCESSES`, `cad/shop.js`, `cad/process_plan.js`, `cad/order.js`). La nature « Woodworking » range ces pièces dans
+l'Atelier (`core/shop_levels.js`). L'atelier virtuel ne les joue pas (`core/fab_path.js`) : une pièce de bois se lit dans sa liste de
+débit et sa notice de montage (étapes 4 et 6).
+
+**Le laser** : le contreplaqué de bouleau et le MDF se découpent aussi au laser CO2 (procédé `laser_cut`, famille « wood » de
+`cad/special_processes.js` : 1 à 6 mm, trait d'environ 0,2 mm — d'usage, non lu).
+
+**Les matières** (`cad/wood.js`), `cls: "wood"` :
+
+| Matière | Id | Genre | G12 | E (GPa) | MOR (MPa) | Retrait T / R (%) | C_T (par %) | Page (chap. 5) |
+|---|---|---|---|---|---|---|---|---|
+| Eastern white pine | WOOD-PINE-EW | résineux | 0,35 | 8,5 | 59 | 6,1 / 2,1 | 0,00212 | 5–7 |
+| Black spruce (SPF) | WOOD-SPRUCE-B | résineux | 0,42 | 11,1 | 74 | 6,8 / 4,1 | 0,00237 | 5–8 |
+| Douglas-fir (coast) | WOOD-DFIR | résineux | 0,48 | 13,4 | 85 | 7,6 / 4,8 | 0,00267 | 5–7 |
+| American basswood | WOOD-BASSWOOD | feuillu | 0,37 | 10,1 | 60 | 9,3 / 6,6 | 0,00330 | 5–4 |
+| Black cherry | WOOD-CHERRY | feuillu | 0,50 | 10,3 | 85 | 7,1 / 3,7 | 0,00248 | 5–4 |
+| Sugar maple | WOOD-MAPLE-S | feuillu | 0,63 | 12,6 | 109 | 9,9 / 4,8 | 0,00353 | 5–5 |
+| Northern red oak | WOOD-OAK-NR | feuillu | 0,63 | 12,5 | 99 | 8,6 / 4,0 | 0,00304 | 5–5 |
+| Yellow birch | WOOD-BIRCH-Y | feuillu | 0,62 | 13,9 | 114 | 9,5 / 7,3 | 0,00338 | 5–4 |
+| White ash | WOOD-ASH-W | feuillu | 0,60 | 12,0 | 106 | 7,8 / 4,9 | 0,00274 | 5–4 |
+
+Et trois panneaux, **d'usage** (le chapitre des composites lu ne donne aucun nombre) : contreplaqué de bouleau (`PLY-BIRCH`, laser),
+contreplaqué de résineux (`PLY-SOFTWOOD`), MDF (`MDF`, laser), chacun avec ses épaisseurs vendues d'usage.
+
+**D'où viennent les nombres.** *Wood Handbook — Wood as an Engineering Material*, USDA Forest Products Laboratory, FPL-GTR-282 (2021),
+**lu** sur les PDF des chapitres (site de recherche du Forest Service, Treesearch ; le site du FPL répondait 502 le 9 décembre 2026) :
+
+- chap. 5 (Treesearch 62244) — Table 5–3a, bois sans défaut à 12 % d'humidité : G12, MOR, E, compression et cisaillement parallèles au
+  fil, dureté latérale ; Table 5–2, coefficients de Poisson µLR (p. 5–3 ; le pin blanc prend celui du pin blanc de l'Ouest, l'épinette
+  noire celui de l'épinette de Sitka : la table n'a pas les leurs, et c'est dit) ;
+- chap. 4 (62243) — Table 4–3, retrait vert → anhydre (p. 4–9) ; Éq. 4–9 (p. 4–10) ; Table 4–6a, la masse volumique ρ12 = G12 × 1,12
+  (p. 4–13) ; Table 4–7, conductivité (p. 4–15 et 4–16) ; Table 4–8, chaleur massique (p. 4–17) ; la dilatation thermique le long du fil,
+  3,1 à 4,5 µm/m·K (p. 4–17) ;
+- chap. 13 (62261) — Table 13–2, humidité recommandée à la pose : 8 % en moyenne à l'intérieur, 6 à 10 % pour une pièce seule (p. 13–5) ;
+  Éq. 13–3, ΔD = D · C · (MF − MI), et Table 13–5, les coefficients C_R et C_T entre 6 et 14 % (p. 13–16, 13–17) ;
+- chap. 8 (62253) — vis à bois : avant-trou ≈ 70 % du diamètre à fond de filet dans un résineux, ≈ 90 % dans un feuillu ; pénétration
+  ≥ 7 × d ; distance au bout ≥ l'épaisseur de la pièce traversée, au bord ≥ sa moitié ; bois de bout ≈ 75 % ; panneau de fibres, chant
+  contre face par l'Éq. 8–12 (K 44,3 contre 57,3) (p. 8–11, 8–12) ;
+- chap. 6 (62245) — Table 6–6, les dimensions du bois d'œuvre (pour l'étape 3).
+
+**Ce qui n'est pas lu, et le dit** : le diamètre à fond de filet d'une vis à bois (pris à 0,65 × d) ; les panneaux ; le rayon d'une
+fraise (R3), le trait de scie (3,2 mm), le trait de laser (0,2 mm) ; une pièce « à fibres courtes » au-delà de 2 fois (registre
+`wood-usage`).
+
+**Le bois est orthotrope.** E et la résistance des tables valent **le long du fil**, pour du bois **sans défaut** ; en travers il est dix
+à vingt fois plus souple, et une vraie planche (nœuds, gerces, fil tranché) est plus faible. Les propriétés de `analysis/physics/props.js`
+le disent (`orthotropic: true`, `Rm` = MOR, aucune limite élastique) ; un calcul qui lit un seul E lit le fil.
+
+**Le fil d'une pièce** : `grain: "x" | "y" | "z"`, l'axe des fibres dans le repère de la pièce (convention « Fil du bois » de
+`core/format_ref.js`, `docs/FORMAT.md`). Dans le studio Pièces, la section **Bois** de la fiche le choisit, dit le mouvement en
+travers du fil entre 6 et 10 % (`seasonalMove`), le retrait, et les trous d'une vis à bois de 3 à 5 mm (`screwHoles`).
+
+**La DFx** (`analysis/dfx_rules_wood.js`) :
+
+| Règle | Ce qu'elle vérifie | Source |
+|---|---|---|
+| WD-01 | le fil déclaré (bois massif, contreplaqué) — correctif : le long de la grande dimension | langage de pièce |
+| WD-02 | pas de pièce « à fibres courtes » (plus de 2 fois en travers du fil) | usage |
+| WD-03 | le mouvement en travers du fil, 6 → 10 % ; au-delà de 1 mm, rien de rigide en travers | chap. 13 (lu) |
+| WD-04 | l'angle rentrant d'une poche au rayon d'une fraise (R3) — correctif | usage |
+| WD-05 | une vis loin du bout (≥ l'épaisseur) et du bord (≥ sa moitié) | chap. 8 (lu) |
+| WD-06 | une vis dans le bois de bout ou le chant d'un MDF tient moins | chap. 8 (lu) |
+| WD-07 | un panneau dans une épaisseur vendue | usage |
+| WD-08 | l'avant-trou d'une vis à bois (documenté, vérifié quand la vis sera un assemblage) | chap. 8 (lu) |
+
+**Le skill** « woodworking » (`skills/data/woodworking.js`, `skills/fr/woodworking.js`, `.claude/skills/orbit-woodworking/`) : douze
+règles, chaque MUST tenu par une vérification de l'outil ou disant pourquoi pas (l'humidité se mesure à l'atelier ; l'avant-trou attend la
+vis comme assemblage ; l'usage d'une pièce n'est pas dans sa géométrie).
+
+## Ce que le bois ne promet pas
+
+Hors du bricolage, et dit (WOOD-12) : une pièce de bois qui transmet un mouvement dans un mécanisme, qui porte le secteur (120 V), ou qui
+tient la sécurité d'une personne (échelle, siège, jouet d'enfant, charge au-dessus de la tête). L'outil ne vérifie que ce qu'il lit de la
+pièce.
+
+## À venir
+
+2. Les assemblages du bois (finger joint, dowel, vis à bois avec avant-trou, dado, rabbet, colle). 3. Ce qu'on trouve en quincaillerie
+(bois d'œuvre aux dimensions réelles, panneaux 4 × 8 pi, quincaillerie de base). 4. La liste de débit et la liste d'achat. 5. Le patron
+1:1 en mosaïque. 6. La notice de montage illustrée. 7. Trois exemples fictifs.

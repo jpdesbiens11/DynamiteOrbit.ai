@@ -61,13 +61,18 @@ export const LASER_FAMILIES = {
     cut: "Découper le contour (laser déconseillé : usinage ou jet d'eau)", why: "le polycarbonate se découpe en feuille mince seulement, et il se décolore sous le faisceau : bord jaune à brun, qualité de coupe faible",
     instead: "usiner (fraisage) ou découper au jet d'eau ; pour une pièce transparente découpée au laser, prendre de l'acrylique", edge: "Bord jauni ou bruni.", watch: [],
     basis: "Décoloration et coupe en feuille mince seulement : lu chez un fabricant de machines." },
+  wood: { label: "Plywood and MDF", fr: "Contreplaqué et MDF", short: "bois", source: "laser CO2", gas: "air, aspiration des fumées", t: [1, 6],
+    kerf: [0.1, 0.3], hole: { k: 0.5, min: 1.5 }, slot: { k: 1, min: 1.5 }, web: { k: 1, min: 2 }, corner: 0, tol: 0.2, verdict: "ok",
+    cut: "Découper le contour au laser CO2, panneau à plat, sous aspiration", edge: "Bord brun à noir (carbonisé) ; la colle d'un contreplaqué se voit en lignes plus sombres.",
+    watch: ["Le trait de coupe (environ 0,2 mm) compte dans un assemblage à doigts : dessiner la cote nominale, essayer un assemblage dans une chute, et dire quelle pièce porte le jeu.", "Un panneau bombé coupe mal : le tenir à plat (aimants, poids hors du trajet).", "Bord carbonisé : poncer avant de coller ou de peindre."],
+    basis: "Matières, épaisseur (1 à 6 mm sur une machine CO2 d'atelier), trait de coupe, plus petits détails et ponts : ordre de grandeur d'usage, non lu. Le contreplaqué et le MDF sont donnés pour découpables au laser CO2 ; la machine utilisée fait foi." },
   forbidden: { label: "PVC, PTFE and chlorinated or fluorinated materials", fr: "PVC, PTFE et matières chlorées ou fluorées", short: "PVC", source: "jamais au laser", gas: "—", t: [0, 0],
     kerf: [0, 0], hole: { k: 0, min: 0 }, slot: { k: 0, min: 0 }, web: { k: 0, min: 0 }, corner: 0, tol: 0, verdict: "forbidden",
     cut: "Découper le contour à l'outil ou au jet d'eau (jamais au laser)", why: "sous le faisceau, le PVC dégage du chlorure d'hydrogène et du chlorure de vinyle — toxiques pour l'opérateur, corrosifs pour l'optique et l'électronique de la machine ; le PTFE dégage lui aussi des gaz toxiques",
     instead: "usiner (fraisage, détourage à la fraise) ou découper au couteau ou au jet d'eau", edge: "—", watch: [],
     basis: "Interdiction du PVC et du PTFE, gaz dégagés par le PVC : lus chez deux fabricants de machines." },
 };
-const LASER_OF = { "SS-304": "steel", "SS-316L": "steel", "SS-17-4PH": "steel", "STEEL-1018": "steel", "AL6061-T6": "aluminium", "AL5052-H32": "aluminium", "AL6063-T5": "aluminium", "CU-C110": "copper", "CUBE-C17200": "copper", "BRASS-360": "copper",
+const LASER_OF = { "PLY-BIRCH": "wood", MDF: "wood", "SS-304": "steel", "SS-316L": "steel", "SS-17-4PH": "steel", "STEEL-1018": "steel", "AL6061-T6": "aluminium", "AL5052-H32": "aluminium", "AL6063-T5": "aluminium", "CU-C110": "copper", "CUBE-C17200": "copper", "BRASS-360": "copper",
   "TI-6AL-4V": "titanium", FR4: "laminate", "FR4-CTI600": "laminate", "NOMEX-410": "aramid", "PET-FILM": "film", "PI-FILM": "film", PMMA: "acrylic", POM: "plastic", PA12: "plastic", PA11: "plastic", ABS: "plastic", PC: "caution", "PC-ABS": "caution", "PVC-U": "forbidden" };
 
 /** How a material behaves under the laser : { key, ...family } — null when the library does not know it. */

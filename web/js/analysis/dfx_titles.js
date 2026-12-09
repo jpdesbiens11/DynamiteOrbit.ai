@@ -3,6 +3,10 @@
    glossary of the Help. The limit, the reason and the fix of a rule stay in French : they are the explanation. Pure. */
 
 export const RULE_TITLES = {
+  /* woodworking */
+  "Sens du fil déclaré": "Grain direction declared", "Le fil le long de la grande dimension": "Grain along the length (no short grain)", "Mouvement du bois en largeur": "Seasonal wood movement across the grain",
+  "Angle rentrant à la défonceuse": "Router inside corner radius", "Vis : distance au bout et au bord": "Screw end and edge distance", "Vis dans le bois de bout ou le chant d'un MDF": "Screw in end grain or MDF edge",
+  "Épaisseur de panneau vendue": "Stock panel thickness", "Avant-trou d'une vis à bois": "Wood screw pilot hole",
   /* wire harness */
   "Bouts de fil sur des broches existantes": "Wire ends on existing pins", "Une broche, un fil": "One wire per contact", "Fil sur le net de la carte": "Wire on the board net", "Rayon de courbure du toron": "Bundle bend radius",
   "Portée sans support": "Unsupported span", "Section et courant": "Wire gauge and current", "Chemin de chaque fil": "Path of every wire", "Couleur de chaque fil": "Colour of every wire", "Broches libres dites": "Spare contacts",

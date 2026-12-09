@@ -20,6 +20,7 @@ export const SKILL_GROUPS = [
   { id: "additive", family: "process", label: "Fabrication additive", icon: "print3d", color: "#be185d" },
   { id: "board", family: "process", label: "Carte électronique", icon: "pcb", color: "#15803d" },
   { id: "wiring", family: "process", label: "Câblage et harnais", icon: "link", color: "#0f766e" },
+  { id: "wood", family: "process", label: "Bois", icon: "saw", color: "#a16207" },
   { id: "mech", family: "topic", label: "Mécanique", icon: "part", color: "#2563eb" },
   { id: "elec", family: "topic", label: "Électronique", icon: "chip", color: "#16a34a" },
   { id: "soft", family: "topic", label: "Logiciel", icon: "code", color: "#0891b2" },
@@ -66,6 +67,7 @@ export const PROCESS_PLAN = [
   P("am-metal", "additive", "AMM", "print3d", "Metal additive manufacturing: laser powder bed fusion", "Impression 3D métal", ["lpbf"], true),
   P("pcb-fab", "board", "PCB", "pcb", "Bare PCB fabrication: stack-up, finish, impedance, panel", "Fabrication du PCB", ["pcb"], true),
   P("pcba-assembly", "board", "PCA", "chip", "PCBA assembly: SMT, THT, inspection, coating", "Assemblage du PCBA", ["pcba"], true),
+  P("woodworking", "wood", "WOOD", "saw", "Woodworking: solid wood and panels, saw, drill, router", "Travail du bois", ["woodworking"], true),
   P("wire-harness", "wiring", "WH", "link", "Wire harness: routing, wires, formboard, harness BOM", "Harnais de fils", ["harness"], true),
 ];
 /** Every skill a person can open : the topics, then the process skills whose rule book is written. */

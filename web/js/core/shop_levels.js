@@ -16,6 +16,7 @@ export const NATURES = [
   { key: "extrusion", label: "Extrusion", fr: "profilés extrudés", icon: "extrusion", color: "#16a34a", studio: "extrusion", rules: "extrusion" },
   { key: "sheet", label: "Sheet metal", fr: "tôle pliée", icon: "bend", color: "#7c3aed", studio: "parts", rules: "pliage" },
   { key: "laser", label: "Laser cutting", fr: "découpées au laser", icon: "laser", color: "#0891b2", studio: "parts", rules: "laser" },
+  { key: "wood", label: "Woodworking", fr: "en bois (scie, perceuse, défonceuse)", icon: "saw", color: "#92400e", studio: "parts", rules: null },
   { key: "printed", label: "3D printing", fr: "imprimées", icon: "print3d", color: "#be185d", studio: "parts", rules: "impression" },
   { key: "busbar", label: "Busbars", fr: "conducteurs pliés", icon: "power", color: "#dc2626", studio: "busbar", rules: null },
   { key: "harness", label: "Wire harness", fr: "harnais de fils", icon: "link", color: "#0f766e", studio: "harness", rules: null },
@@ -45,6 +46,7 @@ export function natureKey(p) {
   if (MOLD.has(proc)) return "molded";
   if (proc === "sheet_metal" || p.folded) return "sheet";
   if (proc === "laser_cut") return "laser";
+  if (proc === "woodworking") return "wood";
   if (AM.has(proc)) return "printed";
   if (proc.startsWith("cnc")) return "machined";
   return "other";

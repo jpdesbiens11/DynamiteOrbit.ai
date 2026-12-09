@@ -31,7 +31,7 @@ import { navKeys } from "../sw/sw_lean.js";
 import { MAKER_BAR, MAKER_PRODUCT, outOfMode } from "./modes.js";
 import { currentMode, modeSwitch, modeBand } from "./modes_ui.js";
 
-export const APP_VERSION = "0.355.0";
+export const APP_VERSION = "0.356.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();

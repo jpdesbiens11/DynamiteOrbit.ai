@@ -132,7 +132,7 @@ function pocketLine(f, what) {
 }
 
 const BEAM = new Set(["laser_cut", "sheet_metal"]);              // the contour and the through holes are cut in one pass
-const CUT_BY_PROCESS = { laser_cut: "Découper le contour au laser / jet d'eau", sheet_metal: "Découper le contour au laser", pcb: "Détourer le panneau", cnc_turning: "Tronçonner", extrusion_al: "Couper à longueur", extrusion_plastic: "Couper à longueur" };
+const CUT_BY_PROCESS = { woodworking: "Débiter à la scie, le trait de scie (kerf) compté, le fil (grain) dans le sens dessiné", laser_cut: "Découper le contour au laser / jet d'eau", sheet_metal: "Découper le contour au laser", pcb: "Détourer le panneau", cnc_turning: "Tronçonner", extrusion_al: "Couper à longueur", extrusion_plastic: "Couper à longueur" };
 const NEAR_NET = { fdm: [], mjf: [], sla: [], lpbf: [],      // printed : the steps come from the process and the material (special_processes.js)
   injection_molding: ["Mouler par injection (outillage dédié)", "Dégrapper et contrôler les retassures"],
   die_casting: ["Couler en high pressure die casting (die en acier dédié)", "Détourer au trim die : runner, ingate, overflows et flash ; contrôler la porosité"],
