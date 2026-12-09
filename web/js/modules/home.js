@@ -19,6 +19,8 @@ import { firstSteps, firstStepsLine } from "../core/first_steps.js";
 import { showFilm, filmLength } from "../core/film.js";
 import { demoNews, offerDemo, retiredNews, offerRetired } from "./history_demo_ui.js";
 import { keepSeed } from "../demo/demo_seeds.js";
+import { currentMode } from "../core/modes_ui.js";
+import { makerHome } from "./home_maker.js";
 /* Accueil › « Rouvrir un projet mis de côté… » : a backup — the dated project file, or a complete folder — brings a project back among the active ones (modules/backup.js) */
 const reopenButton = () => { const b = btn("Rouvrir un projet mis de côté…", () => reopenDialog(), { icon: "upload", tip: "Une sauvegarde — le fichier .project.dwiz daté, dans Google Drive › Backup ou sur cet ordinateur, ou un dossier complet — remet le projet parmi les projets actifs, avec son historique" }); b.dataset.backupReopen = ""; return b; };
 
@@ -93,10 +95,33 @@ async function loadDemo(seed, target) {
 const HVB_PROJECT = { dw: "project/1", id: "demo-hvb", name: "DEMO-HVB — busbars 800 V (référence creepage)", author: "DynamiteOrbit.ai",
   description: "Le produit d'exemple de la formation Creepage & Clearance : distances connues par construction (16,56 / 26 mm entre HV+ et HV-).", parts: DEMO_HVB_PARTS, assemblies: [DEMO_HVB_ASSEMBLY], drawing: { words: WORDS_HVB }, log: [] };
 
+/* the projects of this browser, of the local server or of Drive : the same list in both modes */
+function projectsList(page, p) {
+  const head = el("div", { class: "page-head" }, el("div", { class: "grow" }, el("h1", null, "Projets"),
+    el("p", { class: "muted" }, store.mode === "server" ? "Projets enregistrés sur ce poste par le serveur local." : store.mode === "drive" ? "Vos projets vivent dans votre Google Drive, un dossier par produit sous « DynamiteOrbit.ai » : pièces, assemblages, analyses, rapports et commandes y sont rangés par numéro." : "Mode navigateur : les projets restent dans ce navigateur. Exportez-les (menu Projet) pour les partager ou les sauvegarder.")));
+  page.append(head);
+  const grid = el("div", { class: "grid" });
+  page.append(grid);
+  store.list().then((list) => {
+    for (const it of list) {
+      const open = p && p.id === it.id;
+      grid.append(el("div", { class: "card taped" + (open ? "" : " lift"), onClick: async () => { if (open) return; const veil = pageVeil(), kind = store.mode === "drive" ? "drive" : "";      // a project of one's own, opened : said, timed, and called off while it is still being read
+          veil.set(`Ouverture de « ${it.name || it.id} »…`, { kind, cancel: () => { store.cancelOpen(); veil.set(""); toast("Ouverture annulée : votre projet en cours n'a pas changé.", "info"); } });
+          try { await store.open(it.id); veil.set(""); refresh(); } catch (e) { veil.set(""); if (!(e && e.cancelled)) toast(e.message || String(e), "error", 7000); } } },
+        el("h3", null, it.name || it.id), el("p", { class: "muted", style: { fontSize: ".82rem" } }, `${it.updated ? new Date(it.updated).toLocaleString("fr-CA") : ""}${it.parts !== undefined ? ` · ${it.parts} pièce(s)` : ""}`),
+        el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, open ? el("a", { class: "btn btn-small btn-primary", href: "#/parts" }, "Projet ouvert → Pièces") : btn("Ouvrir", null, { small: true }),
+          btn("", async (e) => { e.stopPropagation(); if (await confirmBox("Supprimer le projet", `Supprimer « ${it.name || it.id} » ?${store.mode === "server" ? " Il est déplacé dans la corbeille du dossier data." : store.mode === "drive" ? " Son dossier va dans la corbeille de Google Drive (récupérable 30 jours)." : ""}`, "Supprimer", true)) { await removeProject(it.id, it.name || it.id); refresh(); } }, { small: true, icon: "trash", danger: true, tip: "Supprimer ce projet", cls: "project-remove" }))));
+    }
+    if (!list.length) grid.append(el("div", { class: "empty", style: { gridColumn: "1 / -1" } }, el("h2", null, "Le carnet attend sa première page"), el("p", null, "Chargez la démonstration ou créez un projet pour commencer.")));
+  });
+
+}
+
 function render(main) {
   const page = el("div", { class: "page" });
   main.append(page);
   const p = store.project;
+  if (currentMode() === "maker") { makerHome(page, { projects: () => projectsList(page, p), reopen: reopenButton, load: loadDemo }); return; }      // the home page of the Bricoleur (modules/home_maker.js) : the Concepteur keeps this one
   page.append(el("section", { class: "hero" },
     el("div", null, el("p", { class: "hero-title" }, "De l'", el("mark", null, "intention"), " à la pièce, de la pièce au système."),
       el("p", null, "DynamiteOrbit.ai réinvente la conception mécatronique : une pièce naît de son intention — ses interfaces, sa matière, sa matière première — comme dans l'atelier d'un artisan. Les assemblages se montent d'eux-mêmes, la physique se vérifie par des modèles simples, et les règles DFM, DFA et d'isolation s'appliquent dès la première minute. Libre, sous licence MIT."),
@@ -123,23 +148,7 @@ function render(main) {
   page.append(el("div", { class: "grid", style: { marginBottom: "1.6rem" } }, STEPS.map(([key, title, text], i) => el("a", { class: "card lift", href: `#/${key}`, style: { "--acc": `var(--tab-acc)` }, "data-key": key },
     el("h3", null, icon(app.modules.get(key).icon), ` ${i + 1}. ${title}`), el("p", { class: "muted", style: { margin: 0, fontSize: ".86rem" } }, text)))));
 
-  const head = el("div", { class: "page-head" }, el("div", { class: "grow" }, el("h1", null, "Projets"),
-    el("p", { class: "muted" }, store.mode === "server" ? "Projets enregistrés sur ce poste par le serveur local." : store.mode === "drive" ? "Vos projets vivent dans votre Google Drive, un dossier par produit sous « DynamiteOrbit.ai » : pièces, assemblages, analyses, rapports et commandes y sont rangés par numéro." : "Mode navigateur : les projets restent dans ce navigateur. Exportez-les (menu Projet) pour les partager ou les sauvegarder.")));
-  page.append(head);
-  const grid = el("div", { class: "grid" });
-  page.append(grid);
-  store.list().then((list) => {
-    for (const it of list) {
-      const open = p && p.id === it.id;
-      grid.append(el("div", { class: "card taped" + (open ? "" : " lift"), onClick: async () => { if (open) return; const veil = pageVeil(), kind = store.mode === "drive" ? "drive" : "";      // a project of one's own, opened : said, timed, and called off while it is still being read
-          veil.set(`Ouverture de « ${it.name || it.id} »…`, { kind, cancel: () => { store.cancelOpen(); veil.set(""); toast("Ouverture annulée : votre projet en cours n'a pas changé.", "info"); } });
-          try { await store.open(it.id); veil.set(""); refresh(); } catch (e) { veil.set(""); if (!(e && e.cancelled)) toast(e.message || String(e), "error", 7000); } } },
-        el("h3", null, it.name || it.id), el("p", { class: "muted", style: { fontSize: ".82rem" } }, `${it.updated ? new Date(it.updated).toLocaleString("fr-CA") : ""}${it.parts !== undefined ? ` · ${it.parts} pièce(s)` : ""}`),
-        el("div", { class: "form-actions", style: { justifyContent: "flex-start" } }, open ? el("a", { class: "btn btn-small btn-primary", href: "#/parts" }, "Projet ouvert → Pièces") : btn("Ouvrir", null, { small: true }),
-          btn("", async (e) => { e.stopPropagation(); if (await confirmBox("Supprimer le projet", `Supprimer « ${it.name || it.id} » ?${store.mode === "server" ? " Il est déplacé dans la corbeille du dossier data." : store.mode === "drive" ? " Son dossier va dans la corbeille de Google Drive (récupérable 30 jours)." : ""}`, "Supprimer", true)) { await removeProject(it.id, it.name || it.id); refresh(); } }, { small: true, icon: "trash", danger: true, tip: "Supprimer ce projet", cls: "project-remove" }))));
-    }
-    if (!list.length) grid.append(el("div", { class: "empty", style: { gridColumn: "1 / -1" } }, el("h2", null, "Le carnet attend sa première page"), el("p", null, "Chargez la démonstration ou créez un projet pour commencer.")));
-  });
+  projectsList(page, p);
 
   page.append(el("h2", { style: { marginTop: "1.6rem" } }, "Exemples"));
   page.append(el("div", { class: "grid" },

@@ -1,0 +1,39 @@
+/* DynamiteOrbit.ai — the EXAMPLES of the home page of the Bricoleur (JP, 9 décembre 2026 : « des racks ou des boîtes de rangement pour des
+   ustensiles, des assemblages / outils en bois coupés / percés… pour les jeunes aussi… des supports pour jouer… des projets de fin d'année en
+   science… des étudiants en lutherie… des gabarits »). Each is FICTITIOUS, grouped by what it is made with ; one that does not exist yet is
+   said « à venir », never shown as if it did (`ready` : false, and no loader). A game stand is named by what it holds, never by the brand of
+   a console. What is outside the making — what transmits a motion, what plugs into 120 V, what touches the safety of persons — is said once.
+   Pure : no page. */
+
+/** The natures of the examples, in the order of the page : its colour, its pictogram, what it is made with. */
+export const MAKER_NATURES = [
+  { key: "print", label: "Imprimé en 3D", en: "3D printing", icon: "print3d", color: "#ea580c" },
+  { key: "checked", label: "Vérifié sous l'effort", en: "Load-checked", icon: "physics", color: "#dc2626" },
+  { key: "wood", label: "Bois et découpe laser", en: "Wood and laser cutting", icon: "saw", color: "#a16207" },
+  { key: "class", label: "En classe", en: "In the classroom", icon: "sensor", color: "#0891b2" },
+];
+
+/** The examples. ready : loaded by the home page (`demo` : its key in the loaders of the page) ; else « à venir », and who brings it. */
+export const MAKER_EXAMPLES = [
+  { key: "gamepad-stand", nature: "print", title: "Support de manette et de casque", text: "Une pièce imprimée qui tient une manette de jeu et un casque d'écoute sur un bureau.", ready: false, by: "ce chantier, étape 4" },
+  { key: "phone-stand", nature: "print", title: "Support de téléphone, 50 exemplaires", text: "Une petite pièce vendue en série : la même, cinquante fois, au même coût.", ready: false, by: "le chantier du bois" },
+  { key: "bike-hook", nature: "checked", title: "Crochet de vélo", text: "Un crochet au mur qui tient un vélo : son facteur de sécurité, et ce qui n'est pas vérifié (la fixation au mur).", ready: false, by: "ce chantier, étape 4" },
+  { key: "utensil-box", nature: "wood", title: "Boîte à ustensiles", text: "Du contreplaqué découpé au laser, assemblé à joints à doigts.", ready: false, by: "le chantier du bois" },
+  { key: "luthier-jig", nature: "wood", title: "Gabarit de luthier", text: "Le patron d'un corps de guitare à l'échelle 1:1 et la place des frettes, calculée.", ready: false, by: "le chantier du bois" },
+  { key: "weather-station", nature: "class", title: "Station météo de classe", text: "Des modules du commerce dans un boîtier, et le harnais qui les relie.", ready: false, by: "la bricothèque" },
+];
+
+/** What the tool does not promise, said in one line on the home page (CLAUDE.md, « Le virage vers le bricolage »). */
+export const OUTSIDE = "Hors du bricolage, et l'outil le dit : les mécanismes qui transmettent un mouvement, ce qui se branche sur le 120 V, ce qui touche la sécurité des personnes.";
+export const YOUTH = "Un adulte tient le compte d'un jeune.";
+
+/** The tools a maker has at hand : the promise of the page. */
+export const AT_HAND = [
+  { key: "print", label: "Imprimante 3D", en: "3D printer", icon: "print3d" },
+  { key: "laser", label: "Découpe laser", en: "Laser cutter", icon: "laser" },
+  { key: "saw", label: "Scie", en: "Saw", icon: "saw" },
+  { key: "drill", label: "Perceuse", en: "Drill", icon: "drill" },
+];
+
+/** The examples of a nature, in the order of the list. */
+export const examplesOf = (nature) => MAKER_EXAMPLES.filter((x) => x.nature === nature);

@@ -35,6 +35,25 @@ est dans l'ordre de tabulation. Sous 1800 px de large, le mode qui n'est pas cho
 
 Le menu « Onshape » n'est pas dans la barre du Bricoleur (il reste dans le Concepteur).
 
+## L'accueil du Bricoleur
+
+`#/home` en mode Bricoleur (`web/js/modules/home_maker.js`) ; l'accueil du Concepteur ne change pas, et l'adresse reste
+la même : le portail d'accueil que le code QR ouvre (`LINKS.home`) marche dans les deux modes, avec la vidéo et la
+présentation guidée.
+
+- **La promesse** : une pièce, ou quelques-unes, qui marche du premier coup avec ce qu'on a sous la main — imprimante 3D,
+  découpe laser, scie et perceuse (`AT_HAND`). « Commencer une pièce » ouvre « Nouvelle pièce » pas à pas, « La décrire à
+  une IA… » la porte « Avec l'IA » de l'Atelier ; sans projet ouvert, le nom du projet est demandé d'abord.
+- **Les exemples** en tuiles, groupés par ce avec quoi ils se font (`MAKER_NATURES` : imprimé en 3D, vérifié sous l'effort,
+  bois et découpe laser, en classe), chaque groupe sa couleur, chaque tuile son pictogramme. Tous **fictifs** ; un
+  exemple qui n'est pas encore là est **« à venir »**, dit qui l'apporte, et ne se charge pas (`ready: false`, aucun
+  chargeur — un essai le tient). Un support de jeu se nomme par ce qu'il tient, jamais par la marque d'une console.
+- **Ce que l'outil ne promet pas**, en une ligne (`OUTSIDE`) : les mécanismes qui transmettent un mouvement, ce qui se
+  branche sur le 120 V, ce qui touche la sécurité des personnes ; et « Un adulte tient le compte d'un jeune » (`YOUTH`).
+- Puis les projets, la même liste que dans le Concepteur.
+
+**Un nouvel exemple du Bricoleur a sa ligne dans `MAKER_EXAMPLES`**, sa nature, et son chargeur quand il existe.
+
 ## Les écrans gelés
 
 PCBA, Logiciel (tout son groupe), HIL rig, Labo, Table du labo, Isolation, ICD et Programme : la version détaillée,

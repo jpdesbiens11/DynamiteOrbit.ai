@@ -128,5 +128,6 @@ a.tw-floor:hover { background: color-mix(in srgb, var(--dom, var(--primary)) 12%
 .tabs .tab.maker-tab:not(.nav-group) span { display: inline; }
 .mode-band { display: flex; align-items: center; gap: .6rem; margin: .5rem 1rem; padding: .5rem .8rem; border-left: 5px solid #2563eb; border-radius: var(--r-small); background: color-mix(in srgb, #2563eb 10%, var(--surface)); font-size: .88rem; }
 .mode-band .grow { flex: 1; }
-@media (max-width: 1100px) { .mode-opt span { display: none; } .tabs .tab.maker-tab:not(.nav-group):not(.active) span { display: none; } }
-@media (max-width: 1800px) { .mode-opt:not(.on) span { display: none; } }
+@media (max-width: 1900px) { .tabs .tab.maker-tab:not(.nav-group):not(.active) span { display: none; } }      /* the labels of the short bar where they fit ; else its pictograms, the label in the tip, the screen open named */
+@media (max-width: 1100px) { .mode-opt span { display: none; } }
+@media (max-width: 1800px) { .mode-opt:not(.on) span, :root[data-mode="designer"] .mode-opt span { display: none; } }      /* the Concepteur, already crowded, keeps two pictograms */

@@ -1,0 +1,22 @@
+/* DynamiteOrbit.ai — the home page of the Bricoleur (modules/home_maker.js) : the promise, the tools at hand, the examples grouped by
+   what they are made with, each group in its colour, each tile with its pictogram and a short title ; the detail comes after. */
+
+.maker-hand { display: flex; flex-wrap: wrap; gap: .5rem; margin: .2rem 0 .9rem; padding: 0; list-style: none; }
+.maker-hand li { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .7rem; border: 1.4px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 600; font-size: .9rem; }
+.maker-hand .sk-icon { width: 1.35rem; height: 1.35rem; color: #ea580c; }
+.maker-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+.maker-group { padding: .7rem .8rem .8rem; border-top: 5px solid var(--dom); border-radius: var(--r-card); background: color-mix(in srgb, var(--dom) 6%, var(--surface)); }
+.maker-group h3 { display: flex; align-items: center; gap: .45rem; margin: 0 0 .6rem; color: var(--dom); font-size: 1rem; }
+.maker-group h3 small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: .75rem; }
+.maker-tiles { display: grid; gap: .55rem; }
+.maker-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .6rem; row-gap: .15rem; align-items: start; width: 100%; padding: .6rem .7rem; text-align: left; font: inherit; color: inherit;
+  border: 1.4px solid color-mix(in srgb, var(--dom) 40%, transparent); border-radius: var(--r-small); background: var(--surface); }
+.maker-tile > .sk-icon { grid-row: span 3; width: 2rem; height: 2rem; color: var(--dom); }
+.maker-tile b { font-size: .95rem; } .maker-tile small { color: var(--muted); font-size: .82rem; }
+button.maker-tile { cursor: pointer; transition: transform .2s var(--ease-pop), box-shadow .2s ease; } button.maker-tile:hover, button.maker-tile:focus-visible { transform: translateY(-2px); box-shadow: var(--shadow-pop); outline: none; }
+.maker-tile.soon { border-style: dashed; } .maker-tile.soon > .sk-icon, .maker-tile.soon b { opacity: .7; }
+.maker-soon { justify-self: start; padding: .05rem .5rem; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: .75rem; font-weight: 600; }
+.maker-go { justify-self: start; color: var(--dom); font-size: .8rem; font-weight: 650; }
+.maker-outside { display: flex; gap: .55rem; align-items: flex-start; margin: 0 0 1.6rem; padding: .6rem .8rem; border-left: 5px solid #b45309; border-radius: var(--r-small); background: color-mix(in srgb, #b45309 9%, var(--surface)); font-size: .9rem; }
+.maker-outside .sk-icon { flex: none; color: #b45309; }
+.maker-more { margin-top: 1.4rem; }
