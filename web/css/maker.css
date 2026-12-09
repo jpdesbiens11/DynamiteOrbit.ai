@@ -58,3 +58,4 @@ button.maker-tile { cursor: pointer; transition: transform .2s var(--ease-pop), 
 main#main:has(> .studio):has(> .mk-path, > .mode-band) { display: flex; flex-direction: column; height: calc(100vh - var(--topbar-h) - var(--levels-h, 0px)); min-height: 0; }
 main#main:has(> .studio):has(> .mk-path, > .mode-band) > * { flex: none; }
 main#main:has(> .studio):has(> .mk-path, > .mode-band) > .studio { flex: 1 1 auto; height: auto; min-height: 0; }
+.studio > .mk-page { overflow: auto; min-height: 0; }      /* the centre of « ça tient ? » and « Fabriquer » scrolls */

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MAKER_NATURES, MAKER_EXAMPLES, OUTSIDE, YOUTH, AT_HAND, examplesOf } from "../../web/js/core/maker_examples.js";
 import { LINKS } from "../../tools/launch/content.mjs";
+import { MAKER_SEEDS } from "../../web/js/demo/demo_maker.js";
 
 const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
 
@@ -17,8 +18,8 @@ test("every example has a nature, a short title and a sentence ; every nature ha
 });
 
 test("an example not there yet is « à venir » : said who brings it, never loadable", () => {
-  for (const x of MAKER_EXAMPLES) if (!x.ready) { assert.ok(x.by, `${x.key} : who brings it`); assert.equal(x.load, undefined, `${x.key} : nothing to load`); }
-  for (const x of MAKER_EXAMPLES) if (x.ready) assert.equal(typeof x.load, "function", `${x.key} : ready, it loads`);
+  for (const x of MAKER_EXAMPLES) if (!x.ready) { assert.ok(x.by, `${x.key} : who brings it`); assert.equal(x.seed, undefined, `${x.key} : nothing to load`); }
+  for (const x of MAKER_EXAMPLES) if (x.ready) assert.equal(typeof (MAKER_SEEDS[x.seed] || {}).part, "function", `${x.key} : ready, it is put in the project`);
 });
 
 test("what the tool does not promise, and the adult who holds the account of a young person, are said", () => {

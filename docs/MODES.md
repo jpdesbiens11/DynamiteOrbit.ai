@@ -81,6 +81,26 @@ la matière typique. Aucun mot du métier (MPa, von Mises) : les mots d'une pers
 d'abord ; bois → le dessin ; sinon le dessin, le STL, les vues DXF ; la gamme toujours. Chaque fichier passe par
 `makeArtifact` de `core/artifacts.js`, sous un voile qui s'annule.
 
+## Les deux premiers exemples
+
+`web/js/demo/demo_maker.js` — deux pièces **fictives**, imprimées en PETG **couchées sur le côté** (`print.dir: "+Y"`) :
+chaque couche est le profil entier, l'effort qui fait plier la pièce suit les couches, rien ne porte à faux (AM-13 ne
+demande aucun support). Chacune se construit et passe sa DFx sans erreur ni avertissement (`tests/node/maker_examples.test.mjs`).
+
+- **Support de manette et de casque** (`BRC-SUPPORT-01`) : un pied, un montant, un berceau, un bras ; nommé par ce qu'il
+  tient, jamais par la marque d'une console.
+- **Crochet de vélo** (`BRC-CROCHET-01`) : une platine vissée au mur (deux vis à bois Ø5), un bras, une lèvre. Il vient
+  avec son **cas de charge** (la face −X tenue, 200 N vers le bas sur l'interface IF1 : un vélo de 10 kg, ×2 pour le geste
+  de l'accrocher) et **l'essai de la Simulation** (`HOOK_RUN`) qu'écrit `tools/maker_demo_fea.mjs` — la pièce construite
+  par le noyau, maillée et résolue par le solveur de la plateforme comme la page le fait — : 2,66 MPa au pire endroit pour
+  les 50 MPa du PETG, **facteur de sécurité 18,8 pour 2 visé**, 0,17 mm de déplacement. Un essai relance le solveur et
+  retrouve ces nombres à 2 % près. **La fixation au mur n'est pas vérifiée**, et c'est dit (sur la pièce, dans « ça tient ? »).
+
+Un clic sur la tuile de l'accueil les met dans le projet ouvert (ou dans un projet « Exemples du Bricoleur »), marqués
+`example`, en une étape annulable (`placeMakerExample`), puis ouvre « ça tient ? » ; « Retirer l'exemple » (marge de
+droite de « ça tient ? » et de « Fabriquer ») les enlève avec leur cas de charge et leur essai (`dropExample`), le travail
+de la personne restant. L'anglais de leurs dessins entre avec eux.
+
 ## Les écrans gelés
 
 PCBA, Logiciel (tout son groupe), HIL rig, Labo, Table du labo, Isolation, ICD et Programme : la version détaillée,

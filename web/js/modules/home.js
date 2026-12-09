@@ -121,7 +121,7 @@ function render(main) {
   const page = el("div", { class: "page" });
   main.append(page);
   const p = store.project;
-  if (currentMode() === "maker") { makerHome(page, { projects: () => projectsList(page, p), reopen: reopenButton, load: loadDemo }); return; }      // the home page of the Bricoleur (modules/home_maker.js) : the Concepteur keeps this one
+  if (currentMode() === "maker") { makerHome(page, { projects: () => projectsList(page, p), reopen: reopenButton }); return; }      // the home page of the Bricoleur (modules/home_maker.js) : the Concepteur keeps this one
   page.append(el("section", { class: "hero" },
     el("div", null, el("p", { class: "hero-title" }, "De l'", el("mark", null, "intention"), " à la pièce, de la pièce au système."),
       el("p", null, "DynamiteOrbit.ai réinvente la conception mécatronique : une pièce naît de son intention — ses interfaces, sa matière, sa matière première — comme dans l'atelier d'un artisan. Les assemblages se montent d'eux-mêmes, la physique se vérifie par des modèles simples, et les règles DFM, DFA et d'isolation s'appliquent dès la première minute. Libre, sous licence MIT."),

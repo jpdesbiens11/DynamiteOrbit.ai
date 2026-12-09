@@ -22,6 +22,8 @@ export const EXAMPLES = {
   roverSources: { name: "les sources du Rover", what: "les sources fictives du Rover : la fiche de son microcontrôleur, l'ICD de l'intégrateur fictif, le plan de cours, la norme d'émissions" },
   roverLots: { name: "les lots du Rover", what: "les lots fictifs du Rover : le plateau électronique, la carte d'interface, son logiciel, le châssis roulant — chacun ses intrants, ses critères chiffrés et sa part des budgets" },
   harness: { name: "un harnais", what: "un harnais fictif et générique, branché : une petite carte, un capteur et un motoréducteur du commerce, le boîtier d'en face sur chaque connecteur, un embranchement, cinq fils, une gaine tressée et une gaine thermorétractable" },
+  gamepadStand: { name: "le support de manette et de casque", what: "une pièce fictive du Bricoleur, imprimée en PETG couchée sur le côté : un pied, un montant, un berceau pour une manette et un bras pour un casque" },
+  bikeHook: { name: "le crochet de vélo", what: "une pièce fictive du Bricoleur, imprimée en PETG couchée sur le côté, vissée au mur, avec son cas de charge et l'essai de la Simulation qui dit qu'elle tient" },
   roverIcd: { name: "l'ICD du Rover", what: "l'interface fictive entre la carte d'interface du Rover et le véhicule qui l'intègre : enveloppe, fixations, connecteurs, alimentation, liaison série, environnement, CEM, arrêt d'urgence" },
 };
 /** What the screens say of an example key (an unknown key is said as it is). */
@@ -78,6 +80,8 @@ export function dropExample(p, kind, id) {
   if (kind === "assembly") { const before = (p.assemblies || []).length; p.assemblies = (p.assemblies || []).filter((a) => a.id !== id); return p.assemblies.length !== before ? [`l'assemblage ${id}`] : []; }
   if (kind === "part") { const before = (p.parts || []).length; p.parts = (p.parts || []).filter((x) => x.id !== id); if (p.parts.length === before) return [];
     const out = [`la pièce ${id}`]; for (const a of p.assemblies || []) { const n = (a.instances || []).length; a.instances = (a.instances || []).filter((i) => i.part !== id); if (a.instances.length !== n) out.push(`sa place dans ${a.id}`); }
+    if (Array.isArray(p.cases) && p.cases.some((c) => c.id === id)) { p.cases = p.cases.filter((c) => c.id !== id); out.push("son cas de charge"); }      // what the Simulation keeps of it (an example of the Bricoleur comes with them)
+    if (Array.isArray(p.simulations) && p.simulations.some((s) => s.target === id)) { const n = p.simulations.filter((s) => s.target === id).length; p.simulations = p.simulations.filter((s) => s.target !== id); out.push(`${n === 1 ? "son essai gardé" : `ses ${n} essais gardés`} de la Simulation`); }
     return out; }
   if (kind === "software") { const before = (p.software || []).length; p.software = (p.software || []).filter((d) => d.id !== id); return p.software.length !== before ? [`le logiciel ${id}, ses exigences, ses essais et ses missions`] : []; }
   return [];

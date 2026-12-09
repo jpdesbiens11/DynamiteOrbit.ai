@@ -6,8 +6,9 @@
    A studio as every screen : the part chosen in the one drop-down list at the head of the left panel, the centre to read, the right panel
    for what comes next. Nothing is computed here that the engine does not already compute. */
 
-import { el, icon, btn, toast, download } from "../core/dom.js";
-import { registerModule, go } from "../core/app.js";
+import { el, icon, btn, toast, download, confirmBox } from "../core/dom.js";
+import { dropExample, exampleName } from "../core/examples.js";
+import { registerModule, go, setGuide } from "../core/app.js";
 import { store } from "../core/store.js";
 import { kernel } from "../cad/client.js";
 import { runDfx } from "../analysis/dfx_api.js";
@@ -30,6 +31,10 @@ function frame(main, key, title, args) {
   left.append(el("div", { class: "side-head" }, el("h2", null, title)));
   if (list.length) left.append(artefactPick({ kind: "part", label: "Pièce", value: part && part.id, groups: partsGroups(list), onPick: (id) => go(`#/${key}/${enc(id)}`), count: ["pièce", "pièces", "par procédé"] }));
   if (!part) { center.append(el("div", { class: "empty" }, el("h2", null, "Aucune pièce à vérifier"), el("p", null, "Décrivez d'abord ce que vous voulez faire."), el("a", { class: "btn btn-primary", href: "#/shop/new" }, "Commencer une pièce"))); return null; }
+  if (part.example) queueMicrotask(() => (right.querySelector(".side-scroll") || right).append(el("div", { class: "side-section", "data-fold-note": "un exemple" }, el("h3", null, "Exemple"),
+    el("p", { class: "small" }, `« ${part.name || part.id} » est ${exampleName(part.example)}, un exemple fictif. Quand votre vraie pièce arrive :`),
+    btn("Retirer l'exemple", async () => { if (!(await confirmBox("Retirer l'exemple", `Retirer ${exampleName(part.example)} du projet, avec ce qui en dépend ? Une étape, annulable (Ctrl + Z).`, "Retirer"))) return;
+      let went = []; store.commit(`Exemple retiré : ${part.id}`, (p) => { went = dropExample(p, "part", part.id); }); toast(`Retiré : ${went.join(", ")}.`, "success"); go("#/home"); }, { icon: "trash", small: true }))));      // after the screen has drawn its panel
   return { part, left, center, right };
 }
 const verdictCard = (kind, V, extra = []) => el("section", { class: `mk-verdict ${V.state}`, "data-verdict": kind }, el("h3", null, icon(kind === "holds" ? "physics" : "dfx"), el("span", null, kind === "holds" ? "Tient-elle ?" : "Se fabrique-t-elle ?"), el("b", null, V.title)),
@@ -38,6 +43,10 @@ const verdictCard = (kind, V, extra = []) => el("section", { class: `mk-verdict 
 function check(main, args) {
   const F = frame(main, "check", "ça tient ?", args); if (!F) return;
   const { part, left, center, right } = F, H = holdsPlain(lastHold(store.project, part.id));
+  const fea = `#/fea/${enc(part.id)}`;      // the guide of the top bar says what is left to do here (core/guide.js levels)
+  setGuide(H.state === "none" ? [{ level: "todo", text: `${part.id} — pas encore essayée sous l'effort : la Simulation dit si elle tient.`, hash: fea }]
+    : H.state === "fails" ? [{ level: "error", text: `${part.id} — ne tient pas sous l'effort du dernier essai : épaississez, ou changez de matière.`, hash: fea }]
+    : H.state === "tight" || H.state === "unknown" ? [{ level: "warn", text: `${part.id} — ${H.title.toLowerCase()} : ${H.lines[0]}`, hash: fea }] : []);
   left.append(el("div", { class: "side-scroll" }, el("p", { class: "muted small" }, `Deux questions, dites en clair. La première lit les règles de fabrication de son procédé ; la seconde, le dernier essai gardé de la Simulation. La marge visée est de ${MAKER_TARGET} : la pièce doit supporter deux fois l'effort donné.`)));
   center.append(el("h1", null, part.name || part.id));
   const makes = el("div", null, verdictCard("makes", { state: "none", title: "Vérification…", lines: ["La pièce se construit, puis ses règles de fabrication se lisent."] }));

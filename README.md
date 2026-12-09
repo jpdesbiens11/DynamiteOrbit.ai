@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent cinquante-septième itération (v0.357.0 : le parcours « Une pièce » du Bricoleur — Décrire, Proposer, Vérifier, Fabriquer, une bande de quatre étapes en tête de leurs écrans ; « ça tient ? » dit en clair — le verdict, la marge, ce qui n'est pas vérifié — sur le résultat de la Simulation ; « Fabriquer » donne les fichiers selon la façon dont la pièce se fait). Voir
+> Trois cent cinquante-huitième itération (v0.358.0 : les deux premiers exemples du Bricoleur — le support de manette et de casque et le crochet de vélo, fictifs, imprimés en PETG couchés sur le côté, sans avertissement DFx ; le crochet tient par la Simulation, facteur de sécurité 18,8 pour 2 visé, la fixation au mur dite non vérifiée ; posés dans le projet d'un clic de l'accueil, retirés par « Retirer l'exemple »). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
 
