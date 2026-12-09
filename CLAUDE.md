@@ -20,6 +20,10 @@ de v0.177.0 est remplacé en v0.178.0 par la fusée qui quitte le compas — JP,
 - **Toute question à JP passe par un menu à cliquer** (l'outil de question à choix), jamais par une question posée
   dans le texte. Proposer deux à quatre choix, le conseillé en premier. Pas de question pour ce qui a une réponse
   évidente : choisir, le dire, continuer.
+- **Une question à la fois, et être précis** (JP, 9 décembre 2026 : « soit plus précis et please ask your questions one at a time and
+  wait for my feedback to continue to next topic, proposal or question ») : un menu porte **une seule question** ; attendre la réponse
+  de JP avant le sujet, la proposition ou la question suivante. Chaque choix d'un menu dit concrètement ce qui sera fait. Un compte
+  rendu dit ce qui a changé (fichier, commit), ce qui est vérifié et comment, ce qui ne l'est pas.
 - Dire ce qui est vérifié et ce qui ne l'est pas ; ne jamais annoncer comme fait ce qui n'a pas tourné.
 - **Reprendre un projet : sa mémoire d'abord** (JP, 29 novembre 2026 : « un log de mémoire extensif qui permet à Claude de relire ce qui a été fait,
   décidé, écarté, mis de côté… comme un stagiaire… un petit résumé exécutif comme un mini scrum en début de session » ; « le format visuel du sommaire
