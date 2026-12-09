@@ -1,0 +1,172 @@
+{
+  "_mark": "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — document généré par DynamiteOrbit.ai. La version électronique fait foi ; la version imprimée est pour référence.",
+  "format": "dynamiteorbit/skill@1",
+  "skill": "woodworking",
+  "title": "Woodworking: solid wood and panels, saw, drill, router",
+  "exported": "2026-12-01",
+  "house": [],
+  "off": [],
+  "rules": [
+    {
+      "id": "WOOD-01",
+      "section": "grain",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Declare the grain direction of every solid-wood part (and the face grain of a plywood part); size and orient the part along it.",
+      "why": "Across the grain wood is many times weaker and softer, and it moves; a part without its grain cannot be judged.",
+      "src": [
+        "fpl-ch5",
+        "practice"
+      ],
+      "check": "WD-01"
+    },
+    {
+      "id": "WOOD-02",
+      "section": "grain",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Allow for seasonal movement across the grain: ΔD = D · C · ΔM with the species' coefficient over the indoor range of 6 to 10 % MC; above about 1 mm, never glue or screw rigidly across the grain — use slotted holes, buttons or a panel floating in its groove.",
+      "why": "A wide board held rigidly across its grain splits or tears its joint when the seasons change.",
+      "src": [
+        "fpl-ch13",
+        "practice"
+      ],
+      "at": "Eq. 13–3, Table 13–2, Table 13–5",
+      "check": "WD-03"
+    },
+    {
+      "id": "WOOD-03",
+      "section": "grain",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Run the grain along the long dimension; a part more than 2 times longer across the grain than along it is short grain — take plywood instead.",
+      "why": "Short-grain parts snap along the fibres at the first knock.",
+      "src": [
+        "practice"
+      ],
+      "check": "WD-02"
+    },
+    {
+      "id": "WOOD-04",
+      "section": "grain",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Build at the moisture content of service: about 8 % indoors (6 to 10 % for single pieces) in most of the United States; let the wood acclimate in the room before cutting to final size.",
+      "why": "Wood cut wet and used dry shrinks, opens its joints and warps.",
+      "src": [
+        "fpl-ch13"
+      ],
+      "at": "Table 13–2",
+      "nocheck": "The moisture content of a board is measured with a meter in the shop; the tool cannot read it from the design."
+    },
+    {
+      "id": "WOOD-05",
+      "section": "grain",
+      "level": "tip",
+      "origin": "industry",
+      "on": true,
+      "text": "Strength tables are for clear, straight-grained wood at 12 % MC; a real board with knots, checks or cross grain is weaker — size with margin and prove the part with a test piece.",
+      "why": "The handbook values are averages of clear specimens, not of the board you bought.",
+      "src": [
+        "fpl-ch5"
+      ]
+    },
+    {
+      "id": "WOOD-06",
+      "section": "fastening",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Drill a lead hole for every wood screw: about 70 % of the root diameter in softwoods, about 90 % in hardwoods; a clearance hole in the part the screw passes through; thread penetration of at least 7 × the shank diameter in the part that holds the point.",
+      "why": "Without a lead hole the wood splits; too large a hole and the screw does not hold.",
+      "src": [
+        "fpl-ch8"
+      ],
+      "at": "p. 8–11, 8–12",
+      "nocheck": "A screw is not yet a joint of the tool: the hole diameters are checked against a declared screw once wood-screw joints arrive; screwHoles() gives the sizes."
+    },
+    {
+      "id": "WOOD-07",
+      "section": "fastening",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Keep a screw at least the thickness of the part it passes through from the end (along the grain), and at least half that thickness from an edge.",
+      "why": "Closer, the wood splits under the screw.",
+      "src": [
+        "fpl-ch8"
+      ],
+      "at": "p. 8–11",
+      "check": "WD-05"
+    },
+    {
+      "id": "WOOD-08",
+      "section": "fastening",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Do not count on a screw in end grain (about 75 % of side grain) or in the edge of MDF (about 77 % of its face): add screws, a dowel across the grain, a panel screw or an insert.",
+      "why": "End grain and fibreboard edges hold less and split near a face.",
+      "src": [
+        "fpl-ch8"
+      ],
+      "at": "p. 8–11, Eq. 8–12",
+      "check": "WD-06"
+    },
+    {
+      "id": "WOOD-09",
+      "section": "cutting",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Give inside corners of pockets and closed grooves the radius of the router bit (R3 for a 6 mm bit), or plan to square them with a chisel.",
+      "why": "A round bit leaves its radius in the corner.",
+      "src": [
+        "practice"
+      ],
+      "check": "WD-04"
+    },
+    {
+      "id": "WOOD-10",
+      "section": "cutting",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Take plywood and MDF in a thickness that is sold (birch plywood 3 to 18 mm, MDF 3 to 19 mm); count the saw kerf (about 3 mm) between parts nested on a sheet.",
+      "why": "A thickness that does not exist means planing a thicker panel; a forgotten kerf makes the last part short.",
+      "src": [
+        "practice"
+      ],
+      "check": "WD-07"
+    },
+    {
+      "id": "WOOD-11",
+      "section": "cutting",
+      "level": "should",
+      "origin": "industry",
+      "on": true,
+      "text": "Laser-cut plywood and MDF up to about 6 mm on a shop CO2 laser; draw nominal sizes, try a finger joint in scrap for the kerf (about 0.2 mm), sand the charred edge before gluing.",
+      "why": "The kerf decides whether a finger joint is loose or tight; a charred edge glues badly.",
+      "src": [
+        "practice"
+      ]
+    },
+    {
+      "id": "WOOD-12",
+      "section": "scope",
+      "level": "must",
+      "origin": "industry",
+      "on": true,
+      "text": "Say out of scope, and do not size, a wood part that transmits motion in a mechanism, carries mains power (120 V), or holds a person's safety (a ladder, a seat, a child's toy, a load overhead).",
+      "why": "The tool only checks what it can read from the part; these uses need a qualified design and tests.",
+      "src": [
+        "practice"
+      ],
+      "nocheck": "The use of a part is not in its geometry: the brief and the screens say what the tool does not cover."
+    }
+  ]
+}

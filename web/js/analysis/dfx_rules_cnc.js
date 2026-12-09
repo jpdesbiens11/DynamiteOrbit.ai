@@ -110,7 +110,7 @@ export function checkHoleDepths(ctx) {
 }
 
 /* Number of corners of a rectangular pocket that are really INSIDE the part (a pocket open on a side has no inside corner there). */
-function insideCorners(ctx, p) {
+export function insideCorners(ctx, p) {
   const f = ctx.efeature(p.source), F = FACES[p.face], bb = ctx.bbox;
   const rect = f && (f.rect || (f.profile && f.profile.rect));
   if (!rect || !F || !bb || rect.length < 4 || rect.some((v) => typeof v !== "number")) return 4;
@@ -125,7 +125,7 @@ function pocketDepth(ctx, p) {
   const F = FACES[p.face];
   return F && ctx.bbox ? ctx.bbox[3 + F.axis] - ctx.bbox[F.axis] : null;
 }
-function pocketRadiusPath(ctx, p) {
+export function pocketRadiusPath(ctx, p) {
   const f = ctx.feature(p.source);
   if (!f || f.op !== "pocket") return null;
   if (f.rect) return "r";

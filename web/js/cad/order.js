@@ -18,6 +18,7 @@ export const LEAD = {
   sheet_metal: { days: [3, 6], proto: true, shop: "tôlerie fine" },
   pcb: { days: [2, 5], proto: true, shop: "circuit imprimé prototype" },
   purchased: { days: [2, 10], proto: true, shop: "fournisseur" },
+  woodworking: { days: [1, 3], proto: true, shop: "atelier de menuiserie, ou soi-même (scie, perceuse, défonceuse)" },
   harness: { days: [5, 15], proto: true, shop: "fabricant de harnais (coupe, sertissage, toronnage sur formboard)" },
   extrusion_al: { days: [20, 40], proto: false, shop: "extrusion (filière dédiée)", instead: "usinez le prototype dans une barre ou une plaque (3 à 6 jours), gardez la filière pour la série" },
   extrusion_plastic: { days: [20, 40], proto: false, shop: "extrusion plastique (filière dédiée)", instead: "imprimez le prototype (1 à 4 jours), gardez la filière pour la série" },

@@ -5,6 +5,16 @@
    rhoE ohm.m at 20 °C · alphaE 1/K (temperature coefficient of resistivity) · Tmax °C (continuous service, plastics). */
 
 import { material } from "../../cad/materials.js";
+import { WOOD_SPECIES, WOOD_PANELS, rho12 } from "../../cad/wood.js";
+
+/* Wood (cad/wood.js) : ALONG THE GRAIN, clear wood at 12 % MC — E, Rm = MOR (static bending : the handbook gives no tension parallel to grain
+   in its species tables), Re left empty (wood has no yield point), nu = µLR, k at 12 % MC : Wood Handbook FPL-GTR-282, read (Tables 5–3a, 5–2,
+   4–7). cte along the grain : 4 µm/m.K, inside the 3.1 to 4.5 range of chap. 4, p. 4–17 (read) ; cp 1600 J/kg.K at 12 % MC and 17 °C
+   (Table 4–8, p. 4–17, read). Across the grain wood is ten to twenty times softer : a model that reads one E reads the grain. Panels : usage. */
+const WOOD = Object.fromEntries([
+  ...WOOD_SPECIES.map((w) => [w.id, { E: w.E, nu: w.nu, Re: null, Rm: w.MOR, cte: 4, k: w.k, cp: 1600, rho: Math.round(rho12(w.G) * 1000), Tmax: 60, orthotropic: true }]),
+  ...WOOD_PANELS.map((w) => [w.id, { E: w.E, nu: 0.3, Re: null, Rm: w.MOR, cte: 6, k: 0.13, cp: 1600, rho: Math.round(w.rho * 1000), Tmax: 60, orthotropic: !!w.face }]),
+]);
 
 export const PROPS_NOTE = "Valeur typique de la famille : à confirmer avec la fiche technique (data sheet) de la nuance achetée.";
 
@@ -58,6 +68,7 @@ const TABLE = {
   "EPOXY": { E: 8.0, nu: 0.30, Re: 60, Rm: 60, cte: 35, k: 0.80, cp: 1000, rho: 1800, Tmax: 130 },
   "LI-ION-CELL": { E: 1.0, nu: 0.30, Re: 50, Rm: 50, cte: 20, k: 3.0, cp: 1000, rho: 2650, Tmax: 60 },      // homogenised : radial conductivity of a jelly roll, the usual upper temperature of use
   "GENERIC-COMPONENT": { E: 15, nu: 0.30, Re: 100, Rm: 100, cte: 20, k: 0.70, cp: 900, rho: 1600, Tmax: 125 },
+  ...WOOD,
 };
 
 /** Engineering properties of a material id of materials.js (null when unknown). G is derived: E / (2 (1 + nu)). */

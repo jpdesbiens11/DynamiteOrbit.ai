@@ -2,6 +2,8 @@
    Values are TYPICAL values of each family: the data sheet of the grade actually bought prevails.
    rho g/cm3 · cti = comparative tracking index (V, IEC 60112) for insulators · k W/m.K · E GPa. */
 
+import { WOOD_MATERIALS } from "./wood.js";
+
 export const MATERIALS = [
   { id: "AL6061-T6", name: "Aluminium 6061-T6", cls: "metal", rho: 2.70, conductive: true, color: "#b9c6ce", k: 167, E: 69, processes: ["cnc_milling", "cnc_turning", "laser_cut"] },
   { id: "AL6063-T5", name: "Aluminium 6063-T5 (extrusion)", cls: "metal", rho: 2.70, conductive: true, color: "#c4ced4", k: 209, E: 69, processes: ["extrusion_al", "cnc_milling"] },
@@ -58,6 +60,7 @@ export const MATERIALS = [
   { id: "PTFE", name: "PTFE", fr: "PTFE (polytétrafluoroéthylène)", cls: "plastic", rho: 2.2, conductive: false, cti: 175, color: "#f1f1ee", processes: ["cnc_milling", "cnc_turning", "purchased"],
     basis: "CTI : 175 (le groupe le plus bas), pris d'office par prudence, non lu. Wikipedia « Polytetrafluoroethylene » (page lue) : masse volumique d'environ 2200 kg/m³, fusion à 327 °C, décomposition à partir de 260 °C environ (une limite de service n'y est pas donnée)." },
   { id: "GENERIC-COMPONENT", name: "Electronic component (plastic body)", cls: "plastic", rho: 1.60, conductive: false, cti: 175, color: "#2b2f35", processes: ["purchased"] },
+  ...WOOD_MATERIALS,      // solid wood and panels, from the Wood Handbook (cad/wood.js)
 ];
 
 export const PROCESSES = {      // label : the term of the trade, in English — what every screen shows ; fr : its French gloss, for the glossary
@@ -79,6 +82,7 @@ export const PROCESSES = {      // label : the term of the trade, in English —
   pcb: { label: "PCB fabrication", fr: "Fabrication de PCB" },
   purchased: { label: "Purchased part", fr: "Pièce achetée" },
   harness: { label: "Wire harness assembly", fr: "Fabrication de harnais (coupe, sertissage, toronnage)" },
+  woodworking: { label: "Woodworking (saw, drill, router)", fr: "Travail du bois (scie, perceuse, défonceuse)" },
 };
 /** The name of a process as the trade says it, in English ("" when it is unknown). */
 export const processName = (id) => (PROCESSES[id] ? PROCESSES[id].label : "");
@@ -93,9 +97,9 @@ const FAMILIES = [[/^alumin/i, "Aluminium"], [/^stainless/i, "Stainless steel"],
   [/^PA\d/, "Polyamide (PA)"], [/^(PC\b|polycarbonate)/i, "Polycarbonate (PC)"], [/^ABS/, "ABS"], [/^PBT/, "PBT"], [/^PPS/, "PPS"], [/^POM/, "POM"], [/^(PEEK|PEKK|PEI)/, "High performance (PEEK, PEKK, PEI)"], [/photopolymer/i, "Resin"], [/^(acryl|PMMA)/i, "Acrylic (PMMA)"], [/^PVC/, "PVC"],
   [/^(epoxy|electronic)/i, "Purchased components"], [/silicone|thermal pad|gap filler/i, "Elastomers and thermal"], [/^FR4/, "FR4"], [/nomex|aramid/i, "Aramid paper"], [/insulating film/i, "Insulating films"], [/li-ion cell/i, "Cells"]];
 const PROC_WORD = { cnc_milling: "machining", cnc_turning: "machining", sheet_metal: "sheet metal", laser_cut: "laser", extrusion_al: "extrusion", extrusion_plastic: "extrusion", injection_molding: "injection molding", die_casting: "HPDC", lp_die_casting: "LPDC", permanent_mold: "permanent mold", sand_casting: "sand casting",
-  fdm: "FDM", mjf: "MJF / SLS", sla: "SLA", lpbf: "LPBF", pcb: "PCB", molded_rubber: "molding", purchased: "purchased" };
+  fdm: "FDM", mjf: "MJF / SLS", sla: "SLA", lpbf: "LPBF", pcb: "PCB", molded_rubber: "molding", purchased: "purchased", woodworking: "woodworking" };
 /** The family a material is filed under in a menu : its name, not its grade. */
-export function materialFamily(m) { const f = m && FAMILIES.find(([re]) => re.test(m.name)); return f ? f[1] : m ? m.name.split(/[\s(]/)[0] : ""; }
+export function materialFamily(m) { if (m && m.cls === "wood") return m.wood && m.wood.kind === "panel" ? "Wood panels (plywood, MDF)" : "Wood (solid)"; const f = m && FAMILIES.find(([re]) => re.test(m.name)); return f ? f[1] : m ? m.name.split(/[\s(]/)[0] : ""; }
 /** Its processes in a few words, for the parentheses of a menu : « machining, laser ». */
 export function processWords(m) { return [...new Set(((m && m.processes) || []).map((k) => PROC_WORD[k] || processName(k) || k))].join(", "); }
 /** Its name as one reads it in a list : a note in parentheses that names a process goes (the processes come after, from the
