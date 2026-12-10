@@ -86,8 +86,9 @@ export const offers = (mode, kind, key) => modeOf(mode) !== "maker" || !(MAKER_H
 export const MAKER_MECH_GROUPS = ["wood"];
 /** The families of commercial mechanical parts the Quincaillerie shows. families : MECH_FAMILIES ; seeds : MAKER_SEEDS (demo/demo_maker.js)
     — each family an example names (`uses`) or that one of its parts is (`library.mech`). → Set of family keys */
-export function makerHardware(families, seeds = {}) {
+export function makerHardware(families, seeds = {}, also = []) {
   const out = new Set(Object.keys(families).filter((k) => MAKER_MECH_GROUPS.includes(families[k].group)));
+  for (const k of also) if (families[k]) out.add(k);      // families an aisle of the Magasins also shows (the nut and the washer of a bolt : `also` of STORE_AISLES)
   for (const S of Object.values(seeds)) {
     for (const k of S.uses || []) out.add(k);
     for (const p of [S.part && S.part(), ...(S.parts ? S.parts() : [])].filter(Boolean)) if (p.library && p.library.mech) out.add(p.library.mech);

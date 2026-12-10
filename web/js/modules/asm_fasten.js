@@ -13,7 +13,7 @@ import { kernel } from "../cad/client.js";
 import { MECH_FAMILIES, sizesOf, mechPart, mechId, designation } from "../cad/mech_parts.js";
 import { aisleOf, AISLE_WORDS } from "../cad/mech_parts_store.js";
 import { currentMode } from "../core/modes_ui.js";
-import { fastenFamilies, fastenerRefs, fastenAt, applyFasten, holeNear, goesInto, sizesSorted, isBore, sameAxis } from "../core/fasten.js";
+import { fastenFamilies, fastenerRefs, fastenAt, applyFasten, holeNear, goesInto, sizesSorted, isBore, sameAxis, howFasten, boltReach } from "../core/fasten.js";
 import { entitiesOf } from "../core/geo_ref.js";
 import { placementOf } from "../core/asm_form.js";
 import { nextJoint } from "../core/assembly_logic.js";
@@ -35,7 +35,7 @@ export function mountFasten(vp, o) {
     const sizes = sizesSorted(sizesOf(fam)); st.fam = fam; st.size = sizes.includes(size) ? size : sizes[Math.min(2, sizes.length - 1)];
     const Ls = lengthsFor(fam, st.size); st.length = Ls.length ? (Ls.includes(Number(length)) ? Number(length) : Ls[Math.floor(Ls.length / 2)]) : undefined;
     st.spec = store.part(mechId(fam, st.size, st.length)) || mechPart({ family: fam, size: st.size, length: st.length }); st.F = null; draw();
-    const t = ++st.token; try { const b = await kernel.build(st.spec); if (t === st.token) { st.F = fastenerRefs(b, { bore: isBore(fam) }); draw(); } } catch (e) { if (t === st.token) { st.F = { why: `${st.spec.id} ne se construit pas : ${e.message}` }; draw(); } }
+    const t = ++st.token; try { const b = await kernel.build(st.spec); if (t === st.token) { st.F = fastenerRefs(b, howFasten(fam)); st.h = b.bbox ? b.bbox[5] - b.bbox[2] : 0; draw(); } } catch (e) { if (t === st.token) { st.F = { why: `${st.spec.id} ne se construit pas : ${e.message}` }; draw(); } }
   }
   const select = (label, opts, value, on, data) => el("select", { "aria-label": label, [data]: "", onChange: (e) => on(e.target.value) }, opts);
   function draw() {
@@ -45,7 +45,7 @@ export function mountFasten(vp, o) {
     const sizeSel = select("Taille", sizesSorted(sizesOf(st.fam)).map((s) => el("option", { value: s, selected: s === st.size }, s)), st.size, (s) => choose(st.fam, s, st.length), "data-fasten-size");
     const Ls = lengthsFor(st.fam, st.size), lenSel = Ls.length ? select("Longueur (mm)", Ls.map((l) => el("option", { value: String(l), selected: l === st.length }, `${String(l).replace(".", ",")} mm`)), st.length, (l) => choose(st.fam, st.size, l), "data-fasten-length") : null;
     const say = !st.F ? "Construction de la fixation…" : st.F.why ? st.F.why : st.plan ? (st.plan.why || `${st.plan.held}.${st.plan.fit ? ` Attention : ${st.plan.fit}.` : ""} Clic : la poser.`) : "Touchez un trou ou une face plane d'une pièce : la fixation s'y pose, déjà matée. Échap pour finir.";
-    bar.append(icon("bolt"), el("b", null, "Fixation"), famSel, sizeSel, lenSel, el("span", { class: "geo-dof muted small", "data-fasten-say": "" }, `${designation(st.fam, st.size, st.length)} — ${say}`),
+    bar.append(...[icon("bolt"), el("b", null, "Fixation"), famSel, sizeSel, lenSel].filter(Boolean), el("span", { class: "geo-dof muted small", "data-fasten-say": "" }, `${designation(st.fam, st.size, st.length)} — ${say}`),
       el("button", { class: "icon-btn", type: "button", "aria-label": "Fermer", "data-tip": "Ne plus poser de fixation (Échap)", onClick: () => arm(false) }, icon("close")));
   }
   function arm(on = !st.on) { st.on = on; st.plan = null; v.clearOverlays("fasten"); if (on && !st.fam) { choose(fams()[0]); return; } draw(); }
@@ -56,13 +56,20 @@ export function mountFasten(vp, o) {
     /* a hole near the pointer first, the nearest to the eye : a small hole is caught without aiming at its wall */
     const list = listOf(c);
     const h = holeNear(list, st.F, at, eye, 12 * v.span / Math.max(1, v.h));
-    if (h) { const body = h.ent.body; return { ...h.plan, leaf: h.inst, id: `${h.inst}/${body}`, faceId: h.ent.i }; }
+    if (h) { const body = h.ent.body; return reach(c, { ...h.plan, leaf: h.inst, id: `${h.inst}/${body}`, faceId: h.ent.i }); }
     const inst = leaf && c.asm.instances.find((i) => i.id === leaf); if (!inst || inst.fastener) return null;
     const b = c.built[inst.part], body = hit.id.slice(hit.id.indexOf("/") + 1), ent = b && entitiesOf(b).find((e) => e.kind === "face" && e.body === body && e.i === hit.faceId);
     if (!ent) return { why: "Cette surface n'est ni un trou ni une face plane." };
-    return { ...fastenAt({ built: b, ent, M: c.sol.placements[leaf], eye, at }, st.F), leaf, id: hit.id, faceId: hit.faceId };
+    return reach(c, { ...fastenAt({ built: b, ent, M: c.sol.placements[leaf], eye, at }, st.F), leaf, id: hit.id, faceId: hit.faceId });
   }
-  const listOf = (c) => c.asm.instances.filter((i) => (!i.fastener || i.fastener.bore) && !i.hidden && c.built[i.part] && c.sol.placements[i.id]).map((i) => ({ inst: i.id, built: c.built[i.part], M: c.sol.placements[i.id] }));
+  /* a nut or a washer : only on the axis of a bolt already put, and only if the bolt reaches through it (core/fasten.js boltReach) */
+  function reach(c, p) {
+    if (!p || p.why || !isBore(st.fam)) return p;
+    const bolts = c.asm.instances.filter((i) => i.fastener && !i.fastener.bore && !i.fastener.mount && c.sol.placements[i.id] && c.built[i.part]), on = new Set(sameAxis(bolts.map((i) => ({ inst: i.id, M: c.sol.placements[i.id] })), p.M));
+    const r = boltReach(bolts.filter((i) => on.has(i.id)).map((i) => ({ M: c.sol.placements[i.id], bbox: c.built[i.part].bbox })), p.M, st.h || 0);
+    return r.ok ? p : { why: r.why };
+  }
+  const listOf = (c) => c.asm.instances.filter((i) => (!i.fastener || i.fastener.bore || i.fastener.mount) && !i.hidden && c.built[i.part] && c.sol.placements[i.id]).map((i) => ({ inst: i.id, built: c.built[i.part], M: c.sol.placements[i.id] }));
   function hover(hit) {
     if (!st.on) return; const p = planAt(hit); v.clearOverlays("fasten"); st.plan = p;
     if (p && !p.why) { lightFace(v, p.id, p.faceId, { tag: "fasten", color: "#16a34a", opacity: 0.5 }); const L = st.length || (MECH_FAMILIES[st.fam].sizes[st.size].L) || 20;

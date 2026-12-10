@@ -42,6 +42,22 @@ En mode **Concepteur**, les mêmes familles sont dans « Mécanique du commerce 
 rénovation, commande en ligne. Les paquets d'usage sont dans `PACKS` (écrous, boulons, crochets, équerres, aimants, pitons, pinces, mousquetons, attaches, roulettes par 4, patins par 16, serre-câbles par 100, clips à câble par 20) ; une glissière de tiroir se compte par paire (`pair`) ;
 une tige, un panneau, un profilé, un crochet à vélo, un support de guitare, une patère s'achètent à l'unité (`unit`). L'écran (`#/buy`), le CSV, le Word et le PDF ont une colonne « Rayon ».
 
+## Posés à l'écran : dans un trou, sur une face (v0.378.0)
+
+JP, 10 décembre 2026, par menu : « Écrou et pièces vissées ». Assemblage › « Fixation » pose les articles des Magasins là où l'on touche
+(`core/fasten.js`, `FASTEN_FAMILIES`), leurs appuis lus sur l'article tel que le noyau le construit, jamais devinés :
+
+| Article | Se pose | Tenu par | Pourquoi |
+|---|---|---|---|
+| Boulon à carrosserie, crochet à vélo, écrou à griffes, insert, taquet | dans un trou | Concentric + Coincident | une tige sous un appui plan à z = 0 |
+| Écrou hexagonal (ISO 4032), rondelle (ISO 7089) | dans l'axe d'un boulon, de l'autre côté | Concentric (alésage) + Coincident | seulement si un boulon est dans l'axe et dépasse assez (`boltReach`) |
+| Piton à œil | dans un avant-trou | Concentric seul — il peut glisser dans l'axe, et c'est dit | sa tige se lit ; son œil n'a aucune face d'appui |
+| Patère, pince pour manche, support de guitare, roulette, patin, clip à câble | sur une face | Coincident de la semelle — il peut glisser et tourner, et c'est dit | une semelle plane, pas de tige ; ses vis ensuite dans les trous de la semelle |
+| Glissière de tiroir, crochet de panneau perforé | — (à la main) | — | une paire de rails ; deux pattes dans deux trous (`NOT_TOUCHED`) |
+
+L'écrou et la rondelle d'un boulon entrent au rayon « Quincaillerie et rénovation » (`also` de `STORE_AISLES`) : les familles ISO 4032 et
+ISO 7089, leur lecture de cotes telle quelle, en paquets de 10 d'usage dans la liste d'achat.
+
 ## Ajouter une famille
 
 Sa ligne dans `STORE_HARDWARE` avec `build`, `desig`, `idPrefix`, `pack`, sa matière, `dims` et `basis` (d'où viennent ses cotes) ; son paquet

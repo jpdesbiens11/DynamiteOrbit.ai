@@ -68,7 +68,7 @@ function create(fam, st, o) {
   return pid;
 }
 /** The families the mode shows : every one in the Concepteur (null) ; the Quincaillerie in the Bricoleur (core/modes.js makerHardware). */
-export const makerOnly = () => (currentMode() === "maker" ? makerHardware(MECH_FAMILIES, MAKER_SEEDS) : null);
+export const makerOnly = () => (currentMode() === "maker" ? makerHardware(MECH_FAMILIES, MAKER_SEEDS, STORE_AISLES.flatMap((a) => a.also || [])) : null);
 /** The families, by group : one card each — its silhouette, its name in the trade and in French, its standard, how its dimensions were checked.
     o : { asm, done, only } — only : a Set of family keys (the Quincaillerie of the Bricoleur, core/modes.js makerHardware) ; a group left empty is not shown. */
 export function mechSection(o = {}) {

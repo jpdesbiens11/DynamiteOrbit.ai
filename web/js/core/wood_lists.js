@@ -93,7 +93,7 @@ function packSheets(key, pieces, kerf) {
 /** Pack sizes of usage, by kind of hardware : the pack the store sells decides. */
 export const PACKS = { screw: 100, nail: 100, dowel: 50, insert: 10, pin: 20, hinge: 2, brace: 4,
   nut: 10, bolt: 10, hook: 10, bracket: 4, magnet: 10, eye: 10, clip: 5, carabiner: 4, strap: 10,
-  caster: 4, pair: 2, pad: 16, tie: 100, cableclip: 20 };      // the Magasins (cad/mech_parts_store.js `pack`) : a rod, a sheet, a profile, a bike hook, a guitar hanger are bought one by one (`unit`)
+  caster: 4, pair: 2, pad: 16, tie: 100, cableclip: 20, washer: 10 };      // the Magasins (cad/mech_parts_store.js `pack`) : a rod, a sheet, a profile, a bike hook, a guitar hanger are bought one by one (`unit`)
 const packOf = (h) => (h.kind === "adhesive" ? null : PACKS[h.kind] || null);
 
 /** The hardware to buy : the hardware rows of the joints (core/assembly_logic.js `hardware`) and the purchased parts of the Quincaillerie
@@ -102,7 +102,7 @@ export function hardwareToBuy(hw, bought, copies = 1) {
   const rows = new Map(), add = (id, name, qty, kind, unit, aisle) => { const r = rows.get(id) || { id, name, qty: 0, kind, unit: unit || "pc", aisle: aisle || "wood" }; r.qty = Math.round((r.qty + qty) * 100) / 100; rows.set(id, r); };
   for (const h of hw || []) add(h.id, h.name, h.qty * copies, h.kind || "other", h.unit);
   for (const { spec, qty } of bought || []) { const k = spec.library && spec.library.mech, F = k && MECH_FAMILIES[k], aisle = aisleOf(k, F); if (!aisle) continue;      // the wood hardware and the two aisles of the Magasins
-    const kind = F.pack || { nail: "nail", woodscrew: "screw", winsert: "insert", insert: "insert", hinge: "hinge", bracket: "brace", shelfpin: "pin", dowel: "dowel" }[F.shape] || "other"; add(spec.id, spec.name, qty * copies, kind, null, aisle); }
+    const kind = F.pack || { nail: "nail", woodscrew: "screw", winsert: "insert", insert: "insert", hinge: "hinge", bracket: "brace", shelfpin: "pin", dowel: "dowel", nut: "nut", washer: "washer" }[F.shape] || "other"; add(spec.id, spec.name, qty * copies, kind, null, aisle); }
   return [...rows.values()].map((r) => {
     if (r.unit === "mL") { const b = GLUE_BOTTLES.find((x) => x >= r.qty) || GLUE_BOTTLES[GLUE_BOTTLES.length - 1]; return { ...r, buy: Math.ceil(r.qty / b), pack: `bouteille de ${b} mL`, unitBuy: "bouteille" }; }
     const p = packOf(r); if (r.kind === "pair") return { ...r, buy: Math.ceil(r.qty / 2), pack: "par paire (une par côté du tiroir)", unitBuy: "paire" };

@@ -99,6 +99,13 @@ Center » d'Inventor, une pièce insérée sur le mate connector d'un trou dans 
   plane ; il se pose à la main. Une patère ou un support de guitare se vissent par leur semelle, pas par une tige : ils ne sont pas offerts.
   **Aligned / Anti-aligned se lisent sur les faces posées** (l'axe d'un cylindre se lit dans un sens ou dans l'autre selon la pièce), jamais
   supposés.
+- **Écrou et pièces vissées** (v0.378.0 ; JP, par menu : « Écrou et pièces vissées ») : **un écrou n'est posé que sur un boulon qui le
+  traverse** — aucun boulon dans l'axe, ou un boulon qui ne dépasse pas de la hauteur de l'écrou : c'est dit, rien n'est posé (`boltReach`) ;
+  en Bricoleur, l'écrou ISO 4032 et la rondelle ISO 7089 sont offerts pour le boulon à carrosserie ; **le piton** se pose dans un avant-trou,
+  tenu par un Concentric seul (aucune face d'appui ne se lit sur lui : il peut glisser dans l'axe) ; **les articles à semelle** (patère, pince,
+  support de guitare, roulette, patin, clip) se posent sur une face, la semelle contre elle quelle que soit la façon dont l'article est dessiné,
+  un Coincident — leurs vis se posent ensuite dans les trous de leur semelle ; ce qui ne se pose pas d'un toucher est dit (`NOT_TOUCHED`). Le
+  tableau, article par article : [MAGASINS.md](MAGASINS.md).
 - **Comptée une fois** : une pièce achetée de la nomenclature et de la liste d'achat ; la notice de montage la met dans une dernière étape,
   « Poser les fixations » (`core/assembly_notice.js`).
 - Essai : `tests/node/fasten.test.mjs` (le noyau, le solveur, l'organisateur de tiroir). **Vu dans Chromium** : bureau 1440 px et iPhone 13

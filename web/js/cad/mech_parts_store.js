@@ -28,8 +28,8 @@ const needLength = (L, what) => { if (!(L > 0)) throw new Error(`La longueur ${w
 /** The two aisles of the « Magasins » : a group of MECH_GROUPS each (a colour, a pictogram), named by the kind of trade. `also` : families of
     another group that this aisle shows too (the heat-set insert, bought online for a 3D printer, stays in « Inserts and standoffs »). */
 export const STORE_AISLES = [
-  { id: "shop", label: "Hardware and home-improvement store", fr: "Quincaillerie et rénovation", icon: "store", color: "#c2410c",
-    say: "Ce qu'on trouve en quincaillerie et dans un centre de rénovation : la visserie et le rangement de l'atelier, les crochets du vélo, des outils de jardin et de la guitare ; et le rangement de la maison : roulettes, glissières de tiroir, patins, patères, serre-câbles." },
+  { id: "shop", label: "Hardware and home-improvement store", fr: "Quincaillerie et rénovation", icon: "store", color: "#c2410c", also: ["iso4032", "iso7089"],      // the hex nut and the washer of a carriage bolt (JP, 10 décembre 2026, par menu : « Écrou et pièces vissées ») : ISO families, their reading as it is
+    say: "Ce qu'on trouve en quincaillerie et dans un centre de rénovation : la visserie (avec l'écrou et la rondelle d'un boulon) et le rangement de l'atelier, les crochets du vélo, des outils de jardin et de la guitare ; et le rangement de la maison : roulettes, glissières de tiroir, patins, patères, serre-câbles." },
   { id: "online", label: "Online order", fr: "Commande en ligne", icon: "parcel", color: "#4f46e5", also: ["insert"],
     say: "Ce qu'on commande en ligne pour l'atelier et les loisirs : profilé d'aluminium à rainure, aimants, inserts pour l'impression 3D, mousquetons de rangement, attaches auto-agrippantes, clips à câble adhésifs." },
 ];

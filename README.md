@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent soixante-dix-septième itération (v0.377.0 : l'assemblage cloué — aucun trou dessiné, le clou le plus court vendu qui fait 3 × l'épaisseur traversée, d'usage ; « Poser les clous » met un clou de la Quincaillerie à chaque point, la tête sur la face, compté une fois ; la notice dit « Clouer »).
+> Trois cent soixante-dix-huitième itération (v0.378.0 : « Fixation » — l'écrou n'est posé que sur un boulon qui le traverse, sinon c'est dit ; en Bricoleur, l'écrou et la rondelle du boulon à carrosserie ; le piton dans un avant-trou ; patère, pince, support de guitare, roulette, patin et clip à câble posés sur une face, semelle contre elle).
 > Trois cent soixante-quatrième itération (v0.364.0 : en mode Bricoleur, rien d'électrique à créer — ni carte, ni flex, ni harnais, ni busbar — et la Bibliothèque devient la Quincaillerie : le bois du magasin, la quincaillerie du bois, et ce que les exemples demandent). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
