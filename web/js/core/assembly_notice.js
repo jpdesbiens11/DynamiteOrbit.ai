@@ -23,6 +23,14 @@ const ALWAYS = ["Équerre (vérifier chaque angle)", "Chiffon humide (la colle q
 const ifaceOf = (built, part, id) => ((built[part] || {}).interfaces || []).find((i) => i.id === id) || null;
 const q = (s) => `« ${s} »`;
 
+/** The assembly as the hand screws it : the screws put in place by « Poser les vis » (core/mech_place.js) are the hardware of their joint's step
+    again — not parts that arrive on their own, nor floating ones — and counted once. */
+export function unplaced(asm) {
+  if (!(asm.instances || []).some((i) => i.fastener)) return asm;
+  const gone = new Set(asm.instances.filter((i) => i.fastener).map((i) => i.id));
+  return { ...asm, instances: asm.instances.filter((i) => !gone.has(i.id)), mates: (asm.mates || []).map((m) => { if (!m.placed) return m; const { placed, ...rest } = m; void placed; return rest; }),
+    geomates: (asm.geomates || []).filter((g) => !gone.has(g.a.inst) && !gone.has(g.b.inst)) };
+}
 /** The order of placing : the base, then each joint whose one end is already placed, in the order of the joints. → { seq, base, floating } */
 export function placingOrder(asm) {
   const insts = asm.instances || [], base = (insts.find((i) => i.fixed) || insts[0] || {}).id;
@@ -38,8 +46,8 @@ export function placingOrder(asm) {
 
 /** The instructions of an assembly. asm : the assembly as built (buildAssembly's ctx.asm) ; built : its parts built ;
     o.nameOf(partId) → its name. → { base, need: { parts, hardware, tools }, steps, notes, floating } */
-export function noticeOf(asm, built, o = {}) {
-  const nameOf = o.nameOf || ((id) => id), insts = asm.instances || [], partOf = Object.fromEntries(insts.map((i) => [i.id, i.part]));
+export function noticeOf(asm0, built, o = {}) {
+  const asm = unplaced(asm0), nameOf = o.nameOf || ((id) => id), insts = asm.instances || [], partOf = Object.fromEntries(insts.map((i) => [i.id, i.part]));
   const { seq, base, floating, loose } = placingOrder(asm);
   const typeOf = (m) => (ifaceOf(built, partOf[m.a.inst], m.a.iface) || {}).type || "?";
   const groups = [];

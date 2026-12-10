@@ -1,6 +1,6 @@
 /* DynamiteOrbit.ai — Assemblage : « Poser les vis » on the card of a bolted joint — the screw the joint asks for becomes a part of the project
    and one goes in each hole, held by its geometric mates ; « Retirer les vis » takes them away again. One undoable step each. The model is
-   core/mech_place.js ; the parts, cad/mech_parts.js. */
+   core/mech_place.js ; the parts, cad/mech_parts.js (a wood screw : cad/mech_parts_wood.js). */
 
 import { btn, toast } from "../core/dom.js";
 import { store } from "../core/store.js";
@@ -15,6 +15,7 @@ export function screwButton(id, m, ctx) {
   if (plan.why && /motif de vis|ne demande pas/.test(plan.why)) return null;
   return btn("Poser les vis", (e) => { e.stopPropagation(); if (plan.why) { toast(plan.why, "warn", 7000); return; }
     let r = null; store.commit(`${m.id} : ${plan.points.length} vis ${plan.id} posées`, (p) => { r = applyScrews(p, id, plan, m.id); }, { assembly: id });
-    toast(`${r.ids.length} × ${plan.id} posées, chacune tenue par deux mates (Concentric dans son trou, sa tête sur sa face) : des pièces achetées de la nomenclature. Ctrl + Z pour revenir.`, "success", 7000); },
-    { small: true, icon: "bolt", cls: "screws-put", tip: plan.why || `Poser ${plan.points.length} vis ${plan.id} (longueur tirée de l'empilage et de la prise de filet) : une pièce du commerce de la bibliothèque, une dans chaque trou` });
+    toast(`${r.ids.length} × ${plan.id} posées, chacune tenue par deux mates (Concentric dans son trou, sa tête ${plan.csk ? "affleurante" : "sur sa face"}) : des pièces achetées de la nomenclature${plan.wood ? " et de la liste d'achat, comptées une fois" : ""}. Ctrl + Z pour revenir.`, "success", 7000); },
+    { small: true, icon: "bolt", cls: "screws-put", tip: plan.why || (plan.wood ? `Poser ${plan.points.length} vis à bois ${plan.id} (longueur : l'épaisseur traversée plus 7 × d dans la pièce qui tient la pointe) : la vis de la Quincaillerie, une dans chaque avant-trou, sa tête fraisée affleurante`
+      : `Poser ${plan.points.length} vis ${plan.id} (longueur tirée de l'empilage et de la prise de filet) : une pièce du commerce de la bibliothèque, une dans chaque trou`) });
 }

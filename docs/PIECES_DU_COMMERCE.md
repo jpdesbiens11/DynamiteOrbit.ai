@@ -56,6 +56,9 @@ Sur la fiche d'un joint de motif de vis (onglet **Mates** de l'Assemblage), **«
 4. marque le joint (`placed`) : la nomenclature compte les vis comme pièces, plus comme visserie du joint ; la recherche
    d'interférences ne compte pas le filet d'une vis dans le taraudage de son propre joint.
 
+**Un joint de vis à bois** (v0.373.0) reçoit de même la vis à bois fraisée de la Quincaillerie, au numéro de sa quincaillerie, affleurante
+dans sa fraisure ; voir [BOIS.md](BOIS.md) § 8.
+
 **Une seule étape annulable** ; « Retirer les vis » les enlève, avec leurs mates. Les écrous, les inserts et les rondelles
 d'un joint restent des lignes de la nomenclature, non posés.
 

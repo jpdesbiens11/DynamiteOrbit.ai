@@ -234,6 +234,25 @@ image, les pièces nouvelles montrées pendant qu'elles arrivent, le reste déj�
   des parois, les trois séparateurs) ; la boîte à ustensiles en cinq. Essai : `tests/node/assembly_notice.test.mjs`. **Pas vérifié** :
   l'impression sur une vraie imprimante, Firefox et Safari, une personne qui monte un produit avec la notice seule.
 
+## 8. Les vis à bois posées d'un clic (v0.373.0)
+
+JP, 10 décembre 2026 : « Can I add screws or bolt or nails onscreen easily right now or not? » ; par menu : « Les deux, dans cet ordre ».
+L'usage suivi : la commande « Poser les vis » qui existait pour un motif de vis (Smart Fasteners de SolidWorks, Content Center d'Inventor).
+
+- **Où** : la fiche d'un joint « Wood screw » (Assemblage › Mates) — « Poser les vis », puis « Retirer les vis ». Une étape annulable chacune.
+- **Ce que cela fait** (`screwPlan`, `applyScrews` de `web/js/core/mech_place.js`, le même chemin que les vis à métaux) : la vis que le joint
+  compte déjà — Ø et longueur (épaisseur traversée + 7 × d, la longueur vendue suivante) — devient la **vis à bois fraisée de la Quincaillerie**
+  (`woodScrew` de `cad/mech_parts_wood.js`), **au même numéro** (`WOODSCREW-4x35`) ; une dans chaque avant-trou, **sa tête affleurante dans sa
+  fraisure**, tenue par deux mates géométriques (sa tige Concentric avec le trou de passage, le dessus de sa tête Coincident avec la face) ;
+  elle tourne sur son axe, rien d'autre.
+- **Comptée une fois** : le joint est marqué `placed` — la nomenclature compte les vis comme pièces achetées, plus comme quincaillerie du joint ;
+  la liste d'achat les range au même numéro (un joint posé et un joint qui ne l'est pas s'additionnent) ; **la notice de montage** les remet
+  dans l'étape de leur joint (`unplaced` de `core/assembly_notice.js`) : ni pièce à couper, ni pièce flottante.
+- **Ce qui ne se pose pas, et le dit** : une tête cylindrique (`head: "pan"`) — la Quincaillerie n'a que la tête fraisée ; un tourillon, une
+  rainure, des doigts n'ont pas de vis.
+- Essai : `tests/node/wood_screws_place.test.mjs` — les vingt vis de l'organisateur de tiroir, construites par le noyau, résolues, rien dans la
+  pièce qu'elles traversent. **Pas vérifié** : le filet (non dessiné) ; la vis dans le chant d'un contreplaqué (l'arrachement).
+
 ## À venir
 
 5. Le patron 1:1 en mosaïque.

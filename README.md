@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent soixante-douzième itération (v0.372.0 : les Magasins s'ouvrent au rangement de la maison — roulette pivotante à platine, glissière de tiroir à billes (achetée par paire), patin de meuble adhésif, patère, serre-câble en nylon ; en ligne, le clip à câble adhésif ; cotes d'usage, dites telles, et la charge celle que dit l'emballage).
+> Trois cent soixante-treizième itération (v0.373.0 : « Poser les vis » d'un joint « vis à bois » — la vis à bois fraisée de la Quincaillerie dans chaque avant-trou, tête affleurante, tenue par deux mates et dessinée en 3D ; la nomenclature, la liste d'achat et la notice de montage la comptent une fois ; « Retirer les vis »).
 > Trois cent soixante-quatrième itération (v0.364.0 : en mode Bricoleur, rien d'électrique à créer — ni carte, ni flex, ni harnais, ni busbar — et la Bibliothèque devient la Quincaillerie : le bois du magasin, la quincaillerie du bois, et ce que les exemples demandent). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
