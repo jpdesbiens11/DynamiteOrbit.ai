@@ -108,7 +108,7 @@ dans un STEP (`STEP_READ`). La fiche d'une pièce de bois a ses quatre boutons (
 **Ce qui n'est pas fait** : une entaille à mi-bois (half-lap), un tenon et sa mortaise, une queue d'aronde ; la résistance d'un
 assemblage collé ; une rainure arrêtée dessinée avec le rayon de la fraise à ses bouts.
 
-## 3. Ce qu'on trouve en quincaillerie (v0.360.0)
+## 3. Ce qu'on trouve en quincaillerie (v0.362.0)
 
 **Le bois d'œuvre** (`web/js/cad/wood_stock.js`) : un nom vendu (« 2 × 4 ») donne sa dimension réelle, sèche — un 2 × 4 fait 38 × 89 mm,
 un 1 × 6 fait 19 × 140 mm, un 4 × 4 fait 89 × 89 mm (*Wood Handbook*, Table 6–6, p. 6–11, lue : la norme américaine PS 20, que le tableau
@@ -146,6 +146,34 @@ aucun prix.
 épaisseurs ; les clous de finition, les agrafes, les vis à terrasse ; une vis qui choisit seule sa longueur dans la Bibliothèque (l'assemblage
 « vis à bois » le fait déjà).
 
+## 4. La liste de débit et la liste d'achat (v0.365.0)
+
+L'écran **« Liste d'achat »** (`#/buy/<asm:ID | part:ID>`, `modules/wood_buy.js`), ouvert depuis « Fabriquer » d'une pièce de bois et depuis
+« Bois du magasin » de la Quincaillerie, lit un produit — un assemblage ou une pièce — et écrit deux listes (`core/wood_lists.js`, pur) :
+
+- **la liste de débit** (cut list) : chaque pièce de bois, combien, son épaisseur, sa largeur et sa longueur réelles (son brut `lumber` le long
+  de son axe, sinon la pièce construite), son fil (la longueur se prend le long du fil quand la pièce le dit ; sinon la plus grande cote, et le
+  guide le dit), et ce dans quoi elle se coupe — le bois vendu qui la tient (`lumberFor`) ou le panneau et son épaisseur (« épaisseur non
+  vendue » le dit) ; une pièce imprimée ou achetée n'y est pas ;
+- **la liste d'achat** (shopping list) : le bois d'œuvre rangé dans des longueurs de **8 pi d'abord** (la plus vendue ; plus long seulement
+  pour une pièce plus longue), le plus long d'abord, un **trait de scie de 3,2 mm** après chaque pièce, puis chaque planche ramenée à la
+  longueur vendue la plus courte qui la tient — la chute dite ; les panneaux rangés en bandes en travers d'une feuille de 4 × 8 pi, **le fil
+  d'une pièce qui le dit gardé le long de la feuille**, la dernière feuille ramenée à une demi-feuille ou un quart quand elle y tient —
+  chaque feuille dessinée, sa chute en % ; une pièce découpée au laser compte 0,2 mm de trait ; **la quincaillerie** des assemblages du
+  bois (`hardware` de l'assemblage) et des pièces de la Quincaillerie (`library.mech` d'une famille `wood`), en **paquets d'usage**
+  (`PACKS` : 100 vis ou clous, 50 tourillons…) et la colle en bouteilles ; **N exemplaires** multiplient tout.
+
+**Un prix seulement tapé** : chaque ligne a son champ, le coût et le total suivent ; une ligne sans prix est dite. Exemplaires et prix sont
+gardés dans `project.woodBuy` (ils voyagent avec le produit, `EXCHANGE_KEYS`), une étape annulable chaque fois. Aucun magasin, aucun prix de
+magasin, aucune marque. **Ce qui sort** : la liste de débit et la liste d'achat en CSV, les deux en Word et en PDF au gabarit des documents
+(`core/wood_lists_doc.js`).
+
+**Ce que la liste ne promet pas** : le rangement est une heuristique d'usage — une bonne liste, pas l'optimum, et c'est écrit sur la liste ;
+les bouts d'usine ne sont pas recoupés ; les longueurs, feuilles et paquets sont d'usage, ce que le magasin vend fait foi. **Pas fait** : une
+pièce de bois massif coupée dans une planche plus large qu'elle (deux pièces côte à côte dans un 1 × 12) ; le sens d'une pièce de MDF tournée
+pour mieux ranger est permis, celui d'un contreplaqué qui ne dit pas son fil aussi (« libre ») ; la quincaillerie d'un assemblage collé seul
+(colle) sans joint d'interface n'est pas comptée.
+
 ## Ce que le bois ne promet pas
 
 Hors du bricolage, et dit (WOOD-12) : une pièce de bois qui transmet un mouvement dans un mécanisme, qui porte le secteur (120 V), ou qui
@@ -154,5 +182,5 @@ pièce.
 
 ## À venir
 
-4. La liste de débit et la liste d'achat. 5. Le patron
+5. Le patron
 1:1 en mosaïque. 6. La notice de montage illustrée. 7. Trois exemples fictifs.

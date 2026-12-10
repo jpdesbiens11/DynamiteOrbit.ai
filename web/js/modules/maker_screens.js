@@ -78,6 +78,7 @@ function make(main, args) {
     : el("p", { class: "muted" }, `L'atelier ne la joue pas : ${play.why}. Ses étapes sont dans le fichier « Gamme de fabrication ».`));
   const H = holdsPlain(lastHold(store.project, part.id));
   right.append(el("div", { class: "side-head" }, el("h2", null, "Avant de faire")), el("div", { class: "side-scroll" },
+    ...(part.process === "woodworking" || /^(WOOD-|PLY-|MDF)/.test(part.material || "") ? [el("p", { class: "small" }, "Le bois à acheter, coupé dans les longueurs et les feuilles vendues :"), el("a", { class: "btn", href: `#/buy/part:${enc(part.id)}`, "data-wood-buy-link": "" }, icon("saw"), "Liste d'achat"), el("hr")] : []),
     el("p", { class: `mk-holds ${H.state}` }, el("b", null, `ça tient ? ${H.title}.`)), el("a", { class: "btn", href: `#/check/${enc(part.id)}` }, icon("physics"), "Vérifier"),
     el("p", { class: "small", style: { marginTop: ".8rem" } }, OUTSIDE), el("p", { class: "small" }, el("b", null, YOUTH))));
 }

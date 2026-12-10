@@ -20,6 +20,7 @@ import "./modules/interfaces.js";
 import "./modules/parts.js";
 import "./modules/fab.js";
 import "./modules/maker_screens.js";
+import "./modules/wood_buy.js";
 import "./modules/extrusion.js";
 import "./modules/pcb.js";
 import "./modules/pcba.js";

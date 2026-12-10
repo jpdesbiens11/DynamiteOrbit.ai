@@ -25,5 +25,6 @@ export function woodStoreSection() {
     el("p", { class: "small" }, "Vendu par quarts de pouce, brut puis raboté deux faces : ", Object.entries(HARDWOOD_S2S).filter(([k]) => /\/4$/.test(k)).map(([k, [r, s]]) => `${k} : ${r} → ${s} mm`).join(" · "), "."),
     el("h3", null, "Goujons et colle ", how("usage")),
     el("p", { class: "small" }, `Goujons de ${fmtLen(DOWEL_RODS.L)} de long : Ø ${DOWEL_RODS.d.map((d) => `${FRAC[d.in] || d.in} po (${String(d.mm).replace(".", ",")} mm)`).join(", ")}. Colle à bois (PVA) en bouteilles de ${GLUE_BOTTLES.join(", ")} mL.`),
+    el("p", null, el("a", { class: "btn btn-primary", href: "#/buy", "data-wood-buy-link": "" }, icon("saw"), "Liste d'achat de votre projet"), " — chaque pièce coupée dans ce qui est vendu, la chute dite, la quincaillerie comptée."),
     el("p", { class: "muted small" }, "Aucun magasin ni aucune marque ; aucun prix — un prix se tape soi-même dans la liste d'achat. La quincaillerie (clous, vis, inserts, pentures, équerres, taquets, tourillons) est plus bas, dans « Mécanique du commerce › Wood hardware »."));
 }
