@@ -250,6 +250,9 @@ L'usage suivi : la commande « Poser les vis » qui existait pour un motif de vi
   dans l'étape de leur joint (`unplaced` de `core/assembly_notice.js`) : ni pièce à couper, ni pièce flottante.
 - **Ce qui ne se pose pas, et le dit** : une tête cylindrique (`head: "pan"`) — la Quincaillerie n'a que la tête fraisée ; un tourillon, une
   rainure, des doigts n'ont pas de vis.
+- **Ailleurs qu'un joint** (v0.374.0) : « Fixation » dans les outils de la vue pose une vis à bois, un clou ou un boulon là où l'on touche un
+  trou ou une face — voir [PIECES_DU_COMMERCE.md](PIECES_DU_COMMERCE.md) (« Poser une fixation en touchant un trou »). Un clou se pose ainsi :
+  il n'y a pas d'assemblage cloué.
 - Essai : `tests/node/wood_screws_place.test.mjs` — les vingt vis de l'organisateur de tiroir, construites par le noyau, résolues, rien dans la
   pièce qu'elles traversent. **Pas vérifié** : le filet (non dessiné) ; la vis dans le chant d'un contreplaqué (l'arrachement).
 

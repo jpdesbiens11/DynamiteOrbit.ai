@@ -68,6 +68,34 @@ opposée — à reprendre (signalé). **Vérifié** : chaque taille de chaque fa
 (`tests/node/mech_parts.test.mjs`), les vis posées dans un couvercle sur son socle (`tests/node/mech_place.test.mjs`), dans
 Chromium la bibliothèque, la fiche et « Poser les vis ».
 
+## Poser une fixation en touchant un trou (v0.374.0)
+
+JP, 10 décembre 2026 : « Can I add screws or bolt or nails onscreen easily right now or not? » ; par menu : « Les deux, dans cet ordre ».
+L'usage suivi : la fixation posée sur un trou des modeleurs mécaniques — Smart Fasteners et la Toolbox de SolidWorks, « Place from Content
+Center » d'Inventor, une pièce insérée sur le mate connector d'un trou dans Onshape : choisir la fixation, puis toucher le trou.
+
+- **Où** : Assemblage › outils de la vue › **« Fixation »** (`modules/asm_fasten.js`). Une barre sous la vue : la famille, la taille, la
+  longueur. En **Bricoleur** : vis à bois (métrique, au numéro), clous (commun, à boîte), boulon à carrosserie des Magasins ; dans le
+  **Concepteur**, la visserie ISO aussi (ISO 4762, 10642, 7380, 14581, 14583) — `FASTEN_FAMILIES` de `web/js/core/fasten.js`.
+- **Toucher un trou** (un cylindre intérieur) : la fixation y arrive **déjà matée** — sa tige **Concentric** avec le trou, l'appui de sa
+  tête **Coincident** avec la face plane où le trou débouche **du côté de l'œil** (une tête fraisée : son dessus affleurant) ; il ne lui reste
+  qu'à tourner sur son axe. **Un petit trou s'accroche** sans viser sa paroi : le trou dont l'entrée est à moins de 12 px de la ligne de
+  visée, le plus proche de l'œil (`holeNear`) — l'accroche des modeleurs. Une tige plus grosse que le trou est dite (un avant-trou, ou une
+  autre taille), pas refusée. La pièce où la pointe entre, dans le même axe (`goesInto`), est celle de la fixation : son filet dans un
+  avant-trou n'est pas une interférence.
+- **Toucher une face plane sans trou** : la fixation se pose au point touché, d'équerre, tenue par **un seul Coincident** — elle peut encore
+  glisser sur la face et tourner, et c'est dit ; **la pièce n'est pas percée** (un trou la tiendrait).
+- **Ce qui la tient se lit sur elle** : sa tige (le cylindre extérieur sur Z qui descend le plus bas) et l'appui de sa tête (le plan sur
+  z = 0) sont lus sur la fixation construite par le noyau (`fastenerRefs`), jamais devinés — chaque famille est dessinée ainsi.
+- **Au survol**, la face ou le trou en vert, l'axe de la fixation, et la barre dit comment elle sera tenue ; **un clic ou un toucher la pose :
+  une étape annulable**, et la barre reste ouverte pour la suivante (comme la Toolbox) ; **Échap** ou la croix la ferme. Sur un écran
+  tactile, il n'y a pas de survol : le toucher pose, Ctrl + Z la reprend.
+- **Comptée une fois** : une pièce achetée de la nomenclature et de la liste d'achat ; la notice de montage la met dans une dernière étape,
+  « Poser les fixations » (`core/assembly_notice.js`).
+- Essai : `tests/node/fasten.test.mjs` (le noyau, le solveur, l'organisateur de tiroir). **Vu dans Chromium** : bureau 1440 px et iPhone 13
+  émulé, mode Bricoleur, une vis à bois touchée dans un trou du fond vu de dessous. **Pas vérifié** : un vrai téléphone ; Firefox et Safari ;
+  un trou qui débouche sur une face courbe (dit, non posé) ; un écrou posé en face d'un boulon.
+
 ## Attaches de harnais (v0.328.0)
 
 Deux familles de plus, le groupe « Harness clips » : le **collier de fixation en P** (`pclip`, Ø 4 à 16 mm de toron) et l'**embase de collier

@@ -21,3 +21,4 @@
 /* the bar of the geometric mates, under the view of an assembly (modules/asm_geomate.js) : the mates two chosen elements can make, the deduced one first */
 .geo-bar { position: absolute; left: 50%; bottom: 2.7rem; transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; max-width: min(92%, 46rem); padding: .35rem .55rem; border-radius: .5rem; background: var(--surface); border: 2px solid #ff8a00; box-shadow: var(--shadow-pop); font-size: .84rem; }
 .geo-bar.hidden { display: none; } .geo-bar .sk-icon { width: 1.05rem; height: 1.05rem; } .geo-bar .geo-why { max-width: 34rem; } .geo-bar .geo-dof { flex-basis: 100%; }
+.fasten-bar { border-color: #16a34a; } .fasten-bar select { width: auto; max-width: 15rem; flex: 0 1 auto; margin: 0; padding: .2rem .35rem; font-size: .84rem; }

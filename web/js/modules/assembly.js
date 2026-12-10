@@ -46,6 +46,7 @@ import { nudge } from "../core/guide.js";
 import { mountGeoMate } from "./asm_geomate.js";
 import { ownJoint } from "../core/mech_place.js";
 import { screwButton } from "./asm_screws.js";
+import { mountFasten } from "./asm_fasten.js";
 import { currentMode } from "../core/modes_ui.js";
 
 function render(main, args) {
@@ -68,10 +69,10 @@ function render(main, args) {
     return { sub, spec, name: sub ? sub.name || sub.id : spec ? spec.name || spec.id : inst.asm || inst.part, icon: isSub(inst) ? "assembly" : fam || "part", href: sub ? `#/assembly/${encodeURIComponent(sub.id)}` : spec ? `#/${fam || "parts"}/${encodeURIComponent(spec.id)}` : null }; };
   const keysOf = (iid) => [...vp.viewer.objects.keys()].filter((k) => ownsKey(iid, k));      // a part, or every part of a sub-assembly
   const without = (x, iid) => { x.instances = x.instances.filter((q) => q.id !== iid); x.mates = (x.mates || []).filter((k) => topOf(k.a.inst) !== iid && topOf(k.b.inst) !== iid); };      // an instance leaves with the joints that go through it
-  let geo = null;      // the geometric mates by hand (modules/asm_geomate.js) : the bar under the view, their cards, their labels
+  let geo = null, fasten = null;      // fasten : a screw, a nail or a bolt put where the hand touches (modules/asm_fasten.js) ; geo : the geometric mates by hand (modules/asm_geomate.js) : the bar under the view, their cards, their labels
   const vp = createViewport(view, { name: () => id, explode: true, onSelect: (items) => geo && geo.onSelect(items), explodeScale: () => (st.ctx ? Math.max(20, (st.ctx.bbox[5] - st.ctx.bbox[2] + st.ctx.bbox[3] - st.ctx.bbox[0]) * 0.25) : 50),
     menuFor: (hit) => [...(geo ? geo.viewMenu() : []), ...instMenu(hit && hit.def.data.inst ? topOf(hit.def.data.inst) : null), ...(hit && hit.def.data.inst ? ["—", ...pins.menu(hit)] : [])], onKey: (e) => instKey(e), keys: [["H · I · Maj + H", "Masquer la pièce choisie · l'isoler · tout afficher"], ["Entrée · Suppr", "Ouvrir la pièce choisie · la retirer de l'assemblage"]],
-    onPick: (hit, e) => { if (geo && geo.pick(hit, e)) return true; const iid = hit && hit.def.data.inst ? topOf(hit.def.data.inst) : null; if (iid && isMulti(e)) choose(iid, e); else { st.multi = []; st.anchor = iid; st.sel = iid; } if (iid) st.mate = null; lightSel(); renderLeft(); if (st.sel) { st.tab = "inst"; } renderRight(); overlays(); } });      // a part chosen : no mate on show any more — its handles come back
+    onHover: (hit) => fasten && fasten.hover(hit), onPick: (hit, e) => { if (fasten && fasten.pick(hit)) return true; if (geo && geo.pick(hit, e)) return true; const iid = hit && hit.def.data.inst ? topOf(hit.def.data.inst) : null; if (iid && isMulti(e)) choose(iid, e); else { st.multi = []; st.anchor = iid; st.sel = iid; } if (iid) st.mate = null; lightSel(); renderLeft(); if (st.sel) { st.tab = "inst"; } renderRight(); overlays(); } });      // a part chosen : no mate on show any more — its handles come back
   /* several elements chosen together — Ctrl + click or Shift + click, on the list or on the parts in the view (core/multi_select.js) */
   const lightSel = () => vp.viewer.highlight((st.multi.length ? st.multi : st.sel ? [st.sel] : []).flatMap((i) => keysOf(i)));
   function choose(iid, e) { const order = asm().instances.map((i) => i.id), r = pickStep(st.multi.length ? st.multi : st.sel ? [st.sel] : [], order, iid, modsOf(e), st.anchor ?? st.sel); st.anchor = r.anchor; st.multi = r.ids.length > 1 ? r.ids : []; st.sel = r.ids.includes(iid) ? iid : r.ids[r.ids.length - 1] || null; }
@@ -94,6 +95,7 @@ function render(main, args) {
   /* the part chosen can be moved by hand : a grip in its middle — dragged in front of a compatible interface, it snaps on it (core/asm_snap.js) */
   const mover = mountDrag(vp, { id, ctx: () => st.ctx, selected: () => (st.tab === "inst" && !st.mate ? st.sel : null), name: (iid) => { const i = asm().instances.find((q) => q.id === iid); return i ? what(i).name : iid; },
     quiet: () => { vp.viewer.clearOverlays("turn"); vp.viewer.clearOverlays("turn-live"); }, back: () => turner.draw() });
+  fasten = mountFasten(vp, { id, ctx: () => st.ctx });
   geo = mountGeoMate(vp, { id, ctx: () => st.ctx, name: (iid) => instName(asm(), iid), selectMate: (mid) => selectMate(mid), mate: () => st.mate, inst: () => (st.tab === "inst" && !st.mate ? st.sel : null), frames: () => st.frames });
   /* a STEP dropped on this screen (or picked by its button) becomes a part of the project, its interfaces read and confirmed, placed beside the assembly */
   const takeStep = async (text, name) => { const r = await stepIntoAssembly(id, text, name, { veil: { set: vp.setBusy }, bbox: () => (st.ctx ? st.ctx.bbox : null) }); if (r && r.inst) { st.sel = r.inst; st.multi = []; st.tab = "inst"; st.autoFor = JSON.stringify(asm().instances.map((i) => i.id)); st.fitted = false; } return r; };      // brought in by hand : it waits beside the assembly for the hand to snap it, the automatic mating leaves it
@@ -106,7 +108,7 @@ function render(main, args) {
   const health = () => { const c = st.ctx; return c ? assemblyHealth(c.asm, c.built, Object.fromEntries(store.parts.map((x) => [x.id, x])), c.sol, (st.interference || []).map((r) => ({ a: r.ia, b: r.ib, volume: r.volume }))) : null; };
   const showHealth = () => { const h = health(); if (!h) return; healthChip.textContent = `accouplements : ${h.text}`; healthChip.className = `chip ${h.state === "ok" ? "done" : h.state === "broken" ? "bad" : "warn"}`; healthChip.dataset.tip = h.rows.filter((r) => r.notes.length).map((r) => `${r.id} — ${r.notes.join(" ")}`).join(" · ") || "Chaque joint dit la même chose des deux côtés, et les pièces ne se traversent pas"; };
   const bF = btn("", () => { st.frames = !st.frames; bF.classList.toggle("on", st.frames); overlays(); }, { small: true, icon: "interfaces", tip: "Afficher les interfaces et les mates" });
-  vp.group(bF, btn("Mate", () => geo.arm(), { small: true, icon: "mate", cls: "geo-arm", tip: "Mate géométrique : une face, une arête ou un point de chaque pièce — Coincident, Concentric, Parallel, Perpendicular, Distance, Angle. Ou choisissez-les dans la vue, Ctrl + clic pour le second." }), btn("Interférences", () => checkInterference(), { small: true, icon: "warning", tip: "Chercher les volumes communs entre pièces" }));
+  vp.group(bF, btn("Mate", () => geo.arm(), { small: true, icon: "mate", cls: "geo-arm", tip: "Mate géométrique : une face, une arête ou un point de chaque pièce — Coincident, Concentric, Parallel, Perpendicular, Distance, Angle. Ou choisissez-les dans la vue, Ctrl + clic pour le second." }), btn("Fixation", () => fasten.arm(), { small: true, icon: "bolt", cls: "fasten-arm", tip: "Poser une vis, un clou ou un boulon : choisissez-le, puis touchez un trou ou une face d'une pièce — il s'y pose déjà maté (Concentric dans le trou, la tête sur la face)." }), btn("Interférences", () => checkInterference(), { small: true, icon: "warning", tip: "Chercher les volumes communs entre pièces" }));
 
   const off = store.on("change", (c) => { if (!asm()) { go("#/assembly"); return; } announceLinks(c); renderLeft(); rebuild(); });
   renderLeft(); renderRight(); rebuild(true);
@@ -379,6 +381,7 @@ function render(main, args) {
     return instanceMenu(asm(), iid, name).map((it) => (it && it.act ? { ...it, run: RUN[it.act] } : it));      // one menu, on the line of the list and on the part in the view
   }
   function instKey(e) {
+    if (fasten.key(e)) return;      // Escape : no more fastener to put
     if (geo.key(e)) return;      // Enter with two elements chosen : the mate deduced
     const k = e.key.toLowerCase();
     if (k === "escape" && st.multi.length) { st.multi = []; lightSel(); renderLeft(); }
@@ -443,7 +446,7 @@ function render(main, args) {
 
   app.commands = [{ label: "Assemblage : mater automatiquement", hint: "assemblage", icon: "sparkle", keys: "mate auto assembler", run: () => store.commit(`${id} : mates automatiques`, (p) => autoMate(p.assemblies.find((x) => x.id === id), st.ctx.built, st.ctx.asm), { assembly: id }) },
     { label: "Assemblage : exporter le STEP", hint: "assemblage", icon: "step", keys: "step export", run: exportStep }, { label: "Assemblage : exporter le STL", hint: "assemblage", icon: "stl", keys: "stl export impression 3d prototype maillage", run: exportStl }, { label: "Assemblage : former un sous-assemblage…", hint: "assemblage", icon: "assembly", keys: "sous-assemblage module bloc former grouper niveaux", run: () => formFrom(st.sel ? [st.sel] : []) }, { label: "Assemblage : chercher les interférences", hint: "assemblage", icon: "warning", keys: "interference collision", run: checkInterference }];
-  return () => { off(); pins.dispose(); geo.dispose(); setGuide([]); st.token++; if (stepHook.take === takeStep) stepHook.take = null; vp.dispose(); };
+  return () => { off(); pins.dispose(); geo.dispose(); fasten.dispose(); setGuide([]); st.token++; if (stepHook.take === takeStep) stepHook.take = null; vp.dispose(); };
 }
 
 registerModule({ key: "assembly", label: "Assemblage", icon: "assembly", tip: "Les pièces se matent par leurs interfaces ; mates liés, éclaté, BOM, interférences", render });

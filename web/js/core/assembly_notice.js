@@ -31,6 +31,8 @@ export function unplaced(asm) {
   return { ...asm, instances: asm.instances.filter((i) => !gone.has(i.id)), mates: (asm.mates || []).map((m) => { if (!m.placed) return m; const { placed, ...rest } = m; void placed; return rest; }),
     geomates: (asm.geomates || []).filter((g) => !gone.has(g.a.inst) && !gone.has(g.b.inst)) };
 }
+/** The fasteners put by a touch (core/fasten.js) : { part: qty } — they go in a last step of their own. */
+const touchedOf = (asm) => { const c = new Map(); for (const i of asm.instances || []) if (i.fastener && i.fastener.touched) c.set(i.part, (c.get(i.part) || 0) + 1); return c; };
 /** The order of placing : the base, then each joint whose one end is already placed, in the order of the joints. → { seq, base, floating } */
 export function placingOrder(asm) {
   const insts = asm.instances || [], base = (insts.find((i) => i.fixed) || insts[0] || {}).id;
@@ -87,9 +89,12 @@ export function noticeOf(asm0, built, o = {}) {
     "Une étape regroupe les assemblages qui se suivent et font la même chose. La quincaillerie d'une étape est celle de ses assemblages, comptée par l'outil.",
     "L'outil ne dit pas le temps de séchage d'une colle, le couple de serrage, ni ce qui n'est pas un assemblage du modèle.",
   ];
+  const touched = touchedOf(asm0);
+  if (touched.size) { const rows = [...touched].map(([id, qty]) => ({ id, name: nameOf(id), qty, kind: "screw" }));
+    steps.push({ n: steps.length + 1, type: "fastener", arrive: true, title: "Poser les fixations", how: ["Percer d'abord là où la pièce n'a pas de trou (l'outil ne le perce pas).", ...rows.map((h) => `${h.qty} × ${h.name}`)], hardware: rows, mates: [], fresh: [], shown: [...(steps.length ? steps[steps.length - 1].shown : base ? [base] : [])] }); }
   if (floating.length) notes.push(`Pas dans la notice, faute d'un assemblage qui la tienne : ${floating.join(", ")}.`);
   if (loose.length) notes.push(`Accouplements entre pièces qui ne tiennent pas à la base : ${loose.join(", ")}.`);
-  return { base, need: { parts: [...counts].map(([id, qty]) => ({ id, name: nameOf(id), qty })), hardware: hardware(asm, built), tools: [...tools, ...ALWAYS] }, steps, notes, floating };
+  return { base, need: { parts: [...counts].map(([id, qty]) => ({ id, name: nameOf(id), qty })), hardware: [...hardware(asm, built), ...[...touched].map(([id, qty]) => ({ id, name: nameOf(id), qty, kind: "screw" }))], tools: [...tools, ...ALWAYS] }, steps, notes, floating };
 }
 
 /** The document (Word and PDF : core/docx.js, core/pdfdoc.js). pics : { cover, steps: [jpeg data URL per step] } ; size : [w, h] of the pictures. */

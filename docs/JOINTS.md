@@ -221,6 +221,14 @@ le genre (les genres que la paire permet), **Aligned / Anti-aligned**, la valeur
 copie naît à Off) ou on le supprime. Le même menu au clic droit sur la fiche et sur sa ligne de l'arbre des
 accouplements (le volet de gauche le range avec les joints, par état). Un clic allume ses deux éléments dans la vue.
 
+### Des mates écrits pour la main : vis posées, fixation touchée
+
+Deux commandes écrivent des mates géométriques à la place de la main, en une étape annulable : **« Poser les vis »** d'un joint de motif
+de vis ou de vis à bois (`core/mech_place.js` — deux mates par vis : Concentric dans son trou, la tête sur sa face ; v0.373.0 pour la vis à
+bois) et **« Fixation »** des outils de la vue (`core/fasten.js`, v0.374.0 — une vis, un clou ou un boulon touché dans un trou : les mêmes
+deux mates ; sur une face sans trou : un seul Coincident, et ce qui reste libre est dit). Ce sont des mates comme les autres : la fiche, le
+On / Off, la suppression. Voir [PIECES_DU_COMMERCE.md](PIECES_DU_COMMERCE.md).
+
 ### Ce qui reste libre se montre, et se règle
 
 Le solveur (`web/js/core/geo_solve.js`) place la pièce pour que ses mates tiennent en la déplaçant **le moins possible**
