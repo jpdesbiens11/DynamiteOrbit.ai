@@ -52,12 +52,13 @@ const SHAPES = [
   { type: "fit", side: "B", icon: "drill", name: "Alésage d'ajustement", title: "Je reçois un arbre", text: "Un alésage ajusté qui centre le voisin." },
   { type: "cutout", side: "A", icon: "section", name: "Ouverture", title: "Je laisse passer…", text: "Une ouverture : connecteur, câble, afficheur, évent." },
   { type: "pins", side: "A", icon: "ruler", name: "Goupilles de positionnement", title: "Je me positionne par goupilles", text: "Deux goupilles donnent la position exacte." },
-  { type: "rail", side: "B", icon: "minus", name: "Glissière", title: "Je guide une carte", text: "Une rainure où glisse le bord d'un PCB ou d'une tôle." },
+  { type: "rail", side: "B", icon: "minus", name: "Glissière", title: "Je guide une carte", text: "Une rainure où glisse le bord d'un PCB ou d'une tôle.",
+    maker: { title: "Je guide un panneau qui glisse", text: "Une rainure où glisse un couvercle, une tablette ou un panneau mince." } },
   { type: "weld", side: "A", icon: "power", name: "Soudure", title: "Je me soude sur…", text: "Liaison électrique permanente : laser, résistance, ultrasons ou fils câblés (wirebonding)." },
   { type: "contact", side: "A", icon: "power", name: "Contact à pression", title: "Je fais contact par pression", params: { form: "cone", gap: 0.5, base: "Cu" }, text: "Des bossages en pointe, des lames à ressort ou une bande de lamelles entre deux plages planes de busbar : du signal à la puissance." },
 ];
-/** The shapes a mode offers : the Bricoleur, no electrical bond (core/modes.js MAKER_HIDE). */
-const shapesShown = () => SHAPES.filter((s) => offers(currentMode(), "ifaces", s.type));
+/** The shapes a mode offers : the Bricoleur, no electrical bond (core/modes.js MAKER_HIDE), and a shape said in its words where it has them (`maker`). */
+const shapesShown = () => { const m = currentMode(); return SHAPES.filter((s) => offers(m, "ifaces", s.type)).map((s) => (m === "maker" && s.maker ? { ...s, ...s.maker } : s)); };      // maker : its words in the Bricoleur
 const OPPOSITE = { "+Z": "-Z", "-Z": "+Z", "+X": "-X", "-X": "+X", "+Y": "-Y", "-Y": "+Y" };
 /* a length of the brief is kept in millimetres ; its field shows and takes the unit chosen (core/units.js). A count, a current, a voltage are what they are. */
 const COUNTS = new Set(["n", "nx", "ny", "i", "u"]), inMm = (v) => fromShown(v, "mm", getUnits()), mmShown = (v) => fieldValue(v, "mm", getUnits()), mmLabel = (label) => (converts("mm", getUnits()) ? `${label.replace(/ \(mm\)$/, "")} (${shownUnit("mm", getUnits())})` : label);

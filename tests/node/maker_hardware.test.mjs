@@ -35,3 +35,17 @@ test("a family enters the Quincaillerie with its example", () => {
   assert.equal(makerHardware(MECH_FAMILIES, { x: { part: () => ({ id: "X", library: { mech: fam } }) } }).has(fam), true);
   assert.equal(makerHardware(MECH_FAMILIES, { y: { uses: [fam] } }).has(fam), true);
 });
+
+test("the interfaces offered step by step in the Bricoleur never speak of a PCB or an electronic board", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../../web/js/modules/shop.js", import.meta.url), "utf8");
+  const block = src.slice(src.indexOf("const SHAPES = ["), src.indexOf("];", src.indexOf("const SHAPES = [")));
+  const shapes = block.split(/\n  \{ type: /).slice(1);
+  assert.ok(shapes.length >= 10, "the shapes are read");
+  const str = (s, k) => (s.match(new RegExp(`\\b${k}: "([^"]*)"`)) || [])[1] || "";
+  for (const s of shapes) {
+    const type = s.match(/^"([^"]+)"/)[1]; if (!offers("maker", "ifaces", type)) continue;
+    const mk = s.includes("maker: {") ? s.slice(s.indexOf("maker: {")) : null, words = mk ? `${str(mk, "title")} ${str(mk, "text")}` : `${str(s, "title")} ${str(s, "text")}`;
+    assert.doesNotMatch(words, /\bPCB\b|\bcartes?\b/i, `${type} : « ${words} » in the Bricoleur`);
+  }
+});
