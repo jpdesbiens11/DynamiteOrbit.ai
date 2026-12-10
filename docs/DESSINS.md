@@ -268,3 +268,30 @@ porte le nom de la variante. Numéro de pièce, révision et classes de cotes re
 - Le dessin natif envoyé à Onshape reste au format A3 ; seul le PDF est en tabloïd.
 - Un assemblage qui contient des sous-assemblages ([SOUS_ASSEMBLAGES.md](SOUS_ASSEMBLAGES.md)) est dessiné avec toutes ses
   pièces, à plat : pas de ligne « sous-assemblage » dans son tableau, pas de bulle propre au bloc.
+
+
+## Toutes les distances cotées : la cotation en ordonnées
+
+> JP, 10 décembre 2026 : « Attention aux cotes de dimension pour coter toutes les distances, ton exemple de support à vélo
+> n'a pas toutes les cotes internes des crochets. »
+
+Avant v0.361.0, un dessin cotait les dimensions hors tout, les motifs de vis, les trous (au tableau) et les paramètres d'un
+rectangle ; les sommets d'un profil polygonal (`profile.poly`), le centre d'un cercle découpé et une entaille à cotes fixes
+n'avaient aucune cote. `web/js/draw/profile_dims.js` les trouve tous, vue par vue (`XY` → dessus, `XZ` → face, `YZ` →
+droite ; une poche sur la face ±Z → dessus) :
+
+- **chaque position** distincte, depuis l'arête de référence de la vue (le minimum de la boîte englobante, le « 0 »), une
+  fois par vue ; l'arête opposée est la cote hors tout, déjà donnée ;
+- **les rayons** d'un profil et **les diamètres** d'un cercle, par une note de repère groupée : « 3× R 3 », « 2× Ø 5.5 THRU » ;
+- **une suite d'entailles** de même taille (une poche dont un côté fait 3 mm ou moins) : la position de son axe, et une seule
+  note pour sa taille, « 23× 1 × 6 » (ce que la pièce en garde).
+
+`web/js/draw/ordinate.js` les dessine en **cotation en ordonnées** (ASME Y14.5) : une rangée hors de la vue — sous la vue
+de face et la vue de droite, entre la vue de dessus et la vue de face, à gauche de la vue de face, à droite de la vue de
+droite —, au-delà des rangées des autres cotes ; chaque distance au bout de sa ligne d'attache, le zéro écrit ; deux textes
+qui se toucheraient s'écartent le long de la rangée et leur ligne d'attache fait un crochet. La mise en page réserve 16 mm
+pour chaque rangée. Les cotes en ordonnées ne portent pas de bulle : elles sont dans la liste des cotes de l'écran.
+
+**Ce qui n'est pas coté par là** : un profil fait d'arcs (`path`), une poche sur une autre face que ±Z, un rectangle de
+paramètres (coté par son paramètre, comme avant). Vu dans Chromium sur le crochet de vélo, le support de manette et le
+gabarit de fentes de frettes (`tests/node/profile_dims.test.mjs`).
