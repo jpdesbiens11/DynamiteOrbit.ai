@@ -90,6 +90,8 @@ The platform builds the solid, picks the commercial size to buy, writes the rout
     | "bar_flat"  {"w","h","L"}            flat or square bar; runs along X ("axis":"Y"|"Z" to change)
     | "bar_round" {"d","L"}                round bar, centred on its axis, Z by default — the stock of turned parts
     | "tube_round" {"d","t","L"} | "tube_rect" {"w","h","t","L"} | "angle" {"a","b","t","L"}     // commercial sections
+    | "lumber"    {"w","h","L"}            store lumber (2x4 = 38 x 89 mm actual, Wood Handbook Table 6-6), crosscut to length; runs along X
+    | "sheet" of a wood panel                plywood or MDF in its sold thicknesses (birch plywood 3 4 6 9 12 15 18)
     | "profile"   {"profile":P,"L"}        custom extruded section
     | "print"     {}                       additive: no blank, the features below ADD the material
     | "molded"    {}                       moulded (injection, die casting, gravity casting): no blank either

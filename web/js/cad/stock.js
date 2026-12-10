@@ -9,6 +9,7 @@
 
 import { SHEET_GAUGES, PCB_THICKNESS } from "./standards.js";
 import { sheetSeries, sheetWord } from "./special_processes.js";
+import { lumberFor, lengthFor } from "./wood_stock.js";
 
 export const PLATE_THICKNESS = [3, 4, 5, 6, 8, 10, 12, 15, 16, 20, 25, 30, 35, 40, 50, 60, 80, 100];
 export const ROUND_BARS = [4, 5, 6, 8, 10, 12, 14, 15, 16, 18, 20, 22, 25, 28, 30, 32, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100, 110, 120, 130, 150];
@@ -34,7 +35,7 @@ export const STOCK_FORMS = {
     processes: ["cnc_milling", "laser_cut"], flat: true, features: (s) => [{ op: "box", size: [s.L, s.W, s.t ?? s.H] }],
     raw: (s, a) => flatRaw("Plaque", s, s.t ?? s.H, PLATE_THICKNESS, a, true) },
   sheet: { label: "Sheet", fr: "Tôle ou feuille", icon: "sheet", hint: "Tôle, feuille isolante, stratifié ou plaque mince découpés au laser de précision ; l'épaisseur reste celle du brut.", dims: [["L", "Longueur"], ["W", "Largeur"], ["t", "Épaisseur"]],
-    processes: ["sheet_metal", "laser_cut"], flat: true, features: (s) => [{ op: "box", size: [s.L, s.W, s.t] }],
+    processes: ["sheet_metal", "laser_cut", "woodworking"], flat: true, features: (s) => [{ op: "box", size: [s.L, s.W, s.t] }],
     raw: (s, a, mat) => flatRaw(sheetWord(mat), s, s.t, mat ? sheetSeries(mat) : SHEET_GAUGES, 0, false) },
   block: { label: "Sawn block", fr: "Bloc scié", icon: "block", hint: "Bloc débité dans une plaque épaisse ou un méplat, usiné sur plusieurs faces.", dims: [["L", "Longueur"], ["W", "Largeur"], ["H", "Hauteur"]],
     processes: ["cnc_milling"], features: (s) => [{ op: "box", size: [s.L, s.W, s.H ?? s.t] }],
@@ -70,6 +71,16 @@ export const STOCK_FORMS = {
     raw(s, a) { const ok = isStd(ANGLE_LEGS, s.a) && isStd(ANGLE_LEGS, s.b) && isStd(ANGLE_THICKNESS, s.t), L = s.L + a;
       return { label: `Cornière ${f1(s.a)} × ${f1(s.b)} × ${f1(s.t)} mm, coupée à ${f1(L)} mm`, size: { a: s.a, b: s.b, t: s.t, L }, volume: (s.a + s.b - s.t) * s.t * L, exact: ok, standard: ok,
         advice: ok ? [] : [`Cornière ${f1(s.a)} × ${f1(s.b)} × ${f1(s.t)} mm hors série. Correctif : ailes ${ANGLE_LEGS.join(", ")} mm, épaisseurs ${ANGLE_THICKNESS.join(", ")} mm — sinon usiner dans un bloc.`] }; } },
+  lumber: { label: "Lumber", fr: "Bois d'œuvre", icon: "saw", hint: "Planche ou bois de charpente du commerce (1 × 4, 2 × 4…), tronçonné à longueur : la section est celle du magasin (Wood Handbook, Table 6–6).", dims: [["w", "Largeur de section"], ["h", "Épaisseur de section"], ["L", "Longueur"]],
+    processes: ["woodworking"], features: (s) => [{ op: "box", size: boxAlong(axisOf(s, "X"), s.w, s.h, s.L) }],
+    raw(s, a) {
+      const p = lumberFor(s.w, s.h), L = s.L + a;
+      if (!p) return { label: `Section ${f1(s.w)} × ${f1(s.h)} mm : plus grosse que le bois vendu, à coller en lamellé`, size: { w: s.w, h: s.h, L }, volume: s.w * s.h * L, exact: false, standard: false,
+        advice: [`Aucune pièce vendue ne fait ${f1(s.w)} × ${f1(s.h)} mm (la plus grosse : 4 × 4, 89 × 89 mm, ou 2 × 12, 38 × 286 mm). Correctif : coller deux pièces, ou réduire la section.`] };
+      const buy = lengthFor(p.name, L), advice = [...p.advice];
+      if (buy === null) advice.push(`Longueur ${f1(L)} mm : plus longue que les ${p.name.replace("x", " × ")} vendus (16 pi au plus). Correctif : aboutez deux pièces, ou réduisez.`);
+      return { label: `${p.name.replace("x", " × ")} (${p.t} × ${p.w} mm réels), tronçonné à ${f1(L)} mm${buy ? ` dans une longueur de ${Math.round(buy / 304.8)} pi (${Math.round(buy)} mm)` : ""}`, size: { w: p.w, h: p.t, L, buy }, volume: p.t * p.w * L, exact: p.exact && buy !== null, standard: true, advice };
+    } },
   profile: { label: "Custom profile (extrusion)", fr: "Profilé sur mesure", icon: "extrusion", hint: "Section extrudée dessinée pour la pièce (filière dédiée).", dims: [["L", "Longueur"]], processes: ["extrusion_al", "extrusion_plastic"],
     features: (s) => [{ op: "extrude", profile: s.profile, plane: PLANE_OF[axisOf(s, "X")], length: s.L }],
     raw(s, a) { return { label: `Profilé sur mesure, coupé à ${f1(s.L + a)} mm`, size: { L: s.L + a }, volume: null, exact: true, standard: false, advice: [] }; } },
@@ -110,7 +121,7 @@ export function stockFacts(stock, process, materialId) {
     if (k === "H" && typeof stock.t === "number") continue;
     throw new Error(`stock.${k} doit être un nombre positif (reçu ${JSON.stringify(stock[k])}).`);
   }
-  const cutClean = process === "laser_cut" || process === "sheet_metal" || process === "pcb";
+  const cutClean = process === "laser_cut" || process === "sheet_metal" || process === "pcb" || process === "woodworking";      // wood : crosscut to length, the faces of the store kept
   const a = typeof stock.allowance === "number" ? stock.allowance : (cutClean || form.additive ? 0 : form.flat || stock.form === "block" ? 2 : 2);
   const raw = form.raw(stock, a, materialId);
   return { form: stock.form, formName: form.label, label: raw.label, raw: raw.size, rawVolume: raw.volume, exact: raw.exact, standard: raw.standard, allowance: a, advice: raw.advice, additive: !!form.additive };

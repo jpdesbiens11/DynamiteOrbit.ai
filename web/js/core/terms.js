@@ -31,6 +31,7 @@ import { STEP_WORDS } from "./step_interfaces.js";
 import { GEO_KINDS, ALIGN } from "./geo_mates.js";
 import { MECH_FAMILIES } from "../cad/mech_parts.js";
 import { WOOD_TERMS } from "../cad/wood.js";
+import { STOCK_TERMS } from "../cad/wood_stock.js";
 import { DRIVE_KINDS } from "../cad/interfaces.js";
 import { RELATION_KINDS, TORQUE_MEANS } from "./drive_chain.js";
 import { LCA_TERMS, STAGES as LCA_STAGES } from "./lca.js";
@@ -149,7 +150,7 @@ export function glossary() {
   all("electrical", NATURES, "nature d'un essai de laboratoire"); all("electrical", INSTRUMENTS, "instrument du laboratoire");
   for (const [en, fr, note] of LAB_TERMS) add("electrical", en, fr, note);
   for (const [en, fr, note] of HARNESS_TERMS) add("electrical", en, fr, note);
-  for (const [en, fr, note] of WOOD_TERMS) add("process", en, fr, note);
+  for (const [en, fr, note] of [...WOOD_TERMS, ...STOCK_TERMS]) add("process", en, fr, note);
   all("operation", MARK_PROCESSES, "procédé de marquage d'une pièce"); all("operation", MARK_ICONS, "pictogramme d'un marquage"); all("operation", WINDOW_TINTS, "fenêtre d'une façade imprimée");
   for (const f of FIELD) add("electrical", f.en, f.fr, "appareil du système, sur la table du labo");      // pcba/lab_field.js
   for (const [en, fr, note] of ECAD_TERMS) add("electrical", en, fr, note);      // a board made elsewhere (pcba/ecad.js)

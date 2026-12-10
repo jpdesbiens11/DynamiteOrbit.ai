@@ -17,6 +17,7 @@ import { thermalPadPart } from "../core/busbar_lam.js";
 import { connectorPictures, cellPicture, livePreview } from "./library_preview.js";
 import { SHAPE_WORDS } from "../core/connector_shapes.js";
 import { mechSection } from "./mech_library.js";
+import { woodStoreSection } from "./wood_store.js";
 
 /* a colour per kind of connector, the low-voltage ones in cool colours, the high-voltage ones in warm ones */
 const KIND_COLOR = { "wire-to-board": "#3d86e6", "wire-to-wire": "#25ad9f", "board-to-board": "#8a7df0", circular: "#22b8cf", ffc: "#e9708f", "terminal-block": "#a0744c", hv: "#ee8a32", power: "#e8554b", msd: "#d9480f" };
@@ -83,6 +84,7 @@ function render(main) {
       el("div", null, el("label", { class: "check" }, el("input", { type: "checkbox", checked: filter.sealed, onChange: set("sealed") }), "Étanche"), el("label", { class: "check" }, el("input", { type: "checkbox", checked: filter.hvil, onChange: set("hvil") }), "Interverrouillage (HVIL)"))),
       el("p", { class: "muted small" }, "Valeurs nominales publiées par les fabricants, par contact, à la condition indiquée : elles se déclassent avec le nombre de pôles, le fil et la température. « lu » : relevé sur la fiche ; « extrait » : vu en extrait seulement. La fiche de la référence achetée fait foi."));
     const sections = [bar];
+    if (!filter.domain) sections.push(woodStoreSection());      // the lumber, panels, rods and glue a store sells (modules/wood_store.js)
     if (!filter.domain) sections.push(mechSection({ asm: (store.project.assemblies[0] || {}).id || null, done: (id) => go(`#/parts/${encodeURIComponent(id)}`) }));      // the commercial mechanical parts (modules/mech_library.js)
     if (filter.domain !== "cells") { const kinds = Object.keys(KIND_COLOR).filter((k) => list.some((c) => c.kind === k)), chip = (t, tip) => el("span", { class: "chip", "data-tip": tip || null }, t);
       sections.push(el("section", { class: "card" }, el("h2", null, "Connecteurs ", el("small", { class: "muted" }, `${list.length} famille(s), par genre ; dans chaque genre, la plus petite qui convient d'abord`)),

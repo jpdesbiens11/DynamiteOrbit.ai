@@ -17,8 +17,12 @@ export function silhouette(fam, size, length, w = 120, h = 120) {
     const cut = f.mode === "cut";
     if (f.op === "revolve" && f.profile.poly) for (const s of [1, -1]) { const pts = f.profile.poly.map(([r, z]) => [s * r, z]); pts.forEach(([x, z]) => grow(x, z)); shapes.push({ pts, cut }); }
     else if (f.op === "revolve" && f.profile.circle) { const [r, z, d] = f.profile.circle; for (const s of [1, -1]) { const c = [s * r, z]; grow(c[0] - d / 2, z - d / 2); grow(c[0] + d / 2, z + d / 2); shapes.push({ circle: [c[0], z, d / 2], cut }); } }
-    else if (f.op === "extrude") { const xs = f.profile.poly.map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = f.at, z1 = f.at + f.length; grow(x0, z0); grow(x1, z1); shapes.push({ pts: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], cut }); }
-    else if (f.op === "cylinder") { const r = f.d / 2, z0 = f.at[2], z1 = z0 + f.h; if (!cut) { grow(-r, z0); grow(r, z1); } shapes.push({ pts: [[-r, z0], [r, z0], [r, z1], [-r, z1]], cut }); }
+    else if (f.op === "extrude" && f.plane === "YZ") { const c = ((f.profile.outer || f.profile).circle) || [0, 0, 0], x0 = f.at, x1 = f.at + f.length, z0 = c[1] - c[2] / 2, z1 = c[1] + c[2] / 2; if (!cut) { grow(x0, z0); grow(x1, z1); } shapes.push({ pts: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], cut }); }      // a loop along X (P-clip)
+    else if (f.op === "extrude" && f.profile.poly) { const xs = f.profile.poly.map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = f.at, z1 = f.at + f.length; grow(x0, z0); grow(x1, z1); shapes.push({ pts: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], cut }); }
+    else if (f.op === "cylinder" && f.axis === "Y") { const [x, , z] = f.at; if (!cut) { grow(x - f.d / 2, z - f.d / 2); grow(x + f.d / 2, z + f.d / 2); } shapes.push({ circle: [x, z, f.d / 2], cut }); }
+    else if (f.op === "cylinder") { const r = f.d / 2, [cx0, , cz0] = f.at, along = f.axis === "X", x0 = along ? cx0 : cx0 - r, x1 = along ? cx0 + f.h : cx0 + r, z0 = along ? cz0 - r : cz0, z1 = along ? cz0 + r : cz0 + f.h;
+      if (!cut) { grow(x0, z0); grow(x1, z1); } shapes.push({ pts: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], cut }); }
+    else if (f.op === "box") { const [x0, , z0] = f.at || [0, 0, 0], x1 = x0 + f.size[0], z1 = z0 + f.size[2]; if (!cut) { grow(x0, z0); grow(x1, z1); } shapes.push({ pts: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], cut }); }
   }
   const span = Math.max(box[2] - box[0], box[3] - box[1]) * 1.1 || 1, cx = (box[0] + box[2]) / 2, cz = (box[1] + box[3]) / 2, k = Math.min(w, h) / span, X = (x) => w / 2 + (x - cx) * k, Z = (z) => h / 2 - (z - cz) * k;
   return svg("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, class: "mech-sil", role: "img", "aria-label": `Vue de côté : ${designation(fam, size, length)}` },
@@ -34,9 +38,9 @@ export function addMech(fam, o = {}) {
   const pick = () => { const L = extentOf(F, st.size); if (L.length && !L.includes(st.length)) st.length = L[Math.min(2, L.length - 1)]; if (!L.length) st.length = null; };
   pick();
   const view = el("div", { class: "mech-view" }), info = el("p", { class: "muted small" }), lenSel = el("select", { "aria-label": F.shape === "oring" ? "Diamètre intérieur" : "Longueur", onChange: (e) => { st.length = Number(e.target.value); draw(); } });
-  const sizeSel = el("select", { "aria-label": "Taille", onChange: (e) => { st.size = e.target.value; pick(); draw(); } }, sizes.map((s) => el("option", { value: s, selected: s === st.size }, s)));
+  const sizeSel = el("select", { "aria-label": "Taille", onChange: (e) => { st.size = e.target.value; pick(); draw(); } }, sizes.map((s) => el("option", { value: s, selected: s === st.size }, s.replace(/^(\d+(?:\.\d+)?)in$/, "$1 po").replace(/^(\d+(?:\.\d+)?)mm$/, "$1 mm"))));
   function draw() {
-    const L = extentOf(F, st.size); lenSel.replaceChildren(...L.map((l) => el("option", { value: l, selected: l === st.length }, fr(l)))); lenSel.closest("label") && (lenSel.closest("label").hidden = !L.length);
+    const L = extentOf(F, st.size); lenSel.replaceChildren(...L.map((l) => el("option", { value: l, selected: l === st.length }, fr(l)))); { const box = lenSel.closest(".field, label"); if (box) box.style.display = L.length ? "" : "none"; }
     view.replaceChildren(silhouette(fam, st.size, st.length, 160, 140));
     info.textContent = `${designation(fam, st.size, st.length)} — numéro ${mechId(fam, st.size, st.length)}${store.part(mechId(fam, st.size, st.length)) ? " (déjà dans le projet : la même pièce est reprise)" : ""}.`;
   }
@@ -57,7 +61,7 @@ function create(fam, st, o) {
 }
 /** The families, by group : one card each — its silhouette, its name in the trade and in French, its standard, how its dimensions were checked. o : { asm, done } */
 export function mechSection(o = {}) {
-  return el("section", { class: "card", "data-mech-library": "" }, el("h2", null, "Mécanique du commerce ", el("small", { class: "muted" }, "vis, écrous, rondelles, inserts, entretoises, goupilles, roulements, joints, circlips, passages, pieds")),
+  return el("section", { class: "card", "data-mech-library": "" }, el("h2", null, "Mécanique du commerce ", el("small", { class: "muted" }, "vis, écrous, rondelles, inserts, entretoises, goupilles, roulements, joints, circlips, passages, pieds, quincaillerie du bois")),
     el("p", { class: "muted small" }, "Faites par la plateforme d'après les cotes de leur norme : chaque famille dit lesquelles ont été comparées à une page publique (« cotes lues ») et lesquelles restent à vérifier. Le filet n'est pas dessiné. Une vis d'un joint de motif de vis se pose aussi d'un clic, depuis la fiche du joint dans l'Assemblage."),
     ...MECH_GROUPS.map((g) => { const fams = Object.entries(MECH_FAMILIES).filter(([, F]) => F.group === g.id); return el("section", { class: "lib-group", style: `--dom:${g.color}`, "data-mech-group": g.id },
       el("header", { class: "lib-group-head" }, icon(g.icon), el("b", null, g.label), el("small", null, g.fr), el("span", { class: "lib-count" }, String(fams.length))),
