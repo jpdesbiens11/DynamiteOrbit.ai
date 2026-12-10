@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent soixante-dixième itération (v0.370.0 : les Magasins s'ouvrent aux loisirs — dans le rayon de la quincaillerie, le crochet à vélo, le piton à œil, la pince pour manche d'outil, le support mural de guitare ; en ligne, le mousqueton de rangement (pas pour l'escalade) et l'attache auto-agrippante ; faits par l'outil, cotes d'usage dites telles, aucun magasin, aucun lien, aucun prix ; chacun dit ce qu'il ne doit jamais tenir).
+> Trois cent soixante et onzième itération (v0.371.0 : le Bricoleur sur un téléphone — sous 760 px, la vue 3D prend toute la largeur, les volets s'ouvrent par-dessus elle par un bouton sur leur bord, choisir une pièce ouvre sa fiche ; la barre du haut tient dans l'écran, ses outils derrière « Plus » ; deux doigts pincent et déplacent la vue ; sous 1100 px, le volet de droite s'ouvre aussi en tiroir).
 > Trois cent soixante-quatrième itération (v0.364.0 : en mode Bricoleur, rien d'électrique à créer — ni carte, ni flex, ni harnais, ni busbar — et la Bibliothèque devient la Quincaillerie : le bois du magasin, la quincaillerie du bois, et ce que les exemples demandent). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*

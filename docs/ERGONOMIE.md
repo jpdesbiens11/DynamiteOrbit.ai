@@ -490,7 +490,42 @@ la page**, et un volet de droite qui apparaît après coup reçoit la sienne.
 
 **Ce qu'un nouvel écran doit faire : rien.** Un `.studio` avec son `aside.side`, et un `aside.side.right` pour le
 volet de droite. Un essai tient que tout écran qui a des volets les bâtit dans un studio (`tests/node/panes.test.mjs`).
-Non essayé : au toucher ; sous 1100 px de large le volet de droite est caché d'office, comme avant.
+Sous 1100 px de large, voir la section suivante : les volets deviennent des tiroirs.
+
+## Un écran étroit : les volets deviennent des tiroirs (v0.371.0)
+
+*JP, 10 décembre 2026 : « I don't see the assembly in the browser on my mobile phone. The right pane don't show on a
+phone to open parts. I want to use the rangement pour tiroir en ligne ».*
+
+**Ce qui manquait.** Vu dans Chromium sur un iPhone 13 émulé : le volet de gauche prenait 300 px et laissait 90 px à
+la vue 3D ; le volet de droite était caché sous 1100 px, sans rien pour l'ouvrir — la fiche d'une pièce était
+inaccessible ; la barre du haut faisait 1174 px pour un écran de 390 ; un doigt sur la vue faisait défiler la page.
+
+**Usage établi.** Le *navigation drawer* et la *side sheet* des interfaces de téléphone (Material Design) ; le menu
+« plus » (*overflow menu*) d'une barre trop longue ; le pincement à deux doigts d'une carte ou d'une visionneuse 3D.
+
+**Ce que l'on voit.**
+- **Sous 760 px** (un téléphone, debout ou couché) : la vue prend toute la largeur ; chaque volet s'ouvre **par-dessus
+  la vue** par un bouton sur son bord (44 × 56 px, toujours visible), un voile derrière ; le même bouton, un toucher
+  sur le voile, Échap ou un glissé vers le bord le referme ; le focus entre dans le volet et revient d'où il venait ;
+  un seul volet à la fois. **Choisir une ligne dans le volet de gauche** (une pièce de l'assemblage, une opération)
+  ferme celui-ci et ouvre le volet de droite, où est sa fiche.
+- **De 761 à 1100 px** (une tablette) : le volet de gauche garde sa bordure ; celui de droite est un tiroir.
+- **La barre du haut** tient dans l'écran : le logo, la pastille de la version, les onglets en pictogrammes (ils
+  défilent de côté s'il le faut ; le menu d'un groupe s'ouvre sur toute la largeur), et **« Plus »** (☰), qui ouvre les
+  outils — le mode, annuler, le projet, le compte, la nouveauté, le guide, l'aide ; Échap ou un toucher ailleurs le ferme.
+- **La vue 3D au doigt** : un doigt tourne la vue (comme la souris) ; deux doigts **pincent** pour zoomer autour de leur
+  milieu et **se déplacent ensemble** pour faire glisser la vue (`core/view_touch.js`) ; la page ne défile plus sous
+  eux. Les outils de la vue tiennent sur une rangée qui défile de côté.
+- Couché (moins de 480 px de haut), la barre du haut rend 10 px à la vue.
+
+**Ce qu'un nouvel écran doit faire : rien.** Le même `.studio` ; tout vient de `core/panes.js` et de `css/narrow.css`.
+Un essai le tient (`tests/node/panes.test.mjs`).
+
+**Vérifié** dans Chromium avec les émulations de Playwright iPhone 13, iPhone 13 couché et Pixel 7 : l'organisateur de
+grand tiroir, de l'accueil à l'Assemblage, une pièce et sa fiche, la Liste d'achat, les Dessins, Fabriquer — aucune
+erreur de page, aucun débordement de côté ; le bureau à 1440 px inchangé. **Non vérifié** : un vrai téléphone, Safari
+sur iOS, Firefox sur Android (une émulation n'est pas un appareil) ; les autres écrans du Concepteur sur un téléphone.
 
 ## Zoomer ce que montre le centre, et la loupe
 

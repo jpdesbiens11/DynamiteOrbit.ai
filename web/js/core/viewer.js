@@ -6,6 +6,7 @@ import * as THREE from "../../vendor/three/three.module.min.js";
 import { triadOf, gridOf, gridKey } from "./view_grid.js";
 import { snapDirection } from "./snap.js";
 import { mountOrbit, keyTurn } from "./view_orbit.js";
+import { pinchStep } from "./view_touch.js";
 import { paintLook } from "./look_paint.js";
 import { getUnits, measure, measures } from "./units.js";
 import { syncCap, dropCap, placeCaps, capsFrame } from "./section_caps.js";
@@ -253,43 +254,57 @@ export class Viewer {
     this.grid = new THREE.Group(); this.grid.add(lines(g.minor, 0.13), lines(g.heavy, 0.34)); this.grid.renderOrder = -1; this.scene.add(this.grid);
     this.gridNote.hidden = false; this.gridNote.textContent = `grille ${fmtLen(g.step, 3)}`;
   }
+  /** Zoom by f (< 1 : closer) keeping the point under (cx, cy) of the page where it is ; the camera read first (_cam). */
+  _zoomAt(cx, cy, f) {
+    const r = this.canvas.getBoundingClientRect(), nx = (cx - r.left) / r.width - 0.5, ny = 0.5 - (cy - r.top) / r.height;
+    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
+    const a = this.w / this.h, shift = this.span * (1 - f);
+    this.target.addScaledVector(right, nx * a * shift).addScaledVector(up, ny * shift);
+    this.span = Math.max(0.5, Math.min(1e5, this.span * f));
+  }
+  /** Move the picture by (dx, dy) pixels of the screen, as a drag with the right button does. */
+  _panBy(dx, dy) {
+    const k = this.span / this.h, right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
+    this.target.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
+  }
   _bind() {
     const c = this.canvas;
     let drag = null;
     c.addEventListener("contextmenu", (e) => e.preventDefault());
+    /* two fingers on a touch screen : pinch to zoom about the middle of the fingers, move them together to pan (the usual gesture of
+       a map or a model viewer on a phone) ; one finger turns, as the mouse does (core/view_touch.js) */
+    const fingers = new Map(); let pinch = null;
     c.addEventListener("pointerdown", (e) => {
       c.setPointerCapture(e.pointerId); c.focus();
+      if (e.pointerType === "touch") { fingers.set(e.pointerId, [e.clientX, e.clientY]);
+        if (fingers.size === 2) { drag = null; this.orbit.stop(); pinch = [...fingers.values()].map((p) => p.slice()); return; } }
       drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, pan: e.button !== 0 || e.shiftKey, moved: false };
       drag.roll = !drag.pan && this.orbit.edge(e);      // from the edge band of the view : the drag rolls the picture in the plane of the screen
       if (drag.pan) this.orbit.stop(); else this.orbit.press(e, drag);      // the pivot : what is under the pointer ; held still two seconds : the automatic rotation
     });
     c.addEventListener("pointermove", (e) => {
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pinch) { if (fingers.size < 2) return; const now = [...fingers.values()], g = pinchStep(pinch[0], pinch[1], now[0], now[1]); pinch = now.map((p) => p.slice());
+        this._cam(); if (g.dx || g.dy) this._panBy(g.dx, g.dy); if (g.scale !== 1) this._zoomAt(g.x, g.y, 1 / g.scale); this.dirty = true; return; }
       if (!drag) { this._hover(e); this.orbit.hover(e); return; }      // on the edge band, the band lights up : a drag from there rolls the picture
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.x = e.clientX; drag.y = e.clientY;
       if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 4) drag.moved = true;
       if (!drag.moved) return;
       this._cam();
-      const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
-      if (drag.pan) {
-        const k = this.span / this.h;
-        this.target.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
-      } else {
+      if (drag.pan) this._panBy(dx, dy);
+      else {
         this.orbit.turn(dx, dy, e.altKey, e);      // about the pivot : free, or the turntable (left / right about the Z of the model) ; from the edge band, or with Alt : a roll in the plane of the screen — nothing is blocked ; and the cue
       }
       this.dirty = true;
     });
-    c.addEventListener("pointerup", (e) => { const d = drag; drag = null; this.orbit.release(); if (!d || d.moved || d.auto) return; if (e.button === 2) { if (this.opts.onMenu) this.opts.onMenu(this._pick(e), e); } else this._click(e); });      // a right click that did not drag opens the screen's menu
+    const lift = (e) => { fingers.delete(e.pointerId); if (pinch && fingers.size < 2) { pinch = null; drag = null; return true; } return false; };
+    c.addEventListener("pointercancel", (e) => { lift(e); drag = null; this.orbit.release(); });
+    c.addEventListener("pointerup", (e) => { if (lift(e) || (e.pointerType === "touch" && fingers.size)) { drag = null; return; } const d = drag; drag = null; this.orbit.release(); if (!d || d.moved || d.auto) return; if (e.button === 2) { if (this.opts.onMenu) this.opts.onMenu(this._pick(e), e); } else this._click(e); });      // a right click that did not drag opens the screen's menu
     c.addEventListener("pointerleave", () => { if (!drag) this.orbit.hover(null); });
     c.addEventListener("wheel", (e) => {
       e.preventDefault();
-      const f = Math.exp(Math.sign(e.deltaY) * 0.14), r = c.getBoundingClientRect();
-      const nx = (e.clientX - r.left) / r.width - 0.5, ny = 0.5 - (e.clientY - r.top) / r.height;
-      this._cam();
-      const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
-      const a = this.w / this.h, shift = this.span * (1 - f);                    // keep the point under the cursor fixed
-      this.target.addScaledVector(right, nx * a * shift).addScaledVector(up, ny * shift);
-      this.span = Math.max(0.5, Math.min(1e5, this.span * f));
+      this._cam(); this._zoomAt(e.clientX, e.clientY, Math.exp(Math.sign(e.deltaY) * 0.14));
       this.dirty = true;
     }, { passive: false });
     c.addEventListener("keydown", (e) => {

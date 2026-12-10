@@ -1,0 +1,61 @@
+/* DynamiteOrbit.ai — a narrow screen : a phone, a small tablet (JP, 10 décembre 2026 : « I don't see the assembly in the browser on my mobile
+   phone. The right pane don't show on a phone to open parts. I want to use the rangement pour tiroir en ligne »).
+   What it follows : the navigation drawer and the side sheet of a phone (Material Design), the overflow menu of a bar that is too long.
+   The panels become drawers that slide over the view (core/panes.js opens and closes them) ; the view keeps the whole width ; the top bar
+   keeps its tabs in sight, its tools behind « Plus » (core/app.js). Touch targets : 44 px at least. A new screen has nothing to declare. */
+.top-more { display: none; }
+.pane-scrim { display: none; }
+
+/* ---------- the right panel : a drawer under 1100 px ---------- */
+@media (max-width: 1100px) {
+  .studio { overflow: hidden; }      /* a drawer waiting off the edge never widens the page */
+  .studio > .side.right { position: absolute; top: 0; bottom: 0; right: 0; z-index: 30; width: min(88vw, 360px); background: var(--surface); box-shadow: -8px 0 28px rgba(11, 27, 51, .22);
+    transform: translateX(104%); visibility: hidden; transition: transform .22s ease, visibility 0s .22s; touch-action: pan-y; overflow: hidden; }
+  .studio.drawer-right > .side.right { transform: none; visibility: visible; transition: transform .22s ease; }
+  .studio > .split.right { right: 0; top: 50%; bottom: auto; width: 0; }
+  .studio > .split.right .split-btn { left: -44px; width: 44px; height: 56px; opacity: 1; border-radius: 10px 0 0 10px; border-right: 0; font-size: 1.3rem; }
+  .studio.drawer-right > .split.right { right: min(88vw, 360px); z-index: 31; }
+  .studio.drawer-right > .pane-scrim { display: block; }
+  .pane-scrim { position: absolute; inset: 0; z-index: 29; background: rgba(11, 27, 51, .32); }
+}
+
+/* ---------- a phone : both panels are drawers, the top bar fits ---------- */
+@media (max-width: 760px) {
+  .studio, .studio.no-right { grid-template-columns: minmax(0, 1fr); }
+  .studio > * { min-width: 0; } .studio > .page { overflow: auto; margin-inline: 0; padding-inline: .7rem; } .studio > .page .table-wrap, .studio > .page table { max-width: 100%; }      /* a centre that is a page : it scrolls, a wide table scrolls in it */
+  .studio > .side:not(.right) { position: absolute; top: 0; bottom: 0; left: 0; z-index: 30; width: min(88vw, 360px); background: var(--surface); box-shadow: 8px 0 28px rgba(11, 27, 51, .22);
+    transform: translateX(-104%); visibility: hidden; transition: transform .22s ease, visibility 0s .22s; touch-action: pan-y; overflow: hidden; }
+  .studio.drawer-left > .side:not(.right) { transform: none; visibility: visible; transition: transform .22s ease; }
+  .studio > .split.left, .studio.left-off > .split.left { left: 0; top: 50%; bottom: auto; width: 0; }
+  .studio > .split.left .split-btn, .studio.left-off > .split.left .split-btn { left: 0; width: 44px; height: 56px; opacity: 1; border-radius: 0 10px 10px 0; border-left: 0; font-size: 1.3rem; }
+  .studio.drawer-left > .split.left { left: min(88vw, 360px); z-index: 31; }
+  .studio.drawer-left > .pane-scrim { display: block; }
+  .split::after { display: none; }
+  main :not(.table-wrap) > table.data { display: block; max-width: 100%; overflow-x: auto; }      /* a wide table scrolls sideways in its card, the page never does */
+
+  /* the top bar : the logo, the tabs (they scroll sideways), « Plus » */
+  .topbar { gap: .2rem; padding: 0 .35rem; }
+  .brand { margin-right: 0; } .topbar #version-chip { margin: 0; padding: .15rem .4rem; min-height: 32px; } .brand-name, .topbar #version-chip > span { display: none; }      /* the version stays in sight : its dot (green, orange) ; its words in its tip */
+  .topbar .tabs { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .topbar .tab { min-height: 44px; min-width: 44px; justify-content: center; padding: .3rem .45rem; }
+  .topbar .tab span:not(.nav-name), .tabs .tab.maker-tab:not(.nav-group) span, .tab.nav-group .nav-name { display: none; }
+  .menu.nav-pop { position: fixed; left: .5rem; right: .5rem; top: calc(var(--topbar-h) + .25rem); min-width: 0; max-height: calc(100vh - var(--topbar-h) - 1rem); overflow: auto; }
+  .top-more { display: inline-flex; flex: none; min-width: 44px; min-height: 44px; justify-content: center; }
+  .topbar .top-tools { display: none; }
+  .topbar.tools-open .top-tools { position: fixed; z-index: 45; top: var(--topbar-h); left: .5rem; right: .5rem; display: flex; flex-wrap: wrap; gap: .35rem; padding: .55rem;
+    max-height: calc(100vh - var(--topbar-h) - 1rem); overflow: auto; background: var(--surface); border: 1.6px solid var(--graphite); border-radius: var(--r-card); box-shadow: var(--shadow-pop, 0 10px 34px rgba(0, 0, 0, .28)); }
+  .topbar.tools-open .top-tools > *, .topbar.tools-open .top-tools .btn { min-height: 44px; }
+  .topbar.tools-open .top-tools .btn { min-width: 44px; justify-content: center; }
+  .topbar.tools-open .top-tools .menu-wrap:has(> .menu) { flex-basis: 100%; }
+  .topbar.tools-open .top-tools .menu { position: static; width: 100%; min-width: 0; margin-top: .35rem; box-shadow: none; }
+  .topbar.tools-open .top-tools > #kernel-chip, .topbar.tools-open .top-tools > #save-chip { display: inline-flex; align-items: center; }
+
+  /* the tools of a 3D view : one row that scrolls sideways, the view keeps its height */
+  .view-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: calc(100% - 5.2rem); }
+  .view-tools > * { flex: none; } .view-tools .btn { min-height: 40px; }
+  /* the path « Une pièce » : the step one stands on is named, the others are their number and pictogram */
+  .mk-path { margin: .3rem .5rem .1rem; } .mk-step:not(.here) .mk-t { display: none; } .mk-step:not(.here) { flex: none; } .mk-step > a, .mk-step > .mk-off { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .studio > .side { transition: none !important; } }
+/* a phone on its side : the height is short, the top bar gives some back to the view */
+@media (max-width: 1100px) and (max-height: 480px) { :root { --topbar-h: 46px; } .topbar .tab, .top-more { min-height: 40px; } }

@@ -64,3 +64,21 @@ test("a centre that shows a page scrolls, and the groups of a side pane scroll u
   }
   assert.deepEqual(bad, [], "a group of a side pane goes in its .side-scroll : appended straight to the aside, it pushes the whole page down");
 });
+
+test("a narrow screen (JP, 10 décembre 2026 : « The right pane don't show on a phone to open parts ») : the panels become drawers, the view keeps the width, two fingers pinch", async () => {
+  const { DRAWER, drawerSides, nextDrawer, swipeCloses } = await import("../../web/js/core/panes.js");
+  const { pinchStep } = await import("../../web/js/core/view_touch.js"), read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+  assert.deepEqual(drawerSides(390), { left: true, right: true }, "a phone : both panels are drawers"); assert.deepEqual(drawerSides(900), { left: false, right: true }, "a tablet : the right one only"); assert.deepEqual(drawerSides(1440), { left: false, right: false });
+  assert.equal(DRAWER.left, 760); assert.equal(DRAWER.right, 1100);
+  assert.equal(nextDrawer(null, "left"), "left"); assert.equal(nextDrawer("left", "right"), "right", "one drawer at a time"); assert.equal(nextDrawer("right", "right"), null);
+  assert.ok(swipeCloses("left", -80, 10)); assert.ok(!swipeCloses("left", 80, 10), "toward its own edge only"); assert.ok(swipeCloses("right", 80, 5)); assert.ok(!swipeCloses("right", 80, 70), "a scroll down the list is not a swipe"); assert.ok(!swipeCloses("left", -30, 0));
+  const g = pinchStep([100, 100], [200, 100], [80, 110], [220, 110]); assert.ok(Math.abs(g.scale - 1.4) < 1e-9); assert.equal(g.dx, 0); assert.equal(g.dy, 10); assert.deepEqual([g.x, g.y], [150, 110]);
+  assert.equal(pinchStep([0, 0], [100, 0], [0, 0], [1000, 0]).scale, 2, "a jump between two frames is held"); assert.equal(pinchStep([0, 0], [0, 0], [5, 0], [5, 0]).scale, 1);
+  const css = read("web/css/narrow.css"), html = read("web/index.html"), app = read("web/js/core/app.js"), viewer = read("web/js/core/viewer.js");
+  assert.match(html, /href="css\/narrow\.css"/); assert.ok(html.indexOf("css/narrow.css") > html.indexOf("css/app.css"), "after the main sheet : it wins");
+  assert.match(css, /@media \(max-width: 1100px\) \{\n  \.studio \{ overflow: hidden; \}/); assert.match(css, /\.studio > \.side\.right \{ position: absolute;/, "every studio : no screen declares anything");
+  assert.match(css, /@media \(max-width: 760px\) \{\n  \.studio, \.studio\.no-right \{ grid-template-columns: minmax\(0, 1fr\); \}/, "the view keeps the whole width"); assert.match(css, /\.studio > \.side:not\(\.right\) \{ position: absolute;/);
+  assert.match(css, /width: 44px; height: 56px;/, "the buttons of the drawers : 44 px for a finger"); assert.match(css, /\.top-more \{ display: inline-flex;/); assert.match(app, /class: "btn btn-small top-more"/);
+  assert.doesNotMatch(read("web/css/app.css"), /\.studio > \.side\.right, \.studio > \.split\.right \{ display: none; \}/, "a right panel is never hidden with nothing to open it");
+  assert.match(read("web/js/core/panes.js"), /if \(e\.key === "Escape" && drawer/); assert.match(viewer, /fingers\.size === 2/); assert.match(read("web/css/app.css"), /\.dw-view-canvas \{ display: block; outline: none; touch-action: none; \}/);
+});

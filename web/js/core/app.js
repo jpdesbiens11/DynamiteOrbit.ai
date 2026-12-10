@@ -32,7 +32,7 @@ import { MAKER_BAR, MAKER_PRODUCT, MAKER_UNDER, outOfMode } from "./modes.js";
 import { makerPathBand } from "../modules/maker_path_ui.js";
 import { currentMode, modeSwitch, modeBand } from "./modes_ui.js";
 
-export const APP_VERSION = "0.370.0";
+export const APP_VERSION = "0.371.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();
@@ -132,10 +132,19 @@ function topbar() {
     maker ? null : menuButton("Onshape", "onshape", onshapeMenu), menuButton("Projet", "folder", projectMenu),
     menuButton("", session.account && session.account.admin ? "admin" : "user", accountMenu, session.account ? `Compte : ${session.account.email}` : "Compte Google, Drive et thème"),
     maker ? null : memoryButton(), newsButton(), guideButton(), el("a", { class: "btn btn-small", href: "#/help", "data-tip": "Aide, raccourcis et guide des collaborateurs" }, icon("help")));
-  return el("header", { class: "topbar" },
+  /* a phone : the tools go behind « Plus » (the overflow menu of a bar that is too long), the tabs stay in sight (web/css/narrow.css) */
+  const more = el("button", { class: "btn btn-small top-more", type: "button", "aria-expanded": "false", "aria-controls": "top-tools", "aria-label": "Plus d'outils", "data-tip": "Plus d'outils : le mode, annuler, le projet, le compte, l'aide", onClick: () => openTools(!bar.classList.contains("tools-open")) }, icon("menu"));
+  tools.id = "top-tools";
+  const openTools = (on) => { bar.classList.toggle("tools-open", on); more.setAttribute("aria-expanded", on ? "true" : "false"); if (on) { const f = tools.querySelector("button, a[href]"); if (f) f.focus(); } };
+  const away = (e) => { if (!bar.isConnected) { document.removeEventListener("pointerdown", away); return; } if (bar.classList.contains("tools-open") && !tools.contains(e.target) && !more.contains(e.target)) openTools(false); };
+  const esc = (e) => { if (!bar.isConnected) { document.removeEventListener("keydown", esc); return; } if (e.key === "Escape" && bar.classList.contains("tools-open") && !tools.querySelector(".menu")) { openTools(false); more.focus(); } };
+  document.addEventListener("pointerdown", away); document.addEventListener("keydown", esc); shellOff.push(() => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); });
+  tools.addEventListener("click", (e) => { if (e.target.closest("a[href], .menu-item")) openTools(false); });
+  const bar = el("header", { class: "topbar" },
     el("a", { class: "brand", href: "#/home", "aria-label": "DynamiteOrbit.ai, accueil" }, icon("logo", "brand-logo"),
       el("span", { class: "brand-name" }, el("b", null, "DynamiteOrbit", el("i", null, ".ai")), el("small", null, "by DynamiteAgile™"))),
-    versionChip(), tabs, tools);
+    versionChip(), tabs, more, tools);
+  return bar;
 }
 export function setStatus(text, cls = "") { const c = document.getElementById("kernel-chip"); if (c) { c.textContent = text; c.className = "chip " + cls; c.title = text; } }
 
