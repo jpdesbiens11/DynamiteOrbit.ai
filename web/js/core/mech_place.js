@@ -18,7 +18,7 @@ import { placementOf } from "./asm_form.js";
 
 const STD = { ISO4762: "iso4762", ISO10642: "iso10642", WOODSCREW: "woodScrew" };
 /** The joints that receive their screws : a bolt pattern, a wood screw joint. */
-export const SCREWED = new Set(["bolt_pattern", "wood_screw"]);
+export const SCREWED = new Set(["bolt_pattern", "wood_screw", "nail"]);
 /* the area of the drive recess of a wood screw, cut through the top of its head (the star of cad/mech_parts_wood.js, or the square) */
 const recessArea = (s, square) => { if (square) return s * s; let a = 0; const P = Array.from({ length: 12 }, (_, i) => { const t = i * Math.PI / 6, R = (i % 2 ? 0.36 : 0.5) * s * 1.15; return [R * Math.cos(t), R * Math.sin(t)]; });
   P.forEach((p, i) => { const q = P[(i + 1) % 12]; a += p[0] * q[1] - q[0] * p[1]; }); return Math.abs(a) / 2; };
@@ -27,6 +27,11 @@ const r4 = (x) => Math.round(x * 1e4) / 1e4 + 0;
     the same numbers that build it, so that they are found again exactly. */
 export function screwRefs(family, size, length) {
   const F = MECH_FAMILIES[family], v = F.sizes[size];
+  if (F.shape === "nail") {      // the face under its head on z = 0, the head above ; the shank down to the point (cad/mech_parts_wood.js nailBuild)
+    const D = v.D, dh = Math.round(2.25 * D * 1000) / 1000, L = v.L;
+    return { shank: { kind: "face", geo: "cylinder", body: "main", sig: { a: [0, 0, 1], c: [0, 0, r4((-L + 1.2 * D) / 2)], r: r4(D / 2), inner: false } },
+      seat: { kind: "face", geo: "plane", body: "main", sig: { n: [0, 0, -1], d: 0, c: [0, 0, 0], area: r4(Math.PI * (dh * dh - D * D) / 4) } } };
+  }
   if (F.shape === "woodscrew") {      // the shank from the end of the point (1,5 d) to the bottom of the head ; the top of the head flush, its recess cut through it
     const kc = (v.dk - v.d) / 2 / Math.tan((family === "woodScrewGauge" ? 41 : 45) * Math.PI / 180), mid = r4((-length + 1.5 * v.d - kc) / 2);
     return { shank: { kind: "face", geo: "cylinder", body: "main", sig: { a: [0, 0, 1], c: [0, 0, mid], r: r4(v.d / 2), inner: false } },
@@ -45,10 +50,10 @@ export function screwPlan(doc, opened, sol, built, mid, parts = []) {
   if ((doc.mates.find((k) => k.id === mid) || {}).placed) return { why: `Les vis de ${mid} sont déjà posées.` };
   const leaf = (e) => opened.instances.find((i) => i.id === e.inst), ia = leaf(m.a), ib = leaf(m.b);
   const fa = ia && (built[ia.part].interfaces || []).find((x) => x.id === m.a.iface), fb = ib && (built[ib.part].interfaces || []).find((x) => x.id === m.b.iface);
-  if (!fa || !fb || !SCREWED.has(fa.type)) return { why: "Seul un joint de motif de vis ou de vis à bois reçoit des vis." };
-  const wood = fa.type === "wood_screw";
-  const [A, iA] = fa.side === "B" ? [fb, ib] : [fa, ia], hw = mateHardware(opened, built, m).find((h) => h.kind === "screw"); if (!hw) return { why: "Ce joint ne demande pas de vis." };
-  const family = STD[hw.id.split("-")[0]], size = wood ? String(A.params.d) : hw.size;
+  if (!fa || !fb || !SCREWED.has(fa.type)) return { why: "Seul un joint de motif de vis ou de vis à bois, ou un joint cloué, reçoit des vis." };
+  const wood = fa.type === "wood_screw", nail = fa.type === "nail";
+  const [A, iA] = fa.side === "B" ? [fb, ib] : [fa, ia], hw = mateHardware(opened, built, m).find((h) => h.kind === (nail ? "nail" : "screw")); if (!hw) return { why: "Ce joint ne demande pas de vis." };
+  const family = nail ? (A.params.kind === "box" ? "nailBox" : "nailCommon") : STD[hw.id.split("-")[0]], size = wood ? String(A.params.d) : hw.size;
   if (wood && (A.opts || {}).head !== "csink") return { why: `La vis ${hw.name} : une tête cylindrique n'est pas dans la Quincaillerie (seule la tête fraisée y est) : posez-la à la main.` };
   if (!family || !MECH_FAMILIES[family].sizes[size]) return { why: `La vis ${hw.name} n'est pas dans la ${wood ? "Quincaillerie" : "bibliothèque des pièces du commerce"}.` };
   const MA = sol.placements[iA.id]; if (!MA) return { why: "La pièce du côté A n'est pas placée." };
@@ -63,9 +68,9 @@ export function screwPlan(doc, opened, sol, built, mid, parts = []) {
     const n = v3.unit(matDir(MA, back)), x = v3.unit(matDir(MA, f.u)), y = v3.cross(n, x), o = matPoint(MA, at);      // the screw : its +Z out of part A, its shank toward part B
     return { M: [x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, n[0], n[1], n[2], 0, o[0], o[1], o[2], 1], hole: hole ? refOfEntity(hole, bA) : null, holeWay: hole ? v3.dot(hole.prim.d, back) > 0 : true, seat: face ? refOfEntity(face, bA) : null };
   });
-  if (points.some((p) => !p.hole || !p.seat)) return { why: `Les trous ou la face d'appui de la tête ne se lisent pas sur ${iA.part} construite (lamage ou fraisure ailleurs qu'en face de la tête ?) : posez les vis à la main (bouton « Mate »).` };
-  const spec = parts.find((p) => p.id === hw.id) ? null : mechPart({ family, size, length: hw.length, id: hw.id });
-  return { family, size, length: hw.length, id: hw.id, part: spec, A: iA.id, B: (fa.side === "B" ? ia : ib).id, points, csk: family === "iso10642" || wood, wood };
+  if (points.some((p) => (!p.hole && !nail) || !p.seat)) return { why: `Les trous ou la face d'appui de la tête ne se lisent pas sur ${iA.part} construite (lamage ou fraisure ailleurs qu'en face de la tête ?) : posez les vis à la main (bouton « Mate »).` };
+  const spec = parts.find((p) => p.id === hw.id) ? null : mechPart({ family, size, length: nail ? undefined : hw.length, id: hw.id });
+  return { nail, family, size, length: hw.length, id: hw.id, part: spec, A: iA.id, B: (fa.side === "B" ? ia : ib).id, points, csk: family === "iso10642" || wood, wood };
 }
 /** Writes the plan into the project (in place, inside one undoable step) : the part when it is new, one instance per hole with its two mates,
     the joint marked `placed`. → { ids (the instances), mates (the geometric mates) } */
@@ -74,11 +79,11 @@ export function applyScrews(project, asmId, plan, mid) {
   const refs = screwRefs(plan.family, plan.size, plan.length), ids = [], mates = []; let n = nextJoint(doc) - 1;
   doc.geomates = doc.geomates || [];
   plan.points.forEach((p) => {
-    let k = 1, iid; do { iid = `vis${k++}`; } while (doc.instances.some((i) => i.id === iid));
+    let k = 1, iid; do { iid = `${plan.nail ? "clou" : "vis"}${k++}`; } while (doc.instances.some((i) => i.id === iid));
     doc.instances.push({ id: iid, part: plan.id, placement: placementOf(p.M), fastener: { mate: mid, parts: [plan.A, plan.B] } }); ids.push(iid);
-    const a = { id: `M${++n}`, kind: "concentric", a: { inst: iid, ref: refs.shank }, b: { inst: plan.A, ref: p.hole }, aligned: p.holeWay };      // the shank along +Z of the screw, the hole as the kernel turned it
+    if (p.hole) { const a = { id: `M${++n}`, kind: "concentric", a: { inst: iid, ref: refs.shank }, b: { inst: plan.A, ref: p.hole }, aligned: p.holeWay }; doc.geomates.push(a); mates.push(a.id); }      // a nail has no hole : its head on the face holds it      // the shank along +Z of the screw, the hole as the kernel turned it
     const b = { id: `M${++n}`, kind: "coincident", a: { inst: iid, ref: refs.seat }, b: { inst: plan.A, ref: p.seat }, aligned: plan.csk };      // the face under the head against the face (anti-aligned) ; a countersunk head flush (aligned)
-    doc.geomates.push(a, b); mates.push(a.id, b.id);
+    doc.geomates.push(b); mates.push(b.id);
   });
   doc.mseq = n; doc.mates.find((k) => k.id === mid).placed = { screws: ids };
   return { ids, mates };

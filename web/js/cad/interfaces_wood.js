@@ -8,6 +8,7 @@
 
 import { patternPoints } from "./interfaces.js";
 import { screwHoles } from "./wood.js";
+import { WOOD_HARDWARE } from "./mech_parts_wood.js";
 
 const r2 = (x) => Math.round(x * 100) / 100;
 /** Lengths of wood screws usually sold, mm — usage, to check where they are bought. */
@@ -23,6 +24,13 @@ export function fingers(w, fw) {
   return { n, f: r2(w / n) };
 }
 
+/** The nail of a nailed joint : the smallest size sold whose length is at least 3 × the thickness nailed through (usage : about two thirds of the
+    nail in the part that holds its point) — a common nail, or a box nail (thinner, splits less). → { id, name, size, L, D } */
+export function nailFor(grip, kind = "common") {
+  const fam = kind === "box" ? "nailBox" : "nailCommon", F = WOOD_HARDWARE[fam], sizes = Object.entries(F.sizes).sort((a, b) => a[1].L - b[1].L);
+  const [size, v] = sizes.find(([, x]) => x.L >= 3 * Math.max(1, grip || 0)) || sizes[sizes.length - 1];
+  return { fam, id: `${F.idPrefix}-${size}`, name: F.desig(size, null, v), size, L: v.L, D: v.D };
+}
 export const WOOD_INTERFACES = {
   wood_screw: {
     label: "Wood screw joint", fr: "Assemblage par vis à bois",
@@ -39,6 +47,18 @@ export const WOOD_INTERFACES = {
     },
     gdt: () => null,      // a wood screw is placed by hand : no tolerance frame on the drawing
     signature: (p) => `d${r2(p.d)}|${patternPoints(p.pattern).map((q) => q.map(r2).join(",")).sort().join(";")}`,
+  },
+  nail: {
+    label: "Nailed joint", fr: "Assemblage cloué",
+    doc: "Une planche clouée sur une autre. A = la pièce que le clou traverse ; B = la pièce qui tient la pointe. Aucun trou n'est dessiné : dans un résineux, on cloue sans percer ; dans un bois dur ou près d'un bout, un avant-trou d'environ 3/4 du diamètre du clou évite de fendre (d'usage). Le clou : le plus court vendu qui fait au moins 3 × l'épaisseur traversée (d'usage) ; « kind » : common (d'office) ou box (plus mince). Le motif comme celui d'un motif de vis.",
+    params: { pattern: { type: "single" }, kind: "common" }, optsA: {}, optsB: {},
+    compile: () => [],      // nailed, not drilled
+    hardware(p, oA, oB, grip) {
+      const n = patternPoints(p.pattern).length, nl = nailFor(grip, p.kind);
+      return [{ id: nl.id, name: nl.name, qty: n, kind: "nail", size: nl.size, length: nl.L }];
+    },
+    gdt: () => null,
+    signature: (p) => `${p.kind || "common"}|${patternPoints(p.pattern).map((q) => q.map(r2).join(",")).sort().join(";")}`,
   },
   dowel: {
     label: "Dowel joint", fr: "Assemblage à tourillons",
@@ -80,6 +100,7 @@ export const WOOD_INTERFACES = {
 /** Each joint of the wood : does it carry a turn (it ties the parts once glued or screwed), is it read in a STEP ? */
 export const WOOD_JOINT_FACTS = {
   wood_screw: { rigid: true, say: "vis à bois", read: false, why: "un avant-trou ne dit pas la vis ni le bois : la vis se déclare" },
+  nail: { rigid: true, say: "assemblage cloué", read: false, why: "un clou ne laisse aucun trou dessiné : le clouage se déclare" },
   dowel: { rigid: true, say: "tourillons collés", read: false, why: "deux trous borgnes ne disent pas le tourillon ni la colle" },
   finger_joint: { rigid: true, say: "assemblage à doigts collé", read: false, why: "des entailles se lisent comme des découpes, pas comme un assemblage" },
   dado: { rigid: true, say: "rainure collée", read: false, why: "une rainure ne dit pas la planche qui y entre" },

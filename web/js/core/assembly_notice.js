@@ -13,6 +13,7 @@ import { screwHoles } from "../cad/wood.js";
 
 /** What a joint asks the hand to do : the verb of its step, whether it is glued, the tools. */
 export const NOTICE_JOINTS = {
+  nail: { verb: "Clouer", tools: ["Marteau", "Chasse-clou (tête noyée)"] },
   wood_screw: { verb: "Visser", tools: ["Perceuse et forets (passage et avant-trou)", "Fraise à chanfreiner (tête fraisée)", "Tournevis"] },
   finger_joint: { verb: "Assembler à doigts", glued: true, tools: ["Colle à bois (PVA)", "Serre-joints ou ruban adhésif"] },
   dado: { verb: "Glisser dans la rainure", glued: true, tools: ["Colle à bois (PVA)", "Serre-joints"] },
@@ -66,7 +67,7 @@ export function noticeOf(asm0, built, o = {}) {
     /* side A of a joint : the part the screw goes through ; side B : the part that holds its point */
     const sides = (m) => { const I = ifaceOf(built, partOf[m.a.inst], m.a.iface) || {}; return I.side === "B" ? { A: m.b, B: m.a } : { A: m.a, B: m.b }; };
     let title;
-    if (fresh.length) title = `${J.verb} ${fresh.length > 1 ? `${fresh.length} × ` : ""}${q(nameOf(partOf[fresh[0]]))} ${G.type === "wood_screw" || G.type === "planar" ? "sur" : "avec"} ${q(nameOf(partOf[first.other]))}`;
+    if (fresh.length) title = `${J.verb} ${fresh.length > 1 ? `${fresh.length} × ` : ""}${q(nameOf(partOf[fresh[0]]))} ${G.type === "wood_screw" || G.type === "nail" || G.type === "planar" ? "sur" : "avec"} ${q(nameOf(partOf[first.other]))}`;
     else { const { A, B } = sides(first.m); title = `${J.verb} ${q(nameOf(partOf[A.inst]))} ${G.type === "wood_screw" ? "dans" : "avec"} ${q(nameOf(partOf[B.inst]))}${mates.length > 1 ? ` (${mates.length} fois)` : ""}`; }
     const how = [];
     if (G.type === "wood_screw") {
@@ -78,7 +79,8 @@ export function noticeOf(asm0, built, o = {}) {
         how.push(`Percer dans ${q(nameOf(partOf[A.inst]))} le passage Ø ${String(h.clearance).replace(".", ",")} mm et sa fraisure ; dans ${q(nameOf(partOf[B.inst]))}, l'avant-trou Ø ${String(h.pilot).replace(".", ",")} mm, profond d'au moins ${h.penetration} mm (Wood Handbook, chap. 8).`);
       }
       how.push("Visser sans forcer : la tête affleure, elle ne s'enfonce pas.");
-    } else if (J.glued) how.push("Colle à bois sur les faces qui se touchent ; serrer, essuyer ce qui déborde. Le temps de séchage est celui que dit la colle.");
+    } else if (G.type === "nail") how.push("Clouer d'équerre à travers la première pièce dans la seconde ; dans un bois dur ou près d'un bout, percer d'abord un avant-trou d'environ 3/4 du diamètre du clou pour ne pas fendre (d'usage).");
+    else if (J.glued) how.push("Colle à bois sur les faces qui se touchent ; serrer, essuyer ce qui déborde. Le temps de séchage est celui que dit la colle.");
     else if (G.type === "planar") how.push("Poser à sa place, face contre face : l'assemblage ne met ici ni vis ni colle.");
     for (const h of hw) how.push(`${String(h.qty).replace(".", ",")}${h.unit ? ` ${h.unit}` : " ×"} ${h.name}`);
     return { n: n + 1, type: G.type, arrive: fresh.length > 0, title, how, hardware: hw, mates: mates.map((m) => m.id), fresh: fresh.length ? fresh : [...new Set(mates.flatMap((m) => [m.a.inst, m.b.inst]))], shown: [...shown] };

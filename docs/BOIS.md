@@ -89,6 +89,7 @@ assemblages qu'un livre de menuiserie nomme.
 | Interface | Côté A | Côté B | Nomenclature | Source |
 |---|---|---|---|---|
 | `wood_screw` — Wood screw joint | trou de passage d + 0,5 mm (d'usage), fraisure Ø 2d pour une tête fraisée | avant-trou d'après le bois de B : 70 % du fond de filet (résineux), 90 % (feuillu), 85 % (panneau, d'usage) ; profondeur 7 × d | vis à bois, la longueur vendue suivante (pièce traversée + 7 × d) | Wood Handbook chap. 8, p. 8–11 (lu) |
+| `nail` — Nailed joint (v0.377.0) | aucun trou dessiné (d'usage : un avant-trou de 3/4 du Ø du clou dans un bois dur) | aucun | clou commun ou à boîte, le plus court vendu ≥ 3 × l'épaisseur de A | Tables 8–1 et 8–2 (lues) ; la règle des 3 ×, d'usage |
 | `dowel` — Dowel joint | trou borgne du tourillon, ½ longueur + 1 mm | le même | tourillons, colle PVA | usage |
 | `finger_joint` — Finger joint (box joint) | le bout qui se voit : les entailles impaires | la face qui le reçoit : les entailles paires | colle PVA | usage |
 | `dado` — Dado, groove or rabbet | la planche qui entre (rien n'est coupé) | la rainure, t + jeu × profondeur | colle PVA | usage |
@@ -255,6 +256,23 @@ L'usage suivi : la commande « Poser les vis » qui existait pour un motif de vi
   il n'y a pas d'assemblage cloué.
 - Essai : `tests/node/wood_screws_place.test.mjs` — les vingt vis de l'organisateur de tiroir, construites par le noyau, résolues, rien dans la
   pièce qu'elles traversent. **Pas vérifié** : le filet (non dessiné) ; la vis dans le chant d'un contreplaqué (l'arrachement).
+
+## 9. L'assemblage cloué (v0.377.0)
+
+JP, 10 décembre 2026 : « Can I add screws or bolt or nails onscreen easily right now or not? » — la suite : un assemblage cloué.
+
+- **L'interface `nail`** (`cad/interfaces_wood.js`) : A = la pièce que le clou traverse, B = celle qui tient la pointe. **Aucun trou n'est
+  dessiné** : dans un résineux, on cloue sans percer ; dans un bois dur ou près d'un bout, un avant-trou d'environ 3/4 du diamètre du clou
+  évite de fendre — **d'usage**, dit sur la fiche du joint et dans la notice. Le motif comme celui d'un motif de vis ; `kind` : `common`
+  (d'office) ou `box` (plus mince, fend moins).
+- **Le clou** (`nailFor`) : le plus court vendu qui fait **au moins 3 × l'épaisseur traversée** (environ deux tiers du clou dans la pièce
+  qui tient la pointe) — une règle **d'usage**, non lue dans le *Wood Handbook* ; ses cotes (longueur, diamètre) sont celles des Tables 8–1
+  et 8–2, lues. Son numéro est celui de la pièce de la Quincaillerie (`NAIL-COMMON-8d`).
+- **« Poser les clous »** sur la fiche du joint (le même chemin que « Poser les vis », `core/mech_place.js`) : un clou à chaque point, **la
+  tête sur la face** de la pièce traversée, **tenu par un seul Coincident** — sans trou, il peut encore glisser sur la face, et c'est dit ;
+  « Retirer les clous ». La nomenclature et la liste d'achat le comptent une fois ; la notice dit **« Clouer »** (marteau, chasse-clou).
+- Où : la fiche Bois d'une pièce (« Clous »), la vue du joint (`core/mate_view_wood.js`). Essai : `tests/node/nail_joint.test.mjs`. **Pas
+  vérifié** : la tenue d'un clou (l'arrachement, la Table 8–4 n'est pas lue) ; un clou en biais (en « toe-nail »).
 
 ## À venir
 

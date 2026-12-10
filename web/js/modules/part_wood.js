@@ -11,7 +11,7 @@ import { GRAIN_AXES, grainOf, acrossGrain, seasonalMove, species, panel, screwHo
 
 const AX = { x: "X", y: "Y", z: "Z" };
 /** The joints of the wood, as a woodworking book lists them, each with its pictogram (cad/interfaces_wood.js). */
-const JOINTS = [["wood_screw", "drill", "Vis à bois"], ["dowel", "bar", "Tourillons"], ["finger_joint", "brick", "Doigts"], ["dado", "mill", "Rainure"]];
+const JOINTS = [["wood_screw", "drill", "Vis à bois"], ["nail", "bolt", "Clous"], ["dowel", "bar", "Tourillons"], ["finger_joint", "brick", "Doigts"], ["dado", "mill", "Rainure"]];
 /** The joints of a part and the buttons that add one (the dialog of an interface, the type chosen). */
 function jointsBlock(s, id, b) {
   const mine = (s.interfaces || []).filter((i) => JOINTS.some(([k]) => k === i.type)), at = b && b.bbox ? [(b.bbox[0] + b.bbox[3]) / 2, (b.bbox[1] + b.bbox[4]) / 2].map((x) => Math.round(x * 10) / 10) : [0, 0];

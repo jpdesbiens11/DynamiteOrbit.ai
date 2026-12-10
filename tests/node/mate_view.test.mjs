@@ -98,11 +98,12 @@ test("the other kinds of interface have their definition too : fit, drive coupli
   assert.match(fact(drive.def, "Output"), /Pinion Ø 5/); assert.match(fact(drive.def, "Coupling"), /tour pour tour/); assert.match(fact(drive.def, "Drives"), /à entrer/); inside(drive.section); assert.match(texts(drive.section), /turns 1 : 1/);
   // the joints of the wood (cad/interfaces_wood.js)
   const ws = await pair("wood_screw", { d: 4, pattern: { type: "single" } }); assert.match(fact(ws.def, "Wood screws"), /Wood screw/); assert.match(fact(ws.def, "Penetration"), /7 × d = 28/); assert.equal(cyls(ws.solids).length, 1); inside(ws.section);
+  const nl = await pair("nail", { pattern: { type: "single" } }); assert.match(fact(nl.def, "Nails"), /Common nail/); assert.match(fact(nl.def, "Pilot hole"), /résineux/); assert.equal(cyls(nl.solids).length, 1); inside(nl.section);
   const dw = await pair("dowel", { d: 6, length: 20, pattern: { type: "single" } }); assert.match(fact(dw.def, "Dowels"), /Ø6 × 20/); assert.equal(cyls(dw.solids).length, 1); inside(dw.section);
   const fj = await pair("finger_joint", { w: 40, t: 4, T: 4, fw: 8, clear: 0.1 }); assert.match(fact(fj.def, "Fingers"), /^5 doigts/); assert.equal(loops(fj.solids).length, 1); inside(fj.section);
   const dd = await pair("dado", { t: 4, depth: 2, length: 30, clear: 0.2 }); assert.match(fact(dd.def, "Groove"), /30 × 4,2 mm, 2 mm de profond/); inside(dd.section);
   // no kind of interface is left without its picture
-  const seen = { fit, drive, planar, bond, cutout: cut, rail, weld, contact, wood_screw: ws, dowel: dw, finger_joint: fj, dado: dd };
+  const seen = { fit, drive, planar, bond, cutout: cut, rail, weld, contact, wood_screw: ws, nail: nl, dowel: dw, finger_joint: fj, dado: dd };
   for (const type of Object.keys(INTERFACE_TYPES)) { if (type === "bolt_pattern" || type === "pins") continue; const s = seen[type]; assert.ok(s, `${type} is covered`); assert.equal(s.def.type, type); assert.equal(s.def.label, INTERFACE_TYPES[type].label); assert.ok(s.def.facts.length >= 3, `${type} : facts`); assert.ok(s.solids.length >= 1, `${type} : solids`); assert.ok(s.section.items.length >= 5, `${type} : section`); }
 });
 
