@@ -92,7 +92,7 @@ function packSheets(key, pieces, kerf) {
 
 /** Pack sizes of usage, by kind of hardware : the pack the store sells decides. */
 export const PACKS = { screw: 100, nail: 100, dowel: 50, insert: 10, pin: 20, hinge: 2, brace: 4,
-  nut: 10, bolt: 10, hook: 10, bracket: 4, magnet: 10 };      // the Magasins (cad/mech_parts_store.js `pack`) : a rod, a sheet, a profile are bought one by one
+  nut: 10, bolt: 10, hook: 10, bracket: 4, magnet: 10, eye: 10, clip: 5, carabiner: 4, strap: 10 };      // the Magasins (cad/mech_parts_store.js `pack`) : a rod, a sheet, a profile, a bike hook, a guitar hanger are bought one by one (`unit`)
 const packOf = (h) => (h.kind === "adhesive" ? null : PACKS[h.kind] || null);
 
 /** The hardware to buy : the hardware rows of the joints (core/assembly_logic.js `hardware`) and the purchased parts of the Quincaillerie

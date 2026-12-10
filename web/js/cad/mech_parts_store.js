@@ -18,15 +18,20 @@ const bore = (id, d, z0, h, at = [0, 0]) => ({ op: "cylinder", id, d: r3(d), h: 
 const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
 const hexPoly = (s) => Array.from({ length: 6 }, (_, i) => { const a = (30 + i * 60) * Math.PI / 180, R = s / Math.sqrt(3); return [R * Math.cos(a), R * Math.sin(a)]; });
 const dome = (R, h, z0 = 0, k = 8) => Array.from({ length: k + 1 }, (_, i) => { const t = (i / k) * Math.PI / 2; return [R * Math.cos(t), z0 + h * Math.sin(t)]; });
+/* a stadium (a rounded rectangle whose ends are half circles), centred : L along X, W along Y */
+function stadium(L, W, k = 10) { const r = W / 2, c = L / 2 - r, pts = [];
+  for (let i = 0; i <= k; i++) { const a = -Math.PI / 2 + Math.PI * i / k; pts.push([r3(c + r * Math.cos(a)), r3(r * Math.sin(a))]); }
+  for (let i = 0; i <= k; i++) { const a = Math.PI / 2 + Math.PI * i / k; pts.push([r3(-c + r * Math.cos(a)), r3(r * Math.sin(a))]); }
+  return pts; }
 const needLength = (L, what) => { if (!(L > 0)) throw new Error(`La longueur ${what} est demandée.`); };
 
 /** The two aisles of the « Magasins » : a group of MECH_GROUPS each (a colour, a pictogram), named by the kind of trade. `also` : families of
     another group that this aisle shows too (the heat-set insert, bought online for a 3D printer, stays in « Inserts and standoffs »). */
 export const STORE_AISLES = [
   { id: "shop", label: "Hardware and home-improvement store", fr: "Quincaillerie et rénovation", icon: "store", color: "#c2410c",
-    say: "Ce qu'on trouve en quincaillerie et dans un centre de rénovation, au rayon de la visserie et du rangement d'atelier." },
+    say: "Ce qu'on trouve en quincaillerie et dans un centre de rénovation : la visserie et le rangement de l'atelier, les crochets du vélo, des outils de jardin et de la guitare." },
   { id: "online", label: "Online order", fr: "Commande en ligne", icon: "parcel", color: "#4f46e5", also: ["insert"],
-    say: "Ce qu'on commande en ligne pour l'atelier : profilé d'aluminium à rainure, aimants, inserts pour l'impression 3D." },
+    say: "Ce qu'on commande en ligne pour l'atelier et les loisirs : profilé d'aluminium à rainure, aimants, inserts pour l'impression 3D, mousquetons de rangement, attaches auto-agrippantes." },
 ];
 /** The aisle of a family of the library, or null when it is in no aisle of the Magasins. The wood hardware is the aisle « wood ». */
 export function aisleOf(key, F) {
@@ -121,4 +126,50 @@ export const STORE_HARDWARE = {
     basis: "Aucune norme : un aimant disque nickelé, diamètre × épaisseur d'usage, aimanté dans l'épaisseur ; aucune page lue, sa force ne se lit pas ici. La masse est celle de l'acier de la base (le néodyme est un peu plus léger : environ 7,5 g/cm³, d'usage). Il se colle ou se force dans un logement ; un trou imprimé se fait de 0,1 à 0,2 mm plus grand. Hors de portée des jeunes enfants : deux aimants avalés se collent à travers l'intestin.",
     build(v) { return { features: [{ op: "cylinder", id: "corps", d: v.D, h: v.t, at: [0, 0, 0], axis: "Z" }], frame: "Posé sur z = 0, épais de t ; l'axe (et l'aimantation) est Z." }; },
     desig: (s, l, v) => `Disc magnet Ø${n(v.D)} × ${n(v.t)}` },
+  /* ---------------- Leisure : sport, garden, music (JP, 10 décembre 2026, par menu : « Loisirs ») ---------------- */
+  bikeHook: { group: "shop", label: "Bike storage hook, screw-in", fr: "Crochet à vélo à visser", std: null, shape: "bikehook", material: "STEEL-1018", dims: "typical", idPrefix: "BIKEHOOK", pack: "unit",
+    sizes: tbl(["d", "ls", "L", "u"], { S: [6, 45, 100, 40], L: [8, 60, 150, 50] }),
+    basis: "Aucune norme : un crochet en J de fil d'acier enrobé de vinyle, la tige à visser dans un montant de bois (jamais dans le seul gypse), le bras et le bout relevé d'usage, aucune page lue ; l'enrobage est compris dans le diamètre. Pour suspendre un vélo par sa roue au mur ou au plafond du garage : la charge que la boîte annonce fait foi ; il ne tient jamais une personne.",
+    build(v) { const d = v.d;
+      return { features: [{ op: "cylinder", id: "tige", d: r3(d * 0.8), h: r3(v.ls + 0.5), at: [0, 0, r3(-v.ls)], axis: "Z" }, { op: "cylinder", id: "bras", d, h: v.L, at: [0, 0, 0], axis: "Z" },
+        { op: "cylinder", id: "bout", d, h: v.u, at: [0, r3(-d / 2), r3(v.L - d / 2)], axis: "Y" }],
+        frame: "La face du mur ou du plafond est à z = 0 : la tige à visser entre vers −Z, le bras sort vers +Z, le bout se relève vers +Y ; l'axe du bras est Z." }; },
+    desig: (s, l, v) => `Bike storage hook ${s} — wire Ø${n(v.d)}, reach ${n(v.L)}` },
+  screwEye: { group: "shop", label: "Screw eye", fr: "Piton à œil (à visser)", std: null, shape: "screweye", material: "STEEL-1018", dims: "typical", idPrefix: "SCREWEYE", pack: "eye",
+    sizes: tbl(["d", "e", "ls"], { "3": [3, 9, 20], "4": [4, 12, 28], "5": [5, 15, 35], "6": [6, 18, 45] }),
+    basis: "Aucune norme : un piton fermé en fil d'acier zingué, l'œil et la tige filetée à bois d'usage, aucune page lue. L'œil est dessiné en anneau de section carrée, le filet n'est pas dessiné. Pour tendre une corde à linge, un fil de jardin, suspendre un hamac de rangement : jamais pour lever une charge ni tenir une personne.",
+    build(v) { const R = v.e / 2 + v.d, zc = r3(v.e / 2 + v.d);
+      return { features: [{ op: "extrude", id: "oeil", plane: "XZ", at: r3(-v.d / 2), length: v.d, profile: { outer: { circle: [0, zc, r3(2 * R)] }, holes: [{ circle: [0, zc, v.e] }] } },
+        { op: "cylinder", id: "tige", d: v.d, h: r3(v.ls + v.d / 2), at: [0, 0, r3(-v.ls)], axis: "Z" }],
+        frame: "Le bas de l'œil touche z = 0, la tige entre dans le bois vers −Z ; l'œil est dans le plan XZ ; l'axe de la tige est Z." }; },
+    desig: (s, l, v) => `Screw eye Ø${n(v.d)} — eye Ø${n(v.e)}, shank ${n(v.ls)}` },
+  toolClip: { group: "shop", label: "Spring clip for tool handles", fr: "Pince à ressort pour manche d'outil", std: null, shape: "toolclip", material: "STEEL-1018", dims: "typical", idPrefix: "TOOLCLIP", pack: "clip",
+    sizes: tbl(["g", "a", "W", "H", "t"], { "19-25": [19, 22, 45, 15, 1.5], "25-32": [25, 28, 52, 18, 1.8] }),
+    basis: "Aucune norme : une pince d'acier à ressort vissée au mur, qui tient le manche d'un balai, d'un râteau, d'une pelle ou d'un bâton de hockey ; l'écart au repos (ici, le plus petit manche de la taille) et les cotes d'usage, aucune page lue. Les bras droits représentent la pince : leur courbure n'est pas dessinée.",
+    build(v) { const t = v.t, x = r3(v.g / 2 + t / 2);
+      return { features: [{ op: "box", id: "semelle", size: [v.W, v.H, t], at: [r3(-v.W / 2), r3(-v.H / 2), 0] }, bore("trou", 4.5, -0.1, t + 0.2),
+        { op: "box", id: "bras_g", size: [t, v.H, v.a], at: [r3(-x - t / 2), r3(-v.H / 2), r3(t)] }, { op: "box", id: "bras_d", size: [t, v.H, v.a], at: [r3(x - t / 2), r3(-v.H / 2), r3(t)] }],
+        frame: "La semelle est posée sur z = 0 (contre le mur), percée au centre pour une vis ; les deux bras montent vers +Z, le manche passe entre eux, le long de Y." }; },
+    desig: (s) => `Spring clip for tool handles Ø${s.replace("-", "–")} mm` },
+  guitarHanger: { group: "shop", label: "Guitar wall hanger", fr: "Support mural de guitare", std: null, shape: "guitarhanger", material: "STEEL-1018", dims: "typical", idPrefix: "GUITARHANGER", pack: "unit",
+    sizes: tbl(["B", "bt", "da", "L", "Y", "p"], { standard: [60, 15, 12, 75, 70, 35], long: [60, 15, 12, 110, 80, 40] }),
+    basis: "Aucune norme : un support mural à fourche qui tient une guitare par sa tête, une semelle vissée dans un montant, un bras, une fourche à deux doigts d'usage, aucune page lue. La mousse ou le caoutchouc qui protège le vernis n'est pas dessiné : un vernis nitrocellulosique réagit avec certains caoutchoucs, la fiche du support le dit ou non.",
+    build(v) { const z0 = v.bt, ze = r3(v.bt + v.L);
+      return { features: [{ op: "box", id: "semelle", size: [v.B, v.B, v.bt], at: [r3(-v.B / 2), r3(-v.B / 2), 0] }, bore("trou_h", 4.5, -0.1, v.bt + 0.2, [0, r3(v.B / 3)]), bore("trou_b", 4.5, -0.1, v.bt + 0.2, [0, r3(-v.B / 3)]),
+        { op: "cylinder", id: "bras", d: v.da, h: r3(v.L + 0.5), at: [0, 0, r3(z0 - 0.5)], axis: "Z" },
+        { op: "box", id: "traverse", size: [v.Y, v.da, v.da], at: [r3(-v.Y / 2), r3(-v.da / 2), r3(ze - v.da)] },
+        { op: "box", id: "doigt_g", size: [v.da, v.p, v.da], at: [r3(-v.Y / 2), r3(v.da / 2 - 0.5), r3(ze - v.da)] }, { op: "box", id: "doigt_d", size: [v.da, v.p, v.da], at: [r3(v.Y / 2 - v.da), r3(v.da / 2 - 0.5), r3(ze - v.da)] }],
+        frame: "La semelle est posée sur z = 0 (contre le mur), le bras sort vers +Z ; au bout, la fourche : ses deux doigts montent vers +Y, la tête de la guitare se pose entre eux." }; },
+    desig: (s, l, v) => `Guitar wall hanger, ${s} — reach ${n(v.L)}, yoke ${n(v.Y)}` },
+  storageCarabiner: { group: "online", label: "Storage carabiner (not for climbing)", fr: "Mousqueton de rangement (pas pour l'escalade)", std: null, shape: "carabiner", material: "AL6061-T6", dims: "typical", idPrefix: "CARABINER", pack: "carabiner",
+    sizes: tbl(["L", "W", "d"], { "60mm": [60, 30, 5], "80mm": [80, 40, 6] }),
+    basis: "Aucune norme : un mousqueton d'aluminium pour accrocher des clés, une gourde, un casque ou un sac au panneau perforé ; longueur, largeur et diamètre du fil d'usage, aucune page lue. Le doigt à ressort n'est pas dessiné : un anneau fermé le représente. N'est PAS un mousqueton d'escalade : il ne porte jamais une personne.",
+    build(v) { return { features: [{ op: "extrude", id: "anneau", plane: "XY", at: r3(-v.d / 2), length: v.d, profile: { outer: { poly: stadium(v.L, v.W) }, holes: [{ poly: stadium(v.L - 2 * v.d, v.W - 2 * v.d) }] } }],
+      frame: "À plat dans le plan XY, centré, épais de d ; la longueur le long de X." }; },
+    desig: (s, l, v) => `Storage carabiner ${n(v.L)} × ${n(v.W)} (not for climbing)` },
+  hookLoopStrap: { group: "online", label: "Hook-and-loop strap", fr: "Attache auto-agrippante (velcro)", std: null, shape: "strap", material: "PA12", dims: "typical", idPrefix: "HLSTRAP", pack: "strap",
+    sizes: tbl(["W", "L", "t"], { "12x150": [12, 150, 1.5], "20x200": [20, 200, 2], "25x300": [25, 300, 2] }),
+    basis: "Aucune norme : une sangle auto-agrippante en nylon, une face crochets, l'autre boucles, pour serrer une rallonge, des câbles de vélo, des bâtons ou une toile de tente roulée ; largeur, longueur et épaisseur d'usage, aucune page lue. Dessinée à plat, sans sa boucle ni ses crochets.",
+    build(v) { return { features: [{ op: "box", id: "sangle", size: [v.L, v.W, v.t], at: [r3(-v.L / 2), r3(-v.W / 2), 0] }], frame: "À plat sur z = 0, centrée ; la longueur le long de X." }; },
+    desig: (s, l, v) => `Hook-and-loop strap ${n(v.W)} × ${n(v.L)}` },
 };

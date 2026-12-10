@@ -31,14 +31,14 @@ test("stores : two aisles, groups of the library, each with its colour, its pict
 
 test("stores : every family is merged in the library, has its group, its material, its pack and says where its dimensions come from", () => {
   const fams = Object.keys(STORE_HARDWARE);
-  assert.ok(fams.length >= 10, "atelier et garage : a first set of ten families");
+  assert.ok(fams.length >= 16, "atelier et garage, then leisure : sixteen families");
   for (const k of fams) {
     const F = MECH_FAMILIES[k]; assert.ok(F === STORE_HARDWARE[k], `${k} is in MECH_FAMILIES`);
     assert.ok(["shop", "online"].includes(F.group), k); assert.ok(F.build && F.desig && F.idPrefix && F.pack, `${k} : build, desig, idPrefix, pack`);
     assert.ok(material(F.material), `${k} : ${F.material} is a material of the base`); assert.ok(MECH_DIMS[F.dims], k);
     assert.ok(F.dims !== "read", `${k} : no maker's page was read — a family is never said read here`);
     assert.match(F.basis, /usage|mémoire|non lue/, `${k} says how its dimensions were obtained`);
-    assert.ok(F.pack in PACKS || ["rod", "sheet", "profile"].includes(F.pack), `${k} : its pack (${F.pack}) is a pack of the shopping list, or bought one by one`);
+    assert.ok(F.pack in PACKS || ["rod", "sheet", "profile", "unit"].includes(F.pack), `${k} : its pack (${F.pack}) is a pack of the shopping list, or bought one by one`);
     for (const s of sizesOf(k)) { const L = F.lengths ? F.lengths(s)[0] : undefined; const p = mechPart({ family: k, size: s, length: L }); assert.equal(p.process, "purchased"); assert.ok(designation(k, s, L).length > 3); }
   }
   assert.equal(aisleOf("insert", MECH_FAMILIES.insert), "online", "the heat-set insert, bought online for a 3D printer, shows in that aisle too");

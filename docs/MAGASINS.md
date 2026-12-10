@@ -2,7 +2,7 @@
 
 JP, 10 décembre 2026 : « tu peux ajouter des composantes de quincailleries… et des compos pouvant être achetées [en ligne] dans une autre
 section du "magasins" de matériel qu'un citoyen bricoleur pourrait avoir besoin pour monter un projet chez lui pour un usage domestique ou
-dans ses loisirs pour améliorer sa qualité de vie ». Par menu : **« Atelier et garage »** d'abord.
+dans ses loisirs pour améliorer sa qualité de vie ». Par menu : **« Atelier et garage »** d'abord (v0.369.0), puis **« Loisirs »** (v0.370.0 : sport, jardin, musique).
 
 ## Où
 
@@ -12,8 +12,8 @@ section **« Magasins »** montre deux rayons, chacun avec sa couleur et son pic
 
 | Rayon | Groupe | Ce qu'il porte (v0.369.0) |
 |---|---|---|
-| **Quincaillerie et rénovation** (*Hardware and home-improvement store*) | `shop` | tige filetée, écrou de raccord, écrou à griffes, boulon à carrosserie, panneau perforé, crochet droit de panneau perforé |
-| **Commande en ligne** (*Online order*) | `online` | profilé d'aluminium 20 × 20 à rainure de 6, son équerre, l'écrou de rainure, aimant disque, et l'insert posé à chaud (pour l'impression 3D, déjà dans « Inserts et entretoises » : `also`) |
+| **Quincaillerie et rénovation** (*Hardware and home-improvement store*) | `shop` | tige filetée, écrou de raccord, écrou à griffes, boulon à carrosserie, panneau perforé, crochet droit de panneau perforé ; et pour les loisirs (v0.370.0) : crochet à vélo à visser, piton à œil, pince à ressort pour manche d'outil, support mural de guitare |
+| **Commande en ligne** (*Online order*) | `online` | profilé d'aluminium 20 × 20 à rainure de 6, son équerre, l'écrou de rainure, aimant disque, et l'insert posé à chaud (pour l'impression 3D, déjà dans « Inserts et entretoises » : `also`) ; et pour les loisirs (v0.370.0) : mousqueton de rangement (pas pour l'escalade), attache auto-agrippante |
 
 En mode **Concepteur**, les mêmes familles sont dans « Mécanique du commerce », sous ces deux groupes.
 
@@ -28,17 +28,19 @@ En mode **Concepteur**, les mêmes familles sont dans « Mécanique du commerce 
   le boulon à carrosserie porte les cotes de DIN 603 saisies de mémoire (`typed`, « cotes à vérifier ») ; une norme nommée et non lue le dit
   (DIN 976-1, DIN 6334). Le filet n'est pas dessiné.
 - **Hors du bricolage** : rien qui se branche sur le 120 V, rien qui transmet un mouvement, rien qui porte une personne. L'aimant dit de le
-  tenir hors de portée des jeunes enfants.
+  tenir hors de portée des jeunes enfants ; le mousqueton de rangement dit qu'il n'est pas un mousqueton d'escalade ; le crochet à vélo se
+  visse dans un montant, jamais dans le seul gypse ; le piton ne lève aucune charge.
 - **Ce qui n'est pas fidèle, et c'est dit sur la pièce** : le panneau perforé prend la masse du MDF de la base (le panneau de fibres dures
   n'y est pas) ; l'aimant prend celle de l'acier (le néodyme n'y est pas) ; les ailes intérieures de la rainure du profilé sont droites ;
-  l'écrou de rainure est deux blocs, sans pivot ni ressort.
+  l'écrou de rainure est deux blocs, sans pivot ni ressort ; l'œil d'un piton est un anneau de section carrée ; les bras de la pince
+  à manche sont droits ; le doigt du mousqueton n'est pas dessiné ; la mousse du support de guitare non plus ; l'attache est à plat.
 
 ## La liste d'achat range par rayon
 
 `hardwareToBuy` de `web/js/core/wood_lists.js` compte la quincaillerie du bois **et** les articles des Magasins posés dans le produit
 (`aisleOf`) ; chaque ligne porte son rayon (`aisle`, `aisleSay`), dans l'ordre `AISLE_ORDER` : quincaillerie du bois, quincaillerie et
-rénovation, commande en ligne. Les paquets d'usage sont dans `PACKS` (écrous, boulons, crochets, équerres, aimants) ; une tige, un panneau, un
-profilé s'achètent à l'unité. L'écran (`#/buy`), le CSV, le Word et le PDF ont une colonne « Rayon ».
+rénovation, commande en ligne. Les paquets d'usage sont dans `PACKS` (écrous, boulons, crochets, équerres, aimants, pitons, pinces, mousquetons, attaches) ;
+une tige, un panneau, un profilé, un crochet à vélo, un support de guitare s'achètent à l'unité (`unit`). L'écran (`#/buy`), le CSV, le Word et le PDF ont une colonne « Rayon ».
 
 ## Ajouter une famille
 
@@ -48,5 +50,5 @@ dans `PACKS` s'il se vend en paquet ; elle se construit dans `tests/node/mech_pa
 
 ## Reste
 
-Les rayons des autres genres de projets (rangement de la maison, cuisine, loisirs) ; des cotes lues sur une page publique ; la force d'un
+Les rayons du rangement de la maison et de la cuisine ; des cotes lues sur une page publique ; la force d'un
 aimant ; un crochet courbe ; les vraies ailes de la rainure.
