@@ -837,6 +837,24 @@ sur « Annuler » qui chevauchait deux lignes se perdait (appui sur un bouton, r
 refait plus ses boutons que si leur nature change (`buttons()` de `web/js/core/busy.js`) : toute opération longue en
 hérite.
 
+## La pièce ouverte suit d'un écran à l'autre (v0.376.0)
+
+JP, 10 décembre 2026 : « Quand j'ouvre un assemblage ou une pièce, les modules si on se promène d'un à l'autre reste sur le projet
+précédent et ne font pas le switch. » L'usage suivi : le document actif des modeleurs mécaniques — on ouvre une pièce, on passe à son
+dessin, à sa simulation : c'est la même pièce. Avant, une tuile de la barre du haut menait à `#/<écran>` sans rien nommer, et l'écran
+prenait son premier artéfact.
+
+- **Ce qui est retenu** (`web/js/core/focus.js` : `focusOf`, `noteFocus`) : la dernière pièce, le dernier assemblage et la dernière carte
+  que l'adresse a nommés, et lequel des trois est le plus récent ; pour le projet ouvert seulement (un autre projet repart de rien), dans
+  la page (une page rechargée repart du choix de chaque écran).
+- **Ce que la barre en fait** (`hashFor`, `barHash` de `core/app.js`) : chaque tuile des groupes et chaque onglet du Bricoleur nomme ce que
+  son écran sait prendre — Pièces, Atelier de fab, « ça tient ? », Fabriquer : la pièce ; Assemblage, Studio photo, Étiquettes :
+  l'assemblage ; PCBA, Labo : la carte ; Dessins, Simulation, Liste d'achat : le plus récent des deux ; Isolation : l'assemblage, ou la
+  carte si c'est elle qu'on vient d'ouvrir. Un écran qui ne prend aucun artéfact garde son adresse ; un artéfact retiré du projet n'est
+  plus nommé. L'onglet « Simulation » des Modèles analytiques suit aussi.
+- Essai : `tests/node/focus.test.mjs`. Vu dans Chromium (Bricoleur : onglets ; Concepteur : tuiles du groupe Mécanique). **Pas fait** :
+  les autres liens internes d'un écran vers un autre (ils mènent encore à l'écran sans artéfact) ; garder le choix d'une visite à l'autre.
+
 ## Une page ouverte annonce la nouvelle version
 
 L'application est une seule page, gardée ouverte des heures : ce qui est publié entre-temps ne l'atteint pas tant

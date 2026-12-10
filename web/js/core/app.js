@@ -31,8 +31,9 @@ import { navKeys } from "../sw/sw_lean.js";
 import { MAKER_BAR, MAKER_PRODUCT, MAKER_UNDER, outOfMode } from "./modes.js";
 import { makerPathBand } from "../modules/maker_path_ui.js";
 import { currentMode, modeSwitch, modeBand } from "./modes_ui.js";
+import { noteFocus, hashFor } from "./focus.js";
 
-export const APP_VERSION = "0.375.0";
+export const APP_VERSION = "0.376.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();
@@ -49,7 +50,10 @@ export const NAV = [
 /* the level a person reads the software at (modules/sw_level_ui.js keeps it in the browser) : the top bar shows the screens of that level */
 const swLevel = () => { try { return localStorage.getItem("dw.sw.level") || "novice"; } catch (e) { return "novice"; } };
 const SHOP_SCREENS = new Set(["interfaces", "process", "extrusion", "library", "busbar", "flex", "harness"]);      // screens of the Shop : its tab stays lit on them (see modules/shop_tabs.js)
-export const app = { modules, context: {}, version: APP_VERSION, current: null, cleanup: null, commands: [] };
+export const app = { modules, context: {}, version: APP_VERSION, current: null, cleanup: null, commands: [], focus: {} };
+/* the part, the assembly and the board last opened follow from screen to screen (core/focus.js) : the links of the top bar name them */
+const HAS = { part: (id) => !!store.part(id), assembly: (id) => !!store.assembly(id), board: (id) => !!store.board(id) };
+export const barHash = (k) => hashFor(k, app.focus, HAS);      // also for a link of a screen that opens another (Physique → Simulation)
 
 /** Register a tool: {key, label, icon, tip, hidden, render(main, args) -> cleanup?}. */
 export function registerModule(def) { modules.set(def.key, def); }
@@ -109,7 +113,7 @@ function topbar() {
     const b = el("button", { class: "tab nav-group", type: "button", "data-group": G.id, "data-key": "", "aria-haspopup": "true", "aria-expanded": "false", "data-tip": `${G.label} — ${G.hint.toLowerCase()}`, style: `--tab-acc:${G.color}`, onClick: () => {
       const open = wrap.querySelector(".menu"); document.querySelectorAll(".menu").forEach((m) => m.remove()); document.querySelectorAll(".nav-group").forEach((x) => x.setAttribute("aria-expanded", "false")); if (open) return;
       const list = (G.shown ? G.shown() : G.keys).map((k) => [k, modules.get(k)]).filter(([, m]) => m), pop = el("div", { class: "menu nav-pop", role: "menu", "aria-label": G.label, style: `--dom:${G.color}` }, el("p", { class: "nav-hint" }, icon(G.icon), el("b", null, G.label), el("small", null, G.hint)),
-        list.map(([k, m], i) => el("a", { class: "nav-tile" + (b.dataset.key === k ? " on" : ""), href: `#/${k}`, role: "menuitem", "data-nav": k, onClick: close }, el("span", { class: "nav-step", "aria-hidden": "true" }, String(i + 1)), icon(m.icon), el("span", { class: "nav-text" }, el("b", null, (G.tiles && G.tiles[k] || m).label), el("small", null, G.tiles && G.tiles[k] ? G.tiles[k].sub : String(m.tip || "").split(/ : | — |\. /)[0])))));
+        list.map(([k, m], i) => el("a", { class: "nav-tile" + (b.dataset.key === k ? " on" : ""), href: barHash(k), role: "menuitem", "data-nav": k, onClick: close }, el("span", { class: "nav-step", "aria-hidden": "true" }, String(i + 1)), icon(m.icon), el("span", { class: "nav-text" }, el("b", null, (G.tiles && G.tiles[k] || m).label), el("small", null, G.tiles && G.tiles[k] ? G.tiles[k].sub : String(m.tip || "").split(/ : | — |\. /)[0])))));
       wrap.append(pop); b.setAttribute("aria-expanded", "true"); const first = pop.querySelector(".nav-tile.on") || pop.querySelector(".nav-tile"); if (first) first.focus();
       pop.addEventListener("keydown", (e) => { const t = [...pop.querySelectorAll(".nav-tile")], i = t.indexOf(document.activeElement); if (e.key === "ArrowDown") { e.preventDefault(); t[(i + 1) % t.length].focus(); } else if (e.key === "ArrowUp") { e.preventDefault(); t[(i - 1 + t.length) % t.length].focus(); } });
     } }, icon(G.icon), el("span", { class: "nav-name" }, G.label), icon("chevron-down", "nav-chev"));
@@ -231,6 +235,8 @@ function route() {
   if (app.cleanup) { try { app.cleanup(); } catch (e) { console.error(e); } app.cleanup = null; }
   clear(main);
   app.context = {}; app.current = key; app.commands = []; app.guide = [];
+  const pid = store.project ? store.project.id : null; if (app.focusOf !== pid) { app.focus = {}; app.focusOf = pid; }      // another project : nothing kept
+  app.focus = noteFocus(app.focus, location.hash, HAS); document.querySelectorAll(".topbar .maker-tab").forEach((t) => { t.href = barHash(t.dataset.key); });
   setStatus(kernel.stage().text || "Prêt", kernel.stage().text ? "busy" : "");      // what the last screen said (« … construit en 300 ms ») is not about this one — but a kernel still arriving is
   document.documentElement.dataset.module = key;
   const shown = key === "mvp" || key === "team" || key === "plm" ? "review" : key === "render" || key === "labels" ? "assembly" : key === "media" ? "physics" : SHOP_SCREENS.has(key) ? "shop" : key;      // a screen reached from another lights the one it belongs to

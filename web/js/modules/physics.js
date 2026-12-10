@@ -6,7 +6,7 @@
    Route : #/physics or #/physics/<modelId>/<partId>. Runs added to the report live in project.physics. */
 
 import { el, clear, btn, icon, toast, download } from "../core/dom.js";
-import { app, go, registerModule, setStatus, setGuide, docMeta } from "../core/app.js";
+import { app, go, registerModule, setStatus, setGuide, docMeta, barHash } from "../core/app.js";
 import { studyOf, putStudy } from "../analysis/physics/to_fea.js";
 import { docx } from "../core/docx.js";
 import { pdfDoc } from "../core/pdfdoc.js";
@@ -125,7 +125,7 @@ function render(main, args) {
     left.append(el("img", { class: "side-mark", src: "img/marks/physique.svg", alt: "" }), el("div", { class: "side-head" }, el("h2", null, "Physique")));
     const scroll = el("div", { class: "side-scroll" });
     left.append(scroll);
-    scroll.append(el("div", { class: "subtabs" }, el("a", { class: "subtab active", href: "#/physics" }, "Modèles analytiques"), el("a", { class: "subtab", href: "#/fea" }, "Simulation")));
+    scroll.append(el("div", { class: "subtabs" }, el("a", { class: "subtab active", href: "#/physics" }, "Modèles analytiques"), el("a", { class: "subtab", href: barHash("fea") }, "Simulation")));
     const U = CALC_UNITS, units = el("div", { class: "side-section phys-units" }, el("h3", null, "Unités"), el("p", { class: "muted small", "data-calc-units": "si", style: { margin: 0 } }, "Les calculs s'écrivent en SI — mm, N, MPa, kPa, °C — quel que soit le système choisi pour la conception."), el("a", { class: "btn btn-small", href: "#/media", style: { marginTop: ".45rem" }, "data-tip": "Les solides, les liquides et les gaz que les modèles connaissent, avec leurs propriétés et leurs sources" }, "Base des médias"));      // an engineering calculation is written in SI : nothing here follows the choice of units
     if (!cur) {
       scroll.append(guideHost, units, el("p", { class: "muted small" }, "Des modèles analytiques reconnus et simples — une poutre, un tube, une vis, une ailette — qui répondent à 80 % de la question « la physique derrière cette pièce fonctionne-t-elle ? »."),

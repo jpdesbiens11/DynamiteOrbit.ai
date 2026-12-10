@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent soixante-quinzième itération (v0.375.0 : dans « Fixation », l'écrou et la rondelle posés en face du boulon — tenus par leur alésage dans l'axe du trou, sur la face touchée de l'autre côté, l'écrou sur la rondelle ; en Bricoleur, l'écrou à griffes, l'insert pour le bois, le taquet de tablette et le crochet à vélo ; Aligned / Anti-aligned lus sur les faces posées).
+> Trois cent soixante-seizième itération (v0.376.0 : la pièce, l'assemblage et la carte ouverts suivent d'un écran à l'autre — les tuiles de la barre du haut et les onglets du Bricoleur les nomment, comme le document actif d'un modeleur).
 > Trois cent soixante-quatrième itération (v0.364.0 : en mode Bricoleur, rien d'électrique à créer — ni carte, ni flex, ni harnais, ni busbar — et la Bibliothèque devient la Quincaillerie : le bois du magasin, la quincaillerie du bois, et ce que les exemples demandent). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
