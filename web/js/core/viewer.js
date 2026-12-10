@@ -317,6 +317,11 @@ export class Viewer {
     }
     return null;
   }
+  /** The axis of a cylinder or of a hole under the pointer, in the world : { p (a point on it), d (its direction), r } — or null. */
+  faceAxis(hit) {
+    const f = hit && hit.face, o = hit && this.objects.get(hit.id); if (!f || f.type !== "cylinder" || !f.axis || !f.o || !o) return null;
+    const m = o.group.matrixWorld; return { p: new THREE.Vector3(...(f.c || f.o)).applyMatrix4(m).toArray(), d: new THREE.Vector3(...f.axis).transformDirection(m).toArray(), r: f.r };
+  }
   _hover(e) {
     if (!this.opts.onHover && this.mode !== "measure") return;
     if (this._hoverRaf) return;

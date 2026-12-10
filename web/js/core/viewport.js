@@ -2,12 +2,13 @@
    (standard views, fit, x-ray, section, exploded view, measure, picture) and a busy veil. */
 
 import { loupeButton } from "./loupe.js";
-import { el, btn, icon, download, toast, copyText, modal } from "./dom.js";
+import { el, btn, icon, download, toast, copyText, modal, fmtLen } from "./dom.js";
 import { busyVeil } from "./busy.js";
 import { Viewer } from "./viewer.js";
 import { showMarkings } from "./label_raster.js";
 import { popupMenu, createSelection } from "./view_select.js";
 import { snapPrefs, snapMenu } from "./view_place.js";
+import { axisCut } from "./section_axis.js";
 
 /* The gestures every 3D view answers, whatever it shows (a screen adds its own with opts.menuFor and opts.onKey). */
 export const VIEW_KEYS = [["Clic", "Sélectionner une face, une arête ou un point"], ["Ctrl + clic", "Ajouter à la sélection, ou en retirer"], ["Clic droit", "Menu : ce qui se fait ici"], ["Deux éléments choisis", "Leur distance, leur angle ou leur entraxe s'affiche"],
@@ -27,8 +28,8 @@ export function createViewport(host, opts = {}) {
      unless the screen says it used the click (onPick returns true). A screen with its own selection (the part studio) passes false. */
   let sel = null, hovered = null;                                 // hovered : the face under the pointer, for the gestures that need no selection
   const viewer = new Viewer(host, {
-    onPick: (h, e) => { if (opts.onPick && opts.onPick(h, e) === true) return; if (sel) sel.click(sel.at(h), !!(e && (e.ctrlKey || e.metaKey))); },
-    onHover: (h, e) => { hovered = h && h.normal ? h : null; if (opts.onHover) opts.onHover(h, e); if (sel) sel.hover(opts.hoverSelect === false ? null : sel.at(h)); },
+    onPick: (h, e) => { if (lit && h && h.face && h.face.type === "cylinder" && litPick()) return; if (opts.onPick && opts.onPick(h, e) === true) return; if (sel) sel.click(sel.at(h), !!(e && (e.ctrlKey || e.metaKey))); },
+    onHover: (h, e) => { hovered = h && h.normal ? h : null; litOn(h); if (opts.onHover) opts.onHover(h, e); if (sel) sel.hover(opts.hoverSelect === false ? null : sel.at(h)); },
     onMenu: (h, e) => (opts.onMenu ? opts.onMenu(h, e) : popupMenu(e, contextMenu(h))), onMeasure: opts.onMeasure, onKey: (e) => onKey(e) });
   host._viewer = viewer;                                          // for whoever inspects the page (tests, the console)
   viewer.snapOn = () => snapPrefs().direction;                   // the second point of a measure is caught onto an axis, unless switched off (right click)
@@ -47,19 +48,32 @@ export function createViewport(host, opts = {}) {
   const state = { xray: false, section: null, measure: false, flip: false, grid: viewPref().grid };
   const bX = vbtn("", "Rayons X : voir à travers les pièces (X)", () => toggleXray(), "eye");
   const bM = vbtn("", "Mesurer : cliquez deux points ou deux faces (M)", () => toggleMeasure(), "ruler");
-  const secSel = el("select", { "aria-label": "Plan de coupe", "data-tip": "Coupe : choisissez un axe puis glissez le curseur (S)" },
-    el("option", { value: "" }, "Coupe : aucune"), el("option", { value: "x" }, "Coupe X"), el("option", { value: "y" }, "Coupe Y"), el("option", { value: "z" }, "Coupe Z"));
+  /* the section (JP, 10 décembre 2026 : « indiqué coupe et qu'on puisse activer x, y ou z d'un petit bouton poussoir on/off ») : the word « Coupe »,
+     then three push buttons — one plane at a time, a second press puts the cut away ; the slider and « Inverser » as before */
+  const secSel = { value: "" }, secBtns = ["x", "y", "z"].map((a) => el("button", { type: "button", class: "sec-ax", "aria-pressed": "false", "data-sec": a,
+    "data-tip": `Coupe ${a.toUpperCase()} : On / Off (S). Pendant une coupe, l'axe d'un cylindre ou d'un trou survolé s'allume : un clic y amène la coupe.`, onClick: () => { secSel.value = secSel.value === a ? "" : a; applySection(); } }, a.toUpperCase()));
+  const secAxes = el("div", { class: "sec-axes", role: "group", "aria-label": "Plan de coupe", "data-section-axes": "" }, el("span", { class: "sec-label" }, "Coupe"), ...secBtns);
   const secPos = el("input", { type: "range", min: "0", max: "1", step: "0.005", value: "0.5", class: "hidden", "aria-label": "Position de la coupe" });
   // the cut has two sides : the toggle shows the other one (what was cut away comes back, what was shown is cut)
   const secFlip = vbtn("", "Inverser la coupe : montrer l'autre côté (Maj + S)", () => { state.flip = !state.flip; secFlip.classList.toggle("on", state.flip); applySection(); }, "refresh");
   secFlip.classList.add("hidden");
-  const applySection = () => { viewer.setSection(secSel.value || null, +secPos.value, !!state.flip); secPos.classList.toggle("hidden", !secSel.value); secFlip.classList.toggle("hidden", !secSel.value); };
-  secSel.addEventListener("change", applySection); secPos.addEventListener("input", applySection);
-  secSel.style.width = "auto"; secSel.style.padding = ".12rem .3rem"; secSel.style.fontSize = ".8rem";
+  const applySection = () => { viewer.setSection(secSel.value || null, +secPos.value, !!state.flip); secPos.classList.toggle("hidden", !secSel.value); secFlip.classList.toggle("hidden", !secSel.value);
+    for (const b of secBtns) { const on = b.dataset.sec === secSel.value; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); } if (!secSel.value) litOff(); };
+  secPos.addEventListener("input", applySection);
+  /* during a cut, the axis of a cylinder or of a hole under the pointer lights up ; a click brings the cut onto it (core/section_axis.js) */
+  let lit = null;
+  const litOff = () => { if (lit) { lit = null; viewer.clearOverlays("sec-axis"); viewer.canvas.style.cursor = ""; } };
+  const litOn = (h) => { const w = secSel.value && !state.measure ? viewer.faceAxis(h) : null; if (!w) { litOff(); return; }
+    const key = w.p.map((v) => v.toFixed(2)).join() + w.d.map((v) => v.toFixed(3)).join(); if (lit && lit.key === key) return;
+    viewer.clearOverlays("sec-axis"); const L = Math.max(w.r * 4, viewer._size() * 0.18), P = (s) => w.p.map((v, i) => v + s * L * w.d[i]);
+    viewer.addPath([P(-1), P(1)], "#ea580c", "sec-axis", 1.3, true); lit = { key, w }; viewer.canvas.style.cursor = "pointer"; };
+  const litPick = () => { if (!lit) return false; const c = axisCut(secSel.value, lit.w.d, lit.w.p);
+    if (c.why) { toast(c.why, "info", 4000); return true; }
+    api.sectionAt(c.axis, c.coord); toast(`Coupe ${c.axis.toUpperCase()} sur l'axe${lit.w.r ? ` (Ø ${fmtLen(2 * lit.w.r)})` : ""}${c.kept ? "" : " : le plan qui contient l'axe"}.`, "success", 2500); litOff(); return true; };
   // the grid behind the part : one choice for every 3D view, kept by the browser
   const bG = vbtn("Grille", "Grille derrière la pièce, au pas rond en millimètres écrit sous le repère (G)", () => toggleGrid());
   function toggleGrid(on = !state.grid) { state.grid = !!on; viewer.setGrid(state.grid); bG.classList.toggle("on", state.grid); viewPref({ grid: state.grid }); }
-  group(bX, bM, bG, secSel, secPos, secFlip); if (state.grid) { viewer.setGrid(true); bG.classList.add("on"); }
+  group(bX, bM, bG, secAxes, secPos, secFlip); if (state.grid) { viewer.setGrid(true); bG.classList.add("on"); }
   function toggleXray() { state.xray = !state.xray; viewer.setXray(state.xray); bX.classList.toggle("on", state.xray); }
   function toggleMeasure() { state.measure = !state.measure; viewer.setMode(state.measure ? "measure" : "select"); bM.classList.toggle("on", state.measure); if (state.measure) toast("Mesure : cliquez un premier point (ou une face), puis un second.", "info", 3000); }
 

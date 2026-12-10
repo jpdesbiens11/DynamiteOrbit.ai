@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent soixante et unième itération (v0.361.0 : un dessin cote toutes les distances — chaque sommet d'un profil, le centre d'un trou, une entaille à cotes fixes, en cotation en ordonnées depuis les arêtes de référence, les rayons et les diamètres par une note de repère groupée ; la baguette (Ctrl + K) dans le Concepteur seulement). Voir
+> Trois cent soixante-deuxième itération (v0.362.0 : la coupe d'une vue 3D — « Coupe » et trois boutons X, Y, Z à la place du menu ; pendant une coupe, l'axe d'un cylindre ou d'un trou survolé s'allume, un clic y amène le plan de coupe). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
 

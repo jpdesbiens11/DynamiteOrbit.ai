@@ -131,3 +131,9 @@ a.tw-floor:hover { background: color-mix(in srgb, var(--dom, var(--primary)) 12%
 @media (max-width: 1900px) { .tabs .tab.maker-tab:not(.nav-group):not(.active) span { display: none; } }      /* the labels of the short bar where they fit ; else its pictograms, the label in the tip, the screen open named */
 @media (max-width: 1100px) { .mode-opt span { display: none; } }
 @media (max-width: 1800px) { .mode-opt:not(.on) span, :root[data-mode="designer"] .mode-opt span { display: none; } }      /* the Concepteur, already crowded, keeps two pictograms */
+
+/* the section of a 3D view (core/viewport.js) : the word « Coupe », then X Y Z as push buttons, one on at a time */
+.sec-axes { display: inline-flex; align-items: center; gap: 2px; }
+.sec-label { margin-right: .2rem; font-size: .8rem; color: var(--muted); }
+.sec-ax { min-width: 1.7rem; padding: .12rem .35rem; border: 1.4px solid var(--line); border-radius: var(--r-small); background: var(--surface); color: var(--ink-strong); font: 600 .78rem var(--label-font, sans-serif); cursor: pointer; }
+.sec-ax:hover { border-color: #ea580c; } .sec-ax.on { background: #ea580c; border-color: #ea580c; color: #fff; }
