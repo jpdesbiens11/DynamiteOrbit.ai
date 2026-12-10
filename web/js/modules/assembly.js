@@ -46,6 +46,7 @@ import { nudge } from "../core/guide.js";
 import { mountGeoMate } from "./asm_geomate.js";
 import { ownJoint } from "../core/mech_place.js";
 import { screwButton } from "./asm_screws.js";
+import { currentMode } from "../core/modes_ui.js";
 
 function render(main, args) {
   const list = store.assemblies;
@@ -248,14 +249,14 @@ function render(main, args) {
     return b;
   }
   function addDialog() {
-    const subs = subChoices(asm(), (sid) => { m.close(); addInstance(sid, true); });
+    const subs = subChoices(asm(), (sid) => { m.close(); addInstance(sid, true); }), maker = currentMode() === "maker";      // the Bricoleur : the Quincaillerie (core/modes.js)
     const m = modal("Ajouter à l'assemblage", [el("p", { class: "muted" }, "Une pièce — ou un sous-assemblage, porté d'un seul bloc — se place d'elle-même si l'une de ses interfaces correspond à une interface libre de l'assemblage (même type, même clé ou même géométrie, côtés A et B)."),
       el("h3", { class: "pick-head", style: { "--pick": "#0c66e4" } }, icon("part"), ` Pièces (${store.parts.length})`),
       el("div", { class: "grid" }, store.parts.map((p) => el("button", { class: "card lift", type: "button", onClick: () => { m.close(); addInstance(p.id); } }, el("h3", null, icon(p.family === "pcb" ? "pcb" : "part"), " ", p.name || p.id),
         el("p", { class: "muted", style: { margin: 0, fontSize: ".82rem" } }, `${p.id} · ${(p.interfaces || []).length} interface(s)`)))),
       !store.parts.length && el("p", null, "Le projet n'a pas encore de pièce."),
-      el("h3", { class: "pick-head", style: { "--pick": "#3d86e6" } }, icon("bolt"), " Pièces du commerce"), el("p", { class: "muted small" }, "Vis, écrous, rondelles, inserts, entretoises, goupilles, roulements, joints toriques, circlips, presse-étoupe, pieds, douilles — faites d'après les cotes de leur norme. ",
-        btn("Choisir…", () => { m.close(); import("./mech_library.js").then((x) => { const box = x.mechSection({ asm: id }); modal("Pièces du commerce", [box], { wide: true }); }); }, { small: true, icon: "bolt", cls: "mech-open" })),
+      el("h3", { class: "pick-head", style: { "--pick": "#3d86e6" } }, icon("bolt"), maker ? " Quincaillerie" : " Pièces du commerce"), el("p", { class: "muted small" }, maker ? "Clous, vis à bois, inserts, pentures, équerres, taquets, tourillons — et ce que les exemples demandent. " : "Vis, écrous, rondelles, inserts, entretoises, goupilles, roulements, joints toriques, circlips, presse-étoupe, pieds, douilles — faites d'après les cotes de leur norme. ",
+        btn("Choisir…", () => { m.close(); import("./mech_library.js").then((x) => { const only = x.makerOnly(), box = x.mechSection({ asm: id, only }); modal(only ? "Quincaillerie" : "Pièces du commerce", [box], { wide: true }); }); }, { small: true, icon: "bolt", cls: "mech-open" })),
       el("h3", { class: "pick-head", style: { "--pick": "#7a5af8" } }, icon("assembly"), ` Sous-assemblages (${subs.length})`),
       subs.length ? el("div", { class: "grid" }, subs) : el("p", { class: "muted" }, "Aucun autre assemblage dans le projet. Un sous-assemblage est un assemblage comme les autres : créez-le avec le « + » de la liste des assemblages, puis ajoutez-le ici.")], { wide: true });
   }

@@ -61,10 +61,11 @@ export const hookCase = () => ({ id: "BRC-CROCHET-01", name: "Vélo accroché �
 export const HOOK_RUN = { id: "S1", kind: "structure", target: "BRC-CROCHET-01", case: "Vélo accroché — 10 kg, ×2 pour le geste (200 N)", cells: 5657, h: 2.273,
   estimate: { sigma: null, delta: null }, result: { sigma: 2.66, nominal: null, delta: 0.1723, sf: 18.8 }, worst: null, verdict: "none", when: WHEN, example: "bikeHook" };
 
-/** What a tile of the home page puts in a project : the part, and for the hook its case and its kept run. */
+/** What a tile of the home page puts in a project : the part, and for the hook its case and its kept run. uses : the commercial
+    families it asks to buy — each enters the Quincaillerie of the Bricoleur (core/modes.js makerHardware). */
 export const MAKER_SEEDS = {
   gamepadStand: { part: gamepadStand, open: (id) => `#/check/${id}` },
-  bikeHook: { part: bikeHook, cases: () => [hookCase()], simulations: () => [{ ...HOOK_RUN }], open: (id) => `#/check/${id}` },
+  bikeHook: { part: bikeHook, uses: ["woodScrew"], cases: () => [hookCase()], simulations: () => [{ ...HOOK_RUN }], open: (id) => `#/check/${id}` },
   luthierJig: { part: () => fretJig(), open: (id) => `#/make/${id}` },      // a tool for luthiers, in wood (demo/demo_maker_wood.js) : nothing to load, its files to make
 };
 

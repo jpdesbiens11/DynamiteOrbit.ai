@@ -36,6 +36,8 @@ import { specialCard } from "./shop_special.js";
 import { foldSides } from "../core/shop_folded.js";
 import { printProcess, amLimits } from "../cad/special_processes.js";
 import { rankDirections } from "../analysis/am_supports.js";
+import { currentMode } from "../core/modes_ui.js";
+import { offers } from "../core/modes.js";
 
 const blank = () => ({ name: "", fn: "", loads: "", environment: "", quantity: 10, priority: "", material: "AL6061-T6", form: "", neighbours: [], interfaces: [], addToAsm: true });
 let brief = blank(), uid = 0, wasMoulded = false;
@@ -54,6 +56,8 @@ const SHAPES = [
   { type: "weld", side: "A", icon: "power", name: "Soudure", title: "Je me soude sur…", text: "Liaison électrique permanente : laser, résistance, ultrasons ou fils câblés (wirebonding)." },
   { type: "contact", side: "A", icon: "power", name: "Contact à pression", title: "Je fais contact par pression", params: { form: "cone", gap: 0.5, base: "Cu" }, text: "Des bossages en pointe, des lames à ressort ou une bande de lamelles entre deux plages planes de busbar : du signal à la puissance." },
 ];
+/** The shapes a mode offers : the Bricoleur, no electrical bond (core/modes.js MAKER_HIDE). */
+const shapesShown = () => SHAPES.filter((s) => offers(currentMode(), "ifaces", s.type));
 const OPPOSITE = { "+Z": "-Z", "-Z": "+Z", "+X": "-X", "-X": "+X", "+Y": "-Y", "-Y": "+Y" };
 /* a length of the brief is kept in millimetres ; its field shows and takes the unit chosen (core/units.js). A count, a current, a voltage are what they are. */
 const COUNTS = new Set(["n", "nx", "ny", "i", "u"]), inMm = (v) => fromShown(v, "mm", getUnits()), mmShown = (v) => fieldValue(v, "mm", getUnits()), mmLabel = (label) => (converts("mm", getUnits()) ? `${label.replace(/ \(mm\)$/, "")} (${shownUnit("mm", getUnits())})` : label);
@@ -94,7 +98,7 @@ function intent(main, all) {
   };
   const onMenu = (h, e) => { const side = h ? sideOf(h.normal) : null;
     popupMenu(e, side ? [{ title: `Face : ${WHERE[side]}` }, ...brief.interfaces.map((it) => ({ label: `Mettre « ${it.name || INTERFACE_TYPES[it.type].label} » ici`, icon: "interfaces", disabled: it.where === side, run: () => put(it, side) })),
-      "—", { label: "Vue normale à cette face", keys: "N", icon: "eye", run: () => viewer.lookAlong(h.normal) }, "—", { title: "Ajouter une interface ici" }, ...SHAPES.map((sh) => ({ label: sh.title, icon: sh.icon, run: () => addShape(sh, side) }))]
+      "—", { label: "Vue normale à cette face", keys: "N", icon: "eye", run: () => viewer.lookAlong(h.normal) }, "—", { title: "Ajouter une interface ici" }, ...shapesShown().map((sh) => ({ label: sh.title, icon: sh.icon, run: () => addShape(sh, side) }))]
       : [{ title: "Vue" }, { label: "Cadrer tout", icon: "fit", run: () => viewer.fit() }, { label: "Vue isométrique", icon: "part", run: () => viewer.view("iso") }, { label: "Dessus", icon: "part", run: () => viewer.view("top") }, { label: "Face", icon: "part", run: () => viewer.view("front") }]); };
 
   /* 1 — intention */
@@ -112,7 +116,7 @@ function intent(main, all) {
     const cb = el("input", { type: "checkbox", checked: brief.neighbours.includes(part.id), onChange: () => { brief.neighbours = cb.checked ? [...brief.neighbours, part.id] : brief.neighbours.filter((x) => x !== part.id); syncNeighbours(); drawIfaces(); drawStock(); propose(); } });
     neigh.append(el("label", { class: "check" }, cb, el("span", null, part.name || part.id, " ", el("small", { class: "muted" }, part.id))));
   }
-  for (const s of SHAPES) gallery.append(el("button", { class: "shape-card", type: "button", onClick: () => addShape(s) }, icon(s.icon), el("b", null, s.title), el("small", null, s.text)));
+  for (const s of shapesShown()) gallery.append(el("button", { class: "shape-card", type: "button", onClick: () => addShape(s) }, icon(s.icon), el("b", null, s.title), el("small", null, s.text)));
   left.append(el("section", { class: "card taped" }, el("h2", null, el("span", { class: "step-no" }, "2"), "Ses interfaces"),
     el("div", { "data-step": "2" }, el("p", { class: "muted small" }, "La pièce n'existe que par ce qu'elle relie. Cochez ses voisines déjà dans le projet — leurs interfaces libres deviennent les siennes — puis ajoutez les autres par leur forme."),
       p.parts.length ? neigh : el("p", { class: "muted small" }, "Aucune pièce dans le projet : celle-ci définira les premières interfaces.")),

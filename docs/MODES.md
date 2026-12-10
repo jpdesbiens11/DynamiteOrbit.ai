@@ -113,6 +113,23 @@ le diapason de 648 mm est un exemple (`fretJig(L)` en refait un autre). Le dessi
 du bois sans avertissement (`tests/node/maker_luthier.test.mjs`) ; la découpe laser n'est pas retenue (SM-08 refuse une
 entaille plus étroite que le panneau). Fictif ; aucun outil de fabricant n'est copié.
 
+## L'électrique hors du Bricoleur, la Quincaillerie (v0.364.0)
+
+JP, 10 décembre 2026 : « la partie connecteur électrique de PCB peut être filtrer et mis seulement dans les écrans "Concepteur", pour le
+bricoleur, c'est trop intense, on créera une quincaillerie au fil des exemples genre pour lui ».
+
+- **Rien d'électrique à créer en Bricoleur** (`MAKER_HIDE`, `offers` de `web/js/core/modes.js`) : l'Atelier n'offre ni carte (PCB), ni
+  circuit flexible, ni harnais, ni busbar — ni dans ses studios, ni dans les gabarits de « Nouvelle pièce », ni au niveau 2 d'une de ces
+  natures (la liste reste, le bouton « Nouveau » dit que cela se crée en Concepteur) ; le pas à pas n'offre ni soudure ni contact à pression ;
+  la Bibliothèque ne montre ni connecteurs, ni cellules, ni pad thermique, ni attaches de harnais.
+- **Rien n'est effacé** : une pièce électrique déjà dans un projet reste dans sa liste et s'ouvre ; un mode ne fait que choisir ce qui est offert.
+- **La Quincaillerie** (`#/library` en Bricoleur, `makerHardware`) : le bois du magasin (`woodStoreSection`), la quincaillerie du bois
+  (groupe `wood` de `cad/mech_parts_wood.js`), puis **chaque famille qu'un exemple du Bricoleur emploie, qui y entre avec lui** — `uses` d'une
+  ligne de `MAKER_SEEDS`, ou `library.mech` d'une de ses pièces (le crochet de vélo : la vis à bois). La porte de l'Atelier, son étagère et
+  « Ajouter » de l'Assemblage y mènent. Un essai la tient (`tests/node/maker_hardware.test.mjs`).
+- Les modules prêts à intégrer y reviendront par la Bricothèque, dans les mots du bricoleur.
+- **Le Concepteur est inchangé.**
+
 ## Les écrans gelés
 
 PCBA, Logiciel (tout son groupe), HIL rig, Labo, Table du labo, Isolation, ICD et Programme : la version détaillée,

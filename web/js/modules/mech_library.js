@@ -7,6 +7,9 @@ import { el, btn, badge, field, toast, modal, icon, svg } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { importPart } from "../core/importer.js";
 import { MECH_FAMILIES, MECH_GROUPS, MECH_DIMS, sizesOf, mechPart, mechFeatures, mechId, designation } from "../cad/mech_parts.js";
+import { currentMode } from "../core/modes_ui.js";
+import { makerHardware } from "../core/modes.js";
+import { MAKER_SEEDS } from "../demo/demo_maker.js";
 
 const fr = (x) => String(x).replace(".", ",");
 /** The side view of a part, from the features that build it : what is revolved drawn both sides of its axis, a prism or a cylinder as its rectangle, a cut in the colour of the page. */
@@ -59,13 +62,17 @@ function create(fam, st, o) {
   toast(`${designation(fam, st.size, st.length)} : pièce du commerce ${pid}${st.toAsm && o.asm ? `, posée dans ${o.asm}` : ""}.`, "success", 5000);
   return pid;
 }
-/** The families, by group : one card each — its silhouette, its name in the trade and in French, its standard, how its dimensions were checked. o : { asm, done } */
+/** The families the mode shows : every one in the Concepteur (null) ; the Quincaillerie in the Bricoleur (core/modes.js makerHardware). */
+export const makerOnly = () => (currentMode() === "maker" ? makerHardware(MECH_FAMILIES, MAKER_SEEDS) : null);
+/** The families, by group : one card each — its silhouette, its name in the trade and in French, its standard, how its dimensions were checked.
+    o : { asm, done, only } — only : a Set of family keys (the Quincaillerie of the Bricoleur, core/modes.js makerHardware) ; a group left empty is not shown. */
 export function mechSection(o = {}) {
-  return el("section", { class: "card", "data-mech-library": "" }, el("h2", null, "Mécanique du commerce ", el("small", { class: "muted" }, "vis, écrous, rondelles, inserts, entretoises, goupilles, roulements, joints, circlips, passages, pieds, quincaillerie du bois")),
+  const keep = (k) => !o.only || o.only.has(k);
+  return el("section", { class: "card", "data-mech-library": "", "data-only": o.only ? "maker" : null }, el("h2", null, o.only ? "Quincaillerie du bois " : "Mécanique du commerce ", el("small", { class: "muted" }, o.only ? "clous, vis à bois, inserts, pentures, équerres, taquets, tourillons — puis ce que les exemples demandent" : "vis, écrous, rondelles, inserts, entretoises, goupilles, roulements, joints, circlips, passages, pieds, quincaillerie du bois")),
     el("p", { class: "muted small" }, "Faites par la plateforme d'après les cotes de leur norme : chaque famille dit lesquelles ont été comparées à une page publique (« cotes lues ») et lesquelles restent à vérifier. Le filet n'est pas dessiné. Une vis d'un joint de motif de vis se pose aussi d'un clic, depuis la fiche du joint dans l'Assemblage."),
-    ...MECH_GROUPS.map((g) => { const fams = Object.entries(MECH_FAMILIES).filter(([, F]) => F.group === g.id); return el("section", { class: "lib-group", style: `--dom:${g.color}`, "data-mech-group": g.id },
+    ...MECH_GROUPS.map((g) => { const fams = Object.entries(MECH_FAMILIES).filter(([k, F]) => F.group === g.id && keep(k)); return fams.length ? el("section", { class: "lib-group", style: `--dom:${g.color}`, "data-mech-group": g.id },
       el("header", { class: "lib-group-head" }, icon(g.icon), el("b", null, g.label), el("small", null, g.fr), el("span", { class: "lib-count" }, String(fams.length))),
       el("div", { class: "lib-cards" }, fams.map(([k, F]) => { const s = sizesOf(k), size = s.includes("M3") ? "M3" : s[Math.min(2, s.length - 1)], L = extentOf(F, size);
         return el("article", { class: "lib-card", "data-mech": k }, el("div", { class: "lib-shot" }, silhouette(k, size, L[Math.min(2, L.length - 1)], 96, 80)), el("div", { class: "lib-name" }, el("b", null, F.label), el("small", null, F.std || "sans norme")),
-          el("p", { class: "lib-use" }, F.fr), el("div", { class: "lib-foot" }, el("span", { "data-tip": MECH_DIMS[F.dims].hint }, badge(MECH_DIMS[F.dims].label, MECH_DIMS[F.dims].tone)), btn("Ajouter", () => addMech(k, o), { small: true, icon: "plus", primary: true }))); }))); }));
+          el("p", { class: "lib-use" }, F.fr), el("div", { class: "lib-foot" }, el("span", { "data-tip": MECH_DIMS[F.dims].hint }, badge(MECH_DIMS[F.dims].label, MECH_DIMS[F.dims].tone)), btn("Ajouter", () => addMech(k, o), { small: true, icon: "plus", primary: true }))); }))) : null; }));
 }

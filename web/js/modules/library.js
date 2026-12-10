@@ -16,8 +16,9 @@ import { WELD_PROCESSES } from "../cad/interfaces_elec.js";
 import { thermalPadPart } from "../core/busbar_lam.js";
 import { connectorPictures, cellPicture, livePreview } from "./library_preview.js";
 import { SHAPE_WORDS } from "../core/connector_shapes.js";
-import { mechSection } from "./mech_library.js";
+import { mechSection, makerOnly } from "./mech_library.js";
 import { woodStoreSection } from "./wood_store.js";
+import { currentMode } from "../core/modes_ui.js";
 
 /* a colour per kind of connector, the low-voltage ones in cool colours, the high-voltage ones in warm ones */
 const KIND_COLOR = { "wire-to-board": "#3d86e6", "wire-to-wire": "#25ad9f", "board-to-board": "#8a7df0", circular: "#22b8cf", ffc: "#e9708f", "terminal-block": "#a0744c", hv: "#ee8a32", power: "#e8554b", msd: "#d9480f" };
@@ -69,7 +70,19 @@ function addCell(c) {
     el("div", { class: "form-actions" }, btn("Annuler", () => m.close()), btn("Ajouter au projet", () => { const id = create(cellPart(c, { id: store.nextPartId(), net: st.net, process: st.process }), st.toAsm); if (id) { m.close(); go(`#/parts/${encodeURIComponent(id)}`); } }, { primary: true, icon: "plus" }))], { wide: true });
 }
 
+/** The Quincaillerie : the Library of the Bricoleur (core/modes.js) — the wood of the store, the wood hardware, and what the examples ask to buy ;
+    nothing electrical (JP, 10 décembre 2026 : « pour le bricoleur, c'est trop intense, on créera une quincaillerie au fil des exemples »). */
+function hardwareStore(main) {
+  const page = el("div", { class: "page", "data-quincaillerie": "" });
+  main.append(page);
+  page.append(el("div", { class: "page-head" }, el("div", { class: "grow" }, el("h1", null, "Quincaillerie"),
+    el("p", { class: "muted" }, "Ce qu'on trouve en quincaillerie pour bricoler : le bois du magasin à sa dimension réelle, puis les clous, les vis, les pentures et le reste de la quincaillerie du bois. Elle grandit avec les exemples : ce qu'un exemple demande d'acheter y entre avec lui. Les connecteurs, les cellules et le reste de l'électrique sont dans le mode Concepteur."))),
+    woodStoreSection(), mechSection({ asm: (store.project.assemblies[0] || {}).id || null, done: (id) => go(`#/parts/${encodeURIComponent(id)}`), only: makerOnly() }));
+  return null;
+}
+
 function render(main) {
+  if (currentMode() === "maker") return hardwareStore(main);
   const page = el("div", { class: "page" }), body = el("div");
   main.append(page);
   page.append(el("div", { class: "page-head" }, el("div", { class: "grow" }, el("h1", null, "Bibliothèque"),

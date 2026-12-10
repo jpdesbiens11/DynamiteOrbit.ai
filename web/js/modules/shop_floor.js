@@ -16,6 +16,8 @@ import { blankBusbar, busbarPart } from "../core/busbar.js";
 import { materialOrDefault } from "../cad/materials.js";
 import { newPartDialog } from "./part_studio.js";
 import { tabButton, tabClick } from "./levels_bar.js";
+import { currentMode } from "../core/modes_ui.js";
+import { offers } from "../core/modes.js";
 
 const st = { mode: "nature", q: "" };
 const newBusbar = () => { const r = importPart(busbarPart(blankBusbar(), store.nextPartId()), { replace: false }); if (r.errors && r.errors.length) { toast(r.errors.join(" "), "error"); return; } go(`#/busbar/${encodeURIComponent(r.id)}`); };
@@ -32,6 +34,15 @@ const DOORS = [
   ["#/shop/ai", "sparkle", "#7c3aed", "Avec l'IA", "Une phrase : l'outil écrit la consigne. La réponse revient en fichier — une pièce, plusieurs, ou tout un assemblage — et se relit avant d'entrer.", false],
   ["#/library", "library", "#64748b", "Du commerce", "Connecteurs LV et HV, cellules : la pièce arrive avec ses interfaces et ses potentiels.", false],
 ];
+/* the Bricoleur : its third door is the Quincaillerie, and nothing electrical is offered (core/modes.js MAKER_HIDE) */
+const MAKER_DOOR = ["#/library", "library", "#a16207", "Quincaillerie", "Le bois du magasin et la quincaillerie du bois : la pièce arrive à sa dimension réelle, prête à poser.", false];
+const MAKER_SHELF = ["#/library", "library", "Quincaillerie", "Le bois du magasin, clous, vis à bois, pentures, équerres"];
+const MAKER_LEVEL2 = "Bois, imprimée, découpée au laser, usinée, moulée… On y voit les sœurs et ce que le procédé demande ; on y crée une pièce de cette nature.";
+const maker = () => currentMode() === "maker";
+const doors = () => (maker() ? DOORS.map((d) => (d[0] === "#/library" ? MAKER_DOOR : d)) : DOORS);
+const shelves = () => (maker() ? SHELVES.map((x) => (x[0] === "#/library" ? MAKER_SHELF : x)) : SHELVES);
+const levels = () => (maker() ? LEVELS.map((l) => (l[0] === 2 ? [2, l[1], MAKER_LEVEL2, l[3]] : l)) : LEVELS);
+const studios = () => STUDIOS.filter((k) => offers(currentMode(), "natures", k));
 const STUDIOS = ["extrusion", "busbar", "flex", "harness", "molded", "sheet", "laser", "printed", "pcb"];
 const SHELVES = [["#/interfaces/registre", "interfaces", "Registre des interfaces", "Toutes les interfaces du produit, par clé"], ["#/process", "cast", "Procédés spéciaux", "Ce que chaque matière demande au dessin"], ["#/library", "library", "Bibliothèque", "Visserie, roulements, joints, connecteurs, cellules"]];
 const LEVELS = [
@@ -41,11 +52,11 @@ const LEVELS = [
 ];
 
 const levelsCard = (here) => el("section", { class: "card floor-levels" }, el("h2", null, icon("layers"), "Trois niveaux, un seul chemin"),
-  LEVELS.flatMap(([n, title, text, down]) => [el("div", { class: "floor-level" + (n === here ? " here" : ""), "aria-current": n === here ? "true" : null }, el("i", { "aria-hidden": "true" }, String(n)), el("div", null, el("b", null, title), el("span", null, text))),
+  levels().flatMap(([n, title, text, down]) => [el("div", { class: "floor-level" + (n === here ? " here" : ""), "aria-current": n === here ? "true" : null }, el("i", { "aria-hidden": "true" }, String(n)), el("div", null, el("b", null, title), el("span", null, text))),
     down ? el("div", { class: "floor-down", "aria-hidden": "true" }, icon("chevron-down"), down) : null]),
   el("p", { class: "muted small" }, "Monter : le fil d'Ariane du haut (un clic), le bouton « Monter », ou Alt + ↑. Passer d'une pièce à l'autre sans monter : le chevron du fil d'Ariane, ou un onglet de travail."));
 const shelvesCard = () => el("section", { class: "card" }, el("h2", null, el("span", { class: "step-no" }, "C"), "Les étagères", el("small", { class: "floor-sub" }, "ce que l'on consulte, de partout")),
-  SHELVES.map(([href, pict, title, text]) => el("a", { class: "floor-shelf", href }, icon(pict), el("span", null, title, el("small", null, text)))));
+  shelves().map(([href, pict, title, text]) => el("a", { class: "floor-shelf", href }, icon(pict), el("span", null, title, el("small", null, text)))));
 const row = (it, color) => el("div", { class: "floor-row", style: { "--g": it.color || color } }, el("a", { class: "floor-go", href: it.hash, "data-part": it.id, onClick: (e) => tabClick(e, "part", it.id) }, icon(it.icon), el("span", { class: "grow" }, it.title), el("small", null, it.sub)), tabButton("part", it.id, it.title));
 
 function partsCard(p, only) {
@@ -76,12 +87,12 @@ export function floor(main, args) {
   if (!only) {
     page.append(el("div", { class: "page-head" }, el("div", { class: "grow" }, el("h1", null, "Atelier"), el("p", { class: "muted" }, "Là où les pièces naissent, et d'où l'on voit toutes celles du produit."))));
     left.append(el("section", { class: "card" }, el("h2", null, el("span", { class: "step-no" }, "A"), "Créer une pièce", el("small", { class: "floor-sub" }, "trois portes — ou un studio, pour une pièce d'une nature précise")),
-      el("div", { class: "floor-doors" }, DOORS.map(([href, pict, color, title, text, main1]) => el("a", { class: "floor-door" + (main1 ? " main" : ""), href, style: { "--g": color } }, icon(pict), el("b", null, title), el("small", null, text)))),
-      el("div", { class: "floor-studios" }, el("span", { class: "muted" }, "Ou dans un studio :"), STUDIOS.map((k) => { const n = nature(k); return el("button", { class: "floor-chip", type: "button", style: { "--g": n.color }, "data-tip": `${MAKE[k][0]} — ${n.label} (${n.fr})`, onClick: MAKE[k][1] }, icon(n.icon), n.label); }))));
+      el("div", { class: "floor-doors" }, doors().map(([href, pict, color, title, text, main1]) => el("a", { class: "floor-door" + (main1 ? " main" : ""), href, style: { "--g": color } }, icon(pict), el("b", null, title), el("small", null, text)))),
+      el("div", { class: "floor-studios" }, el("span", { class: "muted" }, "Ou dans un studio :"), studios().map((k) => { const n = nature(k); return el("button", { class: "floor-chip", type: "button", style: { "--g": n.color }, "data-tip": `${MAKE[k][0]} — ${n.label} (${n.fr})`, onClick: MAKE[k][1] }, icon(n.icon), n.label); }))));
   } else {
     const n = only.rules, mine = p.parts.filter((x) => natureKey(x) === only.key).length;
     page.append(el("div", { class: "page-head" }, el("div", { class: "grow" }, el("h1", { class: "floor-h1", style: { "--g": only.color } }, icon(only.icon), only.label), el("p", { class: "muted" }, `${only.fr[0].toUpperCase()}${only.fr.slice(1)} — ${mine} pièce${mine > 1 ? "s" : ""} dans ce produit. Niveau 2 : les pièces de cette nature, ce que son procédé demande, et une nouvelle pièce de cette nature.`)),
-      btn(MAKE[only.key][0], MAKE[only.key][1], { primary: true, icon: "plus" }), n ? el("a", { class: "btn", href: `#/process/${n}`, "data-tip": "Ce que ce procédé demande au dessin, matière par matière" }, icon("cast"), "Règles du procédé") : null));
+      offers(currentMode(), "natures", only.key) ? btn(maker() && only.key === "bought" ? "Choisir dans la quincaillerie" : MAKE[only.key][0], MAKE[only.key][1], { primary: true, icon: "plus" }) : el("span", { class: "muted small", "data-maker-hidden": only.key }, "Une nouvelle pièce de cette nature se crée en mode Concepteur."), n ? el("a", { class: "btn", href: `#/process/${n}`, "data-tip": "Ce que ce procédé demande au dessin, matière par matière" }, icon("cast"), "Règles du procédé") : null));
   }
   left.append(parts.card); right.append(levelsCard(only ? 2 : 1), shelvesCard());
   page.append(el("div", { class: "floor-grid" }, left, right));

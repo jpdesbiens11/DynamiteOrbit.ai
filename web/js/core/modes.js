@@ -67,3 +67,30 @@ export function outOfMode(mode, key, nav) {
     ? "Cet écran est du mode Concepteur : la version détaillée, gelée pour l'instant. Il s'ouvre tel quel ; rien de votre projet ne change d'un mode à l'autre."
     : "Cet écran est du mode Concepteur. Il s'ouvre tel quel ; rien de votre projet ne change d'un mode à l'autre." };
 }
+
+/* ELECTRICAL, OUT OF THE BRICOLEUR (JP, 10 décembre 2026 : « la partie connecteur électrique de PCB peut être filtrer et mis seulement dans
+   les écrans "Concepteur", pour le bricoleur, c'est trop intense, on créera une quincaillerie au fil des exemples genre pour lui »).
+   The Bricoleur shows nothing electrical where one CREATES : connectors, cells, boards, flex circuits, harnesses, busbars, thermal pads.
+   An electrical part already in a project stays in its list and opens — nothing is erased, a mode only chooses what is offered. */
+export const MAKER_HIDE = {
+  natures: ["busbar", "harness", "flex", "pcb"],      // the natures of the Shop (core/shop_levels.js NATURES) : no door, no studio chip
+  templates: ["pcb", "busbar"],                       // the part templates (cad/templates.js)
+  ifaces: ["weld", "contact"],                        // the interfaces offered « pas à pas » (modules/shop.js) : electrical bonds
+  mech: ["harness"],                                  // the groups of commercial mechanical parts (cad/mech_parts.js MECH_GROUPS) : harness clips
+};
+/** Whether a mode offers this thing. kind : a key of MAKER_HIDE. */
+export const offers = (mode, kind, key) => modeOf(mode) !== "maker" || !(MAKER_HIDE[kind] || []).includes(key);
+
+/** The Quincaillerie : the Library of the Bricoleur. The wood of the store and the wood hardware first ; then each family a Bricoleur
+    example uses, which enters WITH that example (a test holds it). */
+export const MAKER_MECH_GROUPS = ["wood"];
+/** The families of commercial mechanical parts the Quincaillerie shows. families : MECH_FAMILIES ; seeds : MAKER_SEEDS (demo/demo_maker.js)
+    — each family an example names (`uses`) or that one of its parts is (`library.mech`). → Set of family keys */
+export function makerHardware(families, seeds = {}) {
+  const out = new Set(Object.keys(families).filter((k) => MAKER_MECH_GROUPS.includes(families[k].group)));
+  for (const S of Object.values(seeds)) {
+    for (const k of S.uses || []) out.add(k);
+    for (const p of [S.part && S.part(), ...(S.parts ? S.parts() : [])].filter(Boolean)) if (p.library && p.library.mech) out.add(p.library.mech);
+  }
+  return out;
+}

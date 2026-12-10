@@ -27,6 +27,8 @@ import { partPicker, partsSection } from "./part_list.js";
 import { featureRows } from "./part_tree.js";
 import { flatToggle } from "./flat_view.js";
 import { markingSection, markingMenu } from "./part_marking.js";
+import { currentMode } from "../core/modes_ui.js";
+import { offers } from "../core/modes.js";
 
 
 const OP_ICON = { box: "part", cylinder: "part", extrude: "extrusion", revolve: "refresh", hole: "bolt", pocket: "section", pad: "layers", slot: "minus", boss: "bolt", shell: "layers", fillet: "edit", chamfer: "edit", interfaces: "interfaces",
@@ -232,7 +234,7 @@ export function partStudio(main, args, cfg) {
 
 /** Gallery of starter parts. */
 export function newPartDialog(cfg = {}) {
-  const list = TEMPLATES.filter((t) => !cfg.templates || cfg.templates.includes(t.key));
+  const list = TEMPLATES.filter((t) => (!cfg.templates || cfg.templates.includes(t.key)) && (cfg.templates || offers(currentMode(), "templates", t.key)));      // the Bricoleur : no board, no busbar (core/modes.js)
   const m = modal("Nouvelle pièce", [el("p", { class: "muted" }, "Un gabarit est une pièce paramétrique complète, avec ses interfaces. Pour une pièce sur mesure, passez par l'Atelier : elle naît de son intention."),
     el("div", { class: "grid" }, list.map((t) => el("button", { class: "card lift", type: "button", onClick: () => {
       m.close();
