@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent soixante-quatorzième itération (v0.374.0 : « Fixation » dans la vue de l'Assemblage — une vis, un clou ou un boulon choisi, puis un trou ou une face touchés, à la souris ou au doigt : dans un trou, déjà maté (Concentric, la tête sur la face d'entrée, affleurante si elle est fraisée) ; sur une face, au point touché, tenu par un Coincident ; l'axe en aperçu au survol, une étape annulable, Échap pour finir).
+> Trois cent soixante-quatorzième itération (v0.374.1 : sur un téléphone, la barre « Fixation » sur une ligne au bas de la vue ; v0.374.0 : « Fixation » dans la vue de l'Assemblage — une vis, un clou ou un boulon choisi, puis un trou ou une face touchés, à la souris ou au doigt : dans un trou, déjà maté (Concentric, la tête sur la face d'entrée, affleurante si elle est fraisée) ; sur une face, au point touché, tenu par un Coincident ; l'axe en aperçu au survol, une étape annulable, Échap pour finir).
 > Trois cent soixante-quatrième itération (v0.364.0 : en mode Bricoleur, rien d'électrique à créer — ni carte, ni flex, ni harnais, ni busbar — et la Bibliothèque devient la Quincaillerie : le bois du magasin, la quincaillerie du bois, et ce que les exemples demandent). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*

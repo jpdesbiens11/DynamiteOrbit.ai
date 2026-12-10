@@ -89,7 +89,8 @@ Center » d'Inventor, une pièce insérée sur le mate connector d'un trou dans 
   z = 0) sont lus sur la fixation construite par le noyau (`fastenerRefs`), jamais devinés — chaque famille est dessinée ainsi.
 - **Au survol**, la face ou le trou en vert, l'axe de la fixation, et la barre dit comment elle sera tenue ; **un clic ou un toucher la pose :
   une étape annulable**, et la barre reste ouverte pour la suivante (comme la Toolbox) ; **Échap** ou la croix la ferme. Sur un écran
-  tactile, il n'y a pas de survol : le toucher pose, Ctrl + Z la reprend.
+  tactile, il n'y a pas de survol : le toucher pose, Ctrl + Z la reprend ; sous 760 px, la barre tient sur une ligne au bas de la vue
+  (v0.374.1), ce qui tiendra la fixation est dit par le message qui suit le toucher.
 - **Comptée une fois** : une pièce achetée de la nomenclature et de la liste d'achat ; la notice de montage la met dans une dernière étape,
   « Poser les fixations » (`core/assembly_notice.js`).
 - Essai : `tests/node/fasten.test.mjs` (le noyau, le solveur, l'organisateur de tiroir). **Vu dans Chromium** : bureau 1440 px et iPhone 13
