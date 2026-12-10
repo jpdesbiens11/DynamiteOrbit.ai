@@ -12,6 +12,7 @@ import { blankCase } from "../analysis/fea/case_store.js";
 import { asExample } from "../core/examples.js";
 import { partTexts } from "../core/drawing_words.js";
 import { fretJig, wordsLuthier } from "./demo_maker_wood.js";
+import { utensilBoxParts, utensilBoxAsm, phoneStand, WORDS_WOOD } from "./demo_wood_examples.js";
 
 const WHEN = "2026-12-09T12:00:00.000Z";
 const planar = (id, name, key, partner, face, at, level, w, h) => ({ id, type: "planar", name, key, partner, side: "A", face, at, level, params: { w, h }, external: true });
@@ -67,11 +68,13 @@ export const MAKER_SEEDS = {
   gamepadStand: { part: gamepadStand, open: (id) => `#/check/${id}` },
   bikeHook: { part: bikeHook, uses: ["woodScrew"], cases: () => [hookCase()], simulations: () => [{ ...HOOK_RUN }], open: (id) => `#/check/${id}` },
   luthierJig: { part: () => fretJig(), open: (id) => `#/make/${id}` },      // a tool for luthiers, in wood (demo/demo_maker_wood.js) : nothing to load, its files to make
+  utensilBox: { part: () => utensilBoxParts()[0], parts: () => utensilBoxParts().slice(1), assemblies: () => [utensilBoxAsm()], open: () => "#/buy/asm:BRC-BOITE" },      // five laser-cut panels, finger joints (demo/demo_wood_examples.js) : its shopping list first
+  phoneStand: { part: phoneStand, open: (id) => `#/buy/part:${id}` },      // a block of 2 × 4, made fifty times : its cut list and its shopping list for fifty
 };
 
 /** The English of their drawings (core/drawing_words.js) : every text of the two parts. */
 export const WORDS_MAKER = {
-  ...wordsLuthier(),
+  ...wordsLuthier(), ...WORDS_WOOD,
   "Support de manette et de casque": "Game controller and headset stand", "Brut d'impression": "As printed", "Berceau de la manette": "Controller cradle", "Bras du casque": "Headset arm",
   "Imprimer couché sur une face de 40 mm : aucun porte-à-faux, aucun support.": "Print lying on a 40 mm face: no overhang, no support.",
   "PETG, 4 parois, remplissage 30 %.": "PETG, 4 walls, 30 % infill.", "Coins intérieurs arrondis R3 : la pointe d'effort reste basse.": "Inside corners R3: the stress peak stays low.",
@@ -87,7 +90,10 @@ export function placeMakerExample(p, key) {
   const part = asExample(S.part(), key); p.parts = p.parts || [];
   if (p.parts.some((x) => x.id === part.id)) return part.id;
   p.parts.push(part);
-  const mine = Object.fromEntries(partTexts(part, p).filter((t) => WORDS_MAKER[t]).map((t) => [t, WORDS_MAKER[t]]));
+  const more = S.parts ? S.parts().map((x) => asExample(x, key)).filter((x) => !p.parts.some((y) => y.id === x.id)) : [];      // an example of several parts (the utensil box), and its assembly
+  p.parts.push(...more);
+  if (S.assemblies) { p.assemblies = p.assemblies || []; for (const a of S.assemblies()) if (!p.assemblies.some((x) => x.id === a.id)) p.assemblies.push(asExample(a, key)); }
+  const mine = Object.fromEntries([part, ...more].flatMap((x) => partTexts(x, p)).filter((t) => WORDS_MAKER[t]).map((t) => [t, WORDS_MAKER[t]]));
   p.drawing = p.drawing || {}; p.drawing.words = { ...mine, ...(p.drawing.words || {}) };      // the English of its drawing ; what the project wrote stays
   if (S.cases) { p.cases = p.cases || []; for (const c of S.cases()) if (!p.cases.some((x) => x.id === c.id)) p.cases.push(c); }
   if (S.simulations) { p.simulations = p.simulations || []; for (const r of S.simulations()) p.simulations.push({ ...r, id: `S${p.simulations.length + 1}` }); }

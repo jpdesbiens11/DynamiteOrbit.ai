@@ -7,7 +7,7 @@
    for what comes next. Nothing is computed here that the engine does not already compute. */
 
 import { el, icon, btn, toast, download, confirmBox } from "../core/dom.js";
-import { dropExample, exampleName } from "../core/examples.js";
+import { dropExampleKey, exampleName } from "../core/examples.js";
 import { registerModule, go, setGuide } from "../core/app.js";
 import { store } from "../core/store.js";
 import { kernel } from "../cad/client.js";
@@ -34,7 +34,7 @@ function frame(main, key, title, args) {
   if (part.example) queueMicrotask(() => (right.querySelector(".side-scroll") || right).append(el("div", { class: "side-section", "data-fold-note": "un exemple" }, el("h3", null, "Exemple"),
     el("p", { class: "small" }, `« ${part.name || part.id} » est ${exampleName(part.example)}, un exemple fictif. Quand votre vraie pièce arrive :`),
     btn("Retirer l'exemple", async () => { if (!(await confirmBox("Retirer l'exemple", `Retirer ${exampleName(part.example)} du projet, avec ce qui en dépend ? Une étape, annulable (Ctrl + Z).`, "Retirer"))) return;
-      let went = []; store.commit(`Exemple retiré : ${part.id}`, (p) => { went = dropExample(p, "part", part.id); }); toast(`Retiré : ${went.join(", ")}.`, "success"); go("#/home"); }, { icon: "trash", small: true }))));      // after the screen has drawn its panel
+      let went = []; store.commit(`Exemple retiré : ${part.id}`, (p) => { went = dropExampleKey(p, part.example); }); toast(`Retiré : ${went.join(", ")}.`, "success"); go("#/home"); }, { icon: "trash", small: true }))));      // after the screen has drawn its panel
   return { part, left, center, right };
 }
 const verdictCard = (kind, V, extra = []) => el("section", { class: `mk-verdict ${V.state}`, "data-verdict": kind }, el("h3", null, icon(kind === "holds" ? "physics" : "dfx"), el("span", null, kind === "holds" ? "Tient-elle ?" : "Se fabrique-t-elle ?"), el("b", null, V.title)),

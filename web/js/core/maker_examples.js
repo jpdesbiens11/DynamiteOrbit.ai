@@ -16,9 +16,10 @@ export const MAKER_NATURES = [
 /** The examples. ready : put in the project by the home page (`seed` : its key in MAKER_SEEDS of demo/demo_maker.js) ; else « à venir », and who brings it. */
 export const MAKER_EXAMPLES = [
   { key: "gamepad-stand", nature: "print", title: "Support de manette et de casque", text: "Une pièce imprimée couchée, sans support, qui tient une manette de jeu et un casque d'écoute sur un bureau.", ready: true, seed: "gamepadStand" },
-  { key: "phone-stand", nature: "print", title: "Support de téléphone, 50 exemplaires", text: "Une petite pièce vendue en série : la même, cinquante fois, au même coût.", ready: false, by: "le chantier du bois" },
+
   { key: "bike-hook", nature: "checked", title: "Crochet de vélo", text: "Un crochet au mur qui tient un vélo : son facteur de sécurité par la Simulation, et ce qui n'est pas vérifié (la fixation au mur).", ready: true, seed: "bikeHook" },
-  { key: "utensil-box", nature: "wood", title: "Boîte à ustensiles", text: "Du contreplaqué découpé au laser, assemblé à joints à doigts.", ready: false, by: "le chantier du bois" },
+  { key: "utensil-box", nature: "wood", title: "Boîte à ustensiles", text: "Cinq panneaux de contreplaqué découpés au laser, les coins à doigts collés : la liste d'achat d'abord, puis les fichiers pour la découpe.", ready: true, seed: "utensilBox" },
+  { key: "phone-stand", nature: "wood", title: "Support de téléphone, 50 exemplaires", text: "Un bloc de 2 × 4 tronçonné, une fente sciée : la même pièce cinquante fois, et la liste d'achat pour cinquante.", ready: true, seed: "phoneStand" },
   { key: "luthier-jig", nature: "wood", title: "Gabarit de fentes de frettes", text: "Un outil de luthier en contreplaqué : une entaille par frette, placée par le calcul du tempérament égal, pour scier les fentes d'une touche à la boîte à onglets.", ready: true, seed: "luthierJig" },
   { key: "weather-station", nature: "class", title: "Station météo de classe", text: "Des modules du commerce dans un boîtier, et le harnais qui les relie.", ready: false, by: "la bricothèque" },
 ];

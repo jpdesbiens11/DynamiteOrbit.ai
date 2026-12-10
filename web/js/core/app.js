@@ -32,7 +32,7 @@ import { MAKER_BAR, MAKER_PRODUCT, MAKER_UNDER, outOfMode } from "./modes.js";
 import { makerPathBand } from "../modules/maker_path_ui.js";
 import { currentMode, modeSwitch, modeBand } from "./modes_ui.js";
 
-export const APP_VERSION = "0.365.0";
+export const APP_VERSION = "0.366.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();

@@ -3,7 +3,7 @@
    Quincaillerie in packs, how many copies, a price typed by the person (never a store price) ; CSV, Word and PDF (core/wood_lists_doc.js).
    A studio as every screen : the product chosen at the head of the left panel ; the centre to read ; the right panel for what comes next. */
 
-import { el, icon, btn, toast, download, svg, table } from "../core/dom.js";
+import { el, icon, btn, toast, download, svg, table, confirmBox } from "../core/dom.js";
 import { registerModule, go, setGuide, docMeta } from "../core/app.js";
 import { store } from "../core/store.js";
 import { kernel } from "../cad/client.js";
@@ -15,6 +15,7 @@ import { partAsmGroups } from "../core/artefact_groups.js";
 import { woodLists, isWood } from "../core/wood_lists.js";
 import { cutCsv, shopCsv, woodListsDoc } from "../core/wood_lists_doc.js";
 import { docx } from "../core/docx.js";
+import { dropExampleKey, exampleName } from "../core/examples.js";
 import { pdfDoc } from "../core/pdfdoc.js";
 
 const enc = encodeURIComponent, fr = (x) => String(x).replace(".", ",");
@@ -61,13 +62,18 @@ function render(main, args) {
   right.append(el("div", { class: "side-head" }, el("h2", null, "Ensuite")), el("div", { class: "side-scroll" },
     el("p", { class: "small" }, "Le bois vendu, la quincaillerie et leurs cotes :"), el("a", { class: "btn", href: "#/library" }, icon("saw"), "Quincaillerie"),
     el("p", { class: "small", style: { marginTop: ".8rem" } }, "Les fichiers pour couper ou imprimer une pièce :"), T.kind === "part" ? el("a", { class: "btn", href: `#/make/${enc(T.id)}` }, icon("print3d"), "Fabriquer") : el("a", { class: "btn", href: `#/assembly/${enc(T.id)}` }, icon("assembly"), "Ouvrir l'assemblage")));
+  const ex = T.kind === "asm" ? find(T.id).example : store.part(T.id).example;
+  if (ex) right.querySelector(".side-scroll").append(el("div", { class: "side-section", "data-fold-note": "un exemple" }, el("h3", null, "Exemple"),
+    el("p", { class: "small" }, `C'est ${exampleName(ex)}, un exemple fictif. Quand votre vrai projet arrive :`),
+    btn("Retirer l'exemple", async () => { if (!(await confirmBox("Retirer l'exemple", `Retirer ${exampleName(ex)} du projet, avec ce qui en dépend ? Une étape, annulable (Ctrl + Z).`, "Retirer"))) return;
+      let went = []; store.commit(`Exemple retiré : ${exampleName(ex)}`, (p) => { went = dropExampleKey(p, ex); }); toast(`Retiré : ${went.join(", ")}.`, "success"); go("#/home"); }, { icon: "trash", small: true })));
   let alive = true;
   (async () => {
     let parts2, hw = [], bboxes = {};
     try {
       if (T.kind === "asm") { const ctx = await buildAssembly(find(T.id)); hw = ctx.hardware || []; for (const [id, b] of Object.entries(ctx.built || {})) bboxes[id] = b.bbox;
         parts2 = [...partCounts(find(T.id), find)].map(([id, qty]) => ({ spec: store.part(id), qty })).filter((x) => x.spec); }
-      else { const spec = store.part(T.id), b = await kernel.build(spec); bboxes[spec.id] = b.bbox; parts2 = [{ spec, qty: 1 }]; }
+      else { const spec = store.part(T.id), b = await kernel.build(spec); bboxes[spec.id] = b.bbox; parts2 = [{ spec, qty: Math.max(1, Math.round((spec.intent || {}).quantity || 1)) }]; }      // a part alone : as many as it is made (its quantity)
     } catch (e) { if (e && e.cancelled) return; if (alive) center.querySelector("[data-wb-state]").textContent = `La construction a échoué : ${e.message || e}. La liste lit les bruts seulement.`; parts2 = parts2 || (T.kind === "part" ? [{ spec: store.part(T.id), qty: 1 }] : []); }
     if (!alive) return;
     const L = woodLists({ parts: parts2, hw, bboxes, materialOf: material, copies: S.copies || 1, prices: S.prices || {} }), name = T.id;

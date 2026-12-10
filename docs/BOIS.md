@@ -174,6 +174,23 @@ pièce de bois massif coupée dans une planche plus large qu'elle (deux pièces 
 pour mieux ranger est permis, celui d'un contreplaqué qui ne dit pas son fil aussi (« libre ») ; la quincaillerie d'un assemblage collé seul
 (colle) sans joint d'interface n'est pas comptée.
 
+## 7. Deux exemples du Bricoleur (v0.366.0)
+
+Sur l'accueil du Bricoleur, dans « Bois et découpe laser » (`web/js/demo/demo_wood_examples.js`, posés par `placeMakerExample`, retirés d'un coup
+par `dropExampleKey`) :
+
+- **la boîte à ustensiles** (`BRC-BOITE`) — 240 × 160 × 60 mm, un plateau de tiroir : cinq panneaux de contreplaqué de bouleau 6 mm découpés au
+  laser ; les parois avant et arrière portent les doigts (côté A de l'assemblage `finger_joint`), les côtés les reçoivent (côté B) ; les parois
+  posées sur le fond par un appui plan, collées. Montée par le solveur, cinq joints sains, **aucun volume commun** entre deux panneaux ; aucun
+  avertissement DFx ; sa liste d'achat : un quart de feuille de 6 mm et une bouteille de colle à bois ;
+- **le support de téléphone** (`BRC-SUPPORT-TEL`) — un bloc de 2 × 4 de pin (38 × 89 mm réels) tronçonné à 100 mm, une fente de 12 mm sciée
+  en travers, **fait en 50 exemplaires** (`intent.quantity`, que la liste d'achat d'une pièce seule multiplie) : 23 blocs par longueur de
+  8 pi, trait de scie compris — **trois longueurs de 8 pi** ; aucun avertissement DFx (le mouvement du pin en travers, 0,75 mm, est dit en info).
+
+Chacun s'ouvre sur sa **liste d'achat** ; l'anglais de leurs dessins est fourni (`WORDS_WOOD`). Les deux sont fictifs ; les nombres sont
+d'usage, et la fente se mesure sur le vrai téléphone. Essai : `tests/node/wood_examples.test.mjs`. **Pas fait** : le patron 1:1 et la notice
+de la boîte (étapes 5 et 6).
+
 ## Ce que le bois ne promet pas
 
 Hors du bricolage, et dit (WOOD-12) : une pièce de bois qui transmet un mouvement dans un mécanisme, qui porte le secteur (120 V), ou qui
@@ -183,4 +200,4 @@ pièce.
 ## À venir
 
 5. Le patron
-1:1 en mosaïque. 6. La notice de montage illustrée. 7. Trois exemples fictifs.
+1:1 en mosaïque. 6. La notice de montage illustrée.

@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent soixante-cinquième itération (v0.365.0 : la liste de débit et la liste d'achat d'un projet en bois — chaque pièce, sa section réelle, sa longueur et son fil ; le bois rangé dans les longueurs de 8 pi et les feuilles vendues, trait de scie compris, la chute dite et chaque feuille dessinée ; la quincaillerie des assemblages et de la Quincaillerie en paquets d'usage, la colle en bouteilles ; N exemplaires ; un prix seulement tapé ; CSV, Word et PDF — écran « Liste d'achat », depuis « Fabriquer » et la Quincaillerie).
+> Trois cent soixante-sixième itération (v0.366.0 : deux exemples du bois sur l'accueil du Bricoleur — la boîte à ustensiles, cinq panneaux de contreplaqué de bouleau 6 mm découpés au laser, les coins à doigts collés, montée sans aucun volume commun ; le support de téléphone, un bloc de 2 × 4 tronçonné et fendu, fait en 50 exemplaires — trois longueurs de 8 pi ; chacun s'ouvre sur sa liste d'achat, sans avertissement DFx, et se retire d'un coup).
 > Trois cent soixante-quatrième itération (v0.364.0 : en mode Bricoleur, rien d'électrique à créer — ni carte, ni flex, ni harnais, ni busbar — et la Bibliothèque devient la Quincaillerie : le bois du magasin, la quincaillerie du bois, et ce que les exemples demandent). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
