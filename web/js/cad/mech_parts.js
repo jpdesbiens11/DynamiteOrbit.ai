@@ -6,6 +6,8 @@
    repository ; the threads are not drawn (the hole of a nut, of an insert is at the nominal diameter, said on the part). Pure : a family and
    its size give the solids (an axisymmetric profile revolved about Z, prisms, cuts), core/mech_place.js and the screens make parts of them. */
 
+import { WOOD_HARDWARE } from "./mech_parts_wood.js";
+
 /** How the dimensions of a family were checked. */
 export const MECH_DIMS = {
   read: { label: "cotes lues", tone: "ok", hint: "La table de la norme, comparée à une page publique ouverte et lue (dite dans « basis »)." },
@@ -19,6 +21,7 @@ export const MECH_GROUPS = [
   { id: "pin", label: "Pins and retaining rings", fr: "Goupilles et circlips", icon: "mate", color: "#e5484d" }, { id: "bearing", label: "Bearings and seals", fr: "Roulements et joints", icon: "refresh", color: "#46b97c" },
   { id: "panel", label: "Panel and feet", fr: "Passages, pieds, douilles", icon: "power", color: "#a0744c" },
   { id: "harness", label: "Harness clips", fr: "Attaches de harnais", icon: "link", color: "#0f766e" },
+  { id: "wood", label: "Wood hardware", fr: "Quincaillerie du bois", icon: "saw", color: "#a16207" },
 ];
 const SIZES = ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12"], P = { M2: 0.4, "M2.5": 0.45, M3: 0.5, M4: 0.7, M5: 0.8, M6: 1, M8: 1.25, M10: 1.5, M12: 1.75 };
 const D = (s) => parseFloat(String(s).slice(1));
@@ -98,12 +101,14 @@ export const MECH_FAMILIES = {
     sizes: tbl(["a", "h", "screw"], { M3: [10, 4, 3], M4: [13, 5, 4] }),
     basis: "Aucune norme : embase carrée à vis, un pont où passe le collier ; cotes typiques (aucune page de fabricant n'a pu être lue). Le toron passe dessus, le long de X, son axe à « hold »." },
 };
+Object.assign(MECH_FAMILIES, WOOD_HARDWARE);      // nails, wood screws, inserts, hinges, braces, shelf pins, dowels : cad/mech_parts_wood.js
 /** The sizes of a family, in their usual order. */
 export const sizesOf = (fam) => Object.keys((MECH_FAMILIES[fam] || {}).sizes || {});
 /** The designation a part takes : « ISO 4762 M3 × 12 », « 608 (ISO 15) », « O-ring 10,82 × 1,78 »… */
 export function designation(fam, size, length) {
   const F = MECH_FAMILIES[fam], n = (x) => String(x).replace(".", ","), v = F && F.sizes[size];
   if (!F) return "?";
+  if (F.desig) return F.desig(size, length, v);
   switch (F.shape) {
     case "bearing": return `${size} — ${F.label} (${F.std})`;
     case "oring": return `${F.label} ${n(length)} × ${n(size)} (${F.std})`;
@@ -121,7 +126,7 @@ export function designation(fam, size, length) {
   }
 }
 /** The part number the tool gives it : « ISO4762-M3x12 » — the same as the hardware of a bolt pattern, so that both are one line. */
-export const mechId = (fam, size, length) => { const F = MECH_FAMILIES[fam]; return `${F.std ? F.std.split(" ")[0] + F.std.split(" ")[1].replace(/\D.*$/, "") : fam.toUpperCase()}-${size}${length ? `x${length}` : ""}`.replace(/\s+/g, "").replace(/[^A-Za-z0-9.x-]/g, ""); };
+export const mechId = (fam, size, length) => { const F = MECH_FAMILIES[fam]; return `${F.idPrefix ? F.idPrefix : F.std ? F.std.split(" ")[0] + F.std.split(" ")[1].replace(/\D.*$/, "") : fam.toUpperCase()}-${size}${length ? `x${length}` : ""}`.replace(/\s+/g, "").replace(/[^A-Za-z0-9.x-]/g, ""); };
 
 /* ---------- the solids ---------- */
 const r3 = (x) => Math.round(x * 1000) / 1000;
@@ -137,6 +142,7 @@ const dome = (R, k, z0 = 0, n = 8) => Array.from({ length: n + 1 }, (_, i) => { 
 export function mechFeatures(fam, size, length) {
   const F = MECH_FAMILIES[fam]; if (!F) throw new Error(`Famille inconnue « ${fam} ».`);
   const v = F.sizes[size]; if (!v) throw new Error(`${F.label} : taille « ${size} » inconnue (${sizesOf(fam).join(", ")}).`);
+  if (F.build) return F.build(v, size, Number(length) || 0);
   const d = /^M/.test(size) ? D(size) : Number(size), L = Number(length) || 0, p = P[size] || 0.1 * d, c = r3(Math.min(p, 0.15 * d));
   switch (F.shape) {
     case "cap": case "button": case "pan": {      // the head on z = 0 .. k, the shank down to z = -L

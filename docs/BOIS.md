@@ -108,6 +108,44 @@ dans un STEP (`STEP_READ`). La fiche d'une pièce de bois a ses quatre boutons (
 **Ce qui n'est pas fait** : une entaille à mi-bois (half-lap), un tenon et sa mortaise, une queue d'aronde ; la résistance d'un
 assemblage collé ; une rainure arrêtée dessinée avec le rayon de la fraise à ses bouts.
 
+## 3. Ce qu'on trouve en quincaillerie (v0.360.0)
+
+**Le bois d'œuvre** (`web/js/cad/wood_stock.js`) : un nom vendu (« 2 × 4 ») donne sa dimension réelle, sèche — un 2 × 4 fait 38 × 89 mm,
+un 1 × 6 fait 19 × 140 mm, un 4 × 4 fait 89 × 89 mm (*Wood Handbook*, Table 6–6, p. 6–11, lue : la norme américaine PS 20, que le tableau
+cite ; PS 20 elle-même n'est pas lue). Le bois canadien (règles de la NLGA, CSA O141) se vend aux mêmes dimensions dans les quincailleries
+du Québec : **d'usage**, ni CSA O141 ni les règles de la NLGA n'ont été lues. Les longueurs vendues (planches de 6 à 12 pi, bois de
+charpente de 8 à 16 pi), les feuilles (4 × 8 pi = 1 220 × 2 440 mm, demi et quart de feuille), les goujons de 36 po, les bouteilles de
+colle sont d'usage ; le bois franc raboté deux faces vient de la Table 6–4, p. 6–6 (un 4/4 fait 21 mm). `lumber`, `lengthsSold`,
+`lumberFor` (la plus petite pièce vendue qui tient une section, et ce qu'il faut refendre), `lengthFor`.
+
+**La forme de brut « Bois d'œuvre »** (`lumber` de `cad/stock.js`) : une pièce taillée dans un 2 × 4 dit ce qu'on achète — « 2 × 4 (38 ×
+89 mm réels), tronçonné à 600 mm dans une longueur de 8 pi » ; une section hors série dit qu'elle se refend, une longueur au-delà de 16 pi
+qu'elle s'aboute. Un panneau de bois (`sheet`) se vend dans les épaisseurs de son panneau (contreplaqué de bouleau : 3, 4, 6, 9, 12, 15,
+18 mm), et s'appelle « Panneau ». Le bois se tronçonne : aucune surépaisseur d'usinage.
+
+**La quincaillerie du bois** (`web/js/cad/mech_parts_wood.js`, groupe « Wood hardware » de Bibliothèque › Mécanique du commerce), faite par
+l'outil comme toute pièce du commerce, chaque famille avec le niveau de lecture de ses cotes :
+
+| Famille | Cotes | D'où |
+|---|---|---|
+| Clou commun (6d à 60d) | longueur, diamètre | Table 8–1, p. 8–2, **lue** ; tête et pointe d'usage |
+| Clou à boîte (3d à 20d) | longueur, diamètre | Table 8–2, p. 8–2, **lue** |
+| Vis à bois au numéro (n° 6 à 14), tête plate, empreinte carrée | tige | Table 8–9, p. 8–12, **lue** ; tête, empreinte et longueurs d'usage ; ASME B18.6.1 non lue |
+| Vis à bois métrique (Ø 3 à 6) | toutes | d'usage — le numéro de la vis de l'assemblage « vis à bois » (`WOODSCREW-4x40`) |
+| Insert fileté pour le bois (M4 à M8) | toutes | d'usage, trou de pose compris |
+| Penture (2 à 3 ½ po) | toutes | d'usage ; la fraisure des trous n'est pas dessinée |
+| Équerre d'angle (1 à 3 po) | toutes | d'usage |
+| Taquet de tablette (5 mm, ¼ po) | toutes | d'usage |
+| Tourillon cannelé (Ø 6 à 12) | toutes | d'usage — le numéro des tourillons de l'assemblage (`DOWEL-8x40`) ; les cannelures ne sont pas dessinées |
+
+Chaque taille se construit dans le noyau (`tests/node/mech_parts.test.mjs`) ; **Bibliothèque › « Bois du magasin »** (`modules/wood_store.js`)
+montre le bois d'œuvre, les panneaux, le bois franc, les goujons et la colle, chacun « lu » ou « d'usage ». Aucun magasin, aucune marque,
+aucun prix.
+
+**Ce qui n'est pas fait** : le bois d'œuvre traité, les moulures, le contreplaqué de pin en pouces (15/32 po…) au-delà de ses quatre
+épaisseurs ; les clous de finition, les agrafes, les vis à terrasse ; une vis qui choisit seule sa longueur dans la Bibliothèque (l'assemblage
+« vis à bois » le fait déjà).
+
 ## Ce que le bois ne promet pas
 
 Hors du bricolage, et dit (WOOD-12) : une pièce de bois qui transmet un mouvement dans un mécanisme, qui porte le secteur (120 V), ou qui
@@ -116,6 +154,5 @@ pièce.
 
 ## À venir
 
-3. Ce qu'on trouve en quincaillerie
-(bois d'œuvre aux dimensions réelles, panneaux 4 × 8 pi, quincaillerie de base). 4. La liste de débit et la liste d'achat. 5. Le patron
+4. La liste de débit et la liste d'achat. 5. Le patron
 1:1 en mosaïque. 6. La notice de montage illustrée. 7. Trois exemples fictifs.

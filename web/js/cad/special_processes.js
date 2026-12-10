@@ -8,6 +8,7 @@
 
 import { SHEET_GAUGES } from "./standards.js";
 import { material } from "./materials.js";
+import { WOOD_PANELS } from "./wood.js";
 
 /* ---------------------------------------------------------------- precision laser cutting, by family of sheet material
    t : [thinnest, thickest] sheet usually cut · kerf : width of the cut · hole / slot / web : smallest hole, smallest slot
@@ -93,10 +94,11 @@ const PLASTIC_SHEET = [1, 1.5, 2, 3, 4, 5, 6, 8, 10];
 /** Commercial thicknesses of a material sold as a sheet, thinnest first. */
 export function sheetSeries(materialId) {
   const m = material(materialId);
-  return SERIES[m ? m.id : materialId] || (m && m.cls !== "metal" ? PLASTIC_SHEET : SHEET_GAUGES);
+  const panel = WOOD_PANELS.find((x) => x.id === (m ? m.id : materialId));      // a plywood or an MDF is sold in its own thicknesses (usage)
+  return panel ? panel.thick : SERIES[m ? m.id : materialId] || (m && m.cls !== "metal" ? PLASTIC_SHEET : SHEET_GAUGES);
 }
 /** The word for a flat stock of this material : a metal comes as a « tôle », a paper or a film as a « feuille », the rest as a « plaque ». */
-export function sheetWord(materialId) { const m = material(materialId); return !m || m.cls === "metal" ? "Tôle" : m.cls === "sheet" ? "Feuille" : "Plaque"; }
+export function sheetWord(materialId) { const m = material(materialId); return !m || m.cls === "metal" ? "Tôle" : m.cls === "sheet" ? "Feuille" : m.cls === "wood" ? "Panneau" : "Plaque"; }
 /** Thickness a sheet takes when nothing asks for more : the usual one of the material (null : the interfaces decide). */
 export function sheetDefault(materialId) { const m = material(materialId), s = sheetSeries(materialId); return !m || m.cls === "metal" ? null : m.cls === "pcb" ? 1.6 : m.cls === "sheet" ? s[Math.min(4, s.length - 1)] : null; }
 
