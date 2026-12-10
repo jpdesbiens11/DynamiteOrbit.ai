@@ -1,0 +1,124 @@
+/* DynamiteOrbit.ai — the « Magasins » of the Bricoleur (JP, 10 décembre 2026 : « des composantes de quincailleries… et des compos pouvant être
+   achetées [en ligne] dans une autre section du "magasins" de matériel qu'un citoyen bricoleur pourrait avoir besoin pour monter un projet chez lui » ;
+   par menu : « Atelier et garage » d'abord). Two aisles, named by the kind of trade, never by a store : what a hardware and home-improvement store
+   sells (threaded rod, coupling nut, tee nut, carriage bolt, pegboard and its hook), what one orders online (20 mm T-slot profile, its corner
+   bracket and its slot nut, disc magnets — and the heat-set insert of the 3D printer, already in the library). Made by the tool like every
+   commercial part (cad/mech_parts.js) : each family says where its dimensions come from — none is read on a maker's page ; a standard named but
+   not read says so, the rest is the usual size of such a part, said as such. No brand, no store, no link, no price. Nothing that plugs into
+   120 V, nothing that transmits a motion, nothing that holds a person. Merged into MECH_FAMILIES by mech_parts.js : a family here carries its
+   own `build`, `desig`, `idPrefix` and the pack it is sold in (`pack`, core/wood_lists.js PACKS). */
+
+const r3 = (x) => Math.round(x * 1000) / 1000;
+const IN = 25.4, inch = (x) => r3(x * IN);
+const tbl = (cols, rows) => Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, Object.fromEntries(cols.map((c, i) => [c, v[i]]))]));
+const n = (x) => String(x).replace(".", ",");
+const revolve = (id, poly) => ({ op: "revolve", id, plane: "XZ", axis: "Z", profile: { poly: poly.map(([r, z]) => [r3(r), r3(z)]) } });
+const prism = (id, poly, z0, h, cut) => ({ op: "extrude", id, plane: "XY", at: r3(z0), length: r3(h), profile: { poly: poly.map(([x, y]) => [r3(x), r3(y)]) }, ...(cut ? { mode: "cut" } : {}) });
+const bore = (id, d, z0, h, at = [0, 0]) => ({ op: "cylinder", id, d: r3(d), h: r3(h), at: [r3(at[0]), r3(at[1]), r3(z0)], axis: "Z", mode: "cut" });
+const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+const hexPoly = (s) => Array.from({ length: 6 }, (_, i) => { const a = (30 + i * 60) * Math.PI / 180, R = s / Math.sqrt(3); return [R * Math.cos(a), R * Math.sin(a)]; });
+const dome = (R, h, z0 = 0, k = 8) => Array.from({ length: k + 1 }, (_, i) => { const t = (i / k) * Math.PI / 2; return [R * Math.cos(t), z0 + h * Math.sin(t)]; });
+const needLength = (L, what) => { if (!(L > 0)) throw new Error(`La longueur ${what} est demandée.`); };
+
+/** The two aisles of the « Magasins » : a group of MECH_GROUPS each (a colour, a pictogram), named by the kind of trade. `also` : families of
+    another group that this aisle shows too (the heat-set insert, bought online for a 3D printer, stays in « Inserts and standoffs »). */
+export const STORE_AISLES = [
+  { id: "shop", label: "Hardware and home-improvement store", fr: "Quincaillerie et rénovation", icon: "store", color: "#c2410c",
+    say: "Ce qu'on trouve en quincaillerie et dans un centre de rénovation, au rayon de la visserie et du rangement d'atelier." },
+  { id: "online", label: "Online order", fr: "Commande en ligne", icon: "parcel", color: "#4f46e5", also: ["insert"],
+    say: "Ce qu'on commande en ligne pour l'atelier : profilé d'aluminium à rainure, aimants, inserts pour l'impression 3D." },
+];
+/** The aisle of a family of the library, or null when it is in no aisle of the Magasins. The wood hardware is the aisle « wood ». */
+export function aisleOf(key, F) {
+  if (!F) return null;
+  if (F.group === "wood") return "wood";
+  const A = STORE_AISLES.find((a) => a.id === F.group || (a.also || []).includes(key));
+  return A ? A.id : null;
+}
+/** The words of an aisle, for a list : the wood, then the two aisles of the Magasins. */
+export const AISLE_WORDS = { wood: "Quincaillerie du bois", shop: STORE_AISLES[0].fr, online: STORE_AISLES[1].fr };
+
+const ROD_LENGTHS = [300, 500, 1000];
+const BOLT_LENGTHS = [30, 40, 50, 60, 70, 80, 100, 120, 150];
+const PROFILE_LENGTHS = [100, 200, 250, 300, 400, 500, 600, 1000];
+/* the slot of a 20 mm T-slot profile, cut along Z on one side (side 0 : +X) : the opening, then the wider T under it */
+function slotCut(id, side, L, o) {
+  const a = side * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), turn = ([x, y]) => [x * c - y * s, x * s + y * c];
+  const half = 10, open = [[half - o.lip, -o.open / 2], [half + 0.1, -o.open / 2], [half + 0.1, o.open / 2], [half - o.lip, o.open / 2]];
+  const tee = [[half - o.lip - o.tee, -o.wide / 2], [half - o.lip + 0.05, -o.wide / 2], [half - o.lip + 0.05, o.wide / 2], [half - o.lip - o.tee, o.wide / 2]];
+  return [prism(`${id}_ouverture`, open.map(turn), -0.1, L + 0.2, true), prism(`${id}_t`, tee.map(turn), -0.1, L + 0.2, true)];
+}
+
+/** The families of the Magasins, in the same shape as MECH_FAMILIES (groups « shop » and « online »). */
+export const STORE_HARDWARE = {
+  /* ---------------- Hardware and home-improvement store ---------------- */
+  threadedRod: { group: "shop", label: "Threaded rod", fr: "Tige filetée", std: "DIN 976-1 (non lue)", shape: "rod", material: "STEEL-1018", dims: "typical", idPrefix: "THREADROD", pack: "rod",
+    sizes: tbl(["d"], { M6: [6], M8: [8], M10: [10], M12: [12] }), lengths: () => ROD_LENGTHS,
+    basis: "Une tige filetée en acier zingué, vendue en longueurs de 300 mm, 500 mm et 1 m (d'usage) ; dessinée au diamètre nominal, le filet n'est pas dessiné. DIN 976-1 n'est pas lue. Pour serrer un gabarit, suspendre une tablette d'atelier, faire un serre-joint : elle ne porte pas une personne (WOOD-12).",
+    build(v, s, L) { needLength(L, "de la tige"); return { features: [{ op: "cylinder", id: "corps", d: v.d, h: r3(L), at: [0, 0, 0], axis: "Z" }], frame: "De z = 0 à L ; l'axe est Z." }; },
+    desig: (s, l) => `Threaded rod ${s} × ${n(l)}` },
+  couplingNut: { group: "shop", label: "Coupling nut (long hex nut)", fr: "Écrou de raccord (écrou long)", std: "DIN 6334 (non lue)", shape: "longnut", material: "STEEL-1018", dims: "typical", idPrefix: "COUPLINGNUT", pack: "nut",
+    sizes: tbl(["d", "s", "m"], { M6: [6, 10, 18], M8: [8, 13, 24], M10: [10, 17, 30], M12: [12, 19, 36] }),
+    basis: "Un écrou hexagonal long, trois fois le diamètre, pour raccorder deux tiges filetées ; surplats et longueur d'usage (DIN 6334 n'est pas lue). Le trou est au diamètre nominal : le filet n'est pas dessiné.",
+    build(v) { return { features: [prism("corps", hexPoly(v.s), 0, v.m), bore("trou", v.d, -0.1, v.m + 0.2)], frame: "Posé sur z = 0, long de m ; l'axe est Z." }; },
+    desig: (s, l, v) => `Coupling nut ${s} — ${n(v.s)} AF × ${n(v.m)}` },
+  teeNut: { group: "shop", label: "Tee nut (4 prongs)", fr: "Écrou à griffes", std: null, shape: "teenut", material: "STEEL-1018", dims: "typical", idPrefix: "TEENUT", pack: "nut",
+    sizes: tbl(["d", "D", "L", "F", "t", "hole"], { M5: [5, 7, 8, 17, 1.2, 7], M6: [6, 8, 9, 19, 1.5, 8], M8: [8, 10, 11, 24, 1.5, 10], M10: [10, 12.5, 13, 27, 1.8, 12.5] }),
+    basis: "Aucune norme : un écrou à quatre griffes, enfoncé au marteau par l'arrière d'un panneau de bois ; Ø de la collerette, du fût et longueur d'usage, le trou de pose est le Ø du fût (d'usage, aucune page lue) ; la boîte achetée fait foi. Le taraudage est au diamètre nominal.",
+    build(v) { const f = [revolve("corps", [[v.d / 2, -v.L], [v.D / 2, -v.L], [v.D / 2, 0], [v.F / 2, 0], [v.F / 2, v.t], [v.d / 2, v.t]])], R = v.F / 2 - 1.4, g = r3(Math.max(1, v.t));
+      for (let i = 0; i < 4; i++) { const a = (45 + 90 * i) * Math.PI / 180; f.push(prism(`griffe${i + 1}`, rect(1.6, g).map(([x, y]) => [R * Math.cos(a) + x, R * Math.sin(a) + y]), r3(-v.L * 0.6), r3(v.L * 0.6))); }
+      return { features: f, frame: "La face d'appui de la collerette est à z = 0 (contre le bois), la collerette au-dessus ; le fût et les griffes descendent vers −Z dans le bois ; l'axe est Z." }; },
+    desig: (s, l, v) => `Tee nut ${s} — flange Ø${n(v.F)}, barrel Ø${n(v.D)} × ${n(v.L)}` },
+  carriageBolt: { group: "shop", label: "Carriage bolt", fr: "Boulon à carrosserie (tête bombée, collet carré)", std: "DIN 603", shape: "carriage", material: "STEEL-1018", dims: "typed", idPrefix: "CARRIAGEBOLT", pack: "bolt",
+    sizes: tbl(["d", "dk", "k", "v", "f"], { M6: [6, 16.5, 3.9, 6.3, 4.1], M8: [8, 20.6, 4.9, 8.4, 5.6], M10: [10, 24.6, 5.4, 10.4, 6.6], M12: [12, 30.6, 6.4, 12.4, 8.8] }),
+    lengths: (s) => BOLT_LENGTHS.filter((l) => l >= 4 * parseFloat(s.slice(1)) && l <= 15 * parseFloat(s.slice(1))),
+    basis: "Tête bombée dk et k, collet carré v et f : les cotes de DIN 603 saisies de mémoire, à comparer à la fiche du fournisseur ; la norme n'est pas lue. Le collet carré mord le bois : le boulon ne tourne pas quand on serre l'écrou. La longueur se compte sous la tête. Le filet n'est pas dessiné.",
+    build(v, s, L) { needLength(L, "du boulon");
+      return { features: [revolve("tete", [[0, 0], ...dome(v.dk / 2, v.k)]), prism("collet", rect(v.v, v.v), -v.f, v.f + 0.01), { op: "cylinder", id: "tige", d: v.d, h: r3(L - v.f + 0.01), at: [0, 0, r3(-L)], axis: "Z" }],
+        frame: "Le dessous de la tête est à z = 0, le dôme au-dessus ; le collet carré puis la tige descendent vers −Z ; l'axe est Z." }; },
+    desig: (s, l) => `DIN 603 ${s} × ${n(l)}, carriage bolt` },
+  pegboard: { group: "shop", label: "Pegboard (perforated hardboard)", fr: "Panneau perforé", std: null, shape: "pegboard", material: "MDF", dims: "typical", idPrefix: "PEGBOARD", pack: "sheet",
+    sizes: tbl(["W", "H", "t", "hole", "pitch"], { "2x2ft": [inch(24), inch(24), 4.8, 6.35, IN], "2x4ft": [inch(24), inch(48), 4.8, 6.35, IN], "2x2ft-1/8": [inch(24), inch(24), 3.2, 4.76, IN] }),
+    basis: "Aucune norme lue : un panneau de fibres dures perforé au pas de 1 po (25,4 mm), trous de ¼ po (6,35 mm) dans le panneau de 3/16 à ¼ po, de 3/16 po (4,76 mm) dans le mince de ⅛ po ; feuilles de 2 × 2 et 2 × 4 pi : d'usage. Le MDF de la base tient lieu de panneau de fibres dures (masse un peu basse). Il se visse au mur sur des tasseaux, à environ 20 mm du mur, pour que les crochets passent.",
+    build(v) { const nx = Math.round(v.W / v.pitch), ny = Math.round(v.H / v.pitch), holes = [];
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) holes.push({ circle: [r3(-v.W / 2 + v.pitch / 2 + i * v.pitch), r3(-v.H / 2 + v.pitch / 2 + j * v.pitch), v.hole] });
+      return { features: [{ op: "extrude", id: "panneau", plane: "XY", at: 0, length: v.t, profile: { outer: { rect: [r3(-v.W / 2), r3(-v.H / 2), r3(v.W), r3(v.H)] }, holes } }],
+        frame: "Posé sur z = 0 (face arrière, côté mur), épais de t ; trous au pas de 1 po, le premier à un demi-pas du bord ; X le long de la largeur, Y le long de la hauteur." }; },
+    desig: (s, l, v) => `Pegboard ${s.split("-")[0].replace("x", " × ").replace("ft", " ft")} — ${n(v.t)} mm, holes Ø${n(v.hole)} at 1 in` },
+  pegHook: { group: "shop", label: "Pegboard hook, straight", fr: "Crochet droit de panneau perforé", std: null, shape: "peghook", material: "STEEL-1018", dims: "typical", idPrefix: "PEGHOOK", pack: "hook",
+    sizes: tbl(["L", "w", "drop"], { "2in": [inch(2), 4, IN], "4in": [inch(4), 4, IN], "6in": [inch(6), 4, IN] }),
+    basis: "Aucune norme : un crochet en fil d'acier de 4 mm (d'usage, pour un panneau à trous de ¼ po), deux pattes au pas de 1 po derrière le panneau, la tige droite de 2, 4 ou 6 po devant ; cotes d'usage, aucune page lue. Pour un outil à main, pas pour une charge sur une personne.",
+    build(v) { const d = v.w, b = 8;      // the back legs : 8 mm behind the front face of the board, then down
+      return { features: [{ op: "cylinder", id: "tige", d, h: r3(v.L), at: [0, 0, 0], axis: "Z" }, { op: "cylinder", id: "patte_haut", d, h: b, at: [0, 0, -b], axis: "Z" },
+        { op: "cylinder", id: "montant", d, h: r3(v.drop + d), at: [0, r3(-v.drop - d / 2), r3(-b - d / 2)], axis: "Y" }, { op: "cylinder", id: "patte_bas", d, h: r3(b * 0.6), at: [0, r3(-v.drop), r3(-b)], axis: "Z" }],
+        frame: "La face avant du panneau est à z = 0 : la tige sort vers +Z ; les pattes traversent vers −Z, celle du bas un pas plus bas (−Y) ; l'axe de la tige est Z." }; },
+    desig: (s, l, v) => `Pegboard hook, straight — ${n(v.L)} mm, wire Ø${n(v.w)}` },
+  /* ---------------- Online order ---------------- */
+  tslot2020: { group: "online", label: "T-slot aluminium profile 20 × 20, slot 6", fr: "Profilé d'aluminium à rainure en T, 20 × 20", std: null, shape: "tslot", material: "AL6063-T5", dims: "typical", idPrefix: "TSLOT2020", pack: "profile",
+    sizes: tbl(["open", "lip", "wide", "tee", "core"], { "20-B6": [6.2, 1.8, 11, 4.2, 4.2] }), lengths: () => PROFILE_LENGTHS,
+    basis: "Aucune norme : le profilé de 20 × 20 mm à rainure de 6 mm, le plus vendu pour les cadres d'imprimante 3D et d'établi ; ouverture, lèvre, largeur de la rainure en T et alésage du cœur (Ø 4,2, à tarauder M5 en bout) d'usage, aucune page lue. Les ailes intérieures d'une vraie rainure sont penchées : ici, droites. Coupé à la longueur commandée.",
+    build(v, s, L) { needLength(L, "du profilé"); const f = [{ op: "box", id: "corps", size: [20, 20, r3(L)], at: [-10, -10, 0] }];
+      for (let i = 0; i < 4; i++) f.push(...slotCut(`rainure${i + 1}`, i, L, v));
+      f.push(bore("coeur", v.core, -0.1, L + 0.2));
+      return { features: f, frame: "Le profilé court de z = 0 à L, centré sur l'axe Z ; une rainure sur chaque face (+X, +Y, −X, −Y)." }; },
+    desig: (s, l) => `T-slot profile 20 × 20, slot 6 × ${n(l)}` },
+  tslotBracket: { group: "online", label: "Corner bracket for 20 mm profile", fr: "Équerre pour profilé de 20 mm", std: null, shape: "tbracket", material: "AL-A380", dims: "typical", idPrefix: "TSLOTBRACKET", pack: "bracket",
+    sizes: tbl(["a", "w", "t", "hole"], { "20": [20, 20, 3, 5.5], "20x40": [40, 20, 4, 5.5] }),
+    basis: "Aucune norme : une équerre moulée qui tient deux profilés de 20 mm à angle droit, ailes de 20 ou 40 mm, trou de Ø 5,5 pour une vis M5 et un écrou de rainure ; cotes d'usage, aucune page lue. Le gousset n'est pas dessiné.",
+    build(v) { const a = v.a, t = v.t, f = [{ op: "box", id: "aile_h", size: [a, v.w, t], at: [r3(-a / 2), r3(-v.w / 2), 0] }, { op: "box", id: "aile_v", size: [t, v.w, a], at: [r3(-a / 2), r3(-v.w / 2), 0] }];
+      const at = (a + t) / 2;
+      f.push(bore("trou_h", v.hole, -0.1, t + 0.2, [-a / 2 + at, 0]), { op: "cylinder", id: "trou_v", d: v.hole, h: r3(t + 0.2), at: [r3(-a / 2 - 0.1), 0, r3(at)], axis: "X", mode: "cut" });
+      return { features: f, frame: "L'aile horizontale posée sur z = 0, l'aile verticale à x = −a/2, montant vers +Z ; le pli le long de Y." }; },
+    desig: (s, l, v) => `Corner bracket for 20 mm profile — ${n(v.a)} × ${n(v.a)} × ${n(v.w)}` },
+  tslotNut: { group: "online", label: "Drop-in T-nut, slot 6", fr: "Écrou de rainure (écrou marteau), rainure 6", std: null, shape: "tnut", material: "STEEL-1018", dims: "typical", idPrefix: "TNUT6", pack: "nut",
+    sizes: tbl(["d", "L", "W", "h", "neck", "nh"], { M3: [3, 10, 10, 3.5, 5.8, 1.5], M4: [4, 10, 10, 3.5, 5.8, 1.5], M5: [5, 10, 10, 3.5, 5.8, 1.5] }),
+    basis: "Aucune norme : un écrou qui se glisse dans la rainure de 6 mm et pivote pour s'y coincer ; corps, col et hauteur d'usage, aucune page lue. Représenté par deux blocs : le pivot et le ressort ne sont pas dessinés. Le taraudage est au diamètre nominal.",
+    build(v) { return { features: [prism("corps", rect(v.L, v.W), -v.h, v.h), prism("col", rect(v.L, v.neck), 0, v.nh), bore("trou", v.d, -v.h - 0.1, v.h + v.nh + 0.2)],
+      frame: "Le haut du corps est à z = 0, contre la lèvre de la rainure ; le col monte dans l'ouverture vers +Z, le corps est dessous ; l'axe du taraudage est Z." }; },
+    desig: (s) => `Drop-in T-nut ${s}, slot 6` },
+  magnetDisc: { group: "online", label: "Disc magnet (neodymium)", fr: "Aimant disque (néodyme)", std: null, shape: "magnet", material: "STEEL-1018", dims: "typical", idPrefix: "MAGNET", pack: "magnet",
+    sizes: tbl(["D", "t"], { "6x2": [6, 2], "8x3": [8, 3], "10x3": [10, 3], "12x5": [12, 5], "20x5": [20, 5] }),
+    basis: "Aucune norme : un aimant disque nickelé, diamètre × épaisseur d'usage, aimanté dans l'épaisseur ; aucune page lue, sa force ne se lit pas ici. La masse est celle de l'acier de la base (le néodyme est un peu plus léger : environ 7,5 g/cm³, d'usage). Il se colle ou se force dans un logement ; un trou imprimé se fait de 0,1 à 0,2 mm plus grand. Hors de portée des jeunes enfants : deux aimants avalés se collent à travers l'intestin.",
+    build(v) { return { features: [{ op: "cylinder", id: "corps", d: v.D, h: v.t, at: [0, 0, 0], axis: "Z" }], frame: "Posé sur z = 0, épais de t ; l'axe (et l'aimantation) est Z." }; },
+    desig: (s, l, v) => `Disc magnet Ø${n(v.D)} × ${n(v.t)}` },
+};

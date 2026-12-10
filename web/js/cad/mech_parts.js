@@ -7,6 +7,7 @@
    its size give the solids (an axisymmetric profile revolved about Z, prisms, cuts), core/mech_place.js and the screens make parts of them. */
 
 import { WOOD_HARDWARE } from "./mech_parts_wood.js";
+import { STORE_HARDWARE, STORE_AISLES } from "./mech_parts_store.js";
 
 /** How the dimensions of a family were checked. */
 export const MECH_DIMS = {
@@ -22,6 +23,7 @@ export const MECH_GROUPS = [
   { id: "panel", label: "Panel and feet", fr: "Passages, pieds, douilles", icon: "power", color: "#a0744c" },
   { id: "harness", label: "Harness clips", fr: "Attaches de harnais", icon: "link", color: "#0f766e" },
   { id: "wood", label: "Wood hardware", fr: "Quincaillerie du bois", icon: "saw", color: "#a16207" },
+  ...STORE_AISLES,      // the two aisles of the Magasins of the Bricoleur : cad/mech_parts_store.js
 ];
 const SIZES = ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12"], P = { M2: 0.4, "M2.5": 0.45, M3: 0.5, M4: 0.7, M5: 0.8, M6: 1, M8: 1.25, M10: 1.5, M12: 1.75 };
 const D = (s) => parseFloat(String(s).slice(1));
@@ -102,6 +104,7 @@ export const MECH_FAMILIES = {
     basis: "Aucune norme : embase carrée à vis, un pont où passe le collier ; cotes typiques (aucune page de fabricant n'a pu être lue). Le toron passe dessus, le long de X, son axe à « hold »." },
 };
 Object.assign(MECH_FAMILIES, WOOD_HARDWARE);      // nails, wood screws, inserts, hinges, braces, shelf pins, dowels : cad/mech_parts_wood.js
+Object.assign(MECH_FAMILIES, STORE_HARDWARE);     // threaded rod, tee nuts, carriage bolts, pegboard, T-slot profile, magnets… : cad/mech_parts_store.js
 /** The sizes of a family, in their usual order. */
 export const sizesOf = (fam) => Object.keys((MECH_FAMILIES[fam] || {}).sizes || {});
 /** The designation a part takes : « ISO 4762 M3 × 12 », « 608 (ISO 15) », « O-ring 10,82 × 1,78 »… */

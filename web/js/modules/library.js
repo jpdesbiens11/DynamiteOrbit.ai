@@ -76,8 +76,9 @@ function hardwareStore(main) {
   const page = el("div", { class: "page", "data-quincaillerie": "" });
   main.append(page);
   page.append(el("div", { class: "page-head" }, el("div", { class: "grow" }, el("h1", null, "Quincaillerie"),
-    el("p", { class: "muted" }, "Ce qu'on trouve en quincaillerie pour bricoler : le bois du magasin à sa dimension réelle, puis les clous, les vis, les pentures et le reste de la quincaillerie du bois. Elle grandit avec les exemples : ce qu'un exemple demande d'acheter y entre avec lui. Les connecteurs, les cellules et le reste de l'électrique sont dans le mode Concepteur."))),
-    woodStoreSection(), mechSection({ asm: (store.project.assemblies[0] || {}).id || null, done: (id) => go(`#/parts/${encodeURIComponent(id)}`), only: makerOnly() }));
+    el("p", { class: "muted" }, "Ce qu'on trouve en quincaillerie pour bricoler : le bois du magasin à sa dimension réelle, puis les clous, les vis, les pentures et le reste de la quincaillerie du bois. Elle grandit avec les exemples : ce qu'un exemple demande d'acheter y entre avec lui. Plus bas, les Magasins : l'atelier et le garage, en deux rayons — la quincaillerie et la commande en ligne. Les connecteurs, les cellules et le reste de l'électrique sont dans le mode Concepteur."))),
+    woodStoreSection(), mechSection({ asm: (store.project.assemblies[0] || {}).id || null, done: (id) => go(`#/parts/${encodeURIComponent(id)}`), only: makerOnly() }),
+    mechSection({ asm: (store.project.assemblies[0] || {}).id || null, done: (id) => go(`#/parts/${encodeURIComponent(id)}`), store: true }));      // the Magasins : the hardware store and the online order (cad/mech_parts_store.js)
   return null;
 }
 

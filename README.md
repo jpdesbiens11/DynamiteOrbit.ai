@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent soixante-huitième itération (v0.368.0 : la notice de montage illustrée d'un assemblage, depuis sa liste d'achat — ce qu'il vous faut (pièces, quincaillerie, outils), puis une étape par page et par image, les pièces nouvelles en orange qui arrivent à leur place ; l'ordre est celui où l'outil pose les pièces, la quincaillerie d'une étape celle de ses assemblages, les trous d'une vis à bois tirés du Wood Handbook ; en PDF et en Word ; l'organisateur de tiroir en quatre étapes, la boîte à ustensiles en cinq).
+> Trois cent soixante-neuvième itération (v0.369.0 : les Magasins de la Quincaillerie du Bricoleur — atelier et garage, en deux rayons : la quincaillerie et la rénovation (tige filetée, écrou de raccord, écrou à griffes, boulon à carrosserie, panneau perforé et son crochet), la commande en ligne (profilé d'aluminium de 20 mm à rainure, son équerre et son écrou de rainure, aimants disques, inserts pour l'impression 3D) ; faits par l'outil, cotes d'usage dites telles, aucun magasin, aucun lien, aucun prix ; la liste d'achat range chaque article par rayon).
 > Trois cent soixante-quatrième itération (v0.364.0 : en mode Bricoleur, rien d'électrique à créer — ni carte, ni flex, ni harnais, ni busbar — et la Bibliothèque devient la Quincaillerie : le bois du magasin, la quincaillerie du bois, et ce que les exemples demandent). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*

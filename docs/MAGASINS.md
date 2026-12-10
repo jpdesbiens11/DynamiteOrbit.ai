@@ -1,0 +1,52 @@
+# Les Magasins du Bricoleur
+
+JP, 10 décembre 2026 : « tu peux ajouter des composantes de quincailleries… et des compos pouvant être achetées [en ligne] dans une autre
+section du "magasins" de matériel qu'un citoyen bricoleur pourrait avoir besoin pour monter un projet chez lui pour un usage domestique ou
+dans ses loisirs pour améliorer sa qualité de vie ». Par menu : **« Atelier et garage »** d'abord.
+
+## Où
+
+En mode **Bricoleur**, la Bibliothèque s'appelle la **Quincaillerie** (`#/library`). Sous le bois du magasin et la quincaillerie du bois, la
+section **« Magasins »** montre deux rayons, chacun avec sa couleur et son pictogramme (dessinés par l'outil : `store`, `parcel` de
+`tools/sketch_icons.py`) :
+
+| Rayon | Groupe | Ce qu'il porte (v0.369.0) |
+|---|---|---|
+| **Quincaillerie et rénovation** (*Hardware and home-improvement store*) | `shop` | tige filetée, écrou de raccord, écrou à griffes, boulon à carrosserie, panneau perforé, crochet droit de panneau perforé |
+| **Commande en ligne** (*Online order*) | `online` | profilé d'aluminium 20 × 20 à rainure de 6, son équerre, l'écrou de rainure, aimant disque, et l'insert posé à chaud (pour l'impression 3D, déjà dans « Inserts et entretoises » : `also`) |
+
+En mode **Concepteur**, les mêmes familles sont dans « Mécanique du commerce », sous ces deux groupes.
+
+## Les règles
+
+- **Aucun magasin nommé** : un rayon dit le genre de commerce. Un essai le tient sur tout le dépôt, sauf CLAUDE.md, qui cite JP ; les noms
+  cherchés n'y sont pas écrits, seulement leurs empreintes (`tests/node/stores.test.mjs`).
+- **Aucun lien, aucun prix** : la désignation de la pièce donne les mots à chercher ; un prix est celui que la personne tape dans la liste
+  d'achat (`project.woodBuy`).
+- **Faits par l'outil** (`web/js/cad/mech_parts_store.js`) : chaque famille a son `build`, sa désignation (`desig`), son numéro (`idPrefix`),
+  sa matière et son paquet (`pack`). **Aucune page de fabricant n'a été lue** : les cotes sont d'usage, dites telles (`dims: "typical"`) ;
+  le boulon à carrosserie porte les cotes de DIN 603 saisies de mémoire (`typed`, « cotes à vérifier ») ; une norme nommée et non lue le dit
+  (DIN 976-1, DIN 6334). Le filet n'est pas dessiné.
+- **Hors du bricolage** : rien qui se branche sur le 120 V, rien qui transmet un mouvement, rien qui porte une personne. L'aimant dit de le
+  tenir hors de portée des jeunes enfants.
+- **Ce qui n'est pas fidèle, et c'est dit sur la pièce** : le panneau perforé prend la masse du MDF de la base (le panneau de fibres dures
+  n'y est pas) ; l'aimant prend celle de l'acier (le néodyme n'y est pas) ; les ailes intérieures de la rainure du profilé sont droites ;
+  l'écrou de rainure est deux blocs, sans pivot ni ressort.
+
+## La liste d'achat range par rayon
+
+`hardwareToBuy` de `web/js/core/wood_lists.js` compte la quincaillerie du bois **et** les articles des Magasins posés dans le produit
+(`aisleOf`) ; chaque ligne porte son rayon (`aisle`, `aisleSay`), dans l'ordre `AISLE_ORDER` : quincaillerie du bois, quincaillerie et
+rénovation, commande en ligne. Les paquets d'usage sont dans `PACKS` (écrous, boulons, crochets, équerres, aimants) ; une tige, un panneau, un
+profilé s'achètent à l'unité. L'écran (`#/buy`), le CSV, le Word et le PDF ont une colonne « Rayon ».
+
+## Ajouter une famille
+
+Sa ligne dans `STORE_HARDWARE` avec `build`, `desig`, `idPrefix`, `pack`, sa matière, `dims` et `basis` (d'où viennent ses cotes) ; son paquet
+dans `PACKS` s'il se vend en paquet ; elle se construit dans `tests/node/mech_parts.test.mjs` (chaque taille) et passe
+`tests/node/stores.test.mjs`. Ses deux noms vont au glossaire d'eux-mêmes (`label`, `fr`).
+
+## Reste
+
+Les rayons des autres genres de projets (rangement de la maison, cuisine, loisirs) ; des cotes lues sur une page publique ; la force d'un
+aimant ; un crochet courbe ; les vraies ailes de la rainure.

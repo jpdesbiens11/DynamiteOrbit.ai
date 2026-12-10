@@ -127,8 +127,11 @@ bricoleur, c'est trop intense, on créera une quincaillerie au fil des exemples 
   (groupe `wood` de `cad/mech_parts_wood.js`), puis **chaque famille qu'un exemple du Bricoleur emploie, qui y entre avec lui** — `uses` d'une
   ligne de `MAKER_SEEDS`, ou `library.mech` d'une de ses pièces (le crochet de vélo : la vis à bois). La porte de l'Atelier, son étagère et
   « Ajouter » de l'Assemblage y mènent. Un essai la tient (`tests/node/maker_hardware.test.mjs`).
+- **Les Magasins** (v0.369.0 ; JP, 10 décembre 2026, par menu : « Atelier et garage ») : sous la quincaillerie du bois, une section
+  **entière** — pas filtrée par les exemples — en deux rayons, « Quincaillerie et rénovation » et « Commande en ligne » (`STORE_AISLES` de
+  `web/js/cad/mech_parts_store.js`, `mechSection({ store: true })`). Voir `docs/MAGASINS.md`.
 - Les modules prêts à intégrer y reviendront par la Bricothèque, dans les mots du bricoleur.
-- **Le Concepteur est inchangé.**
+- **Le Concepteur est inchangé** : les familles des Magasins y sont dans « Mécanique du commerce », sous leurs deux groupes.
 
 ## Les écrans gelés
 

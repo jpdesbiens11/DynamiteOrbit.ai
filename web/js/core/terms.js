@@ -30,6 +30,7 @@ import { FAB_TOOLS } from "./fab_path.js";
 import { STEP_WORDS } from "./step_interfaces.js";
 import { GEO_KINDS, ALIGN } from "./geo_mates.js";
 import { MECH_FAMILIES } from "../cad/mech_parts.js";
+import { STORE_AISLES } from "../cad/mech_parts_store.js";
 import { WOOD_TERMS } from "../cad/wood.js";
 import { STOCK_TERMS } from "../cad/wood_stock.js";
 import { DRIVE_KINDS } from "../cad/interfaces.js";
@@ -142,6 +143,7 @@ export function glossary() {
   all("operation", SHOP_VERBS, "verbe d'atelier"); for (const [en, fr] of FEATURES) add("operation", en, fr, "forme");
   all("operation", FAB_TOOLS, "outil d'un parcours, atelier de fab"); add("operation", "Tool path", "parcours d'outil", "les positions du bout de l'outil, dans le repère de la pièce"); add("operation", "Canned cycle (G81–G85)", "cycle de perçage", "au-dessus du trou, plongée au plan R, travail jusqu'à Z, retour"); add("operation", "Rapid move (G0)", "déplacement rapide", "hors de la matière"); add("operation", "Feed move (G1)", "déplacement de travail", "l'outil coupe"); add("operation", "Live tooling", "outil motorisé", "un outil qui tourne sur un tour : perçage radial, méplat");
   all("stock", STOCK_FORMS); all("stock", LASER_FAMILIES, "matière en feuille, au laser");
+  all("stock", STORE_AISLES, "rayon des Magasins du Bricoleur : le genre de commerce, jamais un magasin");
   for (const w of STEP_WORDS) add("interface", w.label, w.fr, w.note);      // a part made elsewhere, read from its file
   all("interface", MECH_FAMILIES, (v) => `pièce du commerce${v.std ? ` — ${v.std}` : ""}`); all("interface", GEO_KINDS, "mate géométrique"); all("interface", DRIVE_KINDS, "sortie d'une pièce qui entraîne (Drive coupling)"); all("interface", RELATION_KINDS, "relation de la chaîne cinématique : lie les tours de deux pièces, ne place rien"); all("interface", TORQUE_MEANS, "ce qui fait qu'un ajustement tient le couple"); all("interface", ALIGN, "sens d'un mate"); add("interface", "Degree of freedom (DOF)", "degré de liberté", "ce qu'un mate laisse à une pièce : un tour autour d'un axe, un glissement le long d'une direction");      // the geometric mates (core/geo_mates.js)
   all("interface", INTERFACE_TYPES, "type d'interface"); all("interface", ADHESIVES, "colle"); all("interface", WELD_PROCESSES, "soudage"); add("interface", "Mate", "accouplement"); add("interface", "Dowel pin", "goupille de positionnement"); add("interface", "Heat-set insert", "insert posé à chaud"); add("interface", "Clearance hole", "trou de passage"); add("interface", "Tapped hole", "trou taraudé"); add("interface", "Counterbore", "lamage"); add("interface", "Countersink", "fraisure"); add("interface", "Slip fit / press fit", "ajustement glissant / serré");

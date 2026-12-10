@@ -13,12 +13,14 @@ import { partCounts } from "../core/asm_levels.js";
 import { artefactPick } from "./artefact_pick.js";
 import { partAsmGroups } from "../core/artefact_groups.js";
 import { woodLists, isWood } from "../core/wood_lists.js";
-import { cutCsv, shopCsv, woodListsDoc } from "../core/wood_lists_doc.js";
+import { cutCsv, shopCsv, woodListsDoc, aisleSay } from "../core/wood_lists_doc.js";
 import { docx } from "../core/docx.js";
 import { dropExampleKey, exampleName } from "../core/examples.js";
 import { pdfDoc } from "../core/pdfdoc.js";
 import { noticeSection } from "./assembly_notice_ui.js";
 
+/* the pictogram of an aisle : the wood of the store, the wood hardware, the hardware store, the online order (cad/mech_parts_store.js) */
+const AISLE_ICON = { lumber: "saw", wood: "bolt", shop: "store", online: "parcel" };
 const enc = encodeURIComponent, fr = (x) => String(x).replace(".", ",");
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const woodParts = () => store.parts.filter((p) => isWood(p, material));
@@ -57,7 +59,7 @@ function render(main, args) {
     el("div", { class: "side-section", "data-fold-note": "combien" }, el("h3", null, "Exemplaires"), el("label", { class: "field" }, el("span", { class: "field-label" }, "Combien en faites-vous ?"), copies),
       el("p", { class: "muted small" }, "Tout se multiplie : les pièces, les longueurs, les feuilles, la quincaillerie.")),
     el("div", { class: "side-section", "data-fold-note": "d'où viennent les nombres" }, el("h3", null, "Ce que la liste lit"),
-      el("p", { class: "small" }, "La taille de chaque pièce (son brut, sinon la pièce construite), son fil, son bois ; la quincaillerie des assemblages du bois et les pièces de la Quincaillerie ; le bois vendu de la Bibliothèque (un 2 × 4 fait 38 × 89 mm)."),
+      el("p", { class: "small" }, "La taille de chaque pièce (son brut, sinon la pièce construite), son fil, son bois ; la quincaillerie des assemblages du bois et les pièces de la Quincaillerie et des Magasins, rangées par rayon ; le bois vendu de la Bibliothèque (un 2 × 4 fait 38 × 89 mm)."),
       el("p", { class: "muted small" }, "Aucun magasin, aucun prix de magasin : un prix est celui que vous tapez."))));
   center.append(el("h1", null, T.kind === "asm" ? (find(T.id).name || T.id) : (store.part(T.id).name || T.id)), el("p", { class: "muted", "data-wb-state": "" }, "Les pièces se construisent pour lire leur taille…"));
   right.append(el("div", { class: "side-head" }, el("h2", null, "Ensuite")), el("div", { class: "side-scroll" },
@@ -89,8 +91,8 @@ function render(main, args) {
       L.cut.rows.map((r) => [`${r.id} — ${r.name}`, String(r.qty), `${fr(r.t)} × ${fr(r.w)} × ${fr(r.L)}`, r.grain, r.stock]))));
     const priceOf = (key) => el("input", { type: "number", min: 0, step: "any", value: (S.prices || {})[key] ?? "", placeholder: "prix", class: "wb-price", "aria-label": `Prix unitaire : ${key}`,
       onChange: (e) => { const v = e.target.value === "" ? null : Number(e.target.value); store.commit("Liste d'achat : un prix tapé", (p) => { const w = p.woodBuy || { copies: 1, prices: {} }, pr = { ...(w.prices || {}) }; if (v === null || !(v >= 0)) delete pr[key]; else pr[key] = v; p.woodBuy = { ...w, prices: pr }; }); go(location.hash); } });
-    center.append(el("h2", null, "Liste d'achat"), el("table", { class: "data", "data-shop-list": "" }, el("thead", null, el("tr", null, ...["Article", "Qté", "Chute", "Prix unitaire", "Coût"].map((h) => el("th", null, h)))),
-      el("tbody", null, L.shop.lines.map((l) => el("tr", { "data-shop-line": l.key }, el("td", null, icon(l.kind === "hardware" ? "bolt" : "saw"), " ", l.what), el("td", null, String(l.qty)),
+    center.append(el("h2", null, "Liste d'achat"), el("table", { class: "data", "data-shop-list": "" }, el("thead", null, el("tr", null, ...["Rayon", "Article", "Qté", "Chute", "Prix unitaire", "Coût"].map((h) => el("th", null, h)))),
+      el("tbody", null, L.shop.lines.map((l) => el("tr", { "data-shop-line": l.key, "data-aisle": l.kind === "hardware" ? l.aisle : "lumber" }, el("td", { class: "small" }, icon(AISLE_ICON[l.kind === "hardware" ? l.aisle : "lumber"] || "bolt"), " ", aisleSay(l)), el("td", null, l.what), el("td", null, String(l.qty)),
         el("td", null, l.offcut ? l.offcut.map((o) => (l.kind === "sheet" ? `${o} %` : `${fr(o)} mm`)).join(" · ") : "—"), el("td", null, priceOf(l.key)), el("td", null, l.cost !== undefined ? l.cost.toFixed(2).replace(".", ",") : "—"))))),
       el("p", null, el("b", null, `Total des prix tapés : ${L.shop.total.toFixed(2).replace(".", ",")}`), L.shop.missing.length ? ` — ${L.shop.missing.length} ligne(s) sans prix.` : ""));
     const sheets = L.shop.sheets.flatMap((P) => P.sheets.map((s, i) => ({ s, P, i })));
