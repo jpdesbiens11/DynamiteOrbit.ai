@@ -16,20 +16,28 @@ import { entitiesOf, refOfEntity } from "./geo_ref.js";
 /** The families a touch puts in place : a shank and a head, drawn along Z with the seat on z = 0 (screws, nails, bolts). maker : in the Bricoleur. */
 export const FASTEN_FAMILIES = [
   { fam: "woodScrew", maker: true }, { fam: "woodScrewGauge", maker: true }, { fam: "nailCommon", maker: true }, { fam: "nailBox", maker: true },
-  { fam: "carriageBolt", maker: true },
+  { fam: "carriageBolt", maker: true }, { fam: "teeNut", maker: true }, { fam: "woodInsert", maker: true }, { fam: "shelfPin", maker: true }, { fam: "bikeHook", maker: true },
   { fam: "iso4762" }, { fam: "iso10642" }, { fam: "iso7380" }, { fam: "iso14581" }, { fam: "iso14583" },
+  { fam: "iso4032", bore: true }, { fam: "iso4035", bore: true }, { fam: "iso7089", bore: true }, { fam: "iso7090", bore: true }, { fam: "iso7092", bore: true },
 ].filter((x) => MECH_FAMILIES[x.fam]);
 /** The families offered in a mode : the Bricoleur, the wood hardware and the fasteners of the Magasins ; the Concepteur, all. */
 export const fastenFamilies = (maker) => FASTEN_FAMILIES.filter((x) => !maker || x.maker).map((x) => x.fam);
+/** A nut or a washer : held by its BORE on the axis of the hole, seated on the face the hand touches (the far side of a bolt). */
+export const isBore = (fam) => !!(FASTEN_FAMILIES.find((x) => x.fam === fam) || {}).bore;
+/** What a touch cannot put, and why (said in the bar of the screen, never guessed). */
+export const NOT_TOUCHED = { screwEye: "le piton n'a pas de face d'appui plane (son œil touche le bois en un point) : posez-le à la main, un Concentric dans son avant-trou" };
 
 const along = (a, b) => Math.abs(Math.abs(v3.dot(a, b)) - 1) < 1e-6;
-/** The shank and the seat of a fastener, read on it as built. → { shank: { ref, prim }, seat: { ref, prim, top (a countersunk head : its top is the seat) } } | { why } */
-export function fastenerRefs(built) {
-  const ents = entitiesOf(built), Z = [0, 0, 1];
-  const shank = ents.filter((e) => e.kind === "face" && e.geo === "cylinder" && !e.sig.inner && along(e.prim.d, Z) && Math.hypot(e.prim.o[0], e.prim.o[1]) < 1e-3).sort((a, b) => a.prim.o[2] - b.prim.o[2])[0];
+/** The axis and the seat of a fastener, read on it as built : its shank (the outer cylinder on Z that goes deepest, below the seat) — or, for a nut
+    or a washer (`bore`), its bore (the inner cylinder on Z) — and its seat (the plane on z = 0, square to Z).
+    → { shank: { ref, prim, bore }, seat: { ref, prim, top (a countersunk head : its top is the seat) } } | { why } */
+export function fastenerRefs(built, o = {}) {
+  const ents = entitiesOf(built), Z = [0, 0, 1], onAxis = (e) => e.kind === "face" && e.geo === "cylinder" && along(e.prim.d, Z) && Math.hypot(e.prim.o[0], e.prim.o[1]) < 1e-3;
+  const shank = o.bore ? ents.filter((e) => onAxis(e) && e.sig.inner).sort((a, b) => a.prim.r - b.prim.r)[0]
+    : ents.filter((e) => onAxis(e) && !e.sig.inner && e.prim.o[2] < -1e-3).sort((a, b) => a.prim.o[2] - b.prim.o[2])[0];
   const seat = ents.filter((e) => e.kind === "face" && e.geo === "plane" && along(e.prim.n, Z) && Math.abs(e.prim.o[2]) < 1e-3).sort((a, b) => b.sig.area - a.sig.area)[0];
-  if (!shank || !seat) return { why: "La tige ou l'appui de la tête de cette fixation ne se lit pas : posez-la à la main (« Mate »)." };
-  return { shank: { ref: refOfEntity(shank, built), prim: shank.prim }, seat: { ref: refOfEntity(seat, built), prim: seat.prim, top: seat.prim.n[2] > 0 } };
+  if (!shank || !seat) return { why: `${o.bore ? "L'alésage" : "La tige"} ou l'appui de cette fixation ne se lit pas : posez-la à la main (« Mate »).` };
+  return { shank: { ref: refOfEntity(shank, built), prim: shank.prim, bore: !!o.bore }, seat: { ref: refOfEntity(seat, built), prim: seat.prim, top: seat.prim.n[2] > 0 } };
 }
 
 const frameAt = (z, o) => { const ref = Math.abs(z[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], x = v3.unit(v3.cross(ref, z)), y = v3.cross(z, x);
@@ -47,15 +55,16 @@ export function fastenAt(t, F) {
     const face = entitiesOf(t.built).filter((x) => x.kind === "face" && x.geo === "plane" && v3.dot(x.prim.n, out) > 1 - 1e-6 && lvl(x.prim.o) > 1e-6).sort((a, b) => lvl(a.prim.o) - lvl(b.prim.o))[0];
     if (!face) return { why: "La face où ce trou débouche ne se lit pas (elle n'est pas plane, ou le trou ne débouche pas de ce côté) : tournez la vue vers l'entrée du trou, ou posez la fixation à la main." };
     const o = v3.add(c, v3.mul(out, lvl(face.prim.o))), Mw = matMul(t.M, frameAt(out, o));
-    const r = e.prim.r, s = F.shank.prim.r, fit = s > r + 1e-3 ? `la tige (Ø ${f1(2 * s)}) est plus grosse que le trou (Ø ${f1(2 * r)}) : un avant-trou, ou une autre taille` : null;
+    const r = e.prim.r, s = F.shank.prim.r, fit = !F.shank.bore && s > r + 1e-3 ? `la tige (Ø ${f1(2 * s)}) est plus grosse que le trou (Ø ${f1(2 * r)}) : un avant-trou, ou une autre taille` : null;
     return { M: Mw, on: "hole", mates: [
-      { kind: "concentric", a: F.shank.ref, b: refOfEntity(e, t.built), aligned: v3.dot(d, out) > 0 },      // the +Z of the fastener goes out of the hole, toward the eye
-      { kind: "coincident", a: F.seat.ref, b: refOfEntity(face, t.built), aligned: F.seat.top }],      // the face under the head against the face (anti-aligned) ; a countersunk head flush (aligned)
-      held: `dans le trou Ø ${f1(2 * r)} : Concentric, ${F.seat.top ? "la tête affleurante" : "la tête sur la face"} (Coincident) — elle ne fait plus que tourner sur son axe`, fit };
+      { kind: "concentric", a: F.shank.ref, b: refOfEntity(e, t.built), aligned: v3.dot(matDir(Mw, F.shank.prim.d), matDir(t.M, d)) > 0 },      // read on both as placed : an axis is read either way on a part
+      { kind: "coincident", a: F.seat.ref, b: refOfEntity(face, t.built), aligned: v3.dot(matDir(Mw, F.seat.prim.n), matDir(t.M, face.prim.n)) > 0 }],      // the face under the head against the face (anti-aligned) ; a countersunk head flush (aligned)
+      held: F.shank.bore ? `dans l'axe du trou Ø ${f1(2 * r)} : Concentric, posé sur la face (Coincident) — il ne fait plus que tourner sur son axe`
+        : `dans le trou Ø ${f1(2 * r)} : Concentric, ${F.seat.top ? "la tête affleurante" : "la tête sur la face"} (Coincident) — elle ne fait plus que tourner sur son axe`, fit };
   }
   if (e.geo === "plane") {
     const n = v3.unit(e.prim.n), p = matPoint(Mi, t.at), o = v3.sub(p, v3.mul(n, v3.dot(v3.sub(p, e.prim.o), n))), Mw = matMul(t.M, frameAt(n, o));
-    return { M: Mw, on: "face", mates: [{ kind: "coincident", a: F.seat.ref, b: refOfEntity(e, t.built), aligned: F.seat.top }],
+    return { M: Mw, on: "face", mates: [{ kind: "coincident", a: F.seat.ref, b: refOfEntity(e, t.built), aligned: v3.dot(matDir(Mw, F.seat.prim.n), matDir(t.M, n)) > 0 }],
       held: "posée sur la face, au point touché : un Coincident la tient sur la face — elle peut encore y glisser et tourner ; la pièce n'est pas percée (un trou la tiendrait)" };
   }
   return { why: "Touchez un trou (un cylindre intérieur) ou une face plane." };
@@ -88,12 +97,21 @@ export function goesInto(list, target, M, L) {
 export const sizesSorted = (sizes) => sizes.slice().sort((a, b) => parseFloat(a.replace(/[^\d.]/g, "")) - parseFloat(b.replace(/[^\d.]/g, "")));
 const f1 = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
 
+/* the name of an instance by the shape of its family : « vis1 », « clou2 », « ecrou1 »… */
+const STEMS = { nail: "clou", nut: "ecrou", teenut: "ecrou", washer: "rondelle", winsert: "insert", shelfpin: "taquet", bikehook: "crochet", carriage: "boulon" };
+/** The fasteners already put whose axis is the axis of this one (a nut on its bolt, a washer under its nut) : list : [{ inst, M }]. → [instance ids] */
+export function sameAxis(list, M) {
+  const o = matPoint(M, [0, 0, 0]), z = v3.unit(matDir(M, [0, 0, 1]));
+  return list.filter((c) => { const a = matPoint(c.M, [0, 0, 0]), d = v3.unit(matDir(c.M, [0, 0, 1])), w = v3.sub(a, o);
+    return Math.abs(Math.abs(v3.dot(d, z)) - 1) < 1e-6 && v3.len(v3.sub(w, v3.mul(z, v3.dot(w, z)))) < 1e-2; }).map((c) => c.inst);
+}
 /** Writes a fastener into the project (in place, inside ONE undoable step) : the part when it is new, its instance where it goes, its mates.
     project ; asmId ; spec (the purchased part) ; target (the instance touched) ; plan : fastenAt(...) ; placementOf (core/asm_form.js) → { id, mates } */
 export function applyFasten(project, asmId, spec, target, plan, placementOf, nextJoint, into = []) {
   const doc = project.assemblies.find((a) => a.id === asmId); if (!project.parts.some((p) => p.id === spec.id)) project.parts.push(spec);
-  let k = 1, iid; const stem = spec.library && /nail/i.test(spec.library.mech) ? "clou" : "vis"; do { iid = `${stem}${k++}`; } while (doc.instances.some((i) => i.id === iid));
-  doc.instances.push({ id: iid, part: spec.id, placement: placementOf(plan.M), fastener: { touched: plan.on, parts: [target, ...into] } });
+  const fam = (spec.library || {}).mech || "", shape = (MECH_FAMILIES[fam] || {}).shape, bore = isBore(fam);
+  let k = 1, iid; const stem = STEMS[shape] || "vis"; do { iid = `${stem}${k++}`; } while (doc.instances.some((i) => i.id === iid));
+  doc.instances.push({ id: iid, part: spec.id, placement: placementOf(plan.M), fastener: { touched: plan.on, parts: [target, ...into], ...(bore ? { bore: true } : {}) } });
   let n = nextJoint(doc) - 1; doc.geomates = doc.geomates || []; const ids = [];
   for (const m of plan.mates) { const g = { id: `M${++n}`, kind: m.kind, a: { inst: iid, ref: m.a }, b: { inst: target, ref: m.b }, aligned: m.aligned }; doc.geomates.push(g); ids.push(g.id); }
   doc.mseq = n; return { id: iid, mates: ids };

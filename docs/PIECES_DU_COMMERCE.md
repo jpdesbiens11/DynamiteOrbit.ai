@@ -91,11 +91,19 @@ Center » d'Inventor, une pièce insérée sur le mate connector d'un trou dans 
   une étape annulable**, et la barre reste ouverte pour la suivante (comme la Toolbox) ; **Échap** ou la croix la ferme. Sur un écran
   tactile, il n'y a pas de survol : le toucher pose, Ctrl + Z la reprend ; sous 760 px, la barre tient sur une ligne au bas de la vue
   (v0.374.1), ce qui tiendra la fixation est dit par le message qui suit le toucher.
+- **L'écrou et la rondelle en face du boulon** (v0.375.0) : un écrou ou une rondelle (ISO 4032, 4035, 7089, 7090, 7092 — dans le
+  Concepteur) se tient par **son alésage** (`bore`, `isBore`) : on touche le trou **de l'autre côté**, il se pose sur cette face, dans l'axe ;
+  une rondelle posée est elle-même un trou qu'on touche — l'écrou vient dessus. Le boulon, la rondelle et l'écrou d'un même axe sont les leurs
+  (`sameAxis`) : pas d'interférence entre eux. En Bricoleur s'ajoutent l'écrou à griffes, l'insert pour le bois, le taquet de tablette et le
+  crochet à vélo à visser. **Le piton ne se pose pas d'un toucher** (`NOT_TOUCHED`) : son œil touche le bois en un point, sans face d'appui
+  plane ; il se pose à la main. Une patère ou un support de guitare se vissent par leur semelle, pas par une tige : ils ne sont pas offerts.
+  **Aligned / Anti-aligned se lisent sur les faces posées** (l'axe d'un cylindre se lit dans un sens ou dans l'autre selon la pièce), jamais
+  supposés.
 - **Comptée une fois** : une pièce achetée de la nomenclature et de la liste d'achat ; la notice de montage la met dans une dernière étape,
   « Poser les fixations » (`core/assembly_notice.js`).
 - Essai : `tests/node/fasten.test.mjs` (le noyau, le solveur, l'organisateur de tiroir). **Vu dans Chromium** : bureau 1440 px et iPhone 13
   émulé, mode Bricoleur, une vis à bois touchée dans un trou du fond vu de dessous. **Pas vérifié** : un vrai téléphone ; Firefox et Safari ;
-  un trou qui débouche sur une face courbe (dit, non posé) ; un écrou posé en face d'un boulon.
+  un trou qui débouche sur une face courbe (dit, non posé) ; un écrou en face d'un boulon touché par le navigateur (l'essai le tient sur le noyau).
 
 ## Attaches de harnais (v0.328.0)
 

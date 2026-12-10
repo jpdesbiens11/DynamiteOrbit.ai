@@ -13,7 +13,7 @@ import { kernel } from "../cad/client.js";
 import { MECH_FAMILIES, sizesOf, mechPart, mechId, designation } from "../cad/mech_parts.js";
 import { aisleOf, AISLE_WORDS } from "../cad/mech_parts_store.js";
 import { currentMode } from "../core/modes_ui.js";
-import { fastenFamilies, fastenerRefs, fastenAt, applyFasten, holeNear, goesInto, sizesSorted } from "../core/fasten.js";
+import { fastenFamilies, fastenerRefs, fastenAt, applyFasten, holeNear, goesInto, sizesSorted, isBore, sameAxis } from "../core/fasten.js";
 import { entitiesOf } from "../core/geo_ref.js";
 import { placementOf } from "../core/asm_form.js";
 import { nextJoint } from "../core/assembly_logic.js";
@@ -35,7 +35,7 @@ export function mountFasten(vp, o) {
     const sizes = sizesSorted(sizesOf(fam)); st.fam = fam; st.size = sizes.includes(size) ? size : sizes[Math.min(2, sizes.length - 1)];
     const Ls = lengthsFor(fam, st.size); st.length = Ls.length ? (Ls.includes(Number(length)) ? Number(length) : Ls[Math.floor(Ls.length / 2)]) : undefined;
     st.spec = store.part(mechId(fam, st.size, st.length)) || mechPart({ family: fam, size: st.size, length: st.length }); st.F = null; draw();
-    const t = ++st.token; try { const b = await kernel.build(st.spec); if (t === st.token) { st.F = fastenerRefs(b); draw(); } } catch (e) { if (t === st.token) { st.F = { why: `${st.spec.id} ne se construit pas : ${e.message}` }; draw(); } }
+    const t = ++st.token; try { const b = await kernel.build(st.spec); if (t === st.token) { st.F = fastenerRefs(b, { bore: isBore(fam) }); draw(); } } catch (e) { if (t === st.token) { st.F = { why: `${st.spec.id} ne se construit pas : ${e.message}` }; draw(); } }
   }
   const select = (label, opts, value, on, data) => el("select", { "aria-label": label, [data]: "", onChange: (e) => on(e.target.value) }, opts);
   function draw() {
@@ -62,7 +62,7 @@ export function mountFasten(vp, o) {
     if (!ent) return { why: "Cette surface n'est ni un trou ni une face plane." };
     return { ...fastenAt({ built: b, ent, M: c.sol.placements[leaf], eye, at }, st.F), leaf, id: hit.id, faceId: hit.faceId };
   }
-  const listOf = (c) => c.asm.instances.filter((i) => !i.fastener && !i.hidden && c.built[i.part] && c.sol.placements[i.id]).map((i) => ({ inst: i.id, built: c.built[i.part], M: c.sol.placements[i.id] }));
+  const listOf = (c) => c.asm.instances.filter((i) => (!i.fastener || i.fastener.bore) && !i.hidden && c.built[i.part] && c.sol.placements[i.id]).map((i) => ({ inst: i.id, built: c.built[i.part], M: c.sol.placements[i.id] }));
   function hover(hit) {
     if (!st.on) return; const p = planAt(hit); v.clearOverlays("fasten"); st.plan = p;
     if (p && !p.why) { lightFace(v, p.id, p.faceId, { tag: "fasten", color: "#16a34a", opacity: 0.5 }); const L = st.length || (MECH_FAMILIES[st.fam].sizes[st.size].L) || 20;
@@ -73,7 +73,7 @@ export function mountFasten(vp, o) {
     if (!st.on) return false; const p = planAt(hit);
     if (!p) { toast(st.F && !st.F.why ? "Touchez une pièce de l'assemblage : un trou ou une face plane." : "La fixation se construit encore.", "info", 4000); return true; }
     if (p.why) { toast(p.why, "warn", 7000); return true; }
-    const spec = st.spec, words = designation(st.fam, st.size, st.length), Lf = st.length || MECH_FAMILIES[st.fam].sizes[st.size].L || 0, into = goesInto(listOf(o.ctx()), p.leaf, p.M, Lf); let r = null;
+    const spec = st.spec, words = designation(st.fam, st.size, st.length), Lf = st.length || MECH_FAMILIES[st.fam].sizes[st.size].L || 0, c = o.ctx(), into = [...goesInto(listOf(c), p.leaf, p.M, Lf), ...sameAxis(c.asm.instances.filter((i) => i.fastener && i.id !== p.leaf && c.sol.placements[i.id]).map((i) => ({ inst: i.id, M: c.sol.placements[i.id] })), p.M)]; let r = null;
     store.commit(`${words} posée ${p.on === "hole" ? "dans un trou" : "sur une face"} de ${p.leaf}`, (proj) => { r = applyFasten(proj, o.id, spec, p.leaf, p, placementOf, nextJoint, into); }, { assembly: o.id });
     toast(`${words} (${r.id}) : ${p.held}.${p.fit ? ` Attention : ${p.fit}.` : ""} Ctrl + Z pour revenir.`, p.on === "hole" && !p.fit ? "success" : "info", 8000);
     st.plan = null; v.clearOverlays("fasten"); draw(); return true;

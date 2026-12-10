@@ -8,7 +8,7 @@ import { solveLevels, nextJoint, bom } from "../../web/js/core/assembly_logic.js
 import { placementOf } from "../../web/js/core/asm_form.js";
 import { entitiesOf } from "../../web/js/core/geo_ref.js";
 import { mechPart, MECH_FAMILIES, sizesOf } from "../../web/js/cad/mech_parts.js";
-import { fastenerRefs, fastenAt, applyFasten, dropFasten, FASTEN_FAMILIES, fastenFamilies, holeNear, goesInto, sizesSorted } from "../../web/js/core/fasten.js";
+import { fastenerRefs, fastenAt, applyFasten, dropFasten, FASTEN_FAMILIES, fastenFamilies, holeNear, goesInto, sizesSorted, isBore, sameAxis, NOT_TOUCHED } from "../../web/js/core/fasten.js";
 import { noticeOf } from "../../web/js/core/assembly_notice.js";
 import { matPoint, matDir } from "../../web/js/cad/vec.js";
 import { drawerParts, drawerAsm } from "../../web/js/demo/demo_wood_drawer.js";
@@ -20,7 +20,7 @@ test("every fastener a touch offers is read on itself : its shank, its seat on z
   const K = await kernel();
   for (const { fam } of FASTEN_FAMILIES) {
     const F = MECH_FAMILIES[fam], size = sizesOf(fam)[0], Ls = typeof F.lengths === "function" ? F.lengths(size) : F.lengths, spec = mechPart({ family: fam, size, length: Ls ? Ls[0] : undefined });
-    const r = fastenerRefs(await make(K, spec)); assert.ok(!r.why, `${fam} : ${r.why}`); assert.equal(r.seat.top, F.shape === "csk" || F.shape === "woodscrew", `${fam} : a countersunk head is flush`);
+    const r = fastenerRefs(await make(K, spec), { bore: isBore(fam) }); assert.ok(!r.why, `${fam} : ${r.why}`); assert.equal(r.seat.top, ["csk", "woodscrew", "winsert"].includes(F.shape), `${fam} : a countersunk head or an insert is flush`);
   }
   assert.ok(fastenFamilies(true).every((f) => ["wood", "shop", "online"].includes(MECH_FAMILIES[f].group)), "the Bricoleur : no ISO screw");
   assert.ok(fastenFamilies(true).includes("nailCommon") && fastenFamilies(true).includes("carriageBolt"));
@@ -84,4 +84,39 @@ test("a fastener in a hole : the part its point goes into, on the same axis, is 
   assert.deepEqual(goesInto(list, h.inst, h.plan.M, 35), ["avant"], "under the front : its point in the lead hole of the front wall");
   assert.deepEqual(sizesSorted(["3", "4", "5", "6", "3.5", "4.5"]), ["3", "3.5", "4", "4.5", "5", "6"]);
   assert.deepEqual(sizesSorted(["#10", "#6", "#8"]), ["#6", "#8", "#10"]);
+});
+
+test("a nut and a washer under a bolt : touched on the far side of the hole, held by their bore, seated on the face — the bolt, the washer and the nut their own", async () => {
+  const K = await kernel(), plate = { dw: "part/1", id: "PLAQUE", name: "Plaque", material: "AL6061-T6", process: "cnc", features: [{ op: "box", size: [60, 40, 8] }, { op: "hole", at: [[30, 20]], d: 6.6, depth: "through", face: "+Z" }] };
+  const built = { PLAQUE: await make(K, plate) }, project = { parts: [plate], assemblies: [{ id: "A", instances: [{ id: "p", part: "PLAQUE", fixed: true }], mates: [] }] }, doc = project.assemblies[0], find = () => null;
+  assert.ok(isBore("iso4032") && isBore("iso7089") && !isBore("iso4762"));
+  const bolt = mechPart({ family: "iso4762", size: "M6", length: 20 }), washer = mechPart({ family: "iso7089", size: "M6" }), nut = mechPart({ family: "iso4032", size: "M6" });
+  const FB = fastenerRefs(built[bolt.id] = await make(K, bolt)), FW = fastenerRefs(built[washer.id] = await make(K, washer), { bore: true }), FN = fastenerRefs(built[nut.id] = await make(K, nut), { bore: true });
+  assert.ok(!FW.why && !FN.why && FW.shank.bore && FN.shank.bore, `${FW.why} ${FN.why}`);
+  const at = (eye, F, list) => holeNear(list, F, [30, 20, 4], eye, 2);
+  const listOf = () => { const s = solveLevels(doc, built, find).sol; return { s, list: doc.instances.filter((i) => !i.fastener || i.fastener.bore).map((i) => ({ inst: i.id, built: built[i.part], M: s.placements[i.id] })) }; };
+  let L = listOf(); const hb = at([0, 0, 1], FB, L.list); applyFasten(project, "A", bolt, hb.inst, hb.plan, placementOf, nextJoint);
+  L = listOf(); const hw = at([0, 0, -1], FW, L.list); assert.equal(hw.inst, "p"); near(matPoint(hw.plan.M, [0, 0, 0])[2], 0, 1e-6, "the washer under the plate");
+  const bolts = (s) => doc.instances.filter((i) => i.fastener).map((i) => ({ inst: i.id, M: s.placements[i.id] }));
+  assert.deepEqual(sameAxis(bolts(L.s), hw.plan.M), ["vis1"], "the washer is on the axis of the bolt");
+  const rw = applyFasten(project, "A", washer, hw.inst, hw.plan, placementOf, nextJoint, sameAxis(bolts(L.s), hw.plan.M)); assert.match(rw.id, /^rondelle/);
+  L = listOf(); const hn = at([0, 0, -1], FN, L.list); assert.equal(hn.inst, rw.id, "the nut goes on the washer, the nearest to the eye");
+  const rn = applyFasten(project, "A", nut, hn.inst, hn.plan, placementOf, nextJoint, sameAxis(bolts(L.s), hn.plan.M)); assert.match(rn.id, /^ecrou/);
+  const s = solveLevels(doc, built, find).sol; assert.ok(s.geo.rows.every((x) => x.state === "ok"), JSON.stringify(s.geo.rows.filter((x) => x.state !== "ok")));
+  const zb = matPoint(s.placements.vis1, [0, 0, 0])[2], zw = matPoint(s.placements[rw.id], [0, 0, 0])[2], zn = matPoint(s.placements[rn.id], [0, 0, 0])[2];
+  near(zb, 8, 1e-3, "the head on the top"); near(zw, 0, 1e-3, "the washer under"); near(zn, -MECH_FAMILIES.iso7089.sizes.M6.h, 1e-3, "the nut under the washer");
+  for (const iid of ["vis1", rw.id, rn.id]) assert.ok(Math.abs(matPoint(s.placements[iid], [0, 0, 0])[0] - 30) < 1e-3, `${iid} on the axis`);
+  assert.ok(doc.instances.find((i) => i.id === rn.id).fastener.parts.includes("vis1"), "the nut and its bolt : not an interference");
+  const shape = (iid) => K.transform(buildPart(K, project.parts.find((p) => p.id === doc.instances.find((i) => i.id === iid).part)).bodies[0].shape, s.placements[iid]);
+  assert.ok((K.props(K.common(shape(rw.id), shape(rn.id))).volume || 0) < 0.05, "the nut on the washer, not in it");
+  assert.ok((K.props(K.common(shape(rw.id), shape("p"))).volume || 0) < 0.05, "the washer on the plate, not in it");
+  assert.equal(NOT_TOUCHED.screwEye.length > 10, true, "the screw eye is said, not put");
+});
+
+test("the Magasins that screw in are touched too ; what a touch reads in each — a bike hook, a tee nut, an insert, a shelf pin", async () => {
+  const K = await kernel();
+  for (const fam of ["bikeHook", "teeNut", "woodInsert", "shelfPin"]) { assert.ok(fastenFamilies(true).includes(fam), fam);
+    const F = MECH_FAMILIES[fam], size = sizesOf(fam)[0], spec = mechPart({ family: fam, size, length: F.lengths ? (typeof F.lengths === "function" ? F.lengths(size) : F.lengths)[0] : undefined });
+    const r = fastenerRefs(await make(K, spec)); assert.ok(!r.why && r.shank.prim.o[2] < 0, `${fam} : ${r.why}`); }
+  for (const fam of ["coatHook", "guitarHanger"]) { const spec = mechPart({ family: fam, size: sizesOf(fam)[0] }); assert.ok(fastenerRefs(await make(K, spec)).why, `${fam} : its arm is not a shank`); }
 });
