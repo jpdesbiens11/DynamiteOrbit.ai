@@ -210,7 +210,30 @@ Hors du bricolage, et dit (WOOD-12) : une pièce de bois qui transmet un mouveme
 tient la sécurité d'une personne (échelle, siège, jouet d'enfant, charge au-dessus de la tête). L'outil ne vérifie que ce qu'il lit de la
 pièce.
 
+## 6. La notice de montage illustrée (v0.368.0)
+
+JP, 9 décembre 2026 : « la notice de montage illustrée, une étape par image, comme celle d'un meuble en kit » ; par menu, le 10 décembre :
+« Étape 6 : notice illustrée ». L'usage suivi : la notice d'un meuble en kit — ce qu'il vous faut d'abord, puis une étape numérotée par
+image, les pièces nouvelles montrées pendant qu'elles arrivent, le reste déjà en place. Aucune marque de magasin ni de meuble.
+
+- **Où** : sous la liste d'achat d'un assemblage (`#/buy/asm:<id>`), la section « Notice de montage » — les étapes à lire, et
+  « Notice (PDF) », « Notice (Word) » (`modules/assembly_notice_ui.js`).
+- **Ce qui la fait** (`web/js/core/assembly_notice.js`, pur) : **l'ordre est celui où le solveur pose les pièces** — la pièce de base, puis
+  chaque accouplement qui tient à ce qui est déjà posé, dans l'ordre des accouplements de l'assemblage (`placingOrder`) ; une pièce qui ne
+  tient à rien est dite, jamais posée au hasard. **Une étape regroupe les accouplements qui se suivent et font la même chose** (le même genre
+  d'assemblage, la même pièce posée sur la même pièce) ; **sa quincaillerie est celle de ses accouplements** (`hardware` de
+  `core/assembly_logic.js`) — leur somme est celle de l'assemblage, un essai le tient ; **les trous d'une vis à bois** (passage, fraisure,
+  avant-trou et sa profondeur) viennent de `screwHoles` (Wood Handbook, chap. 8, lu) ; la colle là où l'assemblage est collé ; les outils
+  d'après les assemblages (`NOTICE_JOINTS`).
+- **Les images** : prises hors de l'écran, comme celles du rapport — le produit monté en couverture, puis une par étape, cadrées comme le
+  produit fini ; ce qui est déjà posé dans son apparence, **les pièces nouvelles en orange, soulevées dans le sens où elles arrivent**, un trait
+  tireté jusqu'à leur place. Une étape par page, au gabarit des documents.
+- **Ce que la notice ne dit pas, et le dit** : le temps de séchage d'une colle, le couple de serrage, ce qui n'est pas un accouplement du
+  modèle ; un autre ordre peut être plus commode à la main.
+- **Les exemples** : l'organisateur de tiroir en quatre étapes (les parois sur le fond, les côtés sur le fond, les côtés vissés dans les bouts
+  des parois, les trois séparateurs) ; la boîte à ustensiles en cinq. Essai : `tests/node/assembly_notice.test.mjs`. **Pas vérifié** :
+  l'impression sur une vraie imprimante, Firefox et Safari, une personne qui monte un produit avec la notice seule.
+
 ## À venir
 
-5. Le patron
-1:1 en mosaïque. 6. La notice de montage illustrée.
+5. Le patron 1:1 en mosaïque.

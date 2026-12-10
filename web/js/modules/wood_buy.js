@@ -17,6 +17,7 @@ import { cutCsv, shopCsv, woodListsDoc } from "../core/wood_lists_doc.js";
 import { docx } from "../core/docx.js";
 import { dropExampleKey, exampleName } from "../core/examples.js";
 import { pdfDoc } from "../core/pdfdoc.js";
+import { noticeSection } from "./assembly_notice_ui.js";
 
 const enc = encodeURIComponent, fr = (x) => String(x).replace(".", ",");
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -69,9 +70,9 @@ function render(main, args) {
       let went = []; store.commit(`Exemple retiré : ${exampleName(ex)}`, (p) => { went = dropExampleKey(p, ex); }); toast(`Retiré : ${went.join(", ")}.`, "success"); go("#/home"); }, { icon: "trash", small: true })));
   let alive = true;
   (async () => {
-    let parts2, hw = [], bboxes = {};
+    let parts2, hw = [], bboxes = {}, ctx = null;
     try {
-      if (T.kind === "asm") { const ctx = await buildAssembly(find(T.id)); hw = ctx.hardware || []; for (const [id, b] of Object.entries(ctx.built || {})) bboxes[id] = b.bbox;
+      if (T.kind === "asm") { ctx = await buildAssembly(find(T.id)); hw = ctx.hardware || []; for (const [id, b] of Object.entries(ctx.built || {})) bboxes[id] = b.bbox;
         parts2 = [...partCounts(find(T.id), find)].map(([id, qty]) => ({ spec: store.part(id), qty })).filter((x) => x.spec); }
       else { const spec = store.part(T.id), b = await kernel.build(spec); bboxes[spec.id] = b.bbox; parts2 = [{ spec, qty: Math.max(1, Math.round((spec.intent || {}).quantity || 1)) }]; }      // a part alone : as many as it is made (its quantity)
     } catch (e) { if (e && e.cancelled) return; if (alive) center.querySelector("[data-wb-state]").textContent = `La construction a échoué : ${e.message || e}. La liste lit les bruts seulement.`; parts2 = parts2 || (T.kind === "part" ? [{ spec: store.part(T.id), qty: 1 }] : []); }
@@ -97,6 +98,7 @@ function render(main, args) {
     const warn = [...L.shop.odd.map((r) => `${r.id} : ${r.stock}`), ...L.shop.lumber.flatMap((P) => P.tooLong.map((p) => `${p.id} : plus long que le bois vendu`)), ...L.shop.sheets.flatMap((P) => P.tooBig.map((p) => `${p.id} : plus grand qu'une feuille`)), ...L.cut.skipped.map((s) => `${s.id} : ${s.why}`)];
     if (warn.length) center.append(el("section", { class: "mk-unchecked" }, el("h3", null, icon("warning"), "À regarder"), el("ul", null, warn.map((w) => el("li", null, w)))));
     center.append(el("h3", null, "Comment la liste est faite"), el("ul", { class: "small" }, L.shop.notes.map((n) => el("li", null, n))));
+    if (ctx && ctx.asm && ctx.asm.instances.length > 1) { try { center.append(noticeSection(ctx, find(T.id), (id) => (store.part(id) || {}).name || id)); } catch (e) { center.append(el("p", { class: "small" }, `Notice de montage : ${e.message}`)); } }      // the assembly instructions (core/assembly_notice.js)
   })();
   return () => { alive = false; };
 }
