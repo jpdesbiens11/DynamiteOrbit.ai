@@ -13,6 +13,7 @@ import { asExample } from "../core/examples.js";
 import { partTexts } from "../core/drawing_words.js";
 import { fretJig, wordsLuthier } from "./demo_maker_wood.js";
 import { utensilBoxParts, utensilBoxAsm, phoneStand, WORDS_WOOD } from "./demo_wood_examples.js";
+import { drawerParts, drawerAsm, WORDS_DRAWER } from "./demo_wood_drawer.js";
 
 const WHEN = "2026-12-09T12:00:00.000Z";
 const planar = (id, name, key, partner, face, at, level, w, h) => ({ id, type: "planar", name, key, partner, side: "A", face, at, level, params: { w, h }, external: true });
@@ -69,12 +70,13 @@ export const MAKER_SEEDS = {
   bikeHook: { part: bikeHook, uses: ["woodScrew"], cases: () => [hookCase()], simulations: () => [{ ...HOOK_RUN }], open: (id) => `#/check/${id}` },
   luthierJig: { part: () => fretJig(), open: (id) => `#/make/${id}` },      // a tool for luthiers, in wood (demo/demo_maker_wood.js) : nothing to load, its files to make
   utensilBox: { part: () => utensilBoxParts()[0], parts: () => utensilBoxParts().slice(1), assemblies: () => [utensilBoxAsm()], open: () => "#/buy/asm:BRC-BOITE" },      // five laser-cut panels, finger joints (demo/demo_wood_examples.js) : its shopping list first
-  phoneStand: { part: phoneStand, open: (id) => `#/buy/part:${id}` },      // a block of 2 × 4, made fifty times : its cut list and its shopping list for fifty
+  phoneStand: { part: phoneStand, open: (id) => `#/buy/part:${id}` },
+  drawerOrganizer: { part: () => drawerParts()[0], parts: () => drawerParts().slice(1), assemblies: () => [drawerAsm()], uses: ["woodScrew"], open: () => "#/buy/asm:BRC-TIROIR" },      // a large kitchen drawer, removable dividers in grooves (demo/demo_wood_drawer.js)      // a block of 2 × 4, made fifty times : its cut list and its shopping list for fifty
 };
 
 /** The English of their drawings (core/drawing_words.js) : every text of the two parts. */
 export const WORDS_MAKER = {
-  ...wordsLuthier(), ...WORDS_WOOD,
+  ...wordsLuthier(), ...WORDS_WOOD, ...WORDS_DRAWER,
   "Support de manette et de casque": "Game controller and headset stand", "Brut d'impression": "As printed", "Berceau de la manette": "Controller cradle", "Bras du casque": "Headset arm",
   "Imprimer couché sur une face de 40 mm : aucun porte-à-faux, aucun support.": "Print lying on a 40 mm face: no overhang, no support.",
   "PETG, 4 parois, remplissage 30 %.": "PETG, 4 walls, 30 % infill.", "Coins intérieurs arrondis R3 : la pointe d'effort reste basse.": "Inside corners R3: the stress peak stays low.",

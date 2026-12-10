@@ -26,6 +26,7 @@ export const EXAMPLES = {
   bikeHook: { name: "le crochet de vélo", what: "une pièce fictive du Bricoleur, imprimée en PETG couchée sur le côté, vissée au mur, avec son cas de charge et l'essai de la Simulation qui dit qu'elle tient" },
   luthierJig: { name: "le gabarit de fentes de frettes", what: "un outil fictif de luthier, en contreplaqué de bouleau scié : une entaille par frette d'un diapason de 648 mm, calculée au tempérament égal, pour une boîte à onglets" },
   utensilBox: { name: "la boîte à ustensiles", what: "un exemple fictif du Bricoleur : cinq panneaux de contreplaqué de bouleau 6 mm découpés au laser, les coins à doigts collés, son assemblage" },
+  drawerOrganizer: { name: "l'organisateur de tiroir", what: "un exemple fictif du Bricoleur : une boîte de contreplaqué de bouleau 12 mm vissée pour un grand tiroir de cuisine, trois séparateurs amovibles dans quinze rainures, son assemblage" },
   phoneStand: { name: "le support de téléphone", what: "un exemple fictif du Bricoleur : un bloc de 2 × 4 de pin tronçonné à 100 mm, une fente sciée, fait en 50 exemplaires" },
   roverIcd: { name: "l'ICD du Rover", what: "l'interface fictive entre la carte d'interface du Rover et le véhicule qui l'intègre : enveloppe, fixations, connecteurs, alimentation, liaison série, environnement, CEM, arrêt d'urgence" },
 };

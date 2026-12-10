@@ -191,6 +191,19 @@ Chacun s'ouvre sur sa **liste d'achat** ; l'anglais de leurs dessins est fourni 
 d'usage, et la fente se mesure sur le vrai téléphone. Essai : `tests/node/wood_examples.test.mjs`. **Pas fait** : le patron 1:1 et la notice
 de la boîte (étapes 5 et 6).
 
+**L'organisateur de grand tiroir** (v0.367.0 ; JP, 10 décembre 2026 : « un format de boîte pour un grand tiroir à ustensiles d'une cuisine
+moderne avec des séparateurs faciles à faire (amovibles, déplaçables un peu en largeur) de gros ustensiles communs ») — `BRC-TIROIR`,
+`web/js/demo/demo_wood_drawer.js` : 500 × 450 × 86 mm hors tout (l'intérieur d'un tiroir d'un caisson de 600 mm, d'usage : à mesurer sur le
+sien) ; contreplaqué de bouleau 12 mm, fond de 6 mm, fait à la scie et à la perceuse ; **vissé, sans colle** — douze vis Ø4 × 35 sous le fond,
+huit Ø4 × 45 dans les bouts des parois (assemblage `wood_screw`) : il se démonte. La paroi avant et l'arrière sont **la même pièce** : quinze
+rainures de 7 mm, profondes de 4 mm, tous les 25 mm depuis le milieu, ouvertes en haut. Un séparateur de 6 mm (60 mm de haut, plus bas que les
+parois pour la main) se pose sur le fond, ses bouts dans une rainure de chaque paroi, avec 1 mm de jeu : on le soulève et on le pose dans une
+autre rainure — **déplacé de 25 mm en 25 mm**, et un quatrième trouve sa place. Trois séparateurs font quatre allées de 110 à 119 mm (spatules,
+cuillères de bois, louches, fouets couchés de l'avant vers l'arrière). Monté par le solveur, onze joints sains, aucun volume commun, aucun
+avertissement DFx, 2,4 kg ; sa liste d'achat : une demi-feuille de 6 mm, un quart de feuille de 12 mm, 12 + 8 vis. Essai :
+`tests/node/wood_drawer.test.mjs`. **Pas vérifié** : la tenue d'une vis dans le chant d'un contreplaqué (l'outil dit l'avant-trou, pas
+l'arrachement) ; la largeur d'une rainure faite à la main sur un contreplaqué dont l'épaisseur réelle varie.
+
 ## Ce que le bois ne promet pas
 
 Hors du bricolage, et dit (WOOD-12) : une pièce de bois qui transmet un mouvement dans un mécanisme, qui porte le secteur (120 V), ou qui

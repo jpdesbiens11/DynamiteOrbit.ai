@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent soixante-sixième itération (v0.366.0 : deux exemples du bois sur l'accueil du Bricoleur — la boîte à ustensiles, cinq panneaux de contreplaqué de bouleau 6 mm découpés au laser, les coins à doigts collés, montée sans aucun volume commun ; le support de téléphone, un bloc de 2 × 4 tronçonné et fendu, fait en 50 exemplaires — trois longueurs de 8 pi ; chacun s'ouvre sur sa liste d'achat, sans avertissement DFx, et se retire d'un coup).
+> Trois cent soixante-septième itération (v0.367.0 : un troisième exemple du bois sur l'accueil du Bricoleur — l'organisateur d'un grand tiroir de cuisine pour les gros ustensiles, 500 × 450 × 86 mm en contreplaqué de bouleau 12 mm vissé, sans colle ; trois séparateurs de 6 mm amovibles, posés dans quinze rainures tous les 25 mm, qui se déplacent de rainure en rainure ; quatre allées de 110 à 119 mm ; monté sans aucun volume commun, sans avertissement DFx ; sa liste d'achat : une demi-feuille de 6 mm, un quart de feuille de 12 mm, 20 vis).
 > Trois cent soixante-quatrième itération (v0.364.0 : en mode Bricoleur, rien d'électrique à créer — ni carte, ni flex, ni harnais, ni busbar — et la Bibliothèque devient la Quincaillerie : le bois du magasin, la quincaillerie du bois, et ce que les exemples demandent). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*

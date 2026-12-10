@@ -19,6 +19,7 @@ export const MAKER_EXAMPLES = [
 
   { key: "bike-hook", nature: "checked", title: "Crochet de vélo", text: "Un crochet au mur qui tient un vélo : son facteur de sécurité par la Simulation, et ce qui n'est pas vérifié (la fixation au mur).", ready: true, seed: "bikeHook" },
   { key: "utensil-box", nature: "wood", title: "Boîte à ustensiles", text: "Cinq panneaux de contreplaqué découpés au laser, les coins à doigts collés : la liste d'achat d'abord, puis les fichiers pour la découpe.", ready: true, seed: "utensilBox" },
+  { key: "drawer-organizer", nature: "wood", title: "Organisateur de grand tiroir", text: "Pour spatules, cuillères de bois et louches : une boîte de contreplaqué vissée, et des séparateurs amovibles qui se déplacent de rainure en rainure.", ready: true, seed: "drawerOrganizer" },
   { key: "phone-stand", nature: "wood", title: "Support de téléphone, 50 exemplaires", text: "Un bloc de 2 × 4 tronçonné, une fente sciée : la même pièce cinquante fois, et la liste d'achat pour cinquante.", ready: true, seed: "phoneStand" },
   { key: "luthier-jig", nature: "wood", title: "Gabarit de fentes de frettes", text: "Un outil de luthier en contreplaqué : une entaille par frette, placée par le calcul du tempérament égal, pour scier les fentes d'une touche à la boîte à onglets.", ready: true, seed: "luthierJig" },
   { key: "weather-station", nature: "class", title: "Station météo de classe", text: "Des modules du commerce dans un boîtier, et le harnais qui les relie.", ready: false, by: "la bricothèque" },
