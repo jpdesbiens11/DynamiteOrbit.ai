@@ -29,7 +29,7 @@ test("the glossary gives every term its French equivalent, by nature, and finds 
   const fr = (en) => (g.find((r) => r.en === en) || {}).fr;
   assert.equal(fr("High pressure die casting (HPDC)"), "Fonderie sous pression (haute pression)"); assert.equal(fr("Sand casting"), "Moulage au sable"); assert.equal(fr("Permanent mold casting"), "Moulage en coquille par gravité (moule permanent)"); assert.match(fr("Low pressure die casting (LPDC)"), /basse pression/);
   assert.equal(fr("Riser"), "masselotte"); assert.equal(fr("Slide"), "tiroir"); assert.equal(fr("Draft"), "dépouille"); assert.match(fr("Parting line"), /plan de joint/); assert.match(fr("Gate"), /seuil d'injection/); assert.equal(fr("Bolt pattern"), "Motif de vis"); assert.equal(fr("Counterbore"), "Lamer"); assert.equal(fr("Laser welding"), "Soudure laser");
-  assert.deepEqual(glossaryByGroup("tiroir").flatMap((x) => x.terms.map((t) => t.en)), ["Slide"]); assert.ok(glossaryByGroup("riser").flatMap((x) => x.terms).length >= 3); assert.deepEqual(glossaryByGroup("zzz"), []); assert.equal(glossaryByGroup().reduce((s, x) => s + x.terms.length, 0), g.length);
+  assert.deepEqual(glossaryByGroup("tiroir").flatMap((x) => x.terms.map((t) => t.en)), ["Slide", "Ball-bearing drawer slide (side mount)"], "the slide of a mould, and the drawer slide of the Magasins"); assert.ok(glossaryByGroup("riser").flatMap((x) => x.terms).length >= 3); assert.deepEqual(glossaryByGroup("zzz"), []); assert.equal(glossaryByGroup().reduce((s, x) => s + x.terms.length, 0), g.length);
 });
 
 test("no screen reads the French name of a vocabulary table", () => {
