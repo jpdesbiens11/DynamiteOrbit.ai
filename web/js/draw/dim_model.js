@@ -8,6 +8,7 @@
 import { patternPoints } from "../cad/interfaces.js";
 import { evaluate } from "../cad/expr.js";
 import { faceKey } from "../cad/vec.js";
+import { profileDims } from "./profile_dims.js";
 
 export const DIM_CLASSES = {
   normal: { fr: "Normale", short: "" },
@@ -107,6 +108,7 @@ export function dimensionList(spec, built) {
     if (it.type === "bolt_pattern") continue;
     for (const [k, v] of Object.entries(it.params || {})) if (typeof v === "number" && k !== "n" && PARAM_FR[k]) add(`iface:${it.id}:${k}`, { kind: "iface", table: "def", value: v, text: `${k === "d" ? "Ø " : ""}${len(v)}${k === "d" && it.params.fit ? ` ${it.params.fit}` : ""}`, label: `${say(it.name) || it.id} — ${PARAM_FR[k]}` });
   }
+  for (const d of profileDims(spec, built, len, say)) add(d.key, d);      // the corners of a profile, a circle cut, a notch of numbers : ordinates from the datum edges, radii and diameters by a leader
   out.forEach((d, i) => { d.n = i + 1; });
   return out;
 }

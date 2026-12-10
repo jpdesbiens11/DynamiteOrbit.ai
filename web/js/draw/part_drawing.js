@@ -14,6 +14,7 @@ import { uosOf, uosLines, uosNote, UOS_STD } from "./uos.js";
 import { Room, inked, dry, placeLabel, placeBox } from "./sheet_room.js";
 import { liveDetails, drawDetail, markDetail, detailRoom, placeOf } from "./detail_view.js";
 import { hatch } from "./hatch.js";
+import { ordinateRow } from "./ordinate.js";
 import { interfaceType, patternPoints } from "../cad/interfaces.js";
 import { materialOrDefault, PROCESSES, processName } from "../cad/materials.js";
 import { FACES } from "../cad/vec.js";
@@ -142,7 +143,8 @@ function composeSheet(sheet0, data, minIdx = 0) {
      the tables of the corner, or left of them */
   /* the room the dimensions take round the views : a row is 8 mm ; only the rows this part needs are kept free */
   const rowsOn = (view) => Math.min(3, dims.filter((d) => d.on === view && d.dir === "h" && d.kind !== "overall").length), padT = 11 + 8 * Math.max(1, rowsOn("top")), padB = 18 + 8 * Math.min(3, 1 + rowsOn("front"));
-  const gap = 24, padL = 34, padR = 40, topR = 40, area = { x: frame.x + 4, y: frame.y + 4, w: frame.w - 8, h: frame.h - bandH - 8 };
+  const ord = (view, dir) => dims.some((d) => d.kind === "ordinate" && d.on === view && d.dir === dir), ORD = 16;      // a row of ordinate dimensions takes 16 mm outside its view
+  const gap = 24 + (ord("top", "h") ? ORD : 0), padL = 34 + (ord("front", "v") || ord("top", "v") ? ORD : 0), padR = 40 + (ord("right", "v") ? ORD : 0), topR = 40, area = { x: frame.x + 4, y: frame.y + 4, w: frame.w - 8, h: frame.h - bandH - 8 };
   const sec = views.section && views.section.cut && views.section.cut.length ? views.section : null, Bs = sec ? bounds(sec) : null;      // a section A-A has its place in the row of the front view, right of the right view
   const fitAt = (k) => {
     const secW = Bs ? 30 + Bs.w * k : 0, colW = padL + Math.max(B.front.w, B.top.w) * k, W = colW + gap + B.right.w * k + padR + secW, H = padT + B.top.h * k + gap + Math.max(B.front.h, Bs ? Bs.h : 0) * k + padB;
@@ -193,6 +195,15 @@ function composeSheet(sheet0, data, minIdx = 0) {
     balloon(sheet, [note.x + note.width + 1.5 + BAL_R, to[1]], d.n); if (d.cls === "sc" || d.cls === "csc") classSymbol(sheet, note.x + note.width + 2 * BAL_R + 3, to[1], d.cls); onView.push(d.key);
   }
   for (const d of dims.filter((x) => x.kind === "pattern" && !moved.has(x.key))) place(d, T[d.on](d.p1), T[d.on](d.p2), d.on, slotsOf(d));
+  /* ordinate dimensions (draw/profile_dims.js) : one row per side of a view, past the rows the other dimensions took — below the front and right
+     views, below the top view (in the gap to the front view), left of the front and top views, right of the right view */
+  for (const view of ["front", "top", "right"]) for (const dir of ["h", "v"]) {
+    const list = dims.filter((d) => d.kind === "ordinate" && d.on === view && d.dir === dir); if (!list.length) continue;
+    const [vx, vy, vw, vh] = box[view], AXV = { front: [0, 2], top: [0, 1], right: [1, 2] }[view], zero = T[view]([bb[AXV[0]], bb[AXV[1]]])[dir === "h" ? 0 : 1], after = dir === "h" ? view !== "top" || !third : view === "right";
+    const rowsBy = dir === "h" ? used[`${view}:h`] || 0 : used[`${view}:${view === "right" ? "vR" : "vL"}`] || 0;
+    const row = dir === "h" ? (after ? vy + vh + 12 + 8 * rowsBy : vy - 12 - 8 * rowsBy) : (after ? vx + vw + 12 + 10 * rowsBy : vx - 19 - 10 * rowsBy);
+    ordinateRow(sheet, { dir, row, side: after ? 1 : -1, zero, items: list.map((d) => ({ at: T[view](d.from), text: d.text })) }); list.forEach((d) => onView.push(d.key));
+  }
   /* the section A-A : in the row of the top view, clear of its dimensions, at the scale of the sheet when it fits — its cut face hatched,
      its plane shown on the top view with the arrows of the look */
   let section = null;

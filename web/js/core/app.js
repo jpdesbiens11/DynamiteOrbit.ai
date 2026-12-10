@@ -32,7 +32,7 @@ import { MAKER_BAR, MAKER_PRODUCT, MAKER_UNDER, outOfMode } from "./modes.js";
 import { makerPathBand } from "../modules/maker_path_ui.js";
 import { currentMode, modeSwitch, modeBand } from "./modes_ui.js";
 
-export const APP_VERSION = "0.361.0";
+export const APP_VERSION = "0.362.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();
@@ -124,7 +124,8 @@ function topbar() {
   const wand = el("button", { class: "wand", type: "button", "data-tip": "La baguette (Ctrl + K) : tapez ce que vous voulez faire (« 4 trous M4 aux coins », « longueur 150 », « aller à Assemblage »…)", onClick: () => app.openPalette && app.openPalette() },
     icon("wizard"), el("span", { class: "wand-text" }, "Que voulez-vous faire ?"), el("kbd", null, "Ctrl K"));
   /* the memory of a project : in the Concepteur only (JP, 10 décembre 2026 : « mettre la mémoire dans l'écran du concepteur seulement ») */
-  const tools = el("div", { class: "top-tools" }, modeSwitch(() => rebuildShell()), wand, chip, save, mountCodeSwitch(app),
+  const tools = el("div", { class: "top-tools" }, modeSwitch(() => rebuildShell()), maker ? null : wand,      // the wand (Ctrl + K) : the Concepteur only, a leaner bar for the Bricoleur (JP, 10 décembre 2026)
+    chip, save, mountCodeSwitch(app),
     btn("", () => app.aiLoop && app.aiLoop(), { icon: "sparkle", small: true, tip: "Confier à l'IA : exporter ce que montre l'écran (pièce, assemblage, carte) avec une demande, réimporter la réponse et voir les changements avant de les appliquer" }),
     btn("", () => store.undo() || toast("Rien à annuler."), { icon: "undo", small: true, tip: "Annuler (Ctrl+Z)" }),
     btn("", () => store.redo() || toast("Rien à rétablir."), { icon: "redo", small: true, tip: "Rétablir (Ctrl+Y)" }),
@@ -269,7 +270,7 @@ export async function start() {
   document.addEventListener("keydown", (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); app.openPalette && app.openPalette(); }
+    if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); if (currentMode() !== "maker" && app.openPalette) app.openPalette(); }
     else if (mod && !typing && e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); const l = store.undo(); toast(l ? `Annulé : ${l}` : "Rien à annuler."); }
     else if (mod && !typing && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) { e.preventDefault(); const l = store.redo(); toast(l ? `Rétabli : ${l}` : "Rien à rétablir."); }
     else if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); store.saveNow().then(() => toast("Projet enregistré.", "success")); }

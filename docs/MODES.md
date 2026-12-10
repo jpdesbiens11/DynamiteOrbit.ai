@@ -33,7 +33,7 @@ est dans l'ordre de tabulation. Sous 1800 px de large, le mode qui n'est pas cho
 | Fabriquer | `#/make` | les fichiers pour faire la pièce (l'atelier de fab `#/fab` derrière, l'onglet allumé sur lui) |
 | Produit › Historique, Sauvegarde | `#/history`, `#/backup` | ce qu'on a fait, et sa sauvegarde |
 
-Le menu « Onshape » et le bouton « Mémoire » ne sont pas dans la barre du Bricoleur (ils restent dans le Concepteur) ; la
+La baguette (« Que voulez-vous faire ? », Ctrl + K), le menu « Onshape » et le bouton « Mémoire » ne sont pas dans la barre du Bricoleur (ils restent dans le Concepteur) ; la
 fenêtre « Reprendre » ne s'ouvre pas en Bricoleur (JP, 10 décembre 2026 : « mettre la mémoire dans l'écran du concepteur
 seulement »). La mémoire du projet reste tenue et gardée dans le `.dwiz`.
 
