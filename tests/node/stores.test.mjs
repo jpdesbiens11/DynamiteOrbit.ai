@@ -31,7 +31,7 @@ test("stores : two aisles, groups of the library, each with its colour, its pict
 
 test("stores : every family is merged in the library, has its group, its material, its pack and says where its dimensions come from", () => {
   const fams = Object.keys(STORE_HARDWARE);
-  assert.ok(fams.length >= 16, "atelier et garage, then leisure : sixteen families");
+  assert.ok(fams.length >= 22, "atelier et garage, leisure, then home storage : twenty-two families");
   for (const k of fams) {
     const F = MECH_FAMILIES[k]; assert.ok(F === STORE_HARDWARE[k], `${k} is in MECH_FAMILIES`);
     assert.ok(["shop", "online"].includes(F.group), k); assert.ok(F.build && F.desig && F.idPrefix && F.pack, `${k} : build, desig, idPrefix, pack`);
@@ -92,4 +92,15 @@ test("no store is named in the application, the documents, the code, the tests o
   for (const f of files) for (const line of named(readFileSync(join(ROOT, f), "utf8"))) out.push(`${f}:${line}`);
   assert.deepEqual(out, [], "an aisle says the kind of trade, never a store");
   assert.equal(named("A rod from the hardware store, a magnet ordered online.").length, 0);
+});
+
+test("stores : home storage — drawer slides by the pair, casters and cable ties in packs, nothing that holds a person", () => {
+  const P = (family, size, length) => mechPart({ family, size, length });
+  const bought = [{ spec: P("drawerSlide", "18in"), qty: 6 }, { spec: P("caster", "75mm"), qty: 4 }, { spec: P("cableTie", "200x3.6"), qty: 30 }, { spec: P("cableClip", "6mm"), qty: 8 }];
+  const hw = hardwareToBuy([], bought, 1), by = (p) => hw.find((r) => r.id.startsWith(p));
+  assert.deepEqual([by("DRAWERSLIDE").buy, by("DRAWERSLIDE").unitBuy], [3, "paire"], "three drawers : three pairs");
+  assert.deepEqual([by("CASTER").buy, by("CASTER").aisle], [1, "shop"]);
+  assert.deepEqual([by("CABLETIE").buy, by("CABLECLIP").aisle], [1, "online"]);
+  for (const k of ["caster", "drawerSlide", "coatHook"]) assert.match(STORE_HARDWARE[k].basis, /emballage/, `${k} : its load is the one its package says`);
+  for (const k of ["caster", "coatHook"]) assert.match(STORE_HARDWARE[k].basis, /personne/, `${k} : never what holds a person`);
 });

@@ -2,7 +2,7 @@
 
 JP, 10 décembre 2026 : « tu peux ajouter des composantes de quincailleries… et des compos pouvant être achetées [en ligne] dans une autre
 section du "magasins" de matériel qu'un citoyen bricoleur pourrait avoir besoin pour monter un projet chez lui pour un usage domestique ou
-dans ses loisirs pour améliorer sa qualité de vie ». Par menu : **« Atelier et garage »** d'abord (v0.369.0), puis **« Loisirs »** (v0.370.0 : sport, jardin, musique).
+dans ses loisirs pour améliorer sa qualité de vie ». Par menu : **« Atelier et garage »** d'abord (v0.369.0), puis **« Loisirs »** (v0.370.0 : sport, jardin, musique), puis **« Rangement maison »** (v0.372.0).
 
 ## Où
 
@@ -12,8 +12,8 @@ section **« Magasins »** montre deux rayons, chacun avec sa couleur et son pic
 
 | Rayon | Groupe | Ce qu'il porte (v0.369.0) |
 |---|---|---|
-| **Quincaillerie et rénovation** (*Hardware and home-improvement store*) | `shop` | tige filetée, écrou de raccord, écrou à griffes, boulon à carrosserie, panneau perforé, crochet droit de panneau perforé ; et pour les loisirs (v0.370.0) : crochet à vélo à visser, piton à œil, pince à ressort pour manche d'outil, support mural de guitare |
-| **Commande en ligne** (*Online order*) | `online` | profilé d'aluminium 20 × 20 à rainure de 6, son équerre, l'écrou de rainure, aimant disque, et l'insert posé à chaud (pour l'impression 3D, déjà dans « Inserts et entretoises » : `also`) ; et pour les loisirs (v0.370.0) : mousqueton de rangement (pas pour l'escalade), attache auto-agrippante |
+| **Quincaillerie et rénovation** (*Hardware and home-improvement store*) | `shop` | tige filetée, écrou de raccord, écrou à griffes, boulon à carrosserie, panneau perforé, crochet droit de panneau perforé ; et pour les loisirs (v0.370.0) : crochet à vélo à visser, piton à œil, pince à ressort pour manche d'outil, support mural de guitare ; et le rangement de la maison (v0.372.0) : roulette pivotante à platine, glissière de tiroir à billes (par paire), patin de meuble adhésif, patère, serre-câble en nylon |
+| **Commande en ligne** (*Online order*) | `online` | profilé d'aluminium 20 × 20 à rainure de 6, son équerre, l'écrou de rainure, aimant disque, et l'insert posé à chaud (pour l'impression 3D, déjà dans « Inserts et entretoises » : `also`) ; et pour les loisirs (v0.370.0) : mousqueton de rangement (pas pour l'escalade), attache auto-agrippante ; et le clip à câble adhésif (v0.372.0) |
 
 En mode **Concepteur**, les mêmes familles sont dans « Mécanique du commerce », sous ces deux groupes.
 
@@ -39,8 +39,8 @@ En mode **Concepteur**, les mêmes familles sont dans « Mécanique du commerce 
 
 `hardwareToBuy` de `web/js/core/wood_lists.js` compte la quincaillerie du bois **et** les articles des Magasins posés dans le produit
 (`aisleOf`) ; chaque ligne porte son rayon (`aisle`, `aisleSay`), dans l'ordre `AISLE_ORDER` : quincaillerie du bois, quincaillerie et
-rénovation, commande en ligne. Les paquets d'usage sont dans `PACKS` (écrous, boulons, crochets, équerres, aimants, pitons, pinces, mousquetons, attaches) ;
-une tige, un panneau, un profilé, un crochet à vélo, un support de guitare s'achètent à l'unité (`unit`). L'écran (`#/buy`), le CSV, le Word et le PDF ont une colonne « Rayon ».
+rénovation, commande en ligne. Les paquets d'usage sont dans `PACKS` (écrous, boulons, crochets, équerres, aimants, pitons, pinces, mousquetons, attaches, roulettes par 4, patins par 16, serre-câbles par 100, clips à câble par 20) ; une glissière de tiroir se compte par paire (`pair`) ;
+une tige, un panneau, un profilé, un crochet à vélo, un support de guitare, une patère s'achètent à l'unité (`unit`). L'écran (`#/buy`), le CSV, le Word et le PDF ont une colonne « Rayon ».
 
 ## Ajouter une famille
 

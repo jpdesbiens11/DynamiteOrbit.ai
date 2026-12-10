@@ -29,9 +29,9 @@ const needLength = (L, what) => { if (!(L > 0)) throw new Error(`La longueur ${w
     another group that this aisle shows too (the heat-set insert, bought online for a 3D printer, stays in « Inserts and standoffs »). */
 export const STORE_AISLES = [
   { id: "shop", label: "Hardware and home-improvement store", fr: "Quincaillerie et rénovation", icon: "store", color: "#c2410c",
-    say: "Ce qu'on trouve en quincaillerie et dans un centre de rénovation : la visserie et le rangement de l'atelier, les crochets du vélo, des outils de jardin et de la guitare." },
+    say: "Ce qu'on trouve en quincaillerie et dans un centre de rénovation : la visserie et le rangement de l'atelier, les crochets du vélo, des outils de jardin et de la guitare ; et le rangement de la maison : roulettes, glissières de tiroir, patins, patères, serre-câbles." },
   { id: "online", label: "Online order", fr: "Commande en ligne", icon: "parcel", color: "#4f46e5", also: ["insert"],
-    say: "Ce qu'on commande en ligne pour l'atelier et les loisirs : profilé d'aluminium à rainure, aimants, inserts pour l'impression 3D, mousquetons de rangement, attaches auto-agrippantes." },
+    say: "Ce qu'on commande en ligne pour l'atelier et les loisirs : profilé d'aluminium à rainure, aimants, inserts pour l'impression 3D, mousquetons de rangement, attaches auto-agrippantes, clips à câble adhésifs." },
 ];
 /** The aisle of a family of the library, or null when it is in no aisle of the Magasins. The wood hardware is the aisle « wood ». */
 export function aisleOf(key, F) {
@@ -161,6 +161,46 @@ export const STORE_HARDWARE = {
         { op: "box", id: "doigt_g", size: [v.da, v.p, v.da], at: [r3(-v.Y / 2), r3(v.da / 2 - 0.5), r3(ze - v.da)] }, { op: "box", id: "doigt_d", size: [v.da, v.p, v.da], at: [r3(v.Y / 2 - v.da), r3(v.da / 2 - 0.5), r3(ze - v.da)] }],
         frame: "La semelle est posée sur z = 0 (contre le mur), le bras sort vers +Z ; au bout, la fourche : ses deux doigts montent vers +Y, la tête de la guitare se pose entre eux." }; },
     desig: (s, l, v) => `Guitar wall hanger, ${s} — reach ${n(v.L)}, yoke ${n(v.Y)}` },
+  /* ---------------- Home storage (JP, 10 décembre 2026, par menu : « Rangement maison ») ---------------- */
+  caster: { group: "shop", label: "Swivel plate caster", fr: "Roulette pivotante à platine", std: null, shape: "caster", material: "STEEL-1018", dims: "typical", idPrefix: "CASTER", pack: "caster",
+    sizes: tbl(["D", "w", "P", "t", "H"], { "50mm": [50, 20, 60, 2.5, 70], "75mm": [75, 24, 70, 3, 100] }),
+    basis: "Aucune norme : une roulette pivotante à platine vissée sous un bac, un meuble de rangement ou un chariot d'atelier ; diamètre et largeur de la roue, platine et hauteur hors tout d'usage, aucune page lue. Dessinée d'une seule matière (la roue est en caoutchouc ou en polyuréthane), la roue sous l'axe de pivot (le déport n'est pas dessiné). La charge par roulette est celle que dit l'emballage : jamais sous une chaise, un escabeau ni ce qui porte une personne.",
+    build(v) { const zc = r3(-(v.H - v.D / 2)), fx = r3(v.w / 2 + 2), ft = 2.5, fy = r3(v.D * 0.6), c = r3(v.P / 2 - 8);
+      const f = [{ op: "box", id: "platine", size: [v.P, v.P, v.t], at: [r3(-v.P / 2), r3(-v.P / 2), r3(-v.t)] }];
+      [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b], i) => f.push(bore(`trou${i + 1}`, 6, r3(-v.t - 0.1), v.t + 0.2, [a * c, b * c])));
+      f.push({ op: "cylinder", id: "pivot", d: r3(v.P * 0.5), h: 4, at: [0, 0, r3(-v.t - 4)], axis: "Z" },
+        { op: "box", id: "chape_g", size: [ft, fy, r3(-v.t - 4 - zc)], at: [r3(-fx - ft), r3(-fy / 2), zc] }, { op: "box", id: "chape_d", size: [ft, fy, r3(-v.t - 4 - zc)], at: [fx, r3(-fy / 2), zc] },
+        { op: "cylinder", id: "roue", d: v.D, h: v.w, at: [r3(-v.w / 2), 0, zc], axis: "X" }, { op: "cylinder", id: "axe", d: 6, h: r3(2 * fx + 2 * ft), at: [r3(-fx - ft), 0, zc], axis: "X" });
+      return { features: f, frame: "La platine est sous z = 0 (contre le dessous du meuble), percée aux quatre coins ; la roue roule vers −Z, son axe le long de X ; le bas de la roue est à z = −H." }; },
+    desig: (s, l, v) => `Swivel plate caster Ø${n(v.D)} — plate ${n(v.P)}, height ${n(v.H)}` },
+  drawerSlide: { group: "shop", label: "Ball-bearing drawer slide (side mount)", fr: "Glissière de tiroir à billes (montage latéral)", std: null, shape: "slide", material: "STEEL-1018", dims: "typical", idPrefix: "DRAWERSLIDE", pack: "pair",
+    sizes: tbl(["L", "H", "T"], { "10in": [inch(10), 45, 12.7], "12in": [inch(12), 45, 12.7], "14in": [inch(14), 45, 12.7], "16in": [inch(16), 45, 12.7], "18in": [inch(18), 45, 12.7], "20in": [inch(20), 45, 12.7], "22in": [inch(22), 45, 12.7] }),
+    basis: "Aucune norme : une glissière à billes à montage latéral, vendue par paire (une par côté du tiroir) ; longueur en pouces, hauteur de 45 mm et épaisseur de 12,7 mm (½ po, l'espace à laisser de chaque côté du tiroir) d'usage, aucune page lue. Dessinée fermée, en un seul profilé en C : les trois membres, les billes et les trous de vis ne sont pas dessinés. La charge est celle que dit l'emballage.",
+    build(v) { const T = v.T, H = v.H, e = 1.2;
+      return { features: [prism("profile", rect(T, H), 0, v.L), prism("gorge", [[-T / 2 + e, -H / 2 + e], [T / 2 + 0.1, -H / 2 + e], [T / 2 + 0.1, H / 2 - e], [-T / 2 + e, H / 2 - e]], -0.1, v.L + 0.2, true)],
+        frame: "Un profilé en C centré dans le plan XY, ouvert vers +X (vers le tiroir), le dos contre le caisson vers −X ; la longueur le long de Z, de z = 0 à z = L." }; },
+    desig: (s, l, v) => `Ball-bearing drawer slide ${s.replace("in", " in")} (${n(r3(v.L))} mm), side mount` },
+  furniturePad: { group: "shop", label: "Furniture pad (adhesive)", fr: "Patin de meuble adhésif", std: null, shape: "pad", material: "EPDM", dims: "typical", idPrefix: "FURNPAD", pack: "pad",
+    sizes: tbl(["d", "t"], { "19mm": [19, 4], "25mm": [25, 4], "38mm": [38, 5] }),
+    basis: "Aucune norme : un patin rond adhésif sous le pied d'un meuble, d'un bac ou d'une boîte, pour ne pas rayer le plancher ou la tablette ; diamètre et épaisseur d'usage, aucune page lue. En feutre ou en caoutchouc : la matière est l'EPDM de la base, le feutre n'y est pas ; l'adhésif n'est pas dessiné.",
+    build(v) { return { features: [{ op: "cylinder", id: "patin", d: v.d, h: v.t, at: [0, 0, 0], axis: "Z" }], frame: "Collé sur z = 0 par sa face adhésive, épais vers +Z ; centré." }; },
+    desig: (s, l, v) => `Adhesive furniture pad Ø${n(v.d)} × ${n(v.t)}` },
+  coatHook: { group: "shop", label: "Wall hook (coat hook)", fr: "Patère murale", std: null, shape: "coathook", material: "STEEL-1018", dims: "typical", idPrefix: "COATHOOK", pack: "unit",
+    sizes: tbl(["B", "H", "bt", "d", "L", "k"], { "50mm": [22, 60, 3, 10, 50, 16], "80mm": [25, 70, 3, 12, 80, 18] }),
+    basis: "Aucune norme : une patère vissée au mur ou dans une porte, pour un manteau, un sac, une laisse ou des clés ; semelle, bras et bouton d'usage, aucune page lue. Le bras est dessiné droit, son relevé n'est pas dessiné. Elle tient ce que dit l'emballage, vissée dans un montant ou avec la cheville du mur : jamais une personne.",
+    build(v) { return { features: [{ op: "box", id: "semelle", size: [v.B, v.H, v.bt], at: [r3(-v.B / 2), r3(-v.H / 2), 0] },
+      bore("trou_h", 4.5, -0.1, v.bt + 0.2, [0, r3(v.H / 2 - 9)]), bore("trou_b", 4.5, -0.1, v.bt + 0.2, [0, r3(-v.H / 2 + 9)]),
+      { op: "cylinder", id: "bras", d: v.d, h: r3(v.L + 0.5), at: [0, 0, r3(v.bt - 0.5)], axis: "Z" }, { op: "cylinder", id: "bouton", d: v.k, h: 5, at: [0, 0, r3(v.bt + v.L)], axis: "Z" }],
+      frame: "La semelle est posée sur z = 0 (contre le mur), percée en haut et en bas ; le bras sort vers +Z, son bouton au bout." }; },
+    desig: (s, l, v) => `Wall hook, reach ${n(v.L)} — knob Ø${n(v.k)}` },
+  cableTie: { group: "shop", label: "Nylon cable tie", fr: "Serre-câble en nylon", std: null, shape: "tie", material: "PA12", dims: "typical", idPrefix: "CABLETIE", pack: "tie",
+    sizes: tbl(["L", "w", "t", "hl", "hh"], { "100x2.5": [100, 2.5, 1.1, 5, 3.5], "200x3.6": [200, 3.6, 1.3, 6, 4.5], "300x4.8": [300, 4.8, 1.5, 7.5, 5.5] }),
+    basis: "Aucune norme : un serre-câble en nylon, pour ranger une rallonge, des câbles derrière un bureau ou attacher un tuteur au jardin ; longueur, largeur et tête d'usage, aucune page lue. Le nylon est en général du PA66, absent de la base : la matière est le PA12, la plus proche. Dessiné à plat, sans ses crans. Il ne se défait pas : on le coupe.",
+    build(v) { const x0 = r3(-v.L / 2), xh = r3(v.L / 2 - v.hl);
+      return { features: [{ op: "box", id: "bande", size: [r3(v.L - v.hl + 0.5), v.w, v.t], at: [x0, r3(-v.w / 2), 0] },
+        { op: "box", id: "tete", size: [v.hl, r3(v.w + 1.6), v.hh], at: [xh, r3(-(v.w + 1.6) / 2), 0] }, { op: "box", id: "fente", size: [r3(v.hl * 0.5), v.w, r3(v.hh + 0.2)], at: [r3(xh + v.hl * 0.25), r3(-v.w / 2), -0.1], mode: "cut" }],
+        frame: "À plat sur z = 0, la longueur le long de X, centré ; la tête au bout +X, sa fente verticale." }; },
+    desig: (s, l, v) => `Nylon cable tie ${n(v.L)} × ${n(v.w)}` },
   storageCarabiner: { group: "online", label: "Storage carabiner (not for climbing)", fr: "Mousqueton de rangement (pas pour l'escalade)", std: null, shape: "carabiner", material: "AL6061-T6", dims: "typical", idPrefix: "CARABINER", pack: "carabiner",
     sizes: tbl(["L", "W", "d"], { "60mm": [60, 30, 5], "80mm": [80, 40, 6] }),
     basis: "Aucune norme : un mousqueton d'aluminium pour accrocher des clés, une gourde, un casque ou un sac au panneau perforé ; longueur, largeur et diamètre du fil d'usage, aucune page lue. Le doigt à ressort n'est pas dessiné : un anneau fermé le représente. N'est PAS un mousqueton d'escalade : il ne porte jamais une personne.",
@@ -172,4 +212,12 @@ export const STORE_HARDWARE = {
     basis: "Aucune norme : une sangle auto-agrippante en nylon, une face crochets, l'autre boucles, pour serrer une rallonge, des câbles de vélo, des bâtons ou une toile de tente roulée ; largeur, longueur et épaisseur d'usage, aucune page lue. Dessinée à plat, sans sa boucle ni ses crochets.",
     build(v) { return { features: [{ op: "box", id: "sangle", size: [v.L, v.W, v.t], at: [r3(-v.L / 2), r3(-v.W / 2), 0] }], frame: "À plat sur z = 0, centrée ; la longueur le long de X." }; },
     desig: (s, l, v) => `Hook-and-loop strap ${n(v.W)} × ${n(v.L)}` },
+  cableClip: { group: "online", label: "Adhesive cable clip", fr: "Clip à câble adhésif", std: null, shape: "cableclip", material: "PA12", dims: "typical", idPrefix: "CABLECLIP", pack: "cableclip",
+    sizes: tbl(["c", "a", "b", "e"], { "6mm": [6, 18, 1.5, 8], "10mm": [10, 22, 1.5, 10] }),
+    basis: "Aucune norme : un clip collé sous un bureau, derrière un meuble ou au mur, qui tient un câble de recharge ou de lampe à sa place ; le câble qu'il reçoit, la semelle et la boucle d'usage, aucune page lue. Dessiné en anneau fermé (sa fente d'entrée n'est pas dessinée) ; l'adhésif n'est pas dessiné et tient selon la surface.",
+    build(v) { const R = r3(v.c / 2 + 1.5), zc = r3(v.b + v.c / 2 + 0.5);
+      return { features: [{ op: "box", id: "semelle", size: [v.a, v.a, v.b], at: [r3(-v.a / 2), r3(-v.a / 2), 0] },
+        { op: "extrude", id: "boucle", plane: "XZ", at: r3(-v.e / 2), length: v.e, profile: { outer: { circle: [0, zc, r3(2 * R)] }, holes: [{ circle: [0, zc, v.c] }] } }],
+        frame: "La semelle est collée sur z = 0 ; la boucle monte vers +Z, le câble passe dedans le long de Y." }; },
+    desig: (s, l, v) => `Adhesive cable clip for Ø${n(v.c)} cable` },
 };

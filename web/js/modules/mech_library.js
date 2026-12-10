@@ -87,7 +87,7 @@ export function mechSection(o = {}) {
     each with its colour and pictogram, the families of its group and those it shows too (`also`). No link, no price : the designation is the
     words to look for. o : { asm, done } */
 function storeSection(o) {
-  return el("section", { class: "card", "data-mech-library": "", "data-stores": "" }, el("h2", null, "Magasins ", el("small", { class: "muted" }, "atelier, garage et loisirs — ce qu'on achète en quincaillerie ou en ligne pour monter un projet chez soi")),
+  return el("section", { class: "card", "data-mech-library": "", "data-stores": "" }, el("h2", null, "Magasins ", el("small", { class: "muted" }, "atelier, garage, loisirs et maison — ce qu'on achète en quincaillerie ou en ligne pour monter un projet chez soi")),
     el("p", { class: "muted small" }, "Faits par la plateforme d'après des cotes d'usage, dites telles : aucune marque, aucun magasin, aucun lien, aucun prix. La désignation de la pièce donne les mots à chercher ; un prix est celui que vous tapez dans la liste d'achat, qui range chaque article par rayon. Rien ici ne se branche sur le 120 V, ne transmet un mouvement ni ne porte une personne."),
     ...STORE_AISLES.map((g) => { const fams = Object.entries(MECH_FAMILIES).filter(([k, F]) => F.group === g.id || (g.also || []).includes(k));
       return el("section", { class: "lib-group", style: `--dom:${g.color}`, "data-mech-group": g.id, "data-aisle": g.id },
