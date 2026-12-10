@@ -32,7 +32,7 @@ import { MAKER_BAR, MAKER_PRODUCT, MAKER_UNDER, outOfMode } from "./modes.js";
 import { makerPathBand } from "../modules/maker_path_ui.js";
 import { currentMode, modeSwitch, modeBand } from "./modes_ui.js";
 
-export const APP_VERSION = "0.359.0";
+export const APP_VERSION = "0.360.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();
@@ -123,13 +123,14 @@ function topbar() {
   shellOff.push(store.on("saved", showSave), store.on("project", () => showSave(store.project ? store.saveState : null)), session.on(() => rebuildShell()));
   const wand = el("button", { class: "wand", type: "button", "data-tip": "La baguette (Ctrl + K) : tapez ce que vous voulez faire (« 4 trous M4 aux coins », « longueur 150 », « aller à Assemblage »…)", onClick: () => app.openPalette && app.openPalette() },
     icon("wizard"), el("span", { class: "wand-text" }, "Que voulez-vous faire ?"), el("kbd", null, "Ctrl K"));
+  /* the memory of a project : in the Concepteur only (JP, 10 décembre 2026 : « mettre la mémoire dans l'écran du concepteur seulement ») */
   const tools = el("div", { class: "top-tools" }, modeSwitch(() => rebuildShell()), wand, chip, save, mountCodeSwitch(app),
     btn("", () => app.aiLoop && app.aiLoop(), { icon: "sparkle", small: true, tip: "Confier à l'IA : exporter ce que montre l'écran (pièce, assemblage, carte) avec une demande, réimporter la réponse et voir les changements avant de les appliquer" }),
     btn("", () => store.undo() || toast("Rien à annuler."), { icon: "undo", small: true, tip: "Annuler (Ctrl+Z)" }),
     btn("", () => store.redo() || toast("Rien à rétablir."), { icon: "redo", small: true, tip: "Rétablir (Ctrl+Y)" }),
     maker ? null : menuButton("Onshape", "onshape", onshapeMenu), menuButton("Projet", "folder", projectMenu),
     menuButton("", session.account && session.account.admin ? "admin" : "user", accountMenu, session.account ? `Compte : ${session.account.email}` : "Compte Google, Drive et thème"),
-    memoryButton(), newsButton(), guideButton(), el("a", { class: "btn btn-small", href: "#/help", "data-tip": "Aide, raccourcis et guide des collaborateurs" }, icon("help")));
+    maker ? null : memoryButton(), newsButton(), guideButton(), el("a", { class: "btn btn-small", href: "#/help", "data-tip": "Aide, raccourcis et guide des collaborateurs" }, icon("help")));
   return el("header", { class: "topbar" },
     el("a", { class: "brand", href: "#/home", "aria-label": "DynamiteOrbit.ai, accueil" }, icon("logo", "brand-logo"),
       el("span", { class: "brand-name" }, el("b", null, "DynamiteOrbit", el("i", null, ".ai")), el("small", null, "by DynamiteAgile™"))),

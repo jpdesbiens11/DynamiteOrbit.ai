@@ -11,6 +11,7 @@
 import { blankCase } from "../analysis/fea/case_store.js";
 import { asExample } from "../core/examples.js";
 import { partTexts } from "../core/drawing_words.js";
+import { fretJig, wordsLuthier } from "./demo_maker_wood.js";
 
 const WHEN = "2026-12-09T12:00:00.000Z";
 const planar = (id, name, key, partner, face, at, level, w, h) => ({ id, type: "planar", name, key, partner, side: "A", face, at, level, params: { w, h }, external: true });
@@ -64,10 +65,12 @@ export const HOOK_RUN = { id: "S1", kind: "structure", target: "BRC-CROCHET-01",
 export const MAKER_SEEDS = {
   gamepadStand: { part: gamepadStand, open: (id) => `#/check/${id}` },
   bikeHook: { part: bikeHook, cases: () => [hookCase()], simulations: () => [{ ...HOOK_RUN }], open: (id) => `#/check/${id}` },
+  luthierJig: { part: () => fretJig(), open: (id) => `#/make/${id}` },      // a tool for luthiers, in wood (demo/demo_maker_wood.js) : nothing to load, its files to make
 };
 
 /** The English of their drawings (core/drawing_words.js) : every text of the two parts. */
 export const WORDS_MAKER = {
+  ...wordsLuthier(),
   "Support de manette et de casque": "Game controller and headset stand", "Brut d'impression": "As printed", "Berceau de la manette": "Controller cradle", "Bras du casque": "Headset arm",
   "Imprimer couché sur une face de 40 mm : aucun porte-à-faux, aucun support.": "Print lying on a 40 mm face: no overhang, no support.",
   "PETG, 4 parois, remplissage 30 %.": "PETG, 4 walls, 30 % infill.", "Coins intérieurs arrondis R3 : la pointe d'effort reste basse.": "Inside corners R3: the stress peak stays low.",
