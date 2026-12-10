@@ -33,7 +33,9 @@ est dans l'ordre de tabulation. Sous 1800 px de large, le mode qui n'est pas cho
 | Fabriquer | `#/make` | les fichiers pour faire la pièce (l'atelier de fab `#/fab` derrière, l'onglet allumé sur lui) |
 | Produit › Historique, Sauvegarde | `#/history`, `#/backup` | ce qu'on a fait, et sa sauvegarde |
 
-Le menu « Onshape » n'est pas dans la barre du Bricoleur (il reste dans le Concepteur).
+Le menu « Onshape » et le bouton « Mémoire » ne sont pas dans la barre du Bricoleur (ils restent dans le Concepteur) ; la
+fenêtre « Reprendre » ne s'ouvre pas en Bricoleur (JP, 10 décembre 2026 : « mettre la mémoire dans l'écran du concepteur
+seulement »). La mémoire du projet reste tenue et gardée dans le `.dwiz`.
 
 ## L'accueil du Bricoleur
 
@@ -100,6 +102,16 @@ Un clic sur la tuile de l'accueil les met dans le projet ouvert (ou dans un proj
 `example`, en une étape annulable (`placeMakerExample`), puis ouvre « ça tient ? » ; « Retirer l'exemple » (marge de
 droite de « ça tient ? » et de « Fabriquer ») les enlève avec leur cas de charge et leur essai (`dropExample`), le travail
 de la personne restant. L'anglais de leurs dessins entre avec eux.
+
+## Un outil de luthier en bois
+
+`web/js/demo/demo_maker_wood.js` (JP, 10 décembre 2026 : « un exemple pour les luthiers directement d'outillage pratique en
+bois ») — le **gabarit de fentes de frettes** (`BRC-GABARIT-FRETTES`) : une lame de contreplaqué de bouleau de 6 mm, fil
+des faces le long du gabarit, procédé `woodworking` ; une entaille de 1 mm par frette, sciée, pour la goupille d'indexage
+d'une boîte à onglets. **Le calcul** : le tempérament égal, d = L · (1 − 2^(−n/12)) depuis le sillet (`fretPositions`) ;
+le diapason de 648 mm est un exemple (`fretJig(L)` en refait un autre). Le dessin donne les 22 positions. Il passe la DFx
+du bois sans avertissement (`tests/node/maker_luthier.test.mjs`) ; la découpe laser n'est pas retenue (SM-08 refuse une
+entaille plus étroite que le panneau). Fictif ; aucun outil de fabricant n'est copié.
 
 ## Les écrans gelés
 

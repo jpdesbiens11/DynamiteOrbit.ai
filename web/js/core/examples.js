@@ -24,6 +24,7 @@ export const EXAMPLES = {
   harness: { name: "un harnais", what: "un harnais fictif et générique, branché : une petite carte, un capteur et un motoréducteur du commerce, le boîtier d'en face sur chaque connecteur, un embranchement, cinq fils, une gaine tressée et une gaine thermorétractable" },
   gamepadStand: { name: "le support de manette et de casque", what: "une pièce fictive du Bricoleur, imprimée en PETG couchée sur le côté : un pied, un montant, un berceau pour une manette et un bras pour un casque" },
   bikeHook: { name: "le crochet de vélo", what: "une pièce fictive du Bricoleur, imprimée en PETG couchée sur le côté, vissée au mur, avec son cas de charge et l'essai de la Simulation qui dit qu'elle tient" },
+  luthierJig: { name: "le gabarit de fentes de frettes", what: "un outil fictif de luthier, en contreplaqué de bouleau scié : une entaille par frette d'un diapason de 648 mm, calculée au tempérament égal, pour une boîte à onglets" },
   roverIcd: { name: "l'ICD du Rover", what: "l'interface fictive entre la carte d'interface du Rover et le véhicule qui l'intègre : enveloppe, fixations, connecteurs, alimentation, liaison série, environnement, CEM, arrêt d'urgence" },
 };
 /** What the screens say of an example key (an unknown key is said as it is). */

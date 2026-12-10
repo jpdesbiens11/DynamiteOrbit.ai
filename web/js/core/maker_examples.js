@@ -19,7 +19,7 @@ export const MAKER_EXAMPLES = [
   { key: "phone-stand", nature: "print", title: "Support de téléphone, 50 exemplaires", text: "Une petite pièce vendue en série : la même, cinquante fois, au même coût.", ready: false, by: "le chantier du bois" },
   { key: "bike-hook", nature: "checked", title: "Crochet de vélo", text: "Un crochet au mur qui tient un vélo : son facteur de sécurité par la Simulation, et ce qui n'est pas vérifié (la fixation au mur).", ready: true, seed: "bikeHook" },
   { key: "utensil-box", nature: "wood", title: "Boîte à ustensiles", text: "Du contreplaqué découpé au laser, assemblé à joints à doigts.", ready: false, by: "le chantier du bois" },
-  { key: "luthier-jig", nature: "wood", title: "Gabarit de luthier", text: "Le patron d'un corps de guitare à l'échelle 1:1 et la place des frettes, calculée.", ready: false, by: "le chantier du bois" },
+  { key: "luthier-jig", nature: "wood", title: "Gabarit de fentes de frettes", text: "Un outil de luthier en contreplaqué : une entaille par frette, placée par le calcul du tempérament égal, pour scier les fentes d'une touche à la boîte à onglets.", ready: true, seed: "luthierJig" },
   { key: "weather-station", nature: "class", title: "Station météo de classe", text: "Des modules du commerce dans un boîtier, et le harnais qui les relie.", ready: false, by: "la bricothèque" },
 ];
 

@@ -43,3 +43,10 @@ test("no word of a youth science magazine's brand in the application", async () 
   const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(js|html|css|json)$/.test(f) && /d[ée]brouillard/i.test(readFileSync(p, "utf8"))) bad.push(p); } };
   walk(root); assert.deepEqual(bad, []);
 });
+
+test("the memory of a project is shown in the Concepteur only : no button in the bar, no « Reprendre » window in the Bricoleur (JP, 10 décembre 2026)", async () => {
+  const { readFileSync } = await import("node:fs"), read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
+  assert.match(read("web/js/core/app.js"), /maker \? null : memoryButton\(\)/);
+  assert.match(read("web/js/core/memory_ui.js"), /currentMode\(\) !== "maker"\) reprise\(/);
+  assert.ok(!shownKeys("maker", NAV).includes("memory") && !shownKeys("maker", NAV).includes("experience"));
+});

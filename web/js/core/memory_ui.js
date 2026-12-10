@@ -12,6 +12,7 @@ import { store } from "./store.js";
 import { addressOf, aiTargetOf } from "./stairs.js";
 import { MEM_KINDS, memoryOf, memoryKeysOf, entriesFor, addEntry, scrumOf, aiBlock, isOpen, SHOW_MAX } from "./memory.js";
 import { entryRow, cardImg, kindBadge, linkHash } from "./memory_bits.js";
+import { currentMode } from "./modes_ui.js";
 
 const PAUSE = 2 * 3600 * 1000, QUICK = ["next", "question", "decided", "rejected", "parked", "waiting"];
 const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* a private window */ } };
@@ -100,7 +101,7 @@ export function installMemory() {
   store.on("project", (p) => { closePeek(); refreshCount(); if (!p) return;
     const last = get(seenKey(p)), auto = !(typeof navigator !== "undefined" && navigator.webdriver) || get("dw.memory.reprise") === "force";
     touched = Date.now();      // the opening itself is not a sign of work : « Reprendre » reads the date before it
-    if (auto) setTimeout(() => { if (store.project === p) reprise({ last }); }, 700); });
+    if (auto) setTimeout(() => { if (store.project === p && currentMode() !== "maker") reprise({ last }); }, 700); });      // « Reprendre » : the Concepteur only (JP, 10 décembre 2026 : « mettre la mémoire dans l'écran du concepteur seulement »)
   window.addEventListener("hashchange", () => { refreshCount(); if (pop) setTimeout(() => { drawPeek(); dock(); }, 80); });      // after the screen is drawn : the margin is the new one
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { touched = 0; seen(); } });
 }
