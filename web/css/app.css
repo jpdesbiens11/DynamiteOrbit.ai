@@ -75,7 +75,7 @@ a { color: var(--primary); }
 .brand img, .brand-logo { width: 38px; height: 38px; flex: none; transition: transform .45s var(--ease-pop); }
 .brand:hover :is(img, .brand-logo) { transform: rotate(-8deg) scale(1.08); }
 .brand-name { display: flex; flex-direction: column; line-height: 1.05; }
-.brand-name b { font-size: 1.08rem; font-weight: 800; letter-spacing: -.01em; color: var(--brand-dynamite, #15191e); }      /* the name as DynamiteAgile writes its own : Dynamite black, Orbit blue, .ai teal (LOGO.word of core/brand.js) */ .brand-name b .bn-orbit { color: var(--brand-orbit, #0c66e4); }
+.brand-name b { font: 800 1.22rem/1 "DO Logo", var(--font, system-ui); letter-spacing: -.005em; color: var(--brand-dynamite, #15191e); }      /* the name as DynamiteAgile writes its own : Dynamite black, Orbit blue, .ai teal (LOGO.word of core/brand.js) */ .brand-name b .bn-orbit { color: var(--brand-orbit, #0c66e4); }
 .brand-name b i { font-style: normal; color: var(--brand-ai, #0e8a8a); }
 .brand-name small { font-size: .68rem; color: var(--muted); font-family: var(--hand); }
 .tabs { display: flex; gap: .05rem; flex: 1; min-width: 0; align-items: center; }       /* three groups : nothing to scroll, and a panel that flips down must not be cut */

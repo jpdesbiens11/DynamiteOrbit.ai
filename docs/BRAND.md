@@ -5,23 +5,25 @@
 
 Tout ce qui suit est **généré ou tokenisé** : les images sortent de `python3 tools/make_sketch_assets.py` (bibliothèque standard,
 résultat identique à chaque exécution), les couleurs et les formes sont des jetons CSS (`web/css/app.css`, `web/css/themes.css`).
-On ne retouche jamais un SVG à la main. Aucune ressource externe : ni police web, ni CDN, ni script dans les SVG, ni `<text>`.
+On ne retouche jamais un SVG à la main. Aucune ressource externe : ni police chargée d’ailleurs (le nom seul a sa police, embarquée, § 1), ni CDN, ni script dans les SVG, ni `<text>`.
 
 ![Planche du logo](img/brand/logo-sheet.png)
 
-## 1. Le logo : le carré jaune et la rampe de lancement
+## 1. Le logo : le compas dans le carré jaune
 
-Le 11 décembre 2026, JP a choisi par menu, entre plusieurs ébauches dessinées : **le symbole devient un carré, comme celui de
-DynamiteAgile**, et le compas part (« je n'aime pas le compas »). Dedans, **la rampe de lancement, vide** — prête à recevoir une fusée
-qui part ou qui revient (« revient à la rampe de lancement simple du début sans fusée »). Le nom s'écrit comme DynamiteAgile écrit le
-sien : **Dynamite en noir, Orbit en bleu, .ai en vert-bleu** (JP : « pour une considération marketing de look »).
+Le 11 décembre 2026, JP a choisi par menus, entre plusieurs ébauches dessinées : **le symbole devient un carré, comme celui de
+DynamiteAgile**, et dedans **le compas, debout comme une rampe de lancement**, sans fusée et sans pointillé (« ok pour le compas, sans
+fusée et pas de pointillé vertical. simple, trademark, beau dans le carré sur un fond jaune » ; « centre le logo aussi dans le carré »).
+**Le nom s'écrit comme DynamiteAgile écrit le sien** : la même police, en gras, trois couleurs — Dynamite en noir, Orbit en bleu,
+.ai en vert-bleu — et **plus rien dessous** (« enlève le DynamiteAgile sous l'autre nom et uniformisons » ; « simple. uniforme.
+stylisé »). La signature « DynamiteOrbit.ai™ by DynamiteAgile™ » reste dans la note des documents (§ 4).
 
 | Piste | Idée | Verdict |
 |---|---|---|
-| **Rampe de lancement, vide** (v0.379.0) | Le carré jaune ; la tour à treillis et son bras, le tablier, la table de lancement, cinq points bleus dessous. | **Retenue par JP**, le 11 décembre 2026. |
+| **Le compas en pas de tir, centré** (v0.380.0) | Le carré jaune ; les deux branches, le pivot blanc, l'arc bleu qu'il trace en tablier. | **Retenue par JP**, le 11 décembre 2026. |
+| La rampe de lancement, vide (v0.379.0) | La tour à treillis, le tablier, la table, des points bleus. | Publiée quelques heures, remplacée par le compas. |
 | Fusée à 45° en ébauche, seul le feu réel ; gros plans du bas | « On bâtit la fusée en plein vol ». | Dessinées, puis écartées par JP : « c'est laid ». |
-| Aire d'atterrissage ; le compas en pas de tir ; fusée cerclée de son orbite | — | Proposées, non retenues. |
-| L3. Le compas et la fusée sur sa trajectoire (v0.178.0) ; C. L'éclair mis en orbite (v0.177.0) ; A. Compas-chapeau | — | Remplacées. |
+| Aire d'atterrissage ; fusée cerclée de son orbite ; L3, C, A d'avant | — | Non retenues, ou remplacées. |
 
 La combinaison « symbole + fusée à côté » reste une idée pour le marketing seulement (JP) ; elle n'est pas dessinée.
 
@@ -30,25 +32,26 @@ La combinaison « symbole + fusée à côté » reste une idée pour le marketin
 ![Construction](../web/img/logo/construction.svg)
 
 - **Carré** : de 6 à 58, rayon 8, trait d'encre `#26323f` de 4, rempli de jaune `#ffd23f` — le carré de DynamiteAgile.
-- **Rampe** : le tablier de (14 ; 46) à (50 ; 46), trait de 4 ; la tour, deux montants x = 20 et x = 28 de 46 à 18, le treillis en
-  croix et le bras à y = 24 ; la table de lancement de 36 à 46, haute de 4 ; traits de 2,6, bouts ronds.
-- **Points** : cinq points bleus `#0c66e4` de rayon 1,3 à y = 52, de x = 33 à 53 tous les 5.
+- **Compas** : le pivot, un anneau blanc de rayon 3,2 en (32 ; 19,2), trait de 2,4 ; deux branches de (28,6 ; 23,2) à (18 ; 45,2) et de
+  (35,4 ; 23,2) à (46 ; 45,2), trait de 4 ; l'arc qu'il trace, bleu `#0c66e4`, M13 43,2 Q32 51,2 51 43,2, trait de 4. Le tout est
+  centré dans le carré, symétrique autour de x = 32.
 - Les nombres sont ceux de `LOGO` (`web/js/core/brand.js`), repris tels quels par `tools/sketch_logo.py` : un essai tient
   `web/img/logo/mark.svg` égal à `logoSvg()`. Le PDF, la page, l'étiquette et la signature d'une photo dessinent la même liste de
   formes (`logoShapes`).
-- **Le nom** : « Dynamite » `#15191e`, « Orbit » `#0c66e4`, « .ai » `#0e8a8a` (`LOGO.word`) — le vert-bleu d'« Agile » lu sur
-  dynamiteagile.ca, qui écrit « Dynamite » en orange `#e0602f` : à aligner le jour où DynamiteAgile change le sien. Dans la barre du
-  haut : `.brand-name` ; le thème Spatial les éclaircit (`--brand-dynamite`, `--brand-orbit`, `--brand-ai`).
+- **Le nom** : **Baloo 2 ExtraBold**, la police du nom de DynamiteAgile (lue dans la page de dynamiteagile.ca), licence SIL OFL 1.1
+  (`docs/licenses/OFL-Baloo2.txt`). « Dynamite » `#15191e`, « Orbit » `#0c66e4`, « .ai » `#0e8a8a` (`LOGO.word`) — le vert-bleu
+  d'« Agile » sur dynamiteagile.ca, qui écrit encore « Dynamite » en orange `#e0602f`. Dans les images, le nom est dessiné par les
+  contours des lettres (`tools/brand_glyphs.py`, aucun `<text>`) ; dans la barre du haut, par la police réduite à ces lettres, dans
+  une adresse `data:` (`web/css/brand_font.css`, aucune ressource extérieure). Les deux sont écrits par `tools/make_brand_glyphs.py`
+  (fontTools) ; le thème Spatial éclaircit les couleurs (`--brand-dynamite`, `--brand-orbit`, `--brand-ai`).
 - **Zone de protection** : un module (8 unités) tout autour — le cadre en tirets de la figure.
 - **Tailles minimales** : symbole 16 px ; logotype horizontal 24 px de haut.
-- **Lettrage** : « DynamiteOrbit.ai » et « by DynamiteAgile™ » sont tracés en lettrage technique à trait unique (hauteur de capitale 10,
-  hauteur d'x 7, panses de rayon 3,5 — `GLYPHS` dans `tools/sketch_logo.py`) : pas de police, donc le même rendu partout.
 
 ### Fichiers
 
 | Fichier | Usage |
 |---|---|
-| `web/img/logo/mark.svg` (= `web/img/brand.svg`) | Symbole en couleur : carré jaune `#ffd23f` au trait `#26323f`, la rampe à l'encre, points bleus `#0c66e4`. |
+| `web/img/logo/mark.svg` (= `web/img/brand.svg`) | Symbole en couleur : carré jaune `#ffd23f` au trait `#26323f`, le compas à l'encre, son pivot blanc, l'arc bleu `#0c66e4`. |
 | `web/img/logo/mark-mono.svg` | Symbole en `currentColor` : gravure, tampon, fonds colorés ou sombres. |
 | `web/img/logo/wordmark.svg`, `stacked.svg` | Logotype horizontal et empilé. |
 | `web/img/favicon.svg` | Le symbole même : son carré se lit sur les onglets clairs et sombres. |
@@ -58,7 +61,7 @@ La combinaison « symbole + fusée à côté » reste une idée pour le marketin
 ### À faire / à ne pas faire
 
 - **Oui** : symbole seul dès que la place manque ; version mono sur toute couleur ; carré à la couleur d'accent de la brique.
-- **Non** : déformer, incliner, ombrer ou détourer le symbole ; poser une fusée sur la rampe du symbole (la combinaison est pour le marketing seulement) ; remplacer le lettrage par une police ;
+- **Non** : déformer, incliner, ombrer ou détourer le symbole ; poser une fusée sur le compas du symbole (la combinaison est pour le marketing seulement) ; écrire le nom dans une autre police ou une seule couleur ; 
   placer le symbole couleur sur un fond sombre (prendre `mark-mono` ou `i-logo`) ; ajouter un visage, un personnage ou un portrait ;
   rapprocher un autre logo dans la zone de protection ; écrire le nom du produit avec le nom d'une personne.
 

@@ -40,15 +40,16 @@ test("every text format takes the note where it may carry a comment — once, an
 
 test("the mark as a drawing : the same figure for the PDF, the page, the label, the photo and the files of web/img/logo", () => {
   const calls = [], sheet = { line: (...a) => calls.push(["line", ...a]), polyline: (...a) => calls.push(["polyline", ...a]), circle: (...a) => calls.push(["circle", ...a]) };
-  drawLogo(sheet, 10, 20, 32); assert.deepEqual(calls.map((c) => c[0]), ["polyline", ...LOGO.lines.map(() => "polyline"), ...LOGO.dots.map(() => "circle")], "the square, the launch pad, its blue dots");
+  drawLogo(sheet, 10, 20, 32); assert.deepEqual(calls.map((c) => c[0]), ["polyline", ...LOGO.legs.map(() => "polyline"), "polyline", "polyline"], "the square, the legs of the compass, its pivot, the arc it traces");
   const pts = calls.flatMap((c) => (c[0] === "line" ? [[c[1], c[2]], [c[3], c[4]]] : c[0] === "circle" ? [[c[1], c[2]]] : c[1])); assert.ok(pts.every(([x, y]) => x >= 10 - 1e-9 && x <= 42 + 1e-9 && y >= 20 - 1e-9 && y <= 52 + 1e-9), "inside its 32 × 32 box");
-  const last = calls[calls.length - 1];
-  assert.deepEqual([calls[0][2].color, calls[0][2].fill, calls[1][2].color, !calls[1][2].fill, last[4].fill], [LOGO.ink, LOGO.yellow, LOGO.ink, true, LOGO.blue], "the yellow square, the pad in ink, its blue dots");
+  const last = calls[calls.length - 1][2];
+  assert.deepEqual([calls[0][2].color, calls[0][2].fill, calls[1][2].color, !calls[1][2].fill, calls[3][2].fill, last.color], [LOGO.ink, LOGO.yellow, LOGO.ink, true, LOGO.paper, LOGO.blue], "the yellow square, the legs in ink, the white pivot, the blue arc");
+  const xs = calls.slice(1).flatMap((c) => c[1].map(([x]) => x)), mid = (Math.min(...xs) + Math.max(...xs)) / 2; assert.ok(Math.abs(mid - 26) < 0.05, "the compass is centred in the square");
   assert.deepEqual(LOGO.word, { dynamite: "#15191e", orbit: "#0c66e4", ai: "#0e8a8a" }, "the name : Dynamite black, Orbit blue, .ai teal");
-  assert.match(logoSvg(24), /^<svg [^>]*viewBox="0 0 64 64" width="24" height="24"/); assert.equal((logoSvg().match(/<path /g) || []).length, 1 + LOGO.lines.length); assert.doesNotMatch(logoSvg(), /#ff8f4a/, "no rocket, no flame : the pad is empty"); assert.equal((logoSvg().match(/<circle /g) || []).length, LOGO.dots.length);
+  assert.match(logoSvg(24), /^<svg [^>]*viewBox="0 0 64 64" width="24" height="24"/); assert.equal((logoSvg().match(/<path /g) || []).length, 1 + LOGO.legs.length + 2); assert.doesNotMatch(logoSvg(), /#ff8f4a|stroke-dasharray/, "no rocket, no dotted line"); assert.doesNotMatch(logoSvg(), /<circle /, "no dot");
   const body = (t) => t.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   assert.equal(body(readFileSync(new URL("../../web/img/logo/mark.svg", import.meta.url), "utf8")), body(logoSvg()), "the generator (tools/sketch_logo.py) and brand.js draw the same mark");
-  assert.doesNotMatch(logoSvgBody("#fff"), /#26323f/, "a light ink writes the outlines and the pad");
+  assert.doesNotMatch(logoSvgBody("#fff"), /#26323f/, "a light ink writes the outlines and the legs");
   const g = { calls: 0 }; for (const k of ["beginPath", "moveTo", "lineTo", "closePath", "fill", "stroke", "arc", "setLineDash"]) g[k] = () => { g.calls++; }; drawLogoCanvas(g, 0, 0, 64); assert.ok(g.calls > 40, "the photo signs with the same figure");
   const png = logoPng(); assert.deepEqual([...png.slice(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], "a PNG"); assert.ok(png.length > 2000 && png.length < 12000);
 });

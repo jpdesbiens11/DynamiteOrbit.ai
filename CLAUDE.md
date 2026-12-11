@@ -9,9 +9,9 @@ gardés du navigateur (`dw.*`), le fichier `designwizard.py`. Les fichiers du fi
 dossier du Google Drive de JP s'appelle **« DynamiteOrbit.ai »** (l'application le retrouve par sa propriété, pas par son nom).
 
 Consignes permanentes de JP (propriétaire du dépôt). Elles s'appliquent à toute session. **Le symbole** (JP, 11 décembre 2026, par
-menus) : le carré jaune au trait d'encre de DynamiteAgile, et dedans **la rampe de lancement, vide, sans fusée** (tour, tablier, table,
-points bleus) ; le compas est parti. **Le nom** s'écrit Dynamite en noir, Orbit en bleu, .ai en vert-bleu (`LOGO.word` de
-`web/js/core/brand.js`). Voir `docs/BRAND.md` § 1.
+menus) : le carré jaune au trait d'encre de DynamiteAgile, et dedans **le compas debout comme une rampe de lancement**, centré, sans
+fusée ni pointillé. **Le nom** s'écrit comme DynamiteAgile écrit le sien : Baloo 2 ExtraBold, Dynamite en noir, Orbit en bleu, .ai
+en vert-bleu, rien dessous (`LOGO.word` de `web/js/core/brand.js`). Voir `docs/BRAND.md` § 1.
 
 ## Façon de travailler
 

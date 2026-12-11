@@ -43,7 +43,7 @@ test("a label slides on its surface : straight on a plane, around and along a cy
 });
 test("the artwork is an SVG at scale : millimetres for the printer, pixels for the screen ; text is fitted inside", () => {
   const svg = labelSvg(onCyl());
-  assert.match(svg, /viewBox="0 0 200 60" width="200mm" height="60mm"/); assert.match(svg, /DynamiteOrbit\.ai/); assert.match(svg, /by DynamiteAgile™/); assert.match(svg, /fill="#0c66e4"/, "the blue dots of the mark"); assert.match(svg, /fill="#ffd23f"/, "the yellow square of the mark");
+  assert.match(svg, /viewBox="0 0 200 60" width="200mm" height="60mm"/); assert.match(svg, /DynamiteOrbit\.ai/); assert.match(svg, /by DynamiteAgile™/); assert.match(svg, /stroke="#0c66e4"/, "the blue arc of the mark"); assert.match(svg, /fill="#ffd23f"/, "the yellow square of the mark");
   assert.match(labelSvg(onCyl(), { px: 4 }), /width="800" height="240"/);
   const t = { ...blankLabel(), art: { ...blankLabel().art, text: "N2O — DANGER" } }, size = +labelSvg(t).match(/font-size="([\d.]+)"/)[1];
   assert.ok(size * textEms("N2O — DANGER") <= 80 - 2 * 3.6, "the line stays inside the label"); assert.equal(textHeight(t), size);

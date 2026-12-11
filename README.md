@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent soixante-dix-neuvième itération (v0.379.0 : le symbole devient le carré jaune de la famille DynamiteAgile, avec dedans la rampe de lancement, vide ; le nom s’écrit Dynamite en noir, Orbit en bleu, .ai en vert-bleu, comme DynamiteAgile).
+> Trois cent quatre-vingtième itération (v0.380.0 : le symbole est le compas, debout comme une rampe de lancement, centré dans le carré jaune de la famille DynamiteAgile ; le nom s’écrit dans la police de DynamiteAgile, en gras, Dynamite en noir, Orbit en bleu, .ai en vert-bleu, sans rien dessous).
 > Trois cent soixante-quatrième itération (v0.364.0 : en mode Bricoleur, rien d'électrique à créer — ni carte, ni flex, ni harnais, ni busbar — et la Bibliothèque devient la Quincaillerie : le bois du magasin, la quincaillerie du bois, et ce que les exemples demandent). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*
