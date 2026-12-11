@@ -1,8 +1,8 @@
 /* DynamiteOrbit.ai — applied before the first paint (classic script in <head>): the theme chosen by the user, so the
    page never flashes in another theme. Kept tiny and dependency-free. */
 (function () {
-  // the bare address of the public domain opens the showcase page ; index.html and every « #/… » link open the application
-  if (/^(www\.)?dynamiteorbit\.ca$/.test(location.hostname) && location.pathname === "/" && !location.search && !location.hash) { location.replace("/vitrine.html"); return; }
+  // the bare address of the public domain opens the showcase page, in French for a browser in French, else in English ; index.html and every « #/… » link open the application
+  if (/^(www\.)?dynamiteorbit\.ca$/.test(location.hostname) && location.pathname === "/" && !location.search && !location.hash) { location.replace(/^fr\b/i.test(navigator.language || "") ? "/vitrine.html" : "/vitrine_en.html"); return; }
   var t = "carnet";
   try { t = localStorage.getItem("dw.theme") || t; } catch (e) { /* private window */ }
   if (["carnet", "mecanique", "aero", "spatial"].indexOf(t) < 0) t = "carnet";

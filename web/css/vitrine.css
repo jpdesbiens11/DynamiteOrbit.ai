@@ -49,8 +49,10 @@ main > section { padding: 2.6rem 0 .4rem; }
 .lead { font-size: 1.1rem; max-width: 60ch; }
 .intro { max-width: 78ch; color: var(--ink); }
 main > .status { margin-top: 1.1rem; padding: .7rem 1rem; background: color-mix(in srgb, var(--hl-yellow) 24%, var(--surface)); border: 1.4px solid var(--edge); border-left: 8px solid var(--hl-yellow); border-radius: var(--r-card); }
-.status p { margin: 0; } .status p + p { margin-top: .25rem; }
-.overview p { max-width: 78ch; }
+.status p { margin: 0; }
+/* the language of the page : vitrine.html (Français), vitrine_en.html (English) */
+.lang { display: inline-flex; margin: 0; border: 1.4px solid var(--graphite); border-radius: 10px; overflow: hidden; font-weight: 600; font-size: .95rem; background: var(--surface); }
+.lang a, .lang b { padding: .35rem .85rem; text-decoration: none; color: var(--graphite); } .lang b { background: var(--hl-yellow); font-weight: 700; } .lang a:hover { background: var(--surface-2); }
 
 .path, .ladder, .outputs, .themes { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; gap: 1rem; }
 .path { grid-template-columns: repeat(4, minmax(0, 1fr)); }
