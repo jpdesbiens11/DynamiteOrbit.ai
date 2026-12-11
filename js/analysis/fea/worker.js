@@ -1,0 +1,70 @@
+/* DynamiteOrbit.ai — the simulation runs here, off the page, so the interface stays alive while the solver iterates. */
+
+import { buildModel, solveStructure, solveThermal, skin } from "./index.js";
+import { exposedFaces } from "./voxel.js";
+import { nominalStress } from "./precheck.js";
+import { cutSetup } from "./symmetry.js";
+import { settle } from "./pieces.js";
+import { prepareZones } from "./refine.js";
+import { solveComposite, compositeSkin, onModel, peakOf, blockPeak } from "./composite.js";
+import { probeMesh, probePlanes, probeBuffers } from "./probe.js";
+import { solveModal } from "./modal.js";
+
+/** One line per zone for the page : what it is, how fine, its peak, and what the model alone said on the cubes it took — or why
+    it could not be solved. field(part) : the result read in a zone ; alone : the same field on the model solved alone. */
+function zoneRows(preps, comp, failed, model, alone, peak) {
+  let k = 0;
+  return preps.map((p) => {
+    if (!p.prep) return { id: p.id, error: p.error };
+    const z = p.prep.zone, part = comp ? comp.parts[k++] : null, base = { id: p.id, shape: z.shape, axis: "XYZ"[z.axis], size: z.size, length: z.length, at: z.at, ratio: z.ratio, h: p.prep.local.grid.h, cells: p.prep.local.nCells, cubes: p.prep.block.kept };
+    return part ? { ...base, peak: peak(part), alone: blockPeak(p.prep, model, alone) } : { ...base, error: failed || "La zone n'a pas été résolue." };
+  });
+}
+
+function solve(kind, bodies, mesh, load, scale, progress, cuts, zones) {
+  /* what the cuts keep, with their conditions on the planes ; a piece of the mesh that nothing holds is left out when it carries nothing —
+     cube by cube, not the body it belongs to — and stops the run, said, when an effort or a source is set on it (pieces.js) */
+  const { model, dropped } = settle(buildModel({ bodies, ...mesh }), cuts || [], kind, load), heat = (c) => cutSetup(model, c, "thermal");
+  const info = { cells: model.nCells, nodes: model.nNodes, h: model.grid.h, grid: [model.grid.nx, model.grid.ny, model.grid.nz], dropped, ...(model.cut ? { copies: model.cut.copies, cuts: model.cut.planes.map((p) => ({ axis: "XYZ"[p.axis], at: p.at, keep: p.keep, bc: p.bc, ...(p.bc === "temp" ? { T: p.T } : {}) })) } : {}) };
+  /* the refinement zones : the model is first solved alone — it says whether the case stands, and what the zones change — then
+     with its zones, as one mesh. A zone that cannot be meshed, or a whole that cannot be solved, is said ; the model alone remains. */
+  const preps = prepareZones(model, bodies, zones || []), ready = preps.filter((p) => p.prep).map((p) => p.prep);
+  let comp = null, failed = null;
+  const tied = () => { if (!ready.length) return; try { comp = solveComposite(kind, model, ready, load, (p) => progress({ ...p, stage: "zones" })); } catch (e) { failed = e && e.message ? e.message : String(e); } };
+  const meshes = () => [comp.out, ...comp.parts.map((p) => p.prep.local)], fine = () => { info.fine = comp.parts.reduce((s, p) => s + p.prep.local.nCells, 0); info.zones = comp.parts.length; };
+  /* what the page keeps to read the result anywhere, afterwards (its instruments) : the fine cubes of the zones first, then the rest */
+  const keep = (list, more = {}) => ({ kind, meshes: list, planes: probePlanes(model), bodies: model.bodies.map((b) => ({ name: b.name, E: (b.material || {}).E, nu: (b.material || {}).nu })), ...more });
+  if (kind === "modal") {      // v0.351.0 : the natural frequencies ; each mode shown as the part deformed along its shape, coloured by |u| (no unit : largest 1)
+    const r = solveModal(model, { ...cutSetup(model, { fixed: load.fixed }, "structure"), modes: load.modes }, progress), b = model.bbox, k = 0.08 * Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
+    const skins = r.shapes.map((u) => { const mag = new Float32Array(model.nNodes); for (let i = 0; i < model.nNodes; i++) mag[i] = Math.hypot(u[3 * i], u[3 * i + 1], u[3 * i + 2]); return skin(model, mag, { u, scale: k }); });
+    return { info, skin: skins[0], skins, result: { modes: r.modes, mass: r.mass, held: r.held, sum: r.sum, maxU: r.maxU, converged: r.converged, dofs: r.dofs, iterations: r.iterations, residuals: r.residuals, ms: r.ms, scale: k, ...(preps.length ? { zones: preps.map((p) => ({ id: p.id, error: "Une zone de raffinement n'est pas prise en modal : le modèle seul est résolu." })) } : {}) } };
+  }
+  if (kind === "thermal") {
+    const r = solveThermal(model, heat(load), progress); tied();
+    if (!comp) return { info, probe: keep([probeMesh(model, { T: r.T })]), skin: skin(model, r.T), result: { maxT: r.maxT, minT: r.minT, balance: r.balance, dofs: r.dofs, iterations: r.iterations, residual: r.residual, ms: r.ms, ...(preps.length ? { zones: zoneRows(preps, null, failed, model, r.T) } : {}) } };
+    const Ts = [comp.rt.T, ...comp.parts.map((p) => p.rt.T)], s = compositeSkin(model, onModel(model, comp.out, comp.rt.T, 1, r.T), comp.parts.map((p) => ({ prep: p.prep, field: p.rt.T, u: null }))); fine();
+    return { info, probe: keep([...comp.parts.map((p) => probeMesh(p.prep.local, { T: p.rt.T })), probeMesh(comp.out, { T: comp.rt.T })]), skin: { pos: s.pos, idx: s.idx, val: s.val, epos: s.epos }, result: { maxT: peakOf(meshes(), Ts), minT: peakOf(meshes(), Ts, -1), balance: { in: comp.rt.balance.in + comp.parts.reduce((a, p) => a + p.rt.balance.in, 0), out: comp.rt.balance.out + comp.parts.reduce((a, p) => a + p.rt.balance.out, 0) },
+      dofs: comp.dofs, iterations: r.iterations + comp.iterations, residual: comp.residual, ms: r.ms + comp.ms, alone: { maxT: r.maxT, minT: r.minT }, zones: zoneRows(preps, comp, failed, model, r.T, (part) => part.rt.maxT) } };
+  }
+  const r = solveStructure(model, cutSetup(model, load, "structure"), progress), b = model.bbox, diag = Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]); tied();
+  const maxU = comp ? peakOf(meshes(), [comp.r.mag, ...comp.parts.map((p) => p.r.mag)]) : r.maxU, maxVm = comp ? peakOf(meshes(), [comp.r.vm, ...comp.parts.map((p) => p.r.vm)]) : r.maxVm;
+  const k = scale ?? (maxU.value > 0 ? Math.max(1, 0.06 * diag / maxU.value) : 1), yieldOf = (i) => { const m = model.bodies[i]; return (m && m.material && m.material.Re) || 0; };
+  /* the yield strength of the body of each exposed face : the safety factor is painted from it (0 : unknown) */
+  let s;
+  if (comp) { const c = compositeSkin(model, onModel(model, comp.out, comp.r.vm, 1, r.vm), comp.parts.map((p) => ({ prep: p.prep, field: p.r.vm, u: p.r.u })), { u: onModel(model, comp.out, comp.r.u, 3, r.u), scale: k }); s = { pos: c.pos, idx: c.idx, val: c.val, epos: c.epos, re: Float32Array.from(c.body, yieldOf) }; fine(); }
+  else s = { ...skin(model, r.vm, { u: r.u, scale: k }), re: Float32Array.from(exposedFaces(model).elem, (e) => yieldOf(model.elemBody[e])) };
+  const probe = keep(comp ? [...comp.parts.map((p) => probeMesh(p.prep.local, { u: p.r.u })), probeMesh(comp.out, { u: comp.r.u })] : [probeMesh(model, { u: r.u })], { scale: k });
+  return { info, skin: s, probe,
+    result: { maxU, maxVm, nominalVm: nominalStress(model, load, r.vm), reaction: r.reaction, reactions: r.reactions, energy: r.energy,
+      dofs: comp ? comp.dofs : r.dofs, iterations: r.iterations + (comp ? comp.iterations : 0), residual: comp ? comp.residual : r.residual, ms: r.ms + (comp ? comp.ms : 0), scale: k,
+      ...(comp ? { alone: { maxVm: r.maxVm, maxU: r.maxU } } : {}), ...(preps.length ? { zones: zoneRows(preps, comp, failed, model, r.vm, (part) => part.r.maxVm) } : {}) } };
+}
+
+self.onmessage = (e) => {
+  const { id, kind, mesh, load, scale } = e.data, progress = (p) => self.postMessage({ id, progress: p });
+  try {
+    const out = solve(kind, e.data.bodies, mesh, load, scale, progress, e.data.cuts, e.data.zones), s = out.skin;
+    const bufs = (x) => [x.pos.buffer, x.idx.buffer, x.val.buffer, x.epos.buffer, ...(x.re ? [x.re.buffer] : [])];
+    self.postMessage({ id, ok: true, result: out.result, info: out.info, skin: s, skins: out.skins || null, probe: out.probe || null }, out.skins ? out.skins.flatMap(bufs) : [...bufs(s), ...probeBuffers(out.probe)]);
+  } catch (err) { self.postMessage({ id, ok: false, error: err && err.message ? err.message : String(err) }); }
+};

@@ -1,0 +1,42 @@
+/* DynamiteOrbit.ai — Skills (modules/skills.js, skills_cards.js, skills_io.js ; the button : core/skill_ui.js) : the rule books the AI follows,
+   a card per rule — its level a colour and a pictogram, the house rules in violet, the check of the tool in green. */
+.head-skill { gap: .3rem; } .head-skill .skill-n { font-size: .7rem; background: var(--surface-2); border-radius: 8px; padding: 0 .35rem; }
+.skill-view { overflow: auto; background: var(--paper); } .skill-host { max-width: 980px; margin: 0 auto; padding: 1rem 1.2rem 3rem; }
+.skill-head { display: flex; gap: .9rem; align-items: flex-start; flex-wrap: wrap; padding: .9rem 1rem; border-radius: var(--r-card); background: var(--surface); border-left: 6px solid var(--c, var(--primary)); box-shadow: var(--shadow-sketch); margin-bottom: 1rem; }
+.skill-head h1 { margin: 0; font-size: 1.35rem; } .skill-head .skill-en { margin: .1rem 0 .3rem; font-weight: 600; color: var(--ink-soft); }
+.skill-badge { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--c, var(--primary)) 14%, var(--surface)); color: var(--c, var(--primary)); flex: none; }
+.skill-badge svg { width: 30px; height: 30px; }
+.skill-counts { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .4rem; width: 100%; font-size: .84rem; }
+.skill-chip { display: inline-flex; align-items: center; gap: .25rem; font-size: .74rem; font-weight: 700; letter-spacing: .02em; padding: .05rem .45rem; border-radius: 10px; color: var(--c, var(--ink)); background: color-mix(in srgb, var(--c, var(--ink)) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c, var(--ink)) 35%, transparent); white-space: nowrap; }
+.skill-chip svg { width: 13px; height: 13px; }
+.skill-sec { margin: 0 0 1.2rem; } .skill-sec > h2 { display: flex; align-items: center; gap: .45rem; font-size: 1rem; margin: 0 0 .5rem; padding-bottom: .3rem; border-bottom: 2px solid var(--line); }
+.skill-sec.house > h2 { border-bottom-color: #7c3aed; color: #5b21b6; } .skill-sec > h2 svg { width: 18px; height: 18px; }
+.skill-rule { position: relative; background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--lv, var(--line)); border-radius: var(--r-card); padding: .5rem .7rem .55rem; margin: 0 0 .5rem; box-shadow: var(--shadow-sketch); }
+.skill-rule.house { background: color-mix(in srgb, #7c3aed 5%, var(--surface)); border-color: color-mix(in srgb, #7c3aed 35%, var(--line)); border-left-color: var(--lv); }
+.skill-rule.off { opacity: .55; } .skill-rule.off .skill-text { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent); }
+.skill-rule-top { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; } .skill-rule-top .grow { flex: 1; }
+.skill-id { font: 700 .78rem var(--mono, monospace); color: var(--ink-strong); }
+.skill-text { margin: .35rem 0 .2rem; font-weight: 600; color: var(--ink-strong); line-height: 1.4; }
+.skill-why { margin: 0 0 .25rem; font-size: .86rem; color: var(--ink-soft); } .skill-why b { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-right: .2rem; }
+.skill-ai { display: flex; gap: .3rem; align-items: flex-start; margin: 0 0 .25rem; font-size: .82rem; color: var(--teal-ink); } .skill-ai svg { width: 14px; height: 14px; flex: none; margin-top: .15rem; }
+.skill-srcs { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .2rem; }
+.skill-src { display: inline-flex; align-items: center; gap: .25rem; font: .74rem var(--font); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: .05rem .4rem; cursor: pointer; color: var(--ink); }
+.skill-src:hover, .skill-src:focus-visible { border-color: var(--graphite); } .skill-src svg { width: 12px; height: 12px; } .skill-how { font-size: .68rem; padding: 0 .3rem; }
+.skill-editor { background: var(--surface); border: 2px dashed #7c3aed; border-radius: var(--r-card); padding: .6rem .8rem; margin: 0 0 .7rem; }
+.skill-editor-head { display: flex; align-items: center; gap: .4rem; margin-bottom: .3rem; color: #5b21b6; } .skill-editor-head small { margin-left: .4rem; }
+.skill-editor textarea { width: 100%; } .skill-editor-row { display: flex; gap: .6rem; flex-wrap: wrap; } .skill-editor-row .field { flex: 1; min-width: 160px; }
+.skill-bonify > .skill-rule { margin-bottom: .3rem; }
+.skill-filter { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0; }
+.skill-toggle { display: inline-flex; align-items: center; gap: .25rem; font: 600 .76rem var(--font); padding: .15rem .5rem; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c) 40%, var(--line)); background: var(--surface); color: var(--ink-soft); cursor: pointer; }
+.skill-toggle svg { width: 13px; height: 13px; } .skill-toggle.on { background: color-mix(in srgb, var(--c) 16%, var(--surface)); color: var(--c); border-color: var(--c); }
+.skill-io .side-actions-row { margin-bottom: .3rem; flex-wrap: wrap; } .skill-io p svg { width: 13px; height: 13px; vertical-align: -2px; }
+.skill-sources, .skill-check { list-style: none; margin: .3rem 0 0; padding: 0; font-size: .84rem; }
+.skill-sources li { display: flex; flex-direction: column; gap: .1rem; padding: .35rem .3rem; border-bottom: 1px solid var(--line); border-radius: 4px; } .skill-sources li.hit { background: var(--warn-soft); }
+.skill-sources a svg { width: 12px; height: 12px; vertical-align: -1px; }
+.skill-check li { display: flex; gap: .35rem; align-items: flex-start; padding: .2rem 0; } .skill-check li svg { width: 14px; height: 14px; flex: none; margin-top: .15rem; color: var(--ok); }
+.skill-check.gaps li svg { color: var(--warn); }
+.skill-plan ul { list-style: none; margin: .3rem 0 0; padding: 0; max-height: 46vh; overflow: auto; }
+.skill-plan-row { padding: .3rem .5rem; margin: 0 0 .3rem; border-left: 4px solid var(--c); background: var(--surface-2); border-radius: 4px; font-size: .86rem; }
+.skill-plan-row .skill-chip { margin: 0 .2rem; }
+.mono-area { font-family: var(--mono, monospace); font-size: .78rem; width: 100%; }
+.skill-none { padding: 2rem; text-align: center; }

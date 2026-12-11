@@ -1,0 +1,134 @@
+/* DynamiteOrbit.ai — the memory of a project : Produit › Mémoire, the margin of the « Mémoire » button, the window « Reprendre »
+   (modules/memory.js, core/memory_ui.js, core/memory_bits.js). A kind of entry is a colour (--g) and a pictogram, everywhere. */
+
+.mem-badge { display: inline-grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; color: var(--ink-strong);
+  border: 2px solid var(--g); background: color-mix(in srgb, var(--g) 16%, var(--surface)); }
+.mem-badge.sm { width: 1.45rem; height: 1.45rem; border-width: 1.5px; }
+.mem-badge .sk-icon { width: 1.05rem; height: 1.05rem; } .mem-badge.sm .sk-icon { width: .82rem; height: .82rem; }
+
+/* the card of the mini-scrum : an image, the same drawing as the file */
+.mem-card { margin: 0 0 1rem; } .mem-card img { display: block; width: 100%; max-width: 1100px; height: auto; border-radius: var(--r-small); box-shadow: var(--shadow-sketch); background: #fff; }
+
+/* the left panel : the kinds to choose, the links of a draft */
+.mem-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; margin: .2rem 0 .6rem; }
+.mem-kinds.mini { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0 0 .4rem; }
+.mem-kind { display: flex; align-items: center; gap: .4rem; padding: .3rem .45rem; border-radius: var(--r-small); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: .82rem; cursor: pointer; text-align: left; }
+.mem-kind small { margin-left: auto; color: var(--muted); font-size: .7rem; }
+.mem-kind.on { border: 2px solid var(--g); background: color-mix(in srgb, var(--g) 14%, var(--surface)); font-weight: 600; }
+.mem-kinds.mini .mem-kind { padding: .2rem; }
+.mem-draft-links { display: grid; gap: .35rem; }
+.mem-gauge-in { display: grid; grid-template-columns: 1fr 1fr .7fr; gap: .4rem; }
+.toggle-line { display: flex; gap: .4rem; align-items: flex-start; font-size: .85rem; margin: .3rem 0; }
+
+/* the centre : search, views, groups of entries */
+.mem-page { display: grid; gap: .9rem; }
+.mem-bar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.mem-search { flex: 1 1 280px; display: flex; gap: .4rem; align-items: center; padding: .35rem .6rem; border-radius: var(--r-field); background: var(--surface); border: 1.5px solid var(--line); }
+.mem-search input { border: 0; background: transparent; flex: 1; min-width: 0; font: inherit; color: var(--ink); outline: none; }
+.mem-search:focus-within { border-color: var(--primary); }
+.mem-tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-field); background: var(--surface-2); }
+.mem-tabs button { font: inherit; font-size: .82rem; padding: .3rem .7rem; border: 0; border-radius: var(--r-field); background: transparent; color: var(--ink-soft); cursor: pointer; }
+.mem-tabs button.on { background: var(--surface); color: var(--ink-strong); font-weight: 600; box-shadow: var(--shadow-small); }
+.mem-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .9rem; align-items: start; }
+.mem-group, .mem-done { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-sketch); padding: .6rem .7rem .7rem; display: grid; gap: .2rem; min-width: 0; }
+.mem-group-head { display: flex; align-items: center; gap: .5rem; padding-bottom: .35rem; margin-bottom: .2rem; border-bottom: 2px solid color-mix(in srgb, var(--g) 65%, transparent); }
+.mem-group-head h3 { margin: 0; flex: 1; font-size: 1rem; font-family: var(--hand); }
+.mem-count { font-size: .78rem; font-weight: 700; padding: 0 .5rem; border-radius: 999px; background: color-mix(in srgb, var(--g) 28%, var(--surface)); color: var(--ink-strong); }
+.mem-empty { padding: 1.5rem; text-align: center; color: var(--ink-soft); }
+.mem-cap { display: flex; align-items: center; gap: .6rem; margin: 0 0 .8rem; padding: .45rem .7rem; border: 1px dashed var(--line); border-radius: 8px; font-size: .86rem; color: var(--ink-soft); }
+.mem-cap .grow { flex: 1; }
+
+/* one entry */
+.mem-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem; align-items: start; width: 100%; text-align: left; padding: .4rem .45rem; border: 0; border-radius: var(--r-small); background: transparent; color: var(--ink); font: inherit; cursor: pointer; text-decoration: none; }
+.mem-item:hover, .mem-item:focus-visible { background: color-mix(in srgb, var(--g) 12%, var(--surface)); }
+.mem-item.on { background: color-mix(in srgb, var(--g) 14%, var(--surface)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--g) 70%, var(--graphite)); }
+.mem-item-body { display: grid; gap: .15rem; min-width: 0; }
+.mem-item-title { font-size: .9rem; line-height: 1.3; color: var(--ink-strong); overflow-wrap: anywhere; }
+.mem-id { font-family: var(--mono); font-size: .72rem; color: var(--muted); font-weight: 600; }
+.mem-item.struck .mem-item-title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--g) 85%, var(--graphite)); text-decoration-thickness: 2px; color: var(--ink-soft); }
+.mem-item.closed { opacity: .62; } .mem-closed { font-style: normal; color: var(--muted); }
+.mem-ord { display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; font-family: var(--hand); font-weight: 700; font-size: .85rem; color: #431407; background: color-mix(in srgb, var(--g) 60%, var(--surface)); }
+.mem-links { display: flex; flex-wrap: wrap; gap: .25rem; }
+.mem-chip { display: inline-flex; align-items: center; gap: .2rem; font-size: .72rem; padding: .05rem .5rem; border-radius: 999px; background: var(--surface-2); color: var(--ink-soft); max-width: 100%; }
+.mem-chip a { color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mem-chip a:hover { text-decoration: underline; }
+.mem-chip.br { background: color-mix(in srgb, #7c3aed 14%, var(--surface)); color: var(--ink); text-decoration: none; }
+.mem-chip.br .sk-icon { width: .8rem; height: .8rem; }
+.mem-chip.req { background: color-mix(in srgb, #2563eb 14%, var(--surface)); } .mem-chip.point { background: color-mix(in srgb, #16a34a 16%, var(--surface)); }
+.mem-chip-x { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0 .1rem; font-size: .9rem; line-height: 1; }
+.mem-gauge { display: grid; gap: .15rem; margin-top: .15rem; max-width: 22rem; }
+.mem-gauge-bar { position: relative; height: .55rem; border-radius: .3rem; background: color-mix(in srgb, var(--graphite) 12%, transparent); }
+.mem-gauge-bar i { position: absolute; inset: 0 auto 0 0; border-radius: .3rem; background: #ca8a04; } .mem-gauge.ok .mem-gauge-bar i { background: #16a34a; }
+.mem-gauge-bar s { position: absolute; top: -.2rem; bottom: -.2rem; width: 3px; border-radius: 2px; background: var(--danger); }
+.mem-gauge-l { display: flex; justify-content: space-between; gap: .5rem; color: var(--muted); font-size: .7rem; font-variant-numeric: tabular-nums; }
+
+/* « Fait » : the points of the Historique */
+.mem-points { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .3rem; }
+.mem-point { flex: none; display: grid; gap: .1rem; width: 9rem; padding: .35rem .5rem; border-radius: var(--r-small); background: color-mix(in srgb, var(--g) 10%, var(--surface)); box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--g) 70%, transparent); color: var(--ink); text-decoration: none; font-size: .78rem; }
+.mem-point span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .mem-point small { color: var(--muted); }
+.mem-point.here { box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--g) 70%, transparent), 0 0 0 2px #ea580c; }
+
+/* day by day : a matrix of dots */
+.mem-matrix-wrap { overflow-x: auto; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-sketch); padding: .5rem .7rem; }
+.mem-matrix { border-collapse: collapse; font-size: .82rem; }
+.mem-matrix th, .mem-matrix td { padding: .3rem .5rem; text-align: center; }
+.mem-matrix thead th { font-family: var(--mono); font-size: .74rem; color: var(--muted); font-weight: 400; }
+.mem-matrix tbody th { text-align: left; white-space: nowrap; font-weight: 600; } .mem-matrix tbody th .mem-badge { margin-right: .4rem; vertical-align: middle; }
+.mem-matrix tbody tr + tr > * { border-top: 1px dashed var(--line); }
+.mem-dot { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--g) 75%, var(--graphite)); background: color-mix(in srgb, var(--g) 40%, var(--surface)); color: var(--ink-strong); font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
+.mem-dot.mid { width: 1.85rem; height: 1.85rem; } .mem-dot.big { width: 2.3rem; height: 2.3rem; font-size: .82rem; }
+.mem-dot.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--g) 45%, transparent); }
+.mem-list { display: grid; gap: .1rem; }
+
+/* along the structure of the product */
+.mem-split { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(300px, 1.3fr); gap: .9rem; align-items: start; }
+.mem-tree, .mem-tree ul { list-style: none; margin: 0; padding: 0; }
+.mem-tree { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-sketch); padding: .5rem; }
+.mem-tree ul { padding-left: 1rem; margin-left: .45rem; border-left: 1.5px dashed color-mix(in srgb, var(--graphite) 25%, transparent); }
+.mem-node { display: flex; width: 100%; gap: .4rem; align-items: center; padding: .25rem .35rem; border: 0; border-radius: var(--r-small); background: transparent; font: inherit; font-size: .84rem; color: var(--ink); cursor: pointer; text-align: left; }
+.mem-node:hover { background: var(--surface-2); } .mem-tree li.on > .mem-node { background: color-mix(in srgb, #0f766e 16%, var(--surface)); font-weight: 600; }
+.mem-node-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mem-tags { display: inline-flex; gap: 2px; } .mem-tag { font-style: normal; font-size: .68rem; font-weight: 700; min-width: 1.15rem; height: 1.15rem; padding: 0 .25rem; border-radius: 999px; display: inline-grid; place-items: center; color: var(--ink-strong); background: color-mix(in srgb, var(--g) 40%, var(--surface)); }
+
+/* the right panel : one entry */
+.mem-entry { display: grid; gap: .5rem; padding: .2rem 0 .6rem; }
+.mem-entry-head { display: flex; gap: .6rem; align-items: center; } .mem-entry-head > div { display: grid; }
+.mem-closed-line { margin: 0; font-size: .82rem; color: var(--ok); display: flex; gap: .3rem; align-items: center; }
+.mem-options { display: grid; gap: .25rem; }
+.mem-option { display: flex; gap: .4rem; align-items: center; font-size: .84rem; padding: .3rem .5rem; border-radius: var(--r-small); background: var(--surface-2); color: var(--ink-soft); }
+.mem-option.won { background: color-mix(in srgb, #2563eb 14%, var(--surface)); color: var(--ink-strong); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #2563eb 60%, var(--graphite)); }
+.mem-option .sk-icon { width: .9rem; height: .9rem; flex: none; }
+.row-btns { display: flex; flex-wrap: wrap; gap: .35rem; }
+.mem-up .sk-icon { transform: rotate(180deg); }
+
+/* the top bar and its margin */
+.memory-btn .memory-n { margin-left: .25rem; padding: 0 .4rem; border-radius: 999px; background: #0f766e; color: #fff; font-size: .7rem; }
+.memory-pop { display: grid; gap: .5rem; padding: .6rem; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-pop); z-index: 40; }
+.memory-pop:not(.docked) { position: fixed; right: 12px; top: calc(var(--topbar-h) + 10px); width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - var(--topbar-h) - 30px); overflow: auto; }
+.memory-pop.docked { margin: .4rem; border: 2px solid color-mix(in srgb, #0f766e 50%, transparent); }
+.memory-pop-head { display: flex; align-items: center; gap: .4rem; } .memory-pop-head .grow { flex: 1; font-size: .9rem; }
+.memory-pop .mem-card img { box-shadow: none; border: 1px solid var(--line); }
+.memory-pop-add { display: grid; gap: .3rem; padding-top: .4rem; border-top: 1px dashed var(--line); }
+.memory-pop-add input { width: 100%; }
+.memory-pop-all { justify-self: start; }
+.mem-ai-preview { display: grid; gap: .2rem; max-height: 40vh; overflow: auto; }
+
+@media (max-width: 900px) { .mem-split { grid-template-columns: minmax(0, 1fr); } .mem-board { grid-template-columns: minmax(0, 1fr); } }
+
+/* Produit › Expérience : the lessons (modules/experience.js, modules/lesson_card.js) */
+.xp-page { padding: 1rem 1.2rem; display: grid; gap: 1rem; align-content: start; }
+.xp-intro h2 { margin: 0 0 .3rem; }
+.xp-homes { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
+.xp-home { display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .55rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--g) 45%, transparent); background: color-mix(in srgb, var(--g) 10%, transparent); font-size: .85rem; }
+.xp-card { display: grid; gap: .25rem; width: 100%; text-align: left; padding: .55rem .65rem; border-radius: 8px; border: 1px solid var(--border, #d4d4d8); border-left: 4px solid var(--g); background: var(--panel, #fff); color: inherit; cursor: pointer; font: inherit; }
+.xp-card.on { outline: 2px solid var(--g); }
+.xp-card.off { opacity: .55; }
+.xp-card-head { display: flex; align-items: center; gap: .4rem; }
+.xp-card-title { font-weight: 600; }
+.xp-state { font-size: .75rem; padding: .05rem .4rem; border-radius: 999px; border: 1px dashed #ca8a04; color: #a16207; }
+.xp-state.confirmed { border-style: solid; border-color: #16a34a; color: #15803d; }
+.xp-cands { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.xp-cands li { display: flex; align-items: center; gap: .35rem; }
+.lesson-card { border-left: 3px solid var(--g); padding-left: .5rem; }
+.lesson-state.proposed { color: #a16207; }
+.lesson-state.confirmed { color: #15803d; }
+.xp-card-head .grow, .xp-cands .grow { flex: 1; }

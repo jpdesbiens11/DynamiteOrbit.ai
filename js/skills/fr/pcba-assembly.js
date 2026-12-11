@@ -1,0 +1,50 @@
+/* DynamiteOrbit.ai — skill « pcba-assembly » en français, pour le LIRE (JP, 4 décembre 2026 : « les règles en français avec tous les termes techniques
+   et les termes "skill" en anglais pour faciliter la revue ») — the French of the rules moved from their old skill on 2026-12-06, the technical terms
+   kept in English as the trade says them, the same numbers. The AI and the agents receive the English : a rule changed there is changed here. */
+export default {
+  when: "Quand l'IA prépare une carte pour l'assemblage : faces et espacement des composants, composants traversants, fiducials, empreintes, équilibre du cuivre des pastilles, panneau et lignes de rupture, marques de polarité, nomenclature et fichier de placement, la commande de l'assembleur et son aperçu.",
+  sections: { "placement": "Placement pour l'assemblage", "dfa": "Fiducials, empreintes et panneaux", "order": "Nomenclature, fichier de placement et assembleur" },
+  rules: {
+    "PCA-01": ["Orienter les composants polarisés d'un même type dans une seule direction (deux au plus) et les IC avec la pin 1 dans le même coin.", "Des orientations mêlées causent des erreurs de placement et d'inspection."],
+    "PCA-02": ["Mettre tous les composants SMT sur une seule face quand c'est possible ; l'Economic PCBA de JLCPCB ne place qu'une face.", "Une deuxième face SMT double le coût de setup, de stencil et de fixture."],
+    "PCA-03": ["Limiter les composants through-hole au minimum, tous sur la même face ; ils sont soudés à la vague ou à la main, en extra.", "Chaque face THT ajoute une étape de procédé et des joints faits à la main."],
+    "PCA-04": ["Respecter l'espacement composant à composant de l'assembleur, p. ex. JLCPCB 0402–0402 0,15 mm, 0603–0603 0,18 mm, chip–SOIC 0,4 mm, chip–QFP 0,5 mm, chip–QFN/BGA 1,0 mm, BGA–BGA 2,0 mm ; les courtyards ne se chevauchent jamais.", "Sinon : bridging, collisions de nozzles et AOI masquée."],
+    "PCA-05": ["Laisser l'accès au rework : ≥2 mm libres autour des QFN/BGA pour l'air chaud et les nozzles, et aucun composant haut qui cache un fine pitch à l'inspection.", "Un composant qu'on ne peut pas reworker change un seul défaut en carte au scrap."],
+    "PCA-06": ["Mettre les composants hauts, lourds et THT au top ; au bottom, seulement des SMT petits et légers qui survivent à un deuxième reflow, hauteur vérifiée contre le boîtier.", "Un composant lourd au bottom tombe au reflow ; un composant haut accroche le boîtier."],
+    "PCA-07": ["Éloigner les MLCC et les autres composants fragiles des lignes de cassure, et les orienter le grand axe parallèle à la ligne.", "La flexion au depanel fissure les MLCC, qui lâchent ensuite en court-circuit, plus tard."],
+    "PCA-08": ["Placer trois fiducials globaux par face SMT : point de cuivre de 1 mm, ouverture de mask de 2 mm, à ≥3,35 mm du bord, en disposition asymétrique pour que la carte ne puisse pas entrer tournée.", "Sinon, aucune référence pour la vision ; le Standard PCBA exige des fiducials."],
+    "PCA-09": ["Ajouter deux fiducials locaux aux coins opposés en diagonale de chaque QFP/QFN au pitch ≤0,5 mm et de chaque BGA.", "Les fiducials globaux seuls peuvent ne pas suffire à placer un fine pitch avec précision."],
+    "PCA-10": ["Paneliser les cartes de moins de 70 × 70 mm, ou pour le volume : rails de 5 mm sur deux côtés, qui portent les fiducials et des tooling holes de 2 mm.", "Une petite carte ne passe pas sur la ligne ; aucune zone de serrage."],
+    "PCA-11": ["Réserver le V-score aux lignes droites qui traversent tout le panel (panel ≥70 × 70 mm, lignes parallèles à ≥2 mm l'une de l'autre, pas sur 0,4 mm d'épaisseur) ; sinon, des mouse bites, avec le cuivre à ≥0,2 mm.", "Sinon, panel refusé, ou cuivre arraché à la cassure."],
+    "PCA-12": ["Donner aux deux pads d'un chip à 2 bornes la même charge de cuivre : même largeur de trace ou mêmes reliefs vers les planes, jamais un pad sur un plane et l'autre sur une trace mince.", "Un chauffage inégal soulève un bout : tombstoning en 0402 et plus petit."],
+    "PCA-13": ["Préférer des passifs 0402, et 0603+ pour la puissance ou la HV ; prendre du 0201 seulement si la densité l'impose (minimum Economic de JLCPCB : 0402).", "Le 0201 fait monter le taux de défauts et exclut le service Economic."],
+    "PCA-14": ["Prendre des land patterns IPC-7351 (densité nominale) vérifiés contre le package drawing de la MPN réelle, jamais un footprint qui lui ressemble.", "Un mauvais land pattern donne des opens, des ponts ou du tombstoning."],
+    "PCA-15": ["Dessiner les footprints avec le 0° qui correspond à l'orientation du composant dans son tape (pin 1 selon la zero orientation EIA-481 / IPC-7351).", "Sinon, erreurs de rotation dans le CPL et composants placés à l'envers."],
+    "PCA-16": ["Marquer la pin 1 et la polarité hors du corps du composant pour qu'elles restent visibles après le placement : bande ou triangle de cathode, « + » sur les condensateurs polarisés, point de pin 1 sur les IC.", "JLCPCB vérifie la polarité sur le silkscreen, et le silkscreen l'emporte sur le CPL."],
+    "PCA-17": ["BOM : refdes, qté, valeur, package, fabricant, MPN, numéro de pièce de l'assembleur (p. ex. LCSC Cxxxx), DNP signalés ; une pièce non confirmée n'est pas assemblée.", "Sinon, pièces fausses ou manquantes, ou substitutions que personne n'a approuvées."],
+    "PCA-18": ["CPL : Designator, Mid X, Mid Y, Layer (Top/Bottom), Rotation ; en mm, rotation positive en sens antihoraire, origine cohérente avec les Gerbers.", "Sinon, des composants placés au mauvais endroit ou au mauvais angle."],
+    "PCA-19": ["Fournir un dessin d'assemblage (top et bottom) avec les refdes, la polarité, les pièces DNP, les procédés spéciaux et la classe d'assemblage.", "Sinon, l'opérateur ne peut pas trancher une question de polarité ou de DNP."],
+    "PCA-20": ["Choisir Economic ou Standard PCBA d'après les capabilities : Economic = une face, ≥0402, 0,8–1,6 mm, pas de V-cut ; Standard = deux faces, 01005, rails et fiducials obligatoires.", "Sinon, commande refusée ou recotée après l'upload."],
+    "PCA-21": ["Limiter le nombre de lignes de BOM : réutiliser les valeurs et préférer les basic parts de JLCPCB ; chaque extended part ajoute des frais de chargement de feeder (3,07 $ US en Economic, 1,53 $ US en Standard à la lecture).", "Les lignes de plus et les extended parts multiplient le coût des petites séries.", "Choisir d'abord les passifs de la basic library ; signaler chaque extended part dans la BOM avec sa raison."],
+    "PCA-22": ["Vérifier chaque composant dans l'aperçu de placement et corriger les décalages de rotation dans le CPL, composants du bottom compris ; la polarité du silkscreen doit concorder.", "Le 0° de JLCPCB peut différer du vôtre ; en cas de conflit, c'est le silkscreen qui tranche."],
+    "PCA-23": ["Lire le rapport DFM du fab et corriger ou justifier chaque point avant de payer ; il vérifie la géométrie, pas l'intention du design ni la justesse des footprints.", "Une carte propre en DFM peut quand même être fausse ; les holds retardent la commande."],
+  },
+  review: [
+    "Tous les CMS sur une face si possible, peu de traversants et sur une face, espacement au minimum de l'assembleur ?",
+    "Trois fiducials globaux par face CMS, des locaux près des composants au pas fin ?",
+    "Empreintes nominales et vérifiées contre le dessin du MPN ; pastilles de chips équilibrées ?",
+    "Panneau et lignes de rupture (V-score seulement en ligne droite), composants fragiles loin d'elles ?",
+    "Nomenclature avec MPN et numéros de l'assembleur, CPL en mm, rotations vérifiées dans l'aperçu ?",
+  ],
+  deliverables: [
+    "Nomenclature (refdes, qté, valeur, boîtier, fabricant, MPN, numéro de l'assembleur)",
+    "CPL (désignateur, X, Y, couche, rotation)",
+    "Plan d'assemblage dessus et dessous (polarité, DNP)",
+    "L'aperçu de placement de l'assembleur relu et son rapport DFM répondu",
+  ],
+  gaps: [
+    "PCA-11, PCA-12, PCA-14, PCA-16 : panneau, équilibre des pastilles, empreinte contre le dessin du MPN et marques de polarité ne sont pas jugés par le DRC.",
+    "PCA-17, PCA-18, PCA-20, PCA-22 : tenus par le dossier de commande et l'aperçu de l'assembleur, hors du DRC.",
+    "Les règles de refusion, de vague, d'AOI, de rayons X et de vernis de tropicalisation ne sont pas encore écrites : aucun guide public de procédé d'assembleur n'a été lu pour ce skill.",
+  ],
+};

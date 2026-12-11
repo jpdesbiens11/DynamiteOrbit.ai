@@ -1,0 +1,106 @@
+/* DynamiteOrbit.ai — Écosystème : the whole product packed for an AI, with the request framed by the screen one comes from (point 9 b of the
+   plan agreed with JP). Route : #/eco[/<artefact key>[/<screen>]] — the « IA » dialogue of every screen leads here with what it shows.
+   The same three places as every studio. Left, what one gives : the artefact handed over (a list one can search), the interview — what one
+   wants, what must not move, how one will know it worked, all fields the system's dictation can type in —, the kinds of link shown, what the
+   package holds (each file opens to be read), the guide. Centre, what one looks at : the map of what depends on what (modules/eco_map.js).
+   Right, what frames the work : the rules of the project — On / Off, a copy born Off, each change one undoable step — and the rules the tool
+   checks, each with how far it was verified. The tool calls no AI : the package is a .zip (the exchange package, core/exchange.js : the whole
+   product at the source, one .dwiz per artefact) one carries to an assistant or an expert ; the answer comes back
+   by the « IA » button of a screen or the door « Avec l'IA » of the Shop. Every rule is in core/eco.js. */
+
+import { loadSkills, skillsOfTarget } from "../skills/catalog.js";
+import { el, clear, btn, toast, copyText, field, onOff, badge } from "../core/dom.js";
+import { store } from "../core/store.js";
+import { registerModule, setGuide, app } from "../core/app.js";
+import { guideBox } from "../core/guide.js";
+import { pickList } from "../core/pick_list.js";
+import { natureOf, NATURES } from "../core/shop_levels.js";
+import { ecoMap, ecoImpact, ecoFrame, ecoGuide, rulesOf, addRule, copyRule, setRule, removeRule, EDGE_KINDS, NODE_KINDS } from "../core/eco.js";
+import { ecoMapView } from "./eco_map.js";
+import { buildPackage, packageSection, packageButtons, packageSkills } from "./eco_exchange.js";
+import { importDialog } from "./eco_import.js";
+
+const memo = { ask: "", keep: "", done: "", questions: true, show: {} };      // the interview stays while one goes and comes back, for the visit
+const HOW = { own: "choix de l'outil", typed: "saisie, à vérifier", read: "lue", project: "écrite par le projet", page: "page lue", usual: "usage" };
+
+/** The artefacts one can hand over, grouped by kind — the parts by the way they are made. */
+function targetGroups(p) {
+  const g = [{ label: "Le projet", color: "#7c3aed", items: [{ id: "project", title: "Tout le projet", sub: p.name || "", icon: "report" }] }];
+  if ((p.assemblies || []).length) g.push({ label: "Assemblages", color: NODE_KINDS.assembly.color, items: p.assemblies.map((a) => ({ id: `assembly:${a.id}`, title: a.id, sub: a.name || "", icon: "assembly" })) });
+  for (const n of NATURES) { const l = (p.parts || []).filter((x) => natureOf(x).key === n.key); if (l.length) g.push({ label: `Pièces — ${n.label}`, color: n.color, items: l.map((x) => ({ id: `part:${x.id}`, title: x.id, sub: x.name || "", icon: n.icon })) }); }
+  if ((p.boards || []).length) g.push({ label: "Cartes (PCBA)", color: NODE_KINDS.board.color, items: p.boards.map((b) => ({ id: `board:${b.id}`, title: b.id, sub: b.name || "", icon: "chip" })) });
+  return g;
+}
+const labelOf = (p, key) => { const [k, ...r] = key.split(":"), id = r.join(":"); if (key === "project") return `tout le projet « ${p.name || "sans nom"} »`;
+  const d = ((p[{ part: "parts", assembly: "assemblies", board: "boards" }[k]]) || []).find((x) => x.id === id); return `${{ part: "la pièce", assembly: "l'assemblage", board: "la carte" }[k] || k} « ${d ? d.name || d.id : id} »`; };
+
+function render(main, args) {
+  clear(main);
+  const left = el("aside", { class: "side" }), view = el("div", { class: "viewport eco-view" }), right = el("aside", { class: "side right" });
+  main.append(el("div", { class: "studio" }, left, view, right));
+  const host = el("div", { class: "eco-host" }); view.append(host);
+  const valid = (k) => { const p = store.project; if (!p || k === "project") return "project"; const [kind, ...r] = String(k || "").split(":"), L = { part: "parts", assembly: "assemblies", board: "boards" }[kind]; return L && (p[L] || []).some((x) => x.id === r.join(":")) ? k : "project"; };
+  const st = { target: valid(args[0]), from: args[1] || "", rulebook: [], language: "", skills: [], trades: [] };
+  const mapView = ecoMapView(host, { onPick: (key) => { if (/^(part|assembly|board):/.test(key)) choose(key); } });
+  const takeSkills = () => loadSkills(skillsOfTarget(st.target, store.project)).then((l) => { st.skills = l; if (main.isConnected) draw(); }).catch(() => {});      // the rule books of the artefact handed over (skills/catalog.js)
+  const choose = (key) => { st.target = valid(key); takeSkills(); try { history.replaceState(null, "", `#/eco/${encodeURIComponent(st.target)}${st.from ? `/${encodeURIComponent(st.from)}` : ""}`); } catch (e) { /* a page without history */ } draw(); };
+  const screen = () => { const m = st.from && app.modules.get(st.from); return m ? m.label : { part: "Pièces", assembly: "Assemblage", board: "PCBA", project: "Projet" }[st.target.split(":")[0]] || "Projet"; };
+  const request = () => ({ target: { key: st.target, label: labelOf(store.project, st.target) }, screen: screen(), ask: memo.ask, keep: memo.keep, done: memo.done, questions: memo.questions, rulebook: st.rulebook, language: st.language, skills: st.trades });      // the exchange package (core/exchange.js) : the whole product at the source
+  const rule = (label, fn) => store.commit(`Cadre : ${label}`, fn);
+
+  function drawLeft(p, map) {
+    clear(left);
+    const pkg = buildPackage(request());      // the exchange package as it would leave now : what the section lists is what the .zip holds
+    const impact = st.target === "project" ? [] : ecoImpact(map, st.target);
+    /* what is handed to the AI is chosen right under the line « où suis-je » and its « Tour », as on every screen (JP, 29 novembre 2026) */
+    left.append(el("div", { class: "side-head" }, el("h2", null, "Écosystème")),
+      el("div", { class: "side-actions", "data-artefact-pick": "eco" },
+        pickList({ label: "Ce que l'on confie à l'IA", value: st.target, groups: targetGroups(p), onPick: (id) => choose(id) }),
+        el("small", { class: "muted", style: { display: "block", marginTop: ".25rem" } }, `Ce que l'on confie à l'IA — demande faite depuis l'écran « ${screen()} ». `, impact.length ? `${impact.length} artéfact${impact.length > 1 ? "s dépendent" : " dépend"} de ce qui est confié : la carte les entoure, la consigne les nomme.` : "Rien n'en dépend, ou c'est tout le projet.")),
+      el("div", { class: "side-actions" }, el("div", { class: "side-actions-row" }, ...packageButtons(request), btn("Rapporter un paquet", () => importDialog(), { icon: "upload", cls: "exchange-back", tip: "Le paquet revient d'une IA, d'un expert ou d'un autre outil : comparé en trois voies, appliqué en une étape annulable" }),
+        btn("Consigne", async () => toast((await copyText(pkg.files.find((f) => f.name === "consigne.md").text)) ? "Consigne copiée : collez-la dans votre assistant, avec le paquet." : "Copie impossible : ouvrez consigne.md dans la liste du paquet.", "success", 5000), { icon: "copy", tip: "Copier la consigne seule" }))));
+    const body = el("div", { class: "side-scroll" }); left.append(body);
+    const area = (key, label, ph) => field(label, el("textarea", { rows: "2", placeholder: ph, [`data-eco-${key}`]: "", onInput: (e) => { memo[key] = e.target.value; } }, memo[key]));
+    body.append(el("div", { class: "side-section", "data-fold-note": memo.ask.trim() ? "écrite" : "à écrire" }, el("h3", null, "L'entrevue"),
+      el("p", { class: "muted small" }, "Comme on confierait une tâche à un technicien. La dictée du système tape dans ces champs ; l'outil n'appelle aucune IA."),
+      area("ask", "Ce que je veux", "« alléger la base de 10 % », « passer la carte à 2 A »…"), area("keep", "Ce qui ne doit pas bouger", "« les quatre trous de fixation », « le connecteur J2 »…"),
+      area("done", "Comment je saurai que c'est réussi", "« la masse baisse, le DFx reste vert, les accouplements tiennent »…"),
+      el("label", { class: "check" }, el("input", { type: "checkbox", checked: memo.questions, "data-eco-questions": "", onChange: (e) => { memo.questions = e.target.checked; } }), " « Pose-moi tes questions d'abord, une à la fois »")));
+    body.append(el("div", { class: "side-section", "data-fold-note": `${map.edges.length} liens` }, el("h3", null, "Les liens"),
+      el("ul", { class: "eco-legend" }, Object.entries(EDGE_KINDS).map(([k, e]) => { const n = map.edges.filter((x) => x.kind === k).length; return n ? el("li", null, onOff(memo.show[k] !== false, (on) => { memo.show[k] = on; draw(); }, `Liens « ${e.fr} »`), el("i", { style: `background:${e.color}` }), el("b", null, e.fr), ` ${n} — `, el("span", { class: "muted" }, e.why)) : null; }))));
+    body.append(packageSection(pkg));
+    const g = ecoGuide(p, { key: st.target }); body.append(el("div", { class: "side-section", "data-fold-note": g.length ? `${g.length}` : "rien" }, el("h3", null, "À régler — le guide"), guideBox(g)));
+  }
+  function drawRight(p) {
+    clear(right);
+    right.append(el("div", { class: "side-head" }, el("h2", null, "Le cadre")));
+    const body = el("div", { class: "side-scroll" }); right.append(body);
+    const R = rulesOf(p), input = el("input", { type: "text", placeholder: "Une règle du projet, en une phrase", "data-eco-new": "", maxlength: "400", onKeydown: (e) => { if (e.key === "Enter" && e.target.value.trim()) { const t = e.target.value; rule("règle ajoutée", (x) => addRule(x, t)); } } });
+    body.append(el("div", { class: "side-section", "data-fold-note": `${R.filter((r) => r.on !== false).length} sur ${R.length}` }, el("h3", null, "Règles du projet"),
+      el("p", { class: "muted small" }, "Ce que le projet impose, et que l'outil ne sait pas vérifier. Une règle à Off est gardée mais ne part pas ; une copie naît à Off, pour comparer."),
+      el("ul", { class: "eco-rules" }, R.map((r) => el("li", { class: r.on === false ? "off" : "" }, onOff(r.on !== false, (on) => rule(`${r.id} ${on ? "On" : "Off"}`, (x) => setRule(x, r.id, { on })), r.id),
+        el("input", { type: "text", value: r.text, "data-eco-rule": r.id, maxlength: "400", "aria-label": `Règle ${r.id}`, onChange: (e) => rule(`${r.id} réécrite`, (x) => setRule(x, r.id, { text: e.target.value })) }),
+        btn("", () => rule(`${r.id} copiée`, (x) => copyRule(x, r.id)), { small: true, icon: "copy", tip: "Copier — la copie naît à Off" }), btn("", () => rule(`${r.id} retirée`, (x) => removeRule(x, r.id)), { small: true, icon: "trash", tip: "Retirer la règle" })))),
+      el("div", { class: "eco-add" }, input, btn("Ajouter", () => { if (input.value.trim()) { const t = input.value; rule("règle ajoutée", (x) => addRule(x, t)); } }, { small: true, icon: "plus" }))));
+    const frame = ecoFrame(p, st.rulebook).filter((s) => s.id !== "project");
+    body.append(el("div", { class: "side-section", "data-fold-note": `${frame.length} groupes` }, el("h3", null, "Ce que l'outil vérifie"),
+      el("p", { class: "muted small" }, "Les règles qui partent dans cadre.md : le DFx des procédés que le produit emploie, les interfaces, l'isolation, les unités, les jalons MVP — chacune avec son niveau de vérification."),
+      ...frame.map((s) => el("details", { class: "eco-frame" }, el("summary", null, el("b", null, s.title), " ", badge(HOW[s.how] || s.how || "—", s.how === "read" ? "ok" : s.how === "typed" ? "warn" : "neutral"), el("span", { class: "muted small" }, ` ${s.lines.length}`)),
+        el("ul", null, s.lines.map((l) => el("li", null, l)))))));
+  }
+  function draw() {
+    const p = store.project; if (!p) return;
+    const map = ecoMap(p);
+    mapView.draw(map, st.target, memo.show); drawLeft(p, map); drawRight(p);
+    setGuide(ecoGuide(p, { key: st.target }));
+  }
+  const off = store.on("change", (e) => { if (!e || !e.history) draw(); });
+  draw();
+  /* the rules of the tool and the language of a part are loaded once, then the package carries them */
+  Promise.all([import("../analysis/dfx_api.js").then((m) => m.rulebook()).catch(() => []), import("../cad/language_doc.js").then((m) => m.LANGUAGE_REFERENCE).catch(() => "")])
+    .then(([book, lang]) => { st.rulebook = book || []; st.language = lang || ""; if (main.isConnected) draw(); });
+  takeSkills(); packageSkills(store.project).then((l) => { st.trades = l; if (main.isConnected) draw(); });      // the skills of the project's trades, for the instruction of the package
+  return () => { off(); mapView.destroy(); };
+}
+
+registerModule({ key: "eco", label: "Écosystème", icon: "ecosystem", tip: "Tout le produit pour une IA : ce qui dépend de quoi, les vérifications, le cadre, la demande", render });

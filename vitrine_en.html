@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>DynamiteOrbit.ai — from intent to part, from part to system</title>
+  <meta name="description" content="DynamiteOrbit.ai by DynamiteAgile™: mechatronic design rethought from the design intent, brick by brick, in open source (MIT).">
+  <meta property="og:title" content="DynamiteOrbit.ai by DynamiteAgile™">
+  <meta property="og:description" content="From intent to part, from part to system — mechatronic design, reinvented and open.">
+  <meta property="og:image" content="img/og.png">
+  <link rel="alternate" hreflang="fr" href="https://dynamiteorbit.ca/vitrine.html">
+  <link rel="alternate" hreflang="en" href="https://dynamiteorbit.ca/vitrine_en.html">
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="stylesheet" href="css/vitrine.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="vitrine_en.html"><img src="img/logo/wordmark.svg" alt="DynamiteOrbit.ai" width="318" height="48"></a>
+  <p class="lang" role="group" aria-label="Langue · Language"><a href="vitrine.html" lang="fr" hreflang="fr">Français</a><b aria-current="true" lang="en">English</b></p>
+  <nav aria-label="Main links">
+    <a href="#film">Video</a><a href="#briques">Bricks</a><a href="#sorties">Outputs</a><a href="#ouvert">Open source</a><a href="#themes">Themes</a>
+    <a class="btn btn-primary" href="index.html">Open the demo</a>
+    <a class="btn btn-primary gh" href="https://github.com/jpdesbiens11/DynamiteOrbit.ai" rel="noopener">GitHub</a>
+  </nav>
+</header>
+
+<main>
+<section class="status" aria-label="Project status">
+  <p><strong>In development.</strong> The video is open to all; the demo is by invitation, and its screens are in French for now. Feedback welcome.</p>
+</section>
+
+<section class="hero">
+  <div>
+    <p class="kicker">Open source · MIT · in your browser</p>
+    <h1>From intent to part, from part to system — <mark>mechatronic design, reinvented and open.</mark></h1>
+    <p class="lead">DynamiteOrbit.ai starts from what you <strong>want to achieve</strong> — the interfaces to respect, the material, the raw stock and
+      the process — then makes the part like a craftsman at a bench, helped by AI. Each step is a simple brick, verifiable and reusable.</p>
+    <p class="cta">
+      <a class="btn btn-primary" href="#film">Watch the video</a>
+      <a class="btn" href="index.html">Open the demo</a>
+      <a class="btn btn-primary gh" href="https://github.com/jpdesbiens11/DynamiteOrbit.ai" rel="noopener">GitHub</a>
+      <a class="btn" href="https://github.com/jpdesbiens11/DynamiteOrbit.ai/tree/main/docs" rel="noopener">Documentation (in French)</a>
+    </p>
+  </div>
+  <img class="hero-art" src="img/marketing/fusee.png" alt="The example rocket, as drawn by the tool's Assembly module: the nozzle, the fins and part of the hull" width="738" height="767">
+</section>
+
+<section id="film" class="film">
+  <h2>The platform in 2 min 50</h2>
+  <p class="intro"><mark>We build the rocket in flight.</mark> From the need to the order package, on the tool's real screens (the screens themselves are in French).
+    A voice tells the story; the subtitles stay on screen, in English, in French or both.</p>
+  <video controls playsinline preload="none" poster="video/dynamiteorbit_en.jpg" width="1280" height="720">
+    <source src="video/dynamiteorbit_en.mp4" type="video/mp4">
+    <track kind="subtitles" srclang="fr" label="Français" src="video/dynamiteorbit_fr.vtt">
+    <track kind="subtitles" srclang="en" label="English" src="video/dynamiteorbit_en.vtt" default>
+    Your browser cannot play this video: <a href="video/dynamiteorbit_en.mp4">download it</a>.
+  </video>
+  <div class="subs" role="radiogroup" aria-label="Subtitles" hidden><span>Subtitles</span>
+    <label><input type="radio" name="subs-en" value="fr"> Français</label>
+    <label><input type="radio" name="subs-en" value="en" checked> English</label>
+    <label><input type="radio" name="subs-en" value="both"> Both</label>
+    <label><input type="radio" name="subs-en" value="off"> None</label>
+  </div>
+  <details class="said">
+    <summary>The narration, as text</summary>
+    <ol>
+      <li>Before the first sketch, there is always a question.</li>
+      <li>What is this part for? You already know.</li>
+      <li>But you must repeat it. To the modeller, the solver, the drawing. Every time.</li>
+      <li>What if you only had to say it once?</li>
+      <li>DynamiteOrbit.ai: the tool that remembers why.</li>
+      <li>Here, you do not start by drawing. You let the part speak.</li>
+      <li>I bolt on here. I take a shaft. I let a cable through.</li>
+      <li>And the tool proposes a shape, a stock size, and the steps to make it.</li>
+      <li>Then you tune it. A dimension climbs, and the housing stretches as you watch.</li>
+      <li>A wall too thin? A hole no standard drill can make?</li>
+      <li>The tool sees it before the shop does, and offers the fix.</li>
+      <li>And when you need several? A longer one. Another, without its window.</li>
+      <li>The same part, under another name. Its drawings, files and order follow.</li>
+      <li>No part lives alone. Each one already knows where it attaches.</li>
+      <li>Bring them together: they find their place, with no one showing them.</li>
+      <li>Change one, and the others follow. If two collide, you are told.</li>
+      <li>A product goes together by modules: each sets in as one block.</li>
+      <li>Electronics do not live elsewhere. The board is designed in the same project as its housing.</li>
+      <li>And the day it goes to fabrication, its files are ready.</li>
+      <li>Will it run hot? Will it hold? First, a calculation you can redo in pencil.</li>
+      <li>Then the simulation. When the two answers disagree, the tool says so.</li>
+      <li>Between two live conductors, it measures the shortest path. Everywhere.</li>
+      <li>Meanwhile, the drawing has drawn itself. The part changes? So does the drawing.</li>
+      <li>At the review, everyone looks at the same part, in the same place.</li>
+      <li>And on ordering day, everything fits in a single package.</li>
+      <li>And artificial intelligence? Hand it the file, as you would a brilliant new hire.</li>
+      <li>It proposes. You read. And nothing changes without your say-so.</li>
+      <li>The code is open to all. And your work is never locked in.</li>
+      <li>A part begins with a question.</li>
+      <li>Here is the tool that remembers the answer: DynamiteOrbit.ai.</li>
+    </ol>
+  </details>
+</section>
+
+<section id="artisan">
+  <h2>The idea: design like a craftsman</h2>
+  <p class="intro">A craftsman does not start with a 2D sketch: they look at what the part must <em>do</em> and what it must
+    <em>connect to</em>, choose the raw stock, then remove, bend or add material. The tool follows the same path.</p>
+  <ol class="path">
+    <li><img src="img/bricks/b0.svg" alt="" width="56" height="56"><h3>1 · Intent</h3><p>Say it in one sentence: function, loads, voltage, environment, quantity.</p></li>
+    <li><img src="img/bricks/b1.svg" alt="" width="56" height="56"><h3>2 · Interfaces</h3><p>What the part touches: mating faces, holes, connectors, envelopes to respect.</p></li>
+    <li><img src="img/bricks/b2.svg" alt="" width="56" height="56"><h3>3 · Material &amp; process</h3><p>Bar, plate, sheet or tube; sawing, milling, bending, 3D printing — and their rules.</p></li>
+    <li><img src="img/bricks/b3.svg" alt="" width="56" height="56"><h3>4 · Part</h3><p>The Workshop starts from the raw stock and adds operations one by one; the manufacturing sequence is the model.</p></li>
+  </ol>
+</section>
+
+<section id="briques">
+  <h2>Brick by brick</h2>
+  <p class="intro">Ten bricks, each useful alone, each tested, each replaceable. The “spirit” is a source of method, never a portrait.</p>
+  <ol class="ladder" start="0">
+    <li class="hl-yellow"><img src="img/bricks/b0.svg" alt="" width="48" height="48"><div><h3>B0 · Intent</h3><p>The need, written before the geometry.</p><p class="esprit">Spirit: Leonardo da Vinci's notebooks.</p></div></li>
+    <li class="hl-violet"><img src="img/bricks/b1.svg" alt="" width="48" height="48"><div><h3>B1 · Interfaces</h3><p>Frames and faces that mate without ambiguity.</p><p class="esprit">Spirit: Euler, joints and reference frames.</p></div></li>
+    <li class="hl-teal"><img src="img/bricks/b2.svg" alt="" width="48" height="48"><div><h3>B2 · Material &amp; process</h3><p>The raw stock and the sequence decide the shape.</p><p class="esprit">Spirit: Archimedes, matter weighed and measured.</p></div></li>
+    <li class="hl-blue"><img src="img/bricks/b3.svg" alt="" width="48" height="48"><div><h3>B3 · Part (Workshop)</h3><p>The part is made on screen, operation by operation.</p><p class="esprit">Spirit: the Wright brothers' shop, try then correct.</p></div></li>
+    <li class="hl-cyan"><img src="img/bricks/b4.svg" alt="" width="48" height="48"><div><h3>B4 · Artifacts</h3><p>STEP, DXF, STL, PDF, FeatureScript: open files.</p><p class="esprit">Spirit: Ada Lovelace, the program as an object.</p></div></li>
+    <li class="hl-green"><img src="img/bricks/b5.svg" alt="" width="48" height="48"><div><h3>B5 · Physics</h3><p>Simple analytical models, readable and checkable by hand.</p><p class="esprit">Spirit: Bernoulli and Euler, the beam in one line.</p></div></li>
+    <li class="hl-orange"><img src="img/bricks/b6.svg" alt="" width="48" height="48"><div><h3>B6 · Assembly</h3><p>Interfaces become joints; collisions become visible.</p><p class="esprit">Spirit: Gustave Eiffel, the structure conceived in parts.</p></div></li>
+    <li class="hl-red"><img src="img/bricks/b7.svg" alt="" width="48" height="48"><div><h3>B7 · Insulation &amp; DFx</h3><p>Creepage, clearance and manufacturing rules, measured on the 3D model.</p><p class="esprit">Spirit: Nikola Tesla, respect for high voltage.</p></div></li>
+    <li class="hl-pink"><img src="img/bricks/b8.svg" alt="" width="48" height="48"><div><h3>B8 · Drawings &amp; report</h3><p>Dimensioned views and a report you can sign.</p><p class="esprit">Spirit: Gaspard Monge, descriptive geometry.</p></div></li>
+    <li class="hl-blue"><img src="img/bricks/b9.svg" alt="" width="48" height="48"><div><h3>B9 · Open exchange</h3><p>Onshape, Google Drive: your data gets out, with no lock-in.</p><p class="esprit">Spirit: Diderot and d'Alembert's Encyclopédie.</p></div></li>
+  </ol>
+</section>
+
+<section id="sorties">
+  <h2>What comes out</h2>
+  <p class="intro">Nothing proprietary: every artifact opens elsewhere, can be reviewed and put under version control.</p>
+  <ul class="outputs">
+    <li><b>STEP</b><span>the exact solid, for any CAD software</span></li>
+    <li><b>DXF</b><span>flat patterns and profiles for laser or waterjet cutting</span></li>
+    <li><b>STL</b><span>the mesh for 3D printing</span></li>
+    <li><b>PDF</b><span>dimensioned drawings and the design report</span></li>
+    <li><b>FeatureScript</b><span>the parametric part, replayed in Onshape</span></li>
+    <li><b>Google Drive</b><span>the project folder, shared with the team</span></li>
+  </ul>
+</section>
+
+<section id="physique" class="split">
+  <img src="img/marks/physique.svg" alt="" width="240" height="186">
+  <div>
+    <h2>Simple physics: 80% of the answer</h2>
+    <p>Before meshing and hours of computation, a beam, a spring, a thermal resistance or a voltage drop already gives the
+      order of magnitude. DynamiteOrbit.ai shows these analytical models next to the part, with their assumptions and limits:
+      you know <strong>why</strong> a section holds, and when to bring out the heavy tools for the remaining 20%.</p>
+  </div>
+</section>
+
+<section id="ouvert" class="split">
+  <div>
+    <h2>Open source, on the “Linux model”</h2>
+    <p>The core is released under the <strong>MIT</strong> licence: read it, run it offline, modify it, integrate it. As with Linux, the
+      value comes from a common kernel maintained together — the bricks — and from what each person builds around it: component
+      libraries, trade rules, connectors. DynamiteAgile™ maintains the project and uses it for its own products.</p>
+    <p>No tracker, and no external resource until you sign in with Google: the application runs in the browser, and your parts stay with you.</p>
+  </div>
+  <img src="img/logo/stacked.svg" alt="DynamiteOrbit.ai" width="300" height="150">
+</section>
+
+<section id="themes">
+  <h2>Four themes, one interface</h2>
+  <p class="intro">The same tool for the design office, the hangar and the control room. A theme changes only colour, shape and lettering tokens.</p>
+  <ul class="themes">
+    <li class="th th-carnet"><h3>Le.Carnet</h3><p>The engineer's notebook: paper, graphite, highlighters.</p><span class="chips"><i></i><i></i><i></i><i></i><i></i></span></li>
+    <li class="th th-mecanique"><h3>Mechanical</h3><p>The design office: tracing paper, ISO blue, fine lines, dimensions.</p><span class="chips"><i></i><i></i><i></i><i></i><i></i></span></li>
+    <li class="th th-aero"><h3>Aero</h3><p>The hangar: aluminium, rivets, signal orange, sky blue.</p><span class="chips"><i></i><i></i><i></i><i></i><i></i></span></li>
+    <li class="th th-spatial"><h3>Space</h3><p>The control room at night: telemetry amber and cyan.</p><span class="chips"><i></i><i></i><i></i><i></i><i></i></span></li>
+  </ul>
+</section>
+
+<section id="collaborer" class="call">
+  <h2>Looking for collaborators</h2>
+  <p>Mechanical and electronics people, developers, teachers: is a brick missing? A manufacturing rule, a material, a simple
+    physical model, an export? Open an issue, propose a pull request, or just come and break the demo and tell us where.</p>
+  <p class="cta">
+    <a class="btn btn-primary" href="https://github.com/jpdesbiens11/DynamiteOrbit.ai" rel="noopener">Contribute on GitHub</a>
+    <a class="btn" href="https://github.com/jpdesbiens11/DynamiteOrbit.ai/blob/main/docs/GUIDE_COLLABORATEURS.md" rel="noopener">Contributor guide (in French)</a>
+    <a class="btn" href="index.html">Try the demo</a>
+  </p>
+</section>
+
+</main>
+
+<footer>
+  <img src="img/logo/mark.svg" alt="" width="36" height="36">
+  <p>DynamiteOrbit.ai by DynamiteAgile™ — free software under the MIT licence. Static page, no external resource, no tracker; a single in-house script, for the video subtitles.</p>
+</footer>
+<script type="module" src="js/vitrine.js"></script>
+</body>
+</html>
