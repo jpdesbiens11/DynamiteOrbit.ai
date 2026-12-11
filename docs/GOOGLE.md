@@ -13,17 +13,15 @@ s'ouvre directement et enregistre les projets sur le disque.
 
 ## 1. L'identifiant client OAuth
 
-**Ce qui est en place.** `web/js/config.js` contient l'identifiant client du projet Google Cloud du propriétaire,
-le même que celui de SuperChef.ai. Les deux applications sont servies depuis la même origine,
-`https://jpdesbiens11.github.io`, déjà déclarée pour cet identifiant : la connexion fonctionne donc sans rien
-changer dans la console Google. Conséquences à connaître :
+**Ce qui est en place.** `web/js/config.js` contient l'identifiant client propre à DynamiteOrbit.ai, créé le
+11 décembre 2026 dans le projet Google Cloud « DynamiteOrbit », pour l'origine `https://dynamiteorbit.ca`. Il remplace
+celui que l'application partageait avec SuperChef.ai. Conséquences à connaître :
 
-- l'écran de consentement de Google affiche le **nom de ce projet-là** ;
+- les projets créés avec l'ancien identifiant restent dans le Drive de leur propriétaire, mais l'application ne les voit
+  plus : les rouvrir depuis leur fichier `.project.dwiz` (« Rouvrir un projet mis de côté… ») ;
 - tant que l'écran de consentement est en mode **« Test »**, seuls les **utilisateurs test** de ce projet peuvent se
   connecter : ajoutez-y l'adresse Gmail de chaque collaborateur (Google Cloud → API et services → Écran de
   consentement OAuth → Utilisateurs test). C'est la vraie barrière d'accès ;
-- la portée `drive.file` est attachée à l'identifiant : techniquement, les deux applications peuvent voir les
-  fichiers l'une de l'autre. En pratique chacune ne cherche que les siens (étiquette `dw` pour DynamiteOrbit.ai).
 
 Cet identifiant est **public par nature** : il ne fonctionne que depuis les origines déclarées. Il n'y a aucun
 secret client dans cette application.
