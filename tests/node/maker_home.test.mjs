@@ -30,7 +30,7 @@ test("what the tool does not promise, and the adult who holds the account of a y
 });
 
 test("the welcome portal stays at #/home in both modes ; the home of the Concepteur is kept", () => {
-  assert.match(LINKS.home, /#\/home$/);
+  assert.equal(LINKS.home, "https://dynamiteorbit.ca/", "the code QR opens the showcase page, on the domain");
   const home = read("web/js/modules/home.js");
   assert.match(home, /currentMode\(\) === "maker"\) \{ makerHome\(page/); assert.match(home, /registerModule\(\{ key: "home"/);
   assert.match(home, /De l'", el\("mark", null, "intention"\)/, "the hero of the Concepteur is still there");
