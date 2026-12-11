@@ -24,7 +24,7 @@ test("processes : each one its trade name, its gloss, what it is, the smallest t
 
 test("the picture : the mark in its colours, the legends ON / OFF / ERROR / STBY, four clear windows — at scale", () => {
   const svg = markingSvg(tidyMarking(brandMarking("M1")));
-  for (const c of [LOGO.blue, LOGO.yellow, LOGO.orange]) assert.ok(svg.includes(c), `the mark in its colour ${c}`);
+  for (const c of [LOGO.blue, LOGO.yellow, LOGO.ink]) assert.ok(svg.includes(c), `the mark in its colour ${c}`);
   assert.match(svg, /width="60mm" height="18mm"/);
   const o = markingSvg(tidyMarking(ledOverlay("M2")));
   for (const w of ["ON", "OFF", "ERROR", "STBY"]) assert.ok(o.includes(`>${w}<`), w);

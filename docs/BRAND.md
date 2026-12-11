@@ -9,30 +9,30 @@ On ne retouche jamais un SVG à la main. Aucune ressource externe : ni police we
 
 ![Planche du logo](img/brand/logo-sheet.png)
 
-## 1. Le logo : le carré jaune et la fusée en ébauche
+## 1. Le logo : le carré jaune et la rampe de lancement
 
 Le 11 décembre 2026, JP a choisi par menu, entre plusieurs ébauches dessinées : **le symbole devient un carré, comme celui de
-DynamiteAgile**, et le compas part (« je n'aime pas le compas »). Dedans, **la fusée à 45° sur sa trajectoire, dessinée en ébauche —
-seul son feu est réel** : « on bâtit la fusée en plein vol », le slogan. Le nom s'écrit comme DynamiteAgile écrit le sien : **Dynamite
-en noir, Orbit en bleu, .ai en vert-bleu** (JP : « pour une considération marketing de look »).
+DynamiteAgile**, et le compas part (« je n'aime pas le compas »). Dedans, **la rampe de lancement, vide** — prête à recevoir une fusée
+qui part ou qui revient (« revient à la rampe de lancement simple du début sans fusée »). Le nom s'écrit comme DynamiteAgile écrit le
+sien : **Dynamite en noir, Orbit en bleu, .ai en vert-bleu** (JP : « pour une considération marketing de look »).
 
 | Piste | Idée | Verdict |
 |---|---|---|
-| **Fusée en ébauche, trajectoire c** (v0.379.0) | Le carré jaune ; la fusée à 45° en traits de construction, deux axes bleus fins, le feu orange plein ; huit points bleus de trajectoire, remontés pour ne pas toucher la fusée. | **Retenue par JP**, le 11 décembre 2026. |
-| Fusée à moitié bâtie, gros plans du bas (tuyère, aileron) | Le bas fini, le nez en ébauche ; ou seulement le bas, coupé par le cadre. | Proposées : les gros plans ressemblaient à un crayon-feutre. |
-| Pas de tir, aire d'atterrissage, fusée cerclée de son orbite | Une base vide prête à recevoir la fusée ; la tour et la fusée allumée ; un anneau bleu autour. | Proposées ; la tour « au pire ». |
-| L3. Le compas et la fusée sur sa trajectoire (v0.178.0) | Le compas trace l'orbite, la fusée le quitte. | Remplacée en v0.379.0. |
-| C. L'éclair mis en orbite (v0.177.0) ; A. Compas-chapeau (avant) | — | Remplacées. |
+| **Rampe de lancement, vide** (v0.379.0) | Le carré jaune ; la tour à treillis et son bras, le tablier, la table de lancement, cinq points bleus dessous. | **Retenue par JP**, le 11 décembre 2026. |
+| Fusée à 45° en ébauche, seul le feu réel ; gros plans du bas | « On bâtit la fusée en plein vol ». | Dessinées, puis écartées par JP : « c'est laid ». |
+| Aire d'atterrissage ; le compas en pas de tir ; fusée cerclée de son orbite | — | Proposées, non retenues. |
+| L3. Le compas et la fusée sur sa trajectoire (v0.178.0) ; C. L'éclair mis en orbite (v0.177.0) ; A. Compas-chapeau | — | Remplacées. |
+
+La combinaison « symbole + fusée à côté » reste une idée pour le marketing seulement (JP) ; elle n'est pas dessinée.
 
 ### Construction (grille de 64, module 8)
 
 ![Construction](../web/img/logo/construction.svg)
 
 - **Carré** : de 6 à 58, rayon 8, trait d'encre `#26323f` de 4, rempli de jaune `#ffd23f` — le carré de DynamiteAgile.
-- **Trajectoire** : huit points bleus `#0c66e4` de rayon 1,7, espacés de 6 le long de la courbe M12 40 Q14 16 44 12.
-- **Fusée** : la figure de l'ancien symbole (nez en haut, corps M34 14 C39,5 18 40,8 26 38,8 39 H29,2 C27,2 26 28,5 18 34 14, hublot,
-  deux ailerons) tournée de 45° autour de (34 ; 32) puis déplacée de (3 ; 4) ; **en ébauche** — traits en tirets (2,2 / 1,8) de 1,8,
-  deux axes bleus de 0,8 ; **le feu seul est plein**, orange `#ff8f4a`, son cœur `#fff3c4`.
+- **Rampe** : le tablier de (14 ; 46) à (50 ; 46), trait de 4 ; la tour, deux montants x = 20 et x = 28 de 46 à 18, le treillis en
+  croix et le bras à y = 24 ; la table de lancement de 36 à 46, haute de 4 ; traits de 2,6, bouts ronds.
+- **Points** : cinq points bleus `#0c66e4` de rayon 1,3 à y = 52, de x = 33 à 53 tous les 5.
 - Les nombres sont ceux de `LOGO` (`web/js/core/brand.js`), repris tels quels par `tools/sketch_logo.py` : un essai tient
   `web/img/logo/mark.svg` égal à `logoSvg()`. Le PDF, la page, l'étiquette et la signature d'une photo dessinent la même liste de
   formes (`logoShapes`).
@@ -40,8 +40,7 @@ en noir, Orbit en bleu, .ai en vert-bleu** (JP : « pour une considération mark
   dynamiteagile.ca, qui écrit « Dynamite » en orange `#e0602f` : à aligner le jour où DynamiteAgile change le sien. Dans la barre du
   haut : `.brand-name` ; le thème Spatial les éclaircit (`--brand-dynamite`, `--brand-orbit`, `--brand-ai`).
 - **Zone de protection** : un module (8 unités) tout autour — le cadre en tirets de la figure.
-- **Tailles minimales** : symbole 32 px pour lire l'ébauche ; à 16 px (l'onglet du navigateur) on lit le carré, la trajectoire et le
-  feu ; logotype horizontal 24 px de haut.
+- **Tailles minimales** : symbole 16 px ; logotype horizontal 24 px de haut.
 - **Lettrage** : « DynamiteOrbit.ai » et « by DynamiteAgile™ » sont tracés en lettrage technique à trait unique (hauteur de capitale 10,
   hauteur d'x 7, panses de rayon 3,5 — `GLYPHS` dans `tools/sketch_logo.py`) : pas de police, donc le même rendu partout.
 
@@ -49,7 +48,7 @@ en noir, Orbit en bleu, .ai en vert-bleu** (JP : « pour une considération mark
 
 | Fichier | Usage |
 |---|---|
-| `web/img/logo/mark.svg` (= `web/img/brand.svg`) | Symbole en couleur : carré jaune `#ffd23f` au trait `#26323f`, trajectoire bleue `#0c66e4`, fusée en ébauche, feu `#ff8f4a`. |
+| `web/img/logo/mark.svg` (= `web/img/brand.svg`) | Symbole en couleur : carré jaune `#ffd23f` au trait `#26323f`, la rampe à l'encre, points bleus `#0c66e4`. |
 | `web/img/logo/mark-mono.svg` | Symbole en `currentColor` : gravure, tampon, fonds colorés ou sombres. |
 | `web/img/logo/wordmark.svg`, `stacked.svg` | Logotype horizontal et empilé. |
 | `web/img/favicon.svg` | Le symbole même : son carré se lit sur les onglets clairs et sombres. |
@@ -59,7 +58,7 @@ en noir, Orbit en bleu, .ai en vert-bleu** (JP : « pour une considération mark
 ### À faire / à ne pas faire
 
 - **Oui** : symbole seul dès que la place manque ; version mono sur toute couleur ; carré à la couleur d'accent de la brique.
-- **Non** : déformer, incliner, ombrer ou détourer le symbole ; « finir » la fusée (l'ébauche est le message) ; remplacer le lettrage par une police ;
+- **Non** : déformer, incliner, ombrer ou détourer le symbole ; poser une fusée sur la rampe du symbole (la combinaison est pour le marketing seulement) ; remplacer le lettrage par une police ;
   placer le symbole couleur sur un fond sombre (prendre `mark-mono` ou `i-logo`) ; ajouter un visage, un personnage ou un portrait ;
   rapprocher un autre logo dans la zone de protection ; écrire le nom du produit avec le nom d'une personne.
 

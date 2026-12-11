@@ -20,25 +20,21 @@ export function stampLine(when = new Date(), version = "") {
 }
 
 /* ---------- the mark as a vector (64 × 64, the figure of docs/BRAND.md) : the yellow square of the DynamiteAgile family, and in it
-   the rocket at 45° on its dotted trajectory — drawn as a sketch, in construction lines, only its flame real : « on bâtit la fusée
-   en plein vol » (JP, 11 décembre 2026, by menu). One list of shapes : the PDF, the page, the label, the photo and the files of
+   the launch pad, empty — its tower, its table, ready for a rocket that takes off or lands (JP, 11 décembre 2026, by menu : « la
+   rampe de lancement simple… sans fusée »). One list of shapes : the PDF, the page, the label, the photo and the files of
    web/img/logo (tools/sketch_logo.py writes the same numbers ; a test holds them equal). ---------- */
-export const LOGO = { size: 64, ink: "#26323f", blue: "#0c66e4", yellow: "#ffd23f", orange: "#ff8f4a", core: "#fff3c4",
+export const LOGO = { size: 64, ink: "#26323f", blue: "#0c66e4", yellow: "#ffd23f",
   word: { dynamite: "#15191e", orbit: "#0c66e4", ai: "#0e8a8a" },      // the name : Dynamite black, Orbit blue, .ai the teal of « Agile » on dynamiteagile.ca
   tile: [[50, 6], [53.06, 6.61], [55.66, 8.34], [57.39, 10.94], [58, 14], [58, 50], [57.39, 53.06], [55.66, 55.66], [53.06, 57.39], [50, 58], [14, 58], [10.94, 57.39], [8.34, 55.66], [6.61, 53.06], [6, 50], [6, 14], [6.61, 10.94], [8.34, 8.34], [10.94, 6.61], [14, 6]],
-  dots: [[12, 40], [13, 34.09], [15.13, 28.49], [18.48, 23.53], [22.89, 19.49], [28.05, 16.42], [33.62, 14.24], [39.43, 12.76]], dotR: 1.7,
-  sketch: [[[49.73, 23.27], [49.85, 25.79], [49.44, 28.3], [48.47, 30.84], [46.96, 33.41], [44.9, 36.03], [42.3, 38.71], [39.15, 41.48], [35.44, 44.34], [28.66, 37.56], [31.52, 33.85], [34.29, 30.7], [36.97, 28.1], [39.59, 26.04], [42.16, 24.53], [44.7, 23.56], [47.21, 23.15]], [[44.07, 33.17], [42.73, 33.95], [41.17, 33.95], [39.83, 33.17], [39.05, 31.83], [39.05, 30.27], [39.83, 28.93], [41.17, 28.15], [42.73, 28.15], [44.07, 28.93], [44.85, 30.27], [44.85, 31.83]], [[33.82, 32.82], [23.21, 34.94], [28.87, 37.77]], [[40.18, 39.18], [38.06, 49.79], [35.23, 44.13]]],
-  dash: [2.2, 1.8], axes: [[[53.97, 19.03], [28.51, 44.49]], [[32.05, 28.22], [44.78, 40.95]]],
-  flame: [[29.65, 38.55], [23.56, 49.44], [34.45, 43.35]], flameCore: [[30.35, 40.67], [27.1, 45.9], [32.33, 42.65]] };
+  lines: [[[[14, 46], [50, 46]], 4], [[[20, 46], [20, 18]], 2.6], [[[28, 46], [28, 18]], 2.6], [[[20, 18], [28, 18]], 2.6], [[[20, 25], [28, 32]], 2.6], [[[28, 25], [20, 32]], 2.6], [[[20, 32], [28, 39]], 2.6], [[[28, 32], [20, 39]], 2.6], [[[28, 24], [34, 24]], 2.6], [[[36, 46], [36, 42], [46, 42], [46, 46]], 2.6]],
+  dots: [[33, 52], [38, 52], [43, 52], [48, 52], [53, 52]], dotR: 1.3 };
 const nf = (v) => String(+v.toFixed(2));
 /** The shapes of the mark, in drawing order, on its 64 grid : { kind: "line" | "dot" | "area", … }. `ink` writes the outlines and
-    the sketch (light on a dark ground). A line may be closed and dashed. */
+    the pad (light on a dark ground). */
 export function logoShapes(ink = LOGO.ink) {
   return [{ kind: "area", pts: LOGO.tile, fill: LOGO.yellow, edge: ink, w: 4 },
-    ...LOGO.dots.map((c) => ({ kind: "dot", c, r: LOGO.dotR, fill: LOGO.blue })),
-    ...LOGO.axes.map((pts) => ({ kind: "line", pts, color: LOGO.blue, w: 0.8 })),
-    ...LOGO.sketch.map((pts) => ({ kind: "line", pts, color: ink, w: 1.8, close: true, dash: LOGO.dash })),
-    { kind: "area", pts: LOGO.flame, fill: LOGO.orange, edge: ink, w: 2 }, { kind: "area", pts: LOGO.flameCore, fill: LOGO.core, edge: null, w: 0 }];
+    ...LOGO.lines.map(([pts, w]) => ({ kind: "line", pts, color: ink, w })),
+    ...LOGO.dots.map((c) => ({ kind: "dot", c, r: LOGO.dotR, fill: LOGO.blue }))];
 }
 /** Draws the mark on a sheet that has line(), polyline(), circle() (a PdfSheet, or anything that draws the same way) : its top
     left corner at (x, y), `size` wide and high. */
