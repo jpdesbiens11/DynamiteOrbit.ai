@@ -87,5 +87,5 @@ test("kit — the texts to post as Markdown, and the tool that writes the files 
 test("the QR code of the sheet and of the film opens the welcome page : the address it carries is LINKS.home (remade by tools/make_qr.py)", () => {
   const svg = readFileSync(new URL("../../web/img/qr/home.svg", import.meta.url), "utf8");
   assert.match(svg, /viewBox="0 0 \d+ \d+"/, "it scales"); assert.equal((svg.match(/<desc>([^<]*)<\/desc>/) || [])[1], LINKS.home, "the code says the address the kit gives");
-  assert.match(LINKS.home, /^https:\/\/[^ ]+\/#\/home$/);
+  assert.equal(LINKS.home, "https://dynamiteorbit.ca/", "the bare address of the domain : the showcase page, in the language of the browser");
 });

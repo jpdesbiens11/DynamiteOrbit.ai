@@ -54,8 +54,8 @@ en vert-bleu, rien dessous (`LOGO.word` de `web/js/core/brand.js`). Voir `docs/B
   fichier de plus de 3 Mo environ : le dire à JP, ne pas contourner sans son accord.
   **Code QR** (JP, 23 novembre, comme le poster de DynamiteAgile) : en bas à droite de la fiche d'une page et sur l'image de fin du film
   et des bandes-annonces, il ouvre le portail d'accueil (`LINKS.home` de `tools/launch/content.mjs`, aujourd'hui
-  `…/DynamiteOrbit.ai/#/home`) ; l'image est `web/img/qr/home.svg`, faite par `tools/make_qr.py` (segno) et tenue égale à `LINKS.home` par
-  un essai. **Au déploiement sur le vrai domaine** : changer `LINKS.home`, refaire le code, puis la fiche, le film et les bandes-annonces.
+  `https://dynamiteorbit.ca/`) ; l'image est `web/img/qr/home.svg`, faite par `tools/make_qr.py` (segno) et tenue égale à `LINKS.home` par
+  un essai. **Au déploiement sur le vrai domaine** : fait le 11 décembre 2026 pour `LINKS.home`, le code et le film (`https://dynamiteorbit.ca/`) ; restent la fiche et les bandes-annonces du Drive.
   **La fusée du matériel** (JP, 24 novembre : « on bâtit la fusée en plein vol » ; vue choisie par menu) : la fusée d'exemple, vue de dessous,
   qui monte en diagonale vers la droite comme celle du logo — la tuyère, les ailerons et un bout de coque coupé par le cadre ; elle est sur la
   fiche d'une page (avec le code QR), la page de garde de la présentation, la vitrine et les cartes de marque du film (donc des bandes-annonces) ;

@@ -11,10 +11,8 @@
 .words .big mark, .logo-card .slogan mark { background: linear-gradient(transparent 58%, var(--hl-yellow) 58% 92%, transparent 92%); color: inherit; padding: 0 6px; }
 /* the name */
 .logo-card { display: grid; place-content: center; justify-items: center; gap: 22px; padding-bottom: 90px; text-align: center; }
-.logo-card img.mark { width: 150px; height: 150px; }
+.logo-card img.mark { width: 660px; height: 282px; }
 .logo-card img.rocket { position: absolute; left: 24px; bottom: 70px; height: 420px; width: auto; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 38%); mask-image: linear-gradient(to bottom, transparent, #000 38%); }
-.logo-card .name { margin: 0; font-size: 84px; font-weight: 780; letter-spacing: -2px; } .logo-card .name i { font-style: normal; color: var(--primary); }
-.logo-card .by { margin: -14px 0 0; font-size: 24px; color: var(--muted); }
 .logo-card .slogan { margin: 14px 0 0; font-size: 52px; font-weight: 650; letter-spacing: -.8px; }
 .logo-card .small { margin: 0; font-size: 30px; color: var(--ink-soft); }
 .logo-card .qr { position: absolute; right: 72px; bottom: 96px; display: grid; justify-items: center; gap: 8px; } .logo-card .qr img { width: 176px; height: 176px; border-radius: 10px; border: 2px solid var(--graphite); background: #fff; } .logo-card .qr span { font-size: 17px; font-weight: 700; color: var(--muted); }
@@ -23,7 +21,7 @@
 .shot .frame { position: absolute; left: 44px; top: 84px; width: 1136px; height: 710px; overflow: hidden; border-radius: 16px; background: #fff; border: 2px solid var(--graphite); box-shadow: 9px 10px 0 rgba(38, 50, 63, .16); }
 .shot .frame .pic { position: absolute; left: 0; top: 0; width: 1136px; height: 710px; transform-origin: 0 0; opacity: 0; }
 .shot .frame .pic img { display: block; width: 1136px; height: 710px; }
-.shot .fm-brand { position: absolute; left: 44px; top: 26px; display: flex; align-items: center; gap: 12px; font-size: 25px; font-weight: 720; } .shot .fm-brand img { width: 40px; height: 40px; } .shot .fm-brand i { font-style: normal; color: var(--primary); }
+.shot .fm-brand { position: absolute; left: 44px; top: 26px; display: flex; align-items: center; } .shot .fm-brand img { width: 279px; height: 42px; }
 .shot .fm-side { position: absolute; left: 1218px; top: 96px; width: 340px; }
 .shot .station { margin: 0 0 12px; font-size: 19px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--primary); }
 .shot .title { margin: 0 0 26px; font-size: 39px; font-weight: 740; line-height: 1.12; letter-spacing: -.6px; }

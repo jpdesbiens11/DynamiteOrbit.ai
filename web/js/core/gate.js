@@ -15,7 +15,7 @@ export function gate() {
     const body = el("div", { class: "gate-body" });
     const box = el("div", { class: "gate", role: "dialog", "aria-modal": "true", "aria-label": "Accès à la démo" },
       el("div", { class: "gate-card" }, el("img", { class: "gate-logo", src: "img/brand.svg", alt: "" }),
-        el("h1", null, "DynamiteOrbit", el("i", null, ".ai")), el("p", { class: "gate-by" }, "by DynamiteAgile™ — démo sur invitation"), body,
+        el("h1", null, "Dynamite", el("span", { class: "bn-orbit" }, "Orbit"), el("i", null, ".ai")), el("p", { class: "gate-by" }, "by DynamiteAgile™ — démo sur invitation"), body,
         el("p", { class: "gate-foot" }, el("a", { class: "btn btn-small", href: "vitrine.html" }, "Découvrir le projet"), el("a", { class: "btn btn-small btn-primary gh", href: `https://github.com/${CONFIG.repo}`, target: "_blank", rel: "noopener noreferrer", "data-tip": "Le code source, sous licence MIT" }, "GitHub"))));
     document.body.append(box);
     const google = (label, choose) => btn(label, () => go(choose), { primary: !choose, icon: choose ? "refresh" : "lock" });

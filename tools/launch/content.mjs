@@ -10,7 +10,7 @@ const L = (fr, en) => ({ fr, en });
 
 /** home : the welcome page (videos and marketing) that the QR code of the sheet and of the film opens — web/img/qr/home.svg, made by
     tools/make_qr.py ; a test holds that both say the same address. Change it, and remake the code, when the platform moves to its domain. */
-export const LINKS = { home: "https://jpdesbiens11.github.io/DynamiteOrbit.ai/#/home", site: "https://jpdesbiens11.github.io/DynamiteOrbit.ai/vitrine.html", demo: "https://jpdesbiens11.github.io/DynamiteOrbit.ai/", code: "https://github.com/jpdesbiens11/DynamiteOrbit.ai" };
+export const LINKS = { home: "https://dynamiteorbit.ca/", site: "https://dynamiteorbit.ca/vitrine.html", demo: "https://jpdesbiens11.github.io/DynamiteOrbit.ai/", code: "https://github.com/jpdesbiens11/DynamiteOrbit.ai" };
 export const BRAND_FOOT = L("DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — logiciel libre, licence MIT", "DynamiteOrbit.ai™ by DynamiteAgile™ · Co-Intelligence WorkFlow™ — free software, MIT licence");
 
 /* ---------- the one-page sheet ---------- */

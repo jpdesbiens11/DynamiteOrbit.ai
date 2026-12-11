@@ -6,7 +6,7 @@ carte, physique, dessins, IA — et le nom de nouveau. Deux versions, **françai
 
 | | |
 |---|---|
-| En ligne | https://jpdesbiens11.github.io/DynamiteOrbit.ai/vitrine.html#film |
+| En ligne | https://dynamiteorbit.ca/vitrine.html#film |
 | Dans l'application | Accueil → « Voir la vidéo (2 min 50) » : une fenêtre, choix Français / English en cours de lecture |
 | Fichiers | `web/video/dynamiteorbit_fr.mp4`, `dynamiteorbit_en.mp4` (1280 × 720, 24 images/s, H.264), leur image d'attente `.jpg`, leurs sous-titres `.vtt` |
 | Narration à enregistrer | `docs/film/narration_fr.md`, `docs/film/narration_en.md` |
@@ -51,6 +51,11 @@ les répliques qui n'ont pas changé sont celles déjà enregistrées, simplemen
 
 Les écrans de l'outil sont en français dans les deux versions ; seuls les titres, les étiquettes et la narration changent.
 Chaque plan porte la marque en haut à gauche ; la dernière carte porte la note de marque (`core/brand.js`).
+
+**La marque du 11 décembre 2026.** Les deux films portent le compas dans le carré jaune, le nom en trois couleurs et le code
+QR de `https://dynamiteorbit.ca/`. La voix est la même, sans nouvel enregistrement. Les écrans sont ceux de la v0.282.0 : dans
+`web/img/tour`, seul le logo a été remplacé ; les trois plans filmés (pièce, variantes, Rover) viennent du film précédent.
+`tools/tour_shots.mjs` et `tools/film_shots.mjs` ne passent plus sur l'accueil du bricolage : à reprendre avant de refaire les écrans.
 
 ## L'histoire que la voix raconte
 

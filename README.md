@@ -18,14 +18,14 @@ Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers resten
 
 | | |
 |---|---|
-| ![Atelier : la pièce naît de son intention](docs/img/atelier.png) | ![Commander le prototype : verdict, délai, dossier](docs/img/commande.png) |
+| ![Atelier : la pièce naît de son intention](web/img/tour/atelier.jpg) | ![Commander le prototype : verdict, délai, dossier](web/img/tour/commande.jpg) |
 | **Atelier** (*Shop*) — intention, interfaces par leur forme, matière première : la pièce se construit, avec sa gamme | **Commander** — prête à commander ? en combien de jours ? Le dossier pour l'atelier en un clic |
-| ![Physique : modèles analytiques](docs/img/physique.png) | ![Assemblage éclaté avec ses mates d'interface](docs/img/assemblage.png) |
+| ![Physique : modèles analytiques](web/img/tour/calcul.jpg) | ![Assemblage avec ses mates d'interface](web/img/tour/assemblage.jpg) |
 | **Physique** — 21 modèles simples et reconnus : 80 % de la réponse en une seconde | **Assemblage** — les pièces s'accouplent par leurs interfaces et restent liées |
-| ![Isolation : chemins clearance et creepage](docs/img/isolation-demo-hvb.png) | ![Thème Spatial](docs/img/brand/theme-spatial.png) |
+| ![Isolation : chemins clearance et creepage](web/img/tour/isolation.jpg) | ![Thème Spatial](docs/img/brand/theme-spatial.png) |
 | **Isolation** — distances requises et chemins mesurés sur l'assemblage | **Thèmes** — Le.Carnet, Mécanique, Aéronautique, Spatial |
 
-![Dessin généré avec références, GD&T et cartouche](docs/img/dessin.png)
+![Dessin généré avec références, GD&T et cartouche](web/img/tour/dessin.jpg)
 
 Une pièce, dans le format de la plateforme (`.dwiz`) — une instruction par ligne, lisible par l'ingénieur, l'atelier
 et l'IA :
