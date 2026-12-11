@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent soixante-dix-huitième itération (v0.378.0 : « Fixation » — l'écrou n'est posé que sur un boulon qui le traverse, sinon c'est dit ; en Bricoleur, l'écrou et la rondelle du boulon à carrosserie ; le piton dans un avant-trou ; patère, pince, support de guitare, roulette, patin et clip à câble posés sur une face, semelle contre elle).
+> Trois cent soixante-dix-neuvième itération (v0.379.0 : le symbole devient le carré jaune de la famille DynamiteAgile, la fusée à 45° dessinée en ébauche — seul son feu est réel : « on bâtit la fusée en plein vol » ; le nom s’écrit Dynamite en noir, Orbit en bleu, .ai en vert-bleu, comme DynamiteAgile).
 > Trois cent soixante-quatrième itération (v0.364.0 : en mode Bricoleur, rien d'électrique à créer — ni carte, ni flex, ni harnais, ni busbar — et la Bibliothèque devient la Quincaillerie : le bois du magasin, la quincaillerie du bois, et ce que les exemples demandent). Voir
 > la [vision](docs/VISION.md) et le [format de fichier `.dwiz`](docs/FORMAT.md).
 > *English summary at the [end of this page](#english-summary).*

@@ -1,51 +1,49 @@
 """Logo of DynamiteOrbit.ai (see tools/make_sketch_assets.py and docs/BRAND.md): constructed, not hand-drawn.
 
-The mark is a draughtsman's compass and the rocket that leaves it, on a 64-unit grid (module 8):
-  pivot P = (32, 15); the two legs go to (12, 51) and (52, 51); the orbit is the arc the compass traces, a circle centred
-  on P whose radius is the leg length, swept 14° beyond each leg; the rocket (the figure of web/js/core/brand.js turned
-  40°) leaves the pivot on a dotted trajectory, seven dots 6 apart along the curve M5 38 Q9 14 38 12.
+The mark is the yellow square with an ink outline of the DynamiteAgile family (6..58 on a 64-unit grid, radius 8, outline 4)
+and, in it, the rocket at 45° on its dotted trajectory (eight dots 6 apart along the curve M12 40 Q14 16 44 12), drawn as a
+sketch: dashed construction lines (dash 2.2 / 1.8, width 1.8) and two thin blue axes; only its flame is real, orange.
+« On bâtit la fusée en plein vol » (JP, 11 December 2026, by menu). The rocket is the figure of the old mark (nose up, body
+M34 14 C39.5 18 40.8 26 38.8 39 H29.2 C27.2 26 28.5 18 34 14) turned 45° about (34, 32) and moved by (3, 4).
 The numbers are the ones of LOGO in web/js/core/brand.js: a test holds web/img/logo/mark.svg equal to logoSvg().
+The name is « Dynamite » black, « Orbit » blue, « .ai » teal, like « DynamiteAgile » on its own site.
 The words are drawn with a single-stroke technical lettering (cap height 10, x-height 7, bowls of radius 3.5), so the
 images contain no <text> and look the same on every machine. No randomness here: the output is deterministic.
 """
 import math
 
 INK, BLUE, YELLOW, PAPER, MUTED = "#26323f", "#0c66e4", "#ffd23f", "#fcfbf7", "#5e6c84"
-P, TIP = (32, 15), (12, 51)
-RADIUS = math.hypot(TIP[0] - P[0], TIP[1] - P[1])
-LEG_ANGLE = math.degrees(math.atan2(TIP[0] - P[0], TIP[1] - P[1]))  # from the vertical, negative = left leg
-OVERHANG = 14
 
 
 def f(v):
     return ("%.2f" % v).rstrip("0").rstrip(".")
 
 
-def _on_circle(deg_from_vertical, r=RADIUS):
-    a = math.radians(deg_from_vertical)
-    return (P[0] + r * math.sin(a), P[1] + r * math.cos(a))
+ORANGE, CORE = "#ff8f4a", "#fff3c4"
+WORD = {"dynamite": "#15191e", "orbit": BLUE, "ai": "#0e8a8a"}  # Dynamite black, Orbit blue, .ai the teal of « Agile »
+TILE = ((50, 6), (53.06, 6.61), (55.66, 8.34), (57.39, 10.94), (58, 14), (58, 50), (57.39, 53.06), (55.66, 55.66), (53.06, 57.39), (50, 58), (14, 58), (10.94, 57.39), (8.34, 55.66), (6.61, 53.06), (6, 50), (6, 14), (6.61, 10.94), (8.34, 8.34), (10.94, 6.61), (14, 6))
+DOTS, DOT_R = ((12, 40), (13, 34.09), (15.13, 28.49), (18.48, 23.53), (22.89, 19.49), (28.05, 16.42), (33.62, 14.24), (39.43, 12.76)), 1.7
+SKETCH = (((49.73, 23.27), (49.85, 25.79), (49.44, 28.3), (48.47, 30.84), (46.96, 33.41), (44.9, 36.03), (42.3, 38.71), (39.15, 41.48), (35.44, 44.34), (28.66, 37.56), (31.52, 33.85), (34.29, 30.7), (36.97, 28.1), (39.59, 26.04), (42.16, 24.53), (44.7, 23.56), (47.21, 23.15)), ((44.07, 33.17), (42.73, 33.95), (41.17, 33.95), (39.83, 33.17), (39.05, 31.83), (39.05, 30.27), (39.83, 28.93), (41.17, 28.15), (42.73, 28.15), (44.07, 28.93), (44.85, 30.27), (44.85, 31.83)), ((33.82, 32.82), (23.21, 34.94), (28.87, 37.77)), ((40.18, 39.18), (38.06, 49.79), (35.23, 44.13)))
+DASH = (2.2, 1.8)
+AXES = (((53.97, 19.03), (28.51, 44.49)), ((32.05, 28.22), (44.78, 40.95)))
+FLAME = ((29.65, 38.55), (23.56, 49.44), (34.45, 43.35))
+FLAME_CORE = ((30.35, 40.67), (27.1, 45.9), (32.33, 42.65))
 
 
-ORANGE = "#ff8f4a"
-LEGS = [(26.6, 24.72, 12, 51), (37.4, 24.72, 52, 51)]
-ARC_D = "M60.12 45.09A41.18 41.18 0 0 1 3.88 45.09"
-DOTS, DOT_R = [(5, 38), (6.45, 32.17), (8.93, 26.73), (12.54, 21.96), (17.14, 18.14), (22.44, 15.35), (28.15, 13.49)], 1.5
-FLAME = [(39.99, 16.81), (37.72, 23.26), (43.67, 19.9)]
-FINS = [[(43.19, 9.58), (37.39, 10.58), (34.49, 14.03), (39.33, 14.17)], [(50.24, 15.49), (50.26, 21.38), (47.36, 24.83), (46.38, 20.09)]]
-ROCKET = [(55.71, 1.81), (55.46, 6.16), (53.79, 10.64), (51.52, 13.96), (46.38, 20.09), (39.33, 14.17), (44.48, 8.04), (47.35, 5.24), (51.47, 2.82)]
-
-
-def mark_body(leg=INK, arc=BLUE, body=YELLOW, edge=INK, fin=None, flame=ORANGE):
-    """SVG fragment of the mark on its 64 × 64 grid. Colours may be 'currentColor' or 'var(--acc, …)'; edge=None: no outline."""
-    fin = fin or edge or leg
+def mark_body(edge=INK, tile=YELLOW, blue=BLUE, sketch=None, flame=ORANGE, core=CORE):
+    """SVG fragment of the mark on its 64 × 64 grid, in the order of logoShapes() in brand.js. Colours may be 'currentColor' or
+    'var(--acc, …)'; core=None: no core in the flame."""
+    sketch = sketch or edge
     pts = lambda p: "L".join("{} {}".format(f(x), f(y)) for x, y in p)  # noqa: E731
-    out = ['<path d="M{}" fill="none" stroke="{}" stroke-width="6" stroke-linecap="round"/>'.format(pts([(x1, y1), (x2, y2)]), leg)
-           for x1, y1, x2, y2 in LEGS]
-    out.append('<path d="{}" fill="none" stroke="{}" stroke-width="6" stroke-linecap="round"/>'.format(ARC_D, arc))
-    out += ['<circle cx="{}" cy="{}" r="{}" fill="{}"/>'.format(f(x), f(y), f(DOT_R), arc) for x, y in DOTS]
-    line = ' stroke="{}" stroke-width="2" stroke-linejoin="round"'.format(edge) if edge else ""
-    for shape, fill in [(FLAME, flame)] + [(fn, fin) for fn in FINS] + [(ROCKET, body)]:
-        out.append('<path d="M{}Z" fill="{}"{}/>'.format(pts(shape), fill, line))
+    out = ['<path d="M{}Z" fill="{}" stroke="{}" stroke-width="4" stroke-linejoin="round"/>'.format(pts(TILE), tile, edge)]
+    out += ['<circle cx="{}" cy="{}" r="{}" fill="{}"/>'.format(f(x), f(y), f(DOT_R), blue) for x, y in DOTS]
+    out += ['<path d="M{}" fill="none" stroke="{}" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>'.format(pts(a), blue)
+            for a in AXES]
+    out += ['<path d="M{}Z" fill="none" stroke="{}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="{} {}"/>'
+            .format(pts(s), sketch, f(DASH[0]), f(DASH[1])) for s in SKETCH]
+    out.append('<path d="M{}Z" fill="{}" stroke="{}" stroke-width="2" stroke-linejoin="round"/>'.format(pts(FLAME), flame, edge))
+    if core:
+        out.append('<path d="M{}Z" fill="{}"/>'.format(pts(FLAME_CORE), core))
     return "".join(out)
 
 
@@ -81,11 +79,12 @@ def lettering(text, x, y, scale, color, weight=1.7):
             .format(color, f(weight), "".join(d)))
 
 
-def words(x, y, scale, ink=INK, accent=BLUE, muted=MUTED, center=False):
+def words(x, y, scale, ink=WORD["dynamite"], accent=WORD["ai"], muted=MUTED, center=False):
     """« DynamiteOrbit.ai » with « by DynamiteAgile™ » under it, starting at x; y = baseline of the name."""
     sub = scale * 0.46
-    name_w = text_width("DynamiteOrbit") * scale
-    out = lettering("DynamiteOrbit", x, y, scale, ink) + lettering(".ai", x + name_w + TRACK * scale, y, scale, accent)
+    step = lambda s: (text_width(s) + TRACK) * scale  # noqa: E731
+    out = (lettering("Dynamite", x, y, scale, ink) + lettering("Orbit", x + step("Dynamite"), y, scale, WORD["orbit"])
+           + lettering(".ai", x + step("Dynamite") + step("Orbit"), y, scale, accent))
     by_w = text_width("by DynamiteAgile") * sub
     sx = x + (text_width("DynamiteOrbit.ai") * scale - by_w - 9 * sub) / 2 if center else x
     sy = y + 3.8 * scale + 10 * sub
@@ -102,19 +101,18 @@ def mark_svg():
 
 
 def mark_mono_svg():
-    return svg(64, 64, mark_body("currentColor", "currentColor", "currentColor", None, "currentColor", "currentColor"))
+    return svg(64, 64, mark_body("currentColor", "none", "currentColor", "currentColor", "currentColor", None))
 
 
 def favicon_svg():
-    """The mark, reversed on a graphite tile: stays legible on light and dark browser tabs down to 16 px."""
-    tile = '<rect x="1" y="1" width="62" height="62" rx="14" fill="{}"/>'.format(INK)
-    return svg(64, 64, tile + '<g transform="translate(7 7.5) scale(.78)">{}</g>'.format(mark_body(PAPER, PAPER, YELLOW, None, PAPER)))
+    """The mark itself: its square reads on light and dark browser tabs down to 16 px."""
+    return svg(64, 64, mark_body())
 
 
 def logo_symbol():
-    """<symbol id="i-logo"> of the sprite: follows the theme (currentColor) and the module accent (--acc)."""
+    """<symbol id="i-logo"> of the sprite: follows the theme (currentColor) and the module accent (--acc) for the square."""
     return '<symbol id="i-logo" viewBox="0 0 64 64">{}</symbol>'.format(
-        mark_body("currentColor", "currentColor", "var(--acc, {})".format(YELLOW), "currentColor", "currentColor", "var(--acc, {})".format(ORANGE)))
+        mark_body("currentColor", "var(--acc, {})".format(YELLOW), "currentColor", "currentColor", "currentColor", None))
 
 
 def wordmark_svg():
@@ -131,19 +129,16 @@ def stacked_svg():
 
 
 def construction_svg():
-    """The construction of the mark for docs/BRAND.md: module grid, orbit circle, trajectory, leg and overhang angles, clear space."""
+    """The construction of the mark for docs/BRAND.md: module grid, the square, the 45° axis of the rocket, the trajectory, clear space."""
     g = ['<rect x="-16" y="-16" width="96" height="96" fill="{}"/>'.format(PAPER)]
     for k in range(0, 65, 8):
         g.append('<path d="M{0} 0V64M0 {0}H64" stroke="{1}" stroke-opacity=".28" stroke-width=".35"/>'.format(k, BLUE))
     g.append('<rect x="0" y="0" width="64" height="64" fill="none" stroke="{}" stroke-width=".5"/>'.format(BLUE))
     g.append('<rect x="-8" y="-8" width="80" height="80" fill="none" stroke="{}" stroke-width=".4" stroke-dasharray="2 2"/>'.format(MUTED))
-    g.append('<circle cx="{}" cy="{}" r="{}" fill="none" stroke="{}" stroke-width=".4" stroke-dasharray="1.5 1.5"/>'.format(P[0], P[1], f(RADIUS), INK))
-    g.append('<path d="M5 38Q9 14 38 12L47 7" fill="none" stroke="{}" stroke-width=".4" stroke-dasharray="1.5 1.5"/>'.format(INK))
-    for deg in (abs(LEG_ANGLE) + OVERHANG, -abs(LEG_ANGLE) - OVERHANG, 0):
-        x, y = _on_circle(deg, RADIUS + 5)
-        g.append('<path d="M{} {}L{} {}" stroke="{}" stroke-width=".4" stroke-dasharray="3 1 .6 1"/>'.format(P[0], P[1], f(x), f(y), INK))
+    g.append('<path d="M12 40Q14 16 44 12" fill="none" stroke="{}" stroke-width=".4" stroke-dasharray="1.5 1.5"/>'.format(INK))
+    g.append('<path d="M17 61L61 17" stroke="{}" stroke-width=".4" stroke-dasharray="3 1 .6 1"/>'.format(INK))
     g.append('<g opacity=".82">{}</g>'.format(mark_body()))
-    g.append('<circle cx="{}" cy="{}" r="1" fill="{}"/>'.format(P[0], P[1], INK))
+    g.append('<circle cx="37" cy="36" r="1" fill="{}"/>'.format(INK))
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 96 96" role="img" aria-label="Construction">{}</svg>'
             .format("".join(g)))
 

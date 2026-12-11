@@ -8,8 +8,10 @@ https://jpdesbiens11.github.io/DynamiteOrbit.ai/. Gardent l'ancien nom, pour ne 
 gardés du navigateur (`dw.*`), le fichier `designwizard.py`. Les fichiers du film s'appellent `web/video/dynamiteorbit_*`. Le
 dossier du Google Drive de JP s'appelle **« DynamiteOrbit.ai »** (l'application le retrouve par sa propriété, pas par son nom).
 
-Consignes permanentes de JP (propriétaire du dépôt). Elles s'appliquent à toute session. (Le symbole « l'éclair mis en orbite »
-de v0.177.0 est remplacé en v0.178.0 par la fusée qui quitte le compas — JP, par menu ; le symbole reste, seul le nom change.)
+Consignes permanentes de JP (propriétaire du dépôt). Elles s'appliquent à toute session. **Le symbole** (JP, 11 décembre 2026, par
+menus) : le carré jaune au trait d'encre de DynamiteAgile, la fusée à 45° dedans **en ébauche, seul son feu réel** (« on bâtit la
+fusée en plein vol »), sa trajectoire en points bleus au-dessus d'elle ; le compas est parti. **Le nom** s'écrit Dynamite en noir,
+Orbit en bleu, .ai en vert-bleu (`LOGO.word` de `web/js/core/brand.js`). Voir `docs/BRAND.md` § 1.
 
 ## Façon de travailler
 

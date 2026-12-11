@@ -50,6 +50,7 @@ html[data-theme="aero"] {
 }
 
 html[data-theme="spatial"] {
+  --brand-dynamite: #f2f4f6; --brand-orbit: #6aa8ff; --brand-ai: #3fd4c0;      /* the name, read on the night ground */
   color-scheme: dark;
   --bg: #070b14; --paper: #070b14; --surface: #0f1726; --surface-2: #19243a; --sheet: #ffffff;
   --ink: #e7eef7; --ink-strong: #ffffff; --ink-soft: #c2cede; --muted: #9db0c8; --line: #2a3b57; --graphite: #c9d7e8;

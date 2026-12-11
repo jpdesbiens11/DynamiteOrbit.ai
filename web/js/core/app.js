@@ -33,7 +33,7 @@ import { makerPathBand } from "../modules/maker_path_ui.js";
 import { currentMode, modeSwitch, modeBand } from "./modes_ui.js";
 import { noteFocus, hashFor } from "./focus.js";
 
-export const APP_VERSION = "0.378.0";
+export const APP_VERSION = "0.379.0";
 /** What every document of the open project carries beside its content : approval names, organisation, confidentiality note, extraction stamp (core/brand.js). */
 export const docMeta = (when = new Date()) => docIdentity(store.project, when, APP_VERSION);
 const modules = new Map();
@@ -146,7 +146,7 @@ function topbar() {
   tools.addEventListener("click", (e) => { if (e.target.closest("a[href], .menu-item")) openTools(false); });
   const bar = el("header", { class: "topbar" },
     el("a", { class: "brand", href: "#/home", "aria-label": "DynamiteOrbit.ai, accueil" }, icon("logo", "brand-logo"),
-      el("span", { class: "brand-name" }, el("b", null, "DynamiteOrbit", el("i", null, ".ai")), el("small", null, "by DynamiteAgile™"))),
+      el("span", { class: "brand-name" }, el("b", null, "Dynamite", el("span", { class: "bn-orbit" }, "Orbit"), el("i", null, ".ai")), el("small", null, "by DynamiteAgile™"))),
     versionChip(), tabs, more, tools);
   return bar;
 }

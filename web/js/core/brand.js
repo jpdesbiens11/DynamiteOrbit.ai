@@ -19,45 +19,44 @@ export function stampLine(when = new Date(), version = "") {
   return `Extrait le ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())} — DynamiteOrbit.ai${version ? ` v${version}` : ""}`;
 }
 
-/* ---------- the mark as a vector (64 × 64, the figure of docs/BRAND.md) : the compass — two legs and the orbit they trace —
-   and the rocket that leaves it on its dotted trajectory. One list of shapes : the PDF, the page, the label, the photo and
-   the files of web/img/logo (tools/sketch_logo.py writes the same numbers ; a test holds them equal). ---------- */
-export const LOGO = { size: 64, ink: "#26323f", blue: "#0c66e4", yellow: "#ffd23f", orange: "#ff8f4a",
-  legs: [[26.6, 24.72, 12, 51], [37.4, 24.72, 52, 51]], arc: { c: [32, 15], r: 41.18, a0: 46.94, a1: 133.06 },
-  dots: [[5, 38], [6.45, 32.17], [8.93, 26.73], [12.54, 21.96], [17.14, 18.14], [22.44, 15.35], [28.15, 13.49]], dotR: 1.5,
-  flame: [[39.99, 16.81], [37.72, 23.26], [43.67, 19.9]],
-  fins: [[[43.19, 9.58], [37.39, 10.58], [34.49, 14.03], [39.33, 14.17]], [[50.24, 15.49], [50.26, 21.38], [47.36, 24.83], [46.38, 20.09]]],
-  rocket: [[55.71, 1.81], [55.46, 6.16], [53.79, 10.64], [51.52, 13.96], [46.38, 20.09], [39.33, 14.17], [44.48, 8.04], [47.35, 5.24], [51.47, 2.82]] };
+/* ---------- the mark as a vector (64 × 64, the figure of docs/BRAND.md) : the yellow square of the DynamiteAgile family, and in it
+   the rocket at 45° on its dotted trajectory — drawn as a sketch, in construction lines, only its flame real : « on bâtit la fusée
+   en plein vol » (JP, 11 décembre 2026, by menu). One list of shapes : the PDF, the page, the label, the photo and the files of
+   web/img/logo (tools/sketch_logo.py writes the same numbers ; a test holds them equal). ---------- */
+export const LOGO = { size: 64, ink: "#26323f", blue: "#0c66e4", yellow: "#ffd23f", orange: "#ff8f4a", core: "#fff3c4",
+  word: { dynamite: "#15191e", orbit: "#0c66e4", ai: "#0e8a8a" },      // the name : Dynamite black, Orbit blue, .ai the teal of « Agile » on dynamiteagile.ca
+  tile: [[50, 6], [53.06, 6.61], [55.66, 8.34], [57.39, 10.94], [58, 14], [58, 50], [57.39, 53.06], [55.66, 55.66], [53.06, 57.39], [50, 58], [14, 58], [10.94, 57.39], [8.34, 55.66], [6.61, 53.06], [6, 50], [6, 14], [6.61, 10.94], [8.34, 8.34], [10.94, 6.61], [14, 6]],
+  dots: [[12, 40], [13, 34.09], [15.13, 28.49], [18.48, 23.53], [22.89, 19.49], [28.05, 16.42], [33.62, 14.24], [39.43, 12.76]], dotR: 1.7,
+  sketch: [[[49.73, 23.27], [49.85, 25.79], [49.44, 28.3], [48.47, 30.84], [46.96, 33.41], [44.9, 36.03], [42.3, 38.71], [39.15, 41.48], [35.44, 44.34], [28.66, 37.56], [31.52, 33.85], [34.29, 30.7], [36.97, 28.1], [39.59, 26.04], [42.16, 24.53], [44.7, 23.56], [47.21, 23.15]], [[44.07, 33.17], [42.73, 33.95], [41.17, 33.95], [39.83, 33.17], [39.05, 31.83], [39.05, 30.27], [39.83, 28.93], [41.17, 28.15], [42.73, 28.15], [44.07, 28.93], [44.85, 30.27], [44.85, 31.83]], [[33.82, 32.82], [23.21, 34.94], [28.87, 37.77]], [[40.18, 39.18], [38.06, 49.79], [35.23, 44.13]]],
+  dash: [2.2, 1.8], axes: [[[53.97, 19.03], [28.51, 44.49]], [[32.05, 28.22], [44.78, 40.95]]],
+  flame: [[29.65, 38.55], [23.56, 49.44], [34.45, 43.35]], flameCore: [[30.35, 40.67], [27.1, 45.9], [32.33, 42.65]] };
 const nf = (v) => String(+v.toFixed(2));
-const arcAt = (deg) => { const { c, r } = LOGO.arc, a = deg * Math.PI / 180; return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]; };
-/** The shapes of the mark, in drawing order, on its 64 grid : { kind: "line" | "arc" | "dot" | "area", … }. `ink` writes the
-    legs and the outlines (light on a dark ground). */
+/** The shapes of the mark, in drawing order, on its 64 grid : { kind: "line" | "dot" | "area", … }. `ink` writes the outlines and
+    the sketch (light on a dark ground). A line may be closed and dashed. */
 export function logoShapes(ink = LOGO.ink) {
-  const { r, a0, a1 } = LOGO.arc, area = (pts, fill) => ({ kind: "area", pts, fill, edge: ink, w: 2 });
-  return [...LOGO.legs.map(([x1, y1, x2, y2]) => ({ kind: "line", pts: [[x1, y1], [x2, y2]], color: ink, w: 6 })),
-    { kind: "arc", pts: Array.from({ length: 29 }, (_, i) => arcAt(a0 + (a1 - a0) * i / 28)), from: arcAt(a0), to: arcAt(a1), r, color: LOGO.blue, w: 6 },
+  return [{ kind: "area", pts: LOGO.tile, fill: LOGO.yellow, edge: ink, w: 4 },
     ...LOGO.dots.map((c) => ({ kind: "dot", c, r: LOGO.dotR, fill: LOGO.blue })),
-    area(LOGO.flame, LOGO.orange), ...LOGO.fins.map((f) => area(f, ink)), area(LOGO.rocket, LOGO.yellow)];
+    ...LOGO.axes.map((pts) => ({ kind: "line", pts, color: LOGO.blue, w: 0.8 })),
+    ...LOGO.sketch.map((pts) => ({ kind: "line", pts, color: ink, w: 1.8, close: true, dash: LOGO.dash })),
+    { kind: "area", pts: LOGO.flame, fill: LOGO.orange, edge: ink, w: 2 }, { kind: "area", pts: LOGO.flameCore, fill: LOGO.core, edge: null, w: 0 }];
 }
 /** Draws the mark on a sheet that has line(), polyline(), circle() (a PdfSheet, or anything that draws the same way) : its top
     left corner at (x, y), `size` wide and high. */
 export function drawLogo(sheet, x, y, size) {
   const k = size / LOGO.size, P = ([px, py]) => [x + px * k, y + py * k];
   for (const s of logoShapes()) {
-    if (s.kind === "line") sheet.line(...P(s.pts[0]), ...P(s.pts[1]), { color: s.color, w: s.w * k, cap: "round" });
-    else if (s.kind === "arc") sheet.polyline(s.pts.map(P), { color: s.color, w: s.w * k, cap: "round" });
+    if (s.kind === "line") sheet.polyline(s.pts.map(P), { color: s.color, w: s.w * k, cap: "round", close: !!s.close, dash: s.dash ? s.dash.map((v) => v * k) : null });
     else if (s.kind === "dot") sheet.circle(...P(s.c), s.r * k, { w: 0, fill: s.fill });
-    else sheet.polyline(s.pts.map(P), { color: s.edge, w: s.w * k, fill: s.fill, close: true });
+    else sheet.polyline(s.pts.map(P), { color: s.edge || null, w: s.w * k, fill: s.fill, close: true });
   }
   return sheet;
 }
 /** The body of the mark in SVG, on its 64 grid (web/img/logo/mark.svg holds the same). */
 export function logoSvgBody(ink = LOGO.ink) {
   const pts = (p) => p.map(([px, py]) => `${nf(px)} ${nf(py)}`).join("L");
-  return logoShapes(ink).map((s) => s.kind === "line" ? `<path d="M${pts(s.pts)}" fill="none" stroke="${s.color}" stroke-width="${s.w}" stroke-linecap="round"/>`
-    : s.kind === "arc" ? `<path d="M${nf(s.from[0])} ${nf(s.from[1])}A${nf(s.r)} ${nf(s.r)} 0 0 1 ${nf(s.to[0])} ${nf(s.to[1])}" fill="none" stroke="${s.color}" stroke-width="${s.w}" stroke-linecap="round"/>`
+  return logoShapes(ink).map((s) => s.kind === "line" ? `<path d="M${pts(s.pts)}${s.close ? "Z" : ""}" fill="none" stroke="${s.color}" stroke-width="${s.w}" stroke-linecap="round" stroke-linejoin="round"${s.dash ? ` stroke-dasharray="${s.dash.join(" ")}"` : ""}/>`
     : s.kind === "dot" ? `<circle cx="${nf(s.c[0])}" cy="${nf(s.c[1])}" r="${nf(s.r)}" fill="${s.fill}"/>`
-    : `<path d="M${pts(s.pts)}Z" fill="${s.fill}" stroke="${s.edge}" stroke-width="${s.w}" stroke-linejoin="round"/>`).join("");
+    : `<path d="M${pts(s.pts)}Z" fill="${s.fill}"${s.edge ? ` stroke="${s.edge}" stroke-width="${s.w}" stroke-linejoin="round"` : ""}/>`).join("");
 }
 /** The mark as an inline SVG, for a page (the report in HTML). */
 export function logoSvg(size = 40) {
@@ -71,8 +70,8 @@ export function drawLogoCanvas(g, x, y, size, ink = LOGO.ink) {
     g.beginPath();
     if (s.kind === "dot") { g.arc(...P(s.c), s.r * k, 0, 2 * Math.PI); g.fillStyle = s.fill; g.fill(); continue; }
     s.pts.forEach((p, i) => (i ? g.lineTo(...P(p)) : g.moveTo(...P(p))));
-    if (s.kind === "area") { g.closePath(); g.fillStyle = s.fill; g.fill(); g.strokeStyle = s.edge; g.lineWidth = s.w * k; g.stroke(); }
-    else { g.strokeStyle = s.color; g.lineWidth = s.w * k; g.stroke(); }
+    if (s.kind === "area") { g.closePath(); g.fillStyle = s.fill; g.fill(); if (s.edge) { g.strokeStyle = s.edge; g.lineWidth = s.w * k; g.stroke(); } }
+    else { if (s.close) g.closePath(); g.setLineDash?.(s.dash ? s.dash.map((v) => v * k) : []); g.strokeStyle = s.color; g.lineWidth = s.w * k; g.stroke(); g.setLineDash?.([]); }
   }
   return g;
 }
