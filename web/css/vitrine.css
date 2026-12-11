@@ -48,6 +48,9 @@ main > section { padding: 2.6rem 0 .4rem; }
 .kicker { font: 600 .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: .7rem; }
 .lead { font-size: 1.1rem; max-width: 60ch; }
 .intro { max-width: 78ch; color: var(--ink); }
+main > .status { margin-top: 1.1rem; padding: .7rem 1rem; background: color-mix(in srgb, var(--hl-yellow) 24%, var(--surface)); border: 1.4px solid var(--edge); border-left: 8px solid var(--hl-yellow); border-radius: var(--r-card); }
+.status p { margin: 0; } .status p + p { margin-top: .25rem; }
+.overview p { max-width: 78ch; }
 
 .path, .ladder, .outputs, .themes { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; gap: 1rem; }
 .path { grid-template-columns: repeat(4, minmax(0, 1fr)); }
