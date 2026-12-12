@@ -42,7 +42,7 @@ function render(main, args) {
   const page = el("div", { class: "page" });
   main.append(page);
   page.append(el("div", { class: "page-head" }, el("div", { class: "grow" }, el("h1", null, "DFx"), el("p", { class: "muted" }, "Design for Manufacturing, Assembly et autres : chaque pièce est vérifiée contre les règles de son procédé dès qu'elle change, chaque assemblage contre les règles de montage."))),
-    el("div", { class: "subtabs" }, el("a", { class: "subtab" + (tab === "bilan" ? " active" : ""), href: "#/dfx" }, "Points du projet"), el("a", { class: "subtab" + (tab === "regles" ? " active" : ""), href: "#/dfx/regles" }, "Livre des règles")));
+    el("div", { class: "subtabs" }, el("a", { class: "subtab" + (tab === "bilan" ? " active" : ""), href: "#/dfx" }, "Points du projet"), el("a", { class: "subtab" + (tab === "regles" ? " active" : ""), href: "#/dfx/regles" }, "Livre des règles"), el("a", { class: "subtab", href: "#/cost", "data-dfx-cost": "", "data-tip": "Design for Cost : le coût des matières lu de la liste d'achat, le temps d'atelier, faire ou acheter" }, "Coût (Design for Cost)")));
   const box = el("div");
   page.append(box);
   let alive = true;

@@ -315,6 +315,29 @@ de charpente : il se vend **brut, par quarts de pouce** (4/4, 5/4, 8/4…), en l
 Tout ce qui n'est pas la Table 6–4 ou la définition du pmp est **d'usage, et dit** : la largeur des planches, les surépaisseurs, la perte, la
 colle. Le bois de charpente (résineux, `lumberFor`) ne change pas.
 
+## 12. Le coût : Design for Cost, faire ou acheter (v0.386.0)
+
+**L'écran « Coût »** (`#/cost/<asm:ID | part:ID>`, `web/js/modules/cost.js` ; Produit › DFx, dont il partage la tuile et qui y mène par son onglet « Coût
+(Design for Cost) » ; en Bricoleur, « ça coûte ? » à côté de « ça tient ? ») lit **la liste d'achat** du produit (`core/wood_lists.js`) et la
+range par nature — **Bois** (longueurs, feuilles, pieds-planche), **Finition**, **Quincaillerie** — chaque ligne avec sa quantité vendue, son prix
+et son état (`core/dfc.js`) :
+
+| État | Ce qu'il dit |
+|---|---|
+| tapé | le prix que la personne a tapé (ici ou dans la liste d'achat : la même valeur, `project.woodBuy.prices`) |
+| à confirmer | un exemple, avec sa source, sa date et sa lecture (`woodBuy.notes`) — ce qu'une réponse d'IA donne ; « Confirmer » le fait sien |
+| sans prix | dit, compté nulle part ; le guide le demande |
+
+**Le temps d'atelier** est estimé d'usage (`SHOP_MINUTES` : préparer 30 min une fois, 6 min par pièce sciée et poncée, 2 min au laser, 15 min
+par joint de panneau collé, 1 min par vis ou clou, 12 min par m² et par couche) et **valorisé seulement au taux que la personne tape**
+(`woodBuy.rate` ; vide : dit, pas compté). **Acheter plutôt** : le prix d'un produit semblable du commerce, pour un exemplaire, avec sa source,
+sa date et sa lecture (`woodBuy.buy`) ; l'écart « faire − acheter », dit **partiel** quand une ligne n'a pas de prix ou que le temps n'est pas
+valorisé. Aucun magasin, aucun prix de magasin dans le dépôt : un prix est celui de la personne.
+
+**Ce qui sort** : CSV, Word et PDF au gabarit (`core/dfc_doc.js`) ; une section du rapport (les lignes lues sans construire) ; le guide ;
+**l'aller-retour IA** (`cost:all`, document `cost/1`, `core/ai_more.js`) — chaque prix rendu devient « à confirmer » avec sa source, le taux
+horaire reste celui de la personne, la réponse appliquée entre au journal (`woodBuy`).
+
 ## À venir
 
 5. Le patron 1:1 en mosaïque.

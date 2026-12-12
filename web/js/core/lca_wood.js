@@ -6,8 +6,6 @@
    EN 16485 (the rules of EN 15804 for wood) has not been read, and that is said. The use phase is outside the scope.
    Pure : data, and the lines of a wood part. */
 
-import { woodFinishOf, finishArea, WOOD_FINISHES, FINISH_WASTE } from "../cad/wood_finish.js";
-
 /** Per kg of product, kg CO2e. A1–A3 of the EPD (raw material, transport to the mill, sawing, drying, planing or pressing). bio : the CO2 the
     product stores, kg CO2 per kg (50 % carbon of the oven-dry mass, × 44/12 — as the EPDs print it). */
 const SOLID_BIO = Math.round((0.5 / 1.12) * (44 / 12) * 1000) / 1000;      // a part at 12 % moisture : its oven-dry mass is m / 1.12
@@ -50,17 +48,6 @@ export function woodFactor(id, mat) {
   if (f.m3) { const rho = (mat && mat.rho ? mat.rho : 0.6) * 1000; return { ...f, v: Math.round((f.m3 / rho) * 1e4) / 1e4, why: `${f.why} ${f.m3} / ${Math.round(rho)} kg/m³ = ${Math.round((f.m3 / rho) * 1e3) / 1e3} kg CO2e par kg.` }; }
   return f;
 }
-/** The finishes of a wood part (cad/wood_finish.js spec.woodFinish : paint · stain · clear · oil), kg CO2e per kg of product as sold, and its density
-    (kg/L) to turn the litres into kg. No industry-average EPD of a coating has been read (only single-product EPDs of makers exist, seen in search
-    results and not opened) : every value here is an EXAMPLE, said so, to be replaced by the EPD of the can bought. No CLP classification read :
-    no toxic tag. The film follows the wood at its end of life, not counted apart. */
-export const FINISH_LCA = {
-  paint: { v: 2.5, rho: 1.3, term: "Waterborne paint (latex, acrylic)", why: "Peinture à l'eau : valeur d'exemple (aucune EPD moyenne lue ; des EPD de produits, non ouvertes, donnent 2 à 3 kg CO2e par kg) ; 1,3 kg par litre, d'usage." },
-  primer: { v: 2.0, rho: 1.4, term: "Primer (waterborne)", why: "Apprêt à l'eau : valeur d'exemple, aucune source lue ; 1,4 kg par litre, d'usage." },
-  stain: { v: 2.5, rho: 1.0, term: "Wood stain", why: "Teinture : valeur d'exemple, aucune source lue ; 1,0 kg par litre, d'usage." },
-  clear: { v: 3.0, rho: 1.03, term: "Clear coat (polyurethane varnish)", why: "Vernis polyuréthane : valeur d'exemple, aucune source lue ; 1,03 kg par litre, d'usage." },
-  oil: { v: 1.5, rho: 0.93, term: "Drying oil (linseed, tung)", why: "Huile siccative (lin, tung) : valeur d'exemple, aucune analyse du cycle de vie de l'huile n'a été lue ; 0,93 kg par litre, d'usage." },
-};
 /** Woodworking at home or in a small shop : saw, drill, router. No source read : an example. */
 export const WOODWORK = { kwh: 0.1, scrap: 0.15, src: "dfe-example", how: "usual", why: "Scie, perceuse, défonceuse : énergie d'exemple (0,1 kWh par kg transformé) et 15 % de chute d'exemple — la liste de débit dit la vraie chute." };
 /** The wood carried from the mill to where it is bought : by truck, an example distance. */
@@ -72,7 +59,6 @@ export function woodLines(ctx, p, mat, name, kgAll) {
   const label = (mat && (mat.fr || mat.name)) || p.material;
   push({ key: `A1:mat:${id}`, stage: "A1", ref: id, mat: p.material, item: `${label} — ${name}`, term: f.term, qty: input, unit: "kg", factor: F(`mat:${p.material}`, f.v), fu: "kg CO2e/kg", src: f.src, how: f.how, sure: f.sure !== false, tags: ["eco"], also: [f.also, "en-16485"].filter(Boolean),
     bio: -kgAll * b, why: `Pièce + ${Math.round(WOODWORK.scrap * 100)} % de chute (exemple). ${f.why} Carbone biogénique stocké dans la pièce : ${Math.round(kgAll * b * 100) / 100} kg CO2 (GWP-biogenic, montré à part, jamais soustrait du total).` });
-  finishLines(ctx, p, name);
   if (set.transport) push({ key: `A2:wood:${id}`, stage: "A2", ref: id, item: `Transport du bois — ${WOOD_MOVE.fr} — ${name}`, term: "Road freight", qty: (input / 1000) * WOOD_MOVE.km, unit: "t·km", factor: F("move:truck", WOOD_MOVE.v), fu: "kg CO2e/t·km", src: WOOD_MOVE.src, how: WOOD_MOVE.how, sure: false, why: `Distance d'exemple (${WOOD_MOVE.km} km) : la scierie et le magasin la disent.` });
   push({ key: `A3p:proc:${id}`, stage: "A3p", ref: id, item: `Woodworking (saw, drill, router) — ${name}`, term: "Woodworking (saw, drill, router)", qty: input * WOODWORK.kwh, unit: "kWh", factor: grid(set.partsGrid), fu: "kg CO2e/kWh", src: WOODWORK.src, how: WOODWORK.how, sure: false, tags: [], why: WOODWORK.why });
   const E = WOOD_EOL[f.eol] || WOOD_EOL.solid, route = WOOD_ROUTES[set.woodEol] || WOOD_ROUTES.mix;
@@ -91,15 +77,4 @@ export function woodCredits(push, recovered, F) {
     push({ key: `D:wood-${r}`, stage: "D", ref: "", item: r === "burn" ? "Chaleur récupérée du bois brûlé" : "Bois neuf évité par le réemploi", term: r === "burn" ? "Energy recovery credit" : "Reuse credit", qty: kg, unit: "kg", factor: F(`credit:wood-${r}`, kg ? avoided / kg : 0), fu: "kg CO2e/kg évité", src: xs[0].src, how: "read", sure: !xs.some((x) => x.near), sign: -1, tags: ["eco"],
       why: r === "burn" ? "Le module D de l'EPD (combustible fossile évité par la chaleur récupérée), par kg. Déclaré à part, jamais soustrait du total." : "Le module D de l'EPD pour un réemploi à 100 % : la fabrication (A1–A3) d'un bois neuf évitée, par kg. Déclaré à part." });
   }
-}
-/** The finish of a wood part : its area (read on the part built, or on its envelope), the coats, the coverage and the waste of cad/wood_finish.js — the
-    litres, made kg by the density, × the factor. A paint carries its primer. ctx.m : { area (mm², one part), dims } ; ctx.n : how many. */
-export function finishLines(ctx, p, name) {
-  const f = woodFinishOf(p); if (!f) return;
-  const { push, F } = ctx, m = ctx.m || {}, n = ctx.n || 1, K = WOOD_FINISHES[f.kind], a = finishArea(p, m.dims, m.area) * n; if (!(a > 0)) return;
-  const one = (key, k, coats, coverage, label) => { const L = (a * coats / coverage) * (1 + FINISH_WASTE), X = FINISH_LCA[k];
-    push({ key: `A1:finish-${k}:${p.id}`, stage: "A1", ref: p.id, item: `${label} — ${name}`, term: X.term, qty: L * X.rho, unit: "kg", factor: F(`fin:${k}`, X.v), fu: "kg CO2e/kg", src: "dfe-example", how: "usual", sure: false, tags: [],
-      why: `${Math.round(a * 1000) / 1000} m² × ${coats} couche${coats > 1 ? "s" : ""} ÷ ${coverage} m²/L + ${Math.round(FINISH_WASTE * 100)} % de perte = ${Math.round(L * 1000) / 1000} L (rendement et perte d'usage, cad/wood_finish.js). ${X.why}` }); };
-  one("finish", f.kind, f.coats, K.coverage, `${K.fr}${f.color ? ` ${f.color}` : ""}`);
-  if (K.primer) one("primer", "primer", 1, K.primer.coverage, K.primer.fr);
 }

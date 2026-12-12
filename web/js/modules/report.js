@@ -56,6 +56,9 @@ import { blocksOf } from "../core/dom_doc.js";
 import { pdfDoc } from "../core/pdfdoc.js";
 import { docx } from "../core/docx.js";
 import { rigSummary } from "../pcba/hil_rig.js";
+import { costTarget, costListsOf } from "../core/dfc_lines.js";
+import { costOf } from "../core/dfc.js";
+import { costSay, money, STATE_WORDS } from "../core/dfc_doc.js";
 
 const sevText = { error: "À corriger", warn: "À vérifier", info: "Conseil" };
 const img = (src, alt) => el("img", { src, alt, style: { width: "100%", height: "auto", border: "1.4px solid rgba(38,50,63,.25)", borderRadius: "10px", background: "#fff" } });
@@ -256,6 +259,10 @@ function render(main) {
       doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Analyse du cycle de vie (DFE) ", badge(st.validated && st.validated.by ? `validée par ${st.validated.by}` : "pas encore validée", st.validated && st.validated.by ? "ok" : "warn")),
         el("p", { class: "muted" }, `Bilan GES (ISO 14067, modules EN 15804+A2, GWP100 IPCC AR6) : ${num(L.tot.total)} kg CO2e ${unitIn(L).per} du berceau à la fin de vie${unitIn(L).kwh ? `, ${num(L.tot.perKwh)} kg CO2e par kWh` : ""} ; module D, à part : ${num(L.tot.credits)} kg CO2e. Premier hotspot : ${L.tot.hotspots[0] ? `${shortOf(L.tot.hotspots[0])} (${Math.round(L.tot.hotspots[0].share * 100)} %)` : "—"}. ${L.tot.unsure} valeur(s) d'exemple à confirmer. Tenu dans l'écran DFE, avec son rapport complet et ses références.`),
         table(synthHeadOf(L), synthRows(L).map((r) => r.map((c) => String(c)))))); }
+    const costT = costTarget(store.project);      // Design for Cost (core/dfc.js) : the lines read without the kernel, the prices typed
+    if (costT) { const Cc = costOf(costListsOf(store.project), store.project.woodBuy || {}); if (Cc.lines.length) doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "Coût de revient (Design for Cost) ", badge(Cc.materials.missing.length ? `${Cc.materials.missing.length} ligne(s) sans prix` : "toutes les lignes ont un prix", Cc.materials.missing.length ? "warn" : "ok")),
+      el("p", { class: "muted" }, `${costSay(Cc)} Lignes lues des bruts et des opérations, sans construire : la quincaillerie des assemblages est dans l'écran Coût.`),
+      table(["Nature", "Article", "Qté", "Prix", "État", "Coût"], Cc.groups.flatMap((g) => g.lines.map((l) => [g.label, l.what, `${String(l.qty).replace(".", ",")}${l.unit ? ` ${l.unit}` : ""}`, money(l.price), STATE_WORDS[l.state], money(l.cost)]))))); }
     const icr = icdRows(store.project);      // the ICD (core/icd.js) : the interface with the OEM, line by line, with what it ties to in the product
     if (icr.length) { const I = icdOf(store.project), S = icdState(store.project); doc.append(el("section", { class: "card", style: { marginBottom: "1rem" } }, el("h2", null, "ICD — interface avec l'OEM ", badge(`Rév. ${S.rev} — ${ICD_STATES[S.state].fr}`, ICD_STATES[S.state].tone)),
       el("p", { class: "muted" }, `${I.title || "Interface avec l'OEM"}${I.oem ? ` · ${I.oem}` : ""} — chaque ligne avec sa source ; une valeur que personne n'a confirmée avec l'OEM est un exemple ; ✗ : un lien qui ne tient plus dans le produit. Tenu dans Produit › ICD ; voyage dans le .dwiz et dans le paquet d'échange.`),

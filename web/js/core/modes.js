@@ -26,6 +26,7 @@ export const MAKER_BAR = [
   { key: "assembly", label: "Assemblage", sub: "Les pièces ensemble" },
   { key: "drawings", label: "Dessins", sub: "Le plan à imprimer" },
   { key: "check", label: "ça tient ?", sub: "Se fabrique-t-elle ? Tient-elle ? Dit en clair — la Simulation derrière" },
+  { key: "cost", label: "ça coûte ?", sub: "Le coût des matières lu de la liste d'achat, le temps d'atelier, faire ou acheter" },
   { key: "make", label: "Fabriquer", sub: "Les fichiers pour l'imprimante ou la découpe laser, le plan, les étapes" },
 ];
 /** The screens of the Bricoleur that are not in the bar of the Concepteur (modules/maker_screens.js) : reached from it by a link. */

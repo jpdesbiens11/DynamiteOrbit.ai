@@ -83,12 +83,6 @@ du bois (`cls: "wood"`, `cad/wood.js`) passe par `core/lca_wood.js` :
   synthèse, une phrase des documents — et **jamais soustrait du total** fossile. EN 16485 (les règles du bois) n'a pas été lue.
 - **La colle** : un facteur lu (1,36 kg CO2e/kg, EPD modèle d'adhésifs en dispersion de FEICA, au pire cas — une colle de sol, pas une colle
   à bois) ; elle n'est pas encore comptée d'office (le projet ne dit pas combien il en met) : à ajouter en ligne.
-- **La finition** (v0.386.0) : `spec.woodFinish` d'une pièce (`cad/wood_finish.js` : peinture, teinture, vernis, huile ; ses couches, ses
-  faces) — la surface lue sur la pièce construite (ou sur son enveloppe pour « la face vue » et « la grande face »), × les couches ÷ le
-  rendement + 10 % de perte (d'usage) = des litres, × la masse volumique (d'usage) = des kg, × le facteur. Une peinture porte son apprêt.
-  **Aucune EPD moyenne de finition n'a été lue** (seules des EPD de produits de fabricants existent, non ouvertes) : peinture 2,5, apprêt 2,0,
-  teinture 2,5, vernis polyuréthane 3,0, huile siccative 1,5 kg CO2e/kg sont des **exemples**, en pointillé, à remplacer par l'EPD du contenant
-  acheté. Aucun classement CLP lu : aucun tag toxic. Le film suit le bois en fin de vie, sans ligne à part.
 - Le formaldéhyde des résines des panneaux : son classement CLP n'a pas été relu ici, aucun tag toxic.
 
 ## 4. Ce que la personne et l'IA changent

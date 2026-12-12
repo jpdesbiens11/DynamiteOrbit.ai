@@ -11,7 +11,7 @@ test("the Concepteur shows every screen of the top bar ; the Bricoleur a subset"
   for (const k of NAV.flatMap((g) => g.keys)) assert.ok(designer.includes(k), `${k} is in the Concepteur`);
   for (const k of maker) assert.ok(all.includes(k) || MAKER_ONLY.includes(k), `${k} of the Bricoleur is a screen of the top bar, or one of its own`);
   assert.ok(maker.length < designer.length / 2, "the bar of the Bricoleur is short");
-  assert.deepEqual(MAKER_BAR.map((x) => x.label), ["Atelier", "Pièces", "Assemblage", "Dessins", "ça tient ?", "Fabriquer"]);
+  assert.deepEqual(MAKER_BAR.map((x) => x.label), ["Atelier", "Pièces", "Assemblage", "Dessins", "ça tient ?", "ça coûte ?", "Fabriquer"]);
 });
 
 test("a frozen screen is never shown in the Bricoleur, and the whole Logiciel is frozen", () => {

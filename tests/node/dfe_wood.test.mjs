@@ -71,18 +71,3 @@ test("DFE · wood : a shelf of maple — wood lines, transport and woodworking e
   assert.match(JSON.stringify(lcaDocModel({ name: "x" }, R).blocks), /Carbone biogénique \(GWP-biogenic\)/);
   setSetting(project, "woodEol", "mix"); assert.ok(lcaFindings(project, inv).some((f) => f.id === "wood")); assert.ok(lcaAlternatives(project, { masses, inv }).some((a) => a.id === "wood-reuse"));
 });
-
-import { FINISH_LCA } from "../../web/js/core/lca_wood.js";
-import { massOfBuilt } from "../../web/js/core/lca.js";
-
-test("DFE · finish : spec.woodFinish counted — area × coats ÷ coverage + waste → litres → kg × factor ; a paint carries its primer ; examples, said", () => {
-  const { project, masses } = shelf(); project.parts[0].woodFinish = { kind: "paint", color: "noir", coats: 2, faces: "all" }; project.parts[1].woodFinish = { kind: "oil", color: "naturel", coats: 2, faces: "show" };
-  masses["SH-SIDE"] = { ...masses["SH-SIDE"], dims: [19, 300, 800], area: 2 * (800 * 300 + 800 * 19 + 300 * 19) }; masses["SH-BOARD"] = { ...masses["SH-BOARD"], dims: [19, 280, 762] };
-  const inv = lcaInventory(project, { masses }), paint = inv.lines.find((l) => l.key === "A1:finish-paint:SH-SIDE"), primer = inv.lines.find((l) => l.key === "A1:finish-primer:SH-SIDE"), oil = inv.lines.find((l) => l.key === "A1:finish-oil:SH-BOARD");
-  const a = (masses["SH-SIDE"].area / 1e6) * 2, litres = (a * 2 / 9) * 1.1; assert.ok(Math.abs(paint.qty - litres * FINISH_LCA.paint.rho) < 1e-6, "two sides, two coats, 9 m²/L, 10 % waste");
-  assert.ok(primer && Math.abs(primer.qty - (a / 9) * 1.1 * FINISH_LCA.primer.rho) < 1e-6); assert.ok(oil && oil.qty > 0);
-  for (const l of [paint, primer, oil]) { assert.equal(l.sure, false); assert.equal(l.src, "dfe-example"); assert.deepEqual(l.tags, [], "no CLP read : no toxic tag"); }
-  for (const k of Object.keys(FINISH_LCA)) assert.match(FINISH_LCA[k].why, /exemple/);
-  const none = shelf(); assert.ok(!lcaInventory(none.project, { masses: none.masses }).lines.some((l) => /finish/.test(l.key)), "no finish, no line");
-  const m = massOfBuilt({ material: "WOOD-MAPLE-S", process: "woodworking" }, { mass: 100, bbox: [0, 0, 0, 10, 20, 30], bodies: [{ area: 2200 }] }); assert.deepEqual([m.area, m.dims], [2200, [10, 20, 30]], "the kernel gives the area and the envelope");
-});

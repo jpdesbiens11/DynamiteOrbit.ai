@@ -1,0 +1,25 @@
+/* DynamiteOrbit.ai — the wood lists of a product, built : the parts of an assembly (or a part alone) built by the kernel for their size and their
+   surface area, the hardware of the joints, then core/wood_lists.js. Shared by « Liste d'achat » (modules/wood_buy.js) and « Coût »
+   (modules/cost.js). Returns what was built, or the lists read from the stocks only when the build fails (said). */
+
+import { store } from "../core/store.js";
+import { kernel } from "../cad/client.js";
+import { material } from "../cad/materials.js";
+import { buildAssembly } from "../core/asm_scene.js";
+import { partCounts } from "../core/asm_levels.js";
+import { woodLists } from "../core/wood_lists.js";
+
+const find = (id) => (store.project.assemblies || []).find((a) => a.id === id);
+const areaOf = (b) => (b.bodies || []).reduce((m, x) => m + (x.area || 0), 0) || null;      // the surface area the kernel read (all faces), for a finish
+
+/** T : { kind: "asm" | "part", id } ; S : project.woodBuy → { L, ctx, error } */
+export async function buildWoodLists(T, S = {}) {
+  let parts = [], hw = [], ctx = null, error = null; const bboxes = {}, areas = {};
+  try {
+    if (T.kind === "asm") { ctx = await buildAssembly(find(T.id)); hw = ctx.hardware || []; for (const [id, b] of Object.entries(ctx.built || {})) { bboxes[id] = b.bbox; areas[id] = areaOf(b); }
+      parts = [...partCounts(find(T.id), find)].map(([id, qty]) => ({ spec: store.part(id), qty })).filter((x) => x.spec); }
+    else { const spec = store.part(T.id), b = await kernel.build(spec); bboxes[spec.id] = b.bbox; areas[spec.id] = areaOf(b); parts = [{ spec, qty: Math.max(1, Math.round((spec.intent || {}).quantity || 1)) }]; }
+  } catch (e) { if (e && e.cancelled) throw e; error = e.message || String(e); if (!parts.length) parts = T.kind === "part" ? [{ spec: store.part(T.id), qty: 1 }] : [...partCounts(find(T.id), find)].map(([id, qty]) => ({ spec: store.part(id), qty })).filter((x) => x.spec); }
+  const L = woodLists({ parts, hw, bboxes, areas, materialOf: material, copies: S.copies || 1, prices: S.prices || {}, hardwood: S.hwWidth ? { width: S.hwWidth } : {} });
+  return { L, ctx, error };
+}

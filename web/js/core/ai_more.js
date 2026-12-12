@@ -6,6 +6,8 @@
    and how it is written.
    Keys : drawing:part:<id> · drawing:assembly:<id> · case:<id> · iso:assembly:<id> · iso:board:<id>. */
 
+import { costAiDoc, costCheck, costApply, COST_HELP } from "./dfc.js";
+import { costListsOf } from "./dfc_lines.js";
 import { blankCase, caseFrom, CASE_KEYS } from "../analysis/fea/case_store.js";
 import { DEFAULT_PARAMS, LEVELS, OVC } from "../analysis/cc_rules.js";
 import { DIM_CLASSES } from "../draw/dim_model.js";
@@ -33,6 +35,7 @@ export function moreKey(key, project) {
   if (/^icd(:|$)/.test(String(key || ""))) return project ? { kind: "icd", of: "project", id: "icd" } : null;
   if (/^program(:|$)/.test(String(key || ""))) return project ? { kind: "program", of: "project", id: "program" } : null;      // the program charter (core/program.js) : one document
   if (/^sources(:|$)/.test(String(key || ""))) return project ? { kind: "sources", of: "project", id: "sources" } : null;      // the library of sources (core/project_sources.js)
+  if (/^cost(:|$)/.test(String(key || ""))) return project ? { kind: "cost", of: "project", id: "cost" } : null;      // the prices of the cost (core/dfc.js)
   if (/^lots(:|$)/.test(String(key || ""))) return project ? { kind: "lots", of: "project", id: "lots" } : null;      // the work packages (core/lots.js)      // the library of sources (core/project_sources.js)      // the program charter (core/program.js) : one document      // the ICD of the project (core/icd.js) : one document
   const m = /^(drawing|iso):(part|assembly|board):(.+)$/.exec(String(key || "")), c = /^case:(.+)$/.exec(String(key || ""));
   if (m && !(m[1] === "drawing" && m[2] === "board") && !(m[1] === "iso" && m[2] === "part")) return find(project, m[2], m[3]) ? { kind: m[1], of: m[2], id: m[3] } : null;
@@ -45,6 +48,7 @@ export function moreLabel(project, k) {
   if (k && k.kind === "program") return "le cadre de programme";
   if (k && k.kind === "sources") return "la bibliothèque de sources du projet";
   if (k && k.kind === "lots") return "les lots de travail";
+  if (k && k.kind === "cost") return "les prix du coût de revient";
   const host = k && find(project, k.of, k.id); if (!host) return "";
   return { drawing: `la feuille de dessin de ${named(host)}`, case: `le cas de charge de ${named(host)}`, iso: `l'isolation de ${named(host)}` }[k.kind];
 }
@@ -175,7 +179,8 @@ const KINDS = { drawing: { doc: drawingDoc, check: drawingCheck, apply: drawingA
   icd: { doc: (p) => icdDoc(p), check: (p, k, d) => icdCheck(p, d), apply: (p, k, d) => icdApply(p, d) },
   program: { doc: (p) => programDoc(p), check: (p, k, d) => programCheck(p, d), apply: (p, k, d) => programApply(p, d) },
   sources: { doc: (p) => sourcesDoc(p), check: (p, k, d) => sourcesCheck(p, d), apply: (p, k, d) => sourcesApply(p, d) },
-  lots: { doc: (p) => lotsDoc(p), check: (p, k, d) => lotsCheck(p, d), apply: (p, k, d) => lotsApply(p, d) } };
+  lots: { doc: (p) => lotsDoc(p), check: (p, k, d) => lotsCheck(p, d), apply: (p, k, d) => lotsApply(p, d) },
+  cost: { doc: (p) => costAiDoc(p, costListsOf(p).shop.lines), check: (p, k, d) => costCheck(p, d), apply: (p, k, d) => costApply(p, d) } };
 /** The document of a key, fit for the round trip ; null when it names nothing. */
 export function moreDoc(project, key) { const k = moreKey(key, project), host = k && (k.of === "project" ? project : find(project, k.of, k.id)); return host ? KINDS[k.kind].doc(project, k, host) : null; }
 /** What is wrong with an answer. → [{ severity: "block" | "warn" | "info", text }] */
@@ -197,5 +202,6 @@ export const MORE_HELP = {
   program: PROGRAM_HELP,
   sources: SOURCES_HELP,
   lots: LOTS_HELP,
+  cost: COST_HELP,
   iso: ["« params » : degré de pollution (1 à 4), altitude (m), catégorie de surtension (I à IV), champ (A ou B), isolation par défaut (functional, basic, reinforced). « levels » : le niveau d'une paire « A|B » de potentiels.",
     "Les distances ne se tapent pas : l'outil les mesure sur la géométrie. Ne recopiez aucun texte de norme ; une valeur tirée d'une norme dit son article."] };

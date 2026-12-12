@@ -16,7 +16,7 @@ const enc = encodeURIComponent;
 /* the pictogram of a screen one comes back to, from the Skills screen */
 const SCREEN_ICON = { shop: "atelier", parts: "part", interfaces: "interfaces", process: "atelier", extrusion: "extrusion", library: "library", busbar: "bar", flex: "pcb", harness: "link", fab: "mill", assembly: "assembly", labels: "flag", render: "camera", drawings: "drawing", physics: "physics", fea: "physics", media: "physics",
   pcb: "pcb", pcba: "chip", elab: "sensor", bench: "link", hilrig: "sensor", creepage: "creepage", sw: "code", swio: "code", swarch: "chip", swcode: "code", swref: "library", swrel: "download", swmis: "flow", swsim: "play", swfind: "check", swtest: "check",
-  mreq: "report", ereq: "report", lreq: "report", swreq: "report", dfx: "dfx", dfe: "leaf", review: "check", report: "report", plm: "flag", mvp: "flag", history: "branch", memory: "notebook", experience: "star", eco: "ecosystem", backup: "save", team: "user" };
+  mreq: "report", ereq: "report", lreq: "report", swreq: "report", dfx: "dfx", cost: "store", dfe: "leaf", review: "check", report: "report", plm: "flag", mvp: "flag", history: "branch", memory: "notebook", experience: "star", eco: "ecosystem", backup: "save", team: "user" };
 /** The step up from a screen. key, args : its address (`#/key/args…`) ; project.
     o.lastPart : the id of the part last opened in its studio, if any (the way back to it, from its assembly).
     → null when the screen hangs from nothing, or { hash, icon, color, label (where it leads), tip (what the step does, in a sentence) } */
@@ -58,6 +58,7 @@ export function stairOf(key, args, project, o = {}) {
     case "dfx": return a[0] === "points" ? toPart(part(a[1]), "La pièce vérifiée") : null;
     case "dfe": return toAsm(asms.find((x) => x.id === (((project.lca || [])[0] || {}).settings || {}).scope) || asms.find((x) => x.name && x.name === project.name) || asms[0], "Le produit analysé");      // the life cycle assessment is made from the assembly it counts
     case "check": case "make": return toPart(part(a[0]) || parts.find((p) => p.process !== "purchased"), key === "check" ? "La pièce vérifiée" : "La pièce à fabriquer");      // the path of the Bricoleur (modules/maker_screens.js)
+    case "cost": { const [k, id] = String(a[0] || "").split(/:(.*)/); return k === "asm" ? toAsm(asm(id), "Le produit chiffré") : toPart(part(id) || parts.find((p) => p.process === "woodworking"), "La pièce chiffrée"); }      // Design for Cost (modules/cost.js)
     case "buy": { const [k, id] = String(a[0] || "").split(/:(.*)/); return k === "asm" ? toAsm(asm(id), "Le produit à acheter") : toPart(part(id) || parts.find((p) => p.process === "woodworking"), "La pièce à acheter"); }      // the shopping list of a wood product (modules/wood_buy.js)
     case "fab": return toPart(part(a[0]) || parts.find((p) => fabPlayable(p).ok), "La pièce que l'atelier fabrique");      // the part the workshop plays — never a bought one (v0.287.0 : « process: purchased » was missed)
     case "creepage": { const b = a[0] === "board" ? boards.find((x) => x.id === a[1]) : null; return b ? { hash: `#/pcba/${enc(b.id)}`, icon: "chip", color: "#16a34a", label: b.name || b.id, tip: "La carte analysée : l'ouvrir dans le PCBA" } : toAsm(asm(a[0]) || asms[0], "L'assemblage analysé"); }      // a board analysed alone hangs from its PCBA
@@ -121,6 +122,7 @@ export function aiTargetOf(key, args, project) {
     case "fab": return P(part(a[0]) || parts.find((p) => fabPlayable(p).ok)) || all;
     case "check": case "make": return P(part(a[0]) || parts[0]) || all;
     case "dfx": return (a[0] === "points" ? P(part(a[1])) : null) || all;
+    case "cost": return { key: "cost:all", label: "les prix du coût de revient" };      // core/dfc.js, core/ai_more.js
     case "dfe": return { key: "dfe:lca", label: "l'analyse du cycle de vie (DFE)" };
     case "icd": return { key: "icd:all", label: "l'ICD (interface avec l'OEM)" };      // the ICD of the project (core/icd.js, core/ai_more.js)
     case "program": return { key: "program:all", label: "le cadre de programme" };      // the program charter (core/program.js, core/ai_more.js)

@@ -60,7 +60,7 @@ test("in the exchange package : its file, a uid per source, read back exactly", 
 });
 
 test("wiring : the tab Sources of the tile Programme, its skill, the report, the glossary, the format ; confidential : no project source in the platform", () => {
-  assert.match(read("web/js/core/app.js"), /also: \{ sources: "program", lots: "program" \}/); assert.match(read("web/js/main.js"), /import "\.\/modules\/sources\.js";/);
+  assert.match(read("web/js/core/app.js"), /also: \{ sources: "program", lots: "program"[ ,}]/); assert.match(read("web/js/main.js"), /import "\.\/modules\/sources\.js";/);
   assert.ok(skillsFor("sources").some((s) => s.id === "co-design")); assert.match(read("web/js/modules/report.js"), /sourceRows\(store\.project\)/); assert.match(read("web/js/core/terms.js"), /SOURCE_KINDS/);
   assert.match(read("web/js/core/format_ref.js"), /sources\/1/); assert.ok(Object.keys(SOURCE_KINDS).length >= 5);
   const m = read("web/js/modules/sources.js"); assert.match(m, /programTabs\("sources"\)/); assert.match(m, /crypto\.subtle\.digest\("SHA-256"/); assert.doesNotMatch(m, /readAsText|f\.text\(\)/, "the file is never read as text into the project");

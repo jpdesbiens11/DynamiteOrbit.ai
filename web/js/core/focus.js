@@ -13,7 +13,7 @@ export function focusOf(hash) {
   if (["pcba", "elab"].includes(key)) return { board: a };
   if (key === "drawings") return a === "asm" ? (b ? { assembly: b } : {}) : { part: a };
   if (key === "creepage") return a === "board" ? (b ? { board: b } : {}) : { assembly: a };
-  if (key === "buy") return a.startsWith("asm:") ? { assembly: a.slice(4) } : a.startsWith("part:") ? { part: a.slice(5) } : {};
+  if (key === "buy" || key === "cost") return a.startsWith("asm:") ? { assembly: a.slice(4) } : a.startsWith("part:") ? { part: a.slice(5) } : {};
   if (key === "fea") return { either: a };      // a part or an assembly : read against the project
   return {};
 }
@@ -38,7 +38,7 @@ export function hashFor(key, f, has = {}) {
     case "drawings": return recent.asm ? `${base}/asm/${enc(recent.asm)}` : recent.part ? `${base}/${enc(recent.part)}` : base;
     case "fea": return recent.asm || recent.part ? `${base}/${enc(recent.asm || recent.part)}` : base;
     case "creepage": return f && f.last === "board" && board ? `${base}/board/${enc(board)}` : asm ? `${base}/${enc(asm)}` : board ? `${base}/board/${enc(board)}` : base;
-    case "buy": return recent.asm ? `${base}/${enc(`asm:${recent.asm}`)}` : recent.part ? `${base}/${enc(`part:${recent.part}`)}` : base;
+    case "buy": case "cost": return recent.asm ? `${base}/${enc(`asm:${recent.asm}`)}` : recent.part ? `${base}/${enc(`part:${recent.part}`)}` : base;
     default: return base;
   }
 }

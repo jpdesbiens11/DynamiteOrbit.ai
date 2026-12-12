@@ -9,7 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
-> Trois cent quatre-vingt-sixième itération (v0.386.0 : la DFE compte la finition d’une pièce de bois — peinture et son apprêt, teinture, vernis, huile — de la surface lue aux litres puis aux kg ; facteurs d’exemple, aucune EPD moyenne de finition lue).
+> Trois cent quatre-vingt-sixième itération (v0.386.0 : Produit › Coût — Design for Cost : le coût des matières lu de la liste d'achat, chaque prix tapé, à confirmer ou absent, le temps d'atelier d'usage au taux tapé, « Acheter plutôt » contre un produit du commerce ; en Bricoleur, « ça coûte ? »). Voir [docs/BOIS.md](docs/BOIS.md) § 12.
 > Trois cent quatre-vingt-cinquième itération (v0.385.0 : la DFE lit le bois — facteurs des EPD de l’industrie nord-américaine et de l’inventaire du bois franc, fin de vie au choix, carbone biogénique déclaré à part, jamais soustrait du total).
 > Trois cent quatre-vingt-quatrième itération (v0.384.0 : la quincaillerie d'un plateau de bois massif — l'attache en 8 et l'attache en Z, qui laissent le plateau bouger en travers du fil, l'équerre d'angle de table et sa vis à double filet ; cotes d'usage, en paquets). Voir [docs/BOIS.md](docs/BOIS.md) § 3.
 > Trois cent quatre-vingt-troisième itération (v0.383.0 : le bois franc se compte en pieds-planche sur le brut, par quarts de pouce — un 6/4 raboté fait 33 mm —, une pièce plus large qu'une planche devient un panneau collé, ses joints et sa colle comptés, un prix par pmp). Voir [docs/BOIS.md](docs/BOIS.md) § 11.

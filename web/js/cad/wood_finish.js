@@ -79,8 +79,8 @@ export function finishNeeds(items) {
   for (const it of items || []) {
     const f = woodFinishOf(it.spec); if (!f) continue;
     const a = finishArea(it.spec, it.dims, it.area) * (it.qty || 1), add = (k, coverage, coats, label, sizes, color) => {
-      const g = groups.get(k) || { key: k, kind: k.split(":")[1], label, color, area: 0, need: 0, sizes, parts: [] };
-      g.area += a; g.need += (a * coats) / coverage; if (!g.parts.includes(it.spec.id)) g.parts.push(it.spec.id); groups.set(k, g);
+      const g = groups.get(k) || { key: k, kind: k.split(":")[1], label, color, area: 0, coatArea: 0, need: 0, sizes, parts: [] };
+      g.area += a; g.coatArea += a * coats; g.need += (a * coats) / coverage; if (!g.parts.includes(it.spec.id)) g.parts.push(it.spec.id); groups.set(k, g);
     };
     const K = WOOD_FINISHES[f.kind];
     add(`finish:${f.kind}:${f.color || "-"}`, K.coverage, f.coats, `${K.fr}${f.color ? ` ${f.color}` : ""}`, K.containers, f.color);
@@ -88,7 +88,7 @@ export function finishNeeds(items) {
   }
   const lines = [...groups.values()].map((g) => {
     const litres = r2(g.need * (1 + FINISH_WASTE)), c = containersFor(litres, g.sizes);
-    return { key: `${g.key}:${c.ml}`, kind: g.kind, label: g.label, color: g.color, area: r2(g.area), litres, buy: c.n, container: c.ml,
+    return { key: `${g.key}:${c.ml}`, kind: g.kind, label: g.label, color: g.color, area: r2(g.area), coatArea: r2(g.coatArea), litres, buy: c.n, container: c.ml,
       what: `${g.label} — ${String(r2(g.area)).replace(".", ",")} m², ${String(litres).replace(".", ",")} L avec la perte, contenant de ${sayMl(c.ml)} (d'usage)`, parts: g.parts };
   });
   return { lines, notes: lines.length ? [FINISH_BASIS, "Le papier abrasif, les pinceaux et les rouleaux ne sont pas comptés."] : [] };

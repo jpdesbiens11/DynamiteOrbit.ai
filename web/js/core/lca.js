@@ -139,7 +139,7 @@ export function lcaInventory(project, o = {}) {
       const b = twinOf.get(id); pcbaLines(push, id, name, b, p, n, kgAll, set, F, grid); recovered.push({ id, kind: "pcba", kg: kgAll }); continue;
     }
     const wm = matOf(p.material);
-    if (k === "part" && wm && wm.cls === "wood") { woodLines({ push, F, grid, set, recovered, m, n }, p, wm, name, kgAll); continue; }
+    if (k === "part" && wm && wm.cls === "wood") { woodLines({ push, F, grid, set, recovered }, p, wm, name, kgAll); continue; }
     partLines(push, p, name, k, kgAll, rawAll, set, F, grid, recovered, alt.nearNet && raw0 ? "near" : m.rawFrom);
   }
   for (const b of unmounted) { const tw = parts.get(b.part), g = (masses[b.part] || {}).g; if (!tw || !g) { if (tw) missing.push(b.part); continue; } massKg += g / 1000; notes.push(`La carte ${b.id} n'est pas montée dans ${sc.asm ? sc.asm.id : "l'assemblage"} : elle est comptée une fois.`); pcbaLines(push, b.part, `${b.part} — ${b.name || b.id} (hors assemblage)`, b, tw, 1, g / 1000, set, F, grid); recovered.push({ id: b.part, kind: "pcba", kg: g / 1000 }); }
@@ -166,11 +166,9 @@ const MACHINED = new Set(["cnc_milling", "cnc_turning"]);
 export function massOfBuilt(spec, built) {
   if (!built || !(built.mass > 0)) return null;
   const st = built.facts && built.facts.stock, m = matOf(spec.material), rho = m ? m.rho : 0, b = built.bbox || [];
-  /* the surface and the envelope, for a finish (v0.386.0 : the paint of a wood part, cad/wood_finish.js finishArea) */
-  const area = (built.bodies || []).reduce((s, x) => s + (x.area || 0), 0) || null, dims = b.length === 6 ? [b[3] - b[0], b[4] - b[1], b[5] - b[2]].map(Math.abs) : null, more = { ...(area ? { area } : {}), ...(dims ? { dims } : {}) };
-  if (st && st.rawVolume && rho) return { g: built.mass, raw: (st.rawVolume * rho) / 1000, rawFrom: "stock", ...more };
-  if (MACHINED.has(spec.process) && rho && b.length === 6) { const v = Math.abs((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2])); if (v > 0) return { g: built.mass, raw: Math.max(built.mass, (v * rho) / 1000), rawFrom: "bbox", ...more }; }
-  return { g: built.mass, ...more };
+  if (st && st.rawVolume && rho) return { g: built.mass, raw: (st.rawVolume * rho) / 1000, rawFrom: "stock" };
+  if (MACHINED.has(spec.process) && rho && b.length === 6) { const v = Math.abs((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2])); if (v > 0) return { g: built.mass, raw: Math.max(built.mass, (v * rho) / 1000), rawFrom: "bbox" }; }
+  return { g: built.mass };
 }
 const pickLine = (c) => Object.fromEntries(Object.entries(c).filter(([k]) => ["qty", "factor", "src", "how", "sure", "tags", "why", "item", "term", "note"].includes(k) && c[k] !== undefined));
 
