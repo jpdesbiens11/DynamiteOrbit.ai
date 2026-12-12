@@ -5,6 +5,7 @@
    part stays parametric and every downstream tool sees a plain part). routing() writes the routing sheet ("gamme de
    fabrication"): stock, cutting, operations by set-up, tools, finishing. */
 
+import { finishText } from "./wood_finish.js";
 import { thread, clearanceHole, END_MILLS } from "./standards.js";
 import { stockFeatures, stockForm } from "./stock.js";
 import { AM_PROCESSES, printSteps, cutStep, DIR_WORDS, buildDir } from "./special_processes.js";
@@ -202,7 +203,7 @@ export function routing(spec, built) {
       else if (f.op === "break_edges" || f.op === "chamfer") add("finish", `Chanfreiner ${fr(f.d ?? 0.5)} × 45°`, { ...o, face: null, tools: ["Fraise à chanfreiner 90°"] });
       else if (f.op === "fillet") add("machine", `Rayonner R${fr(f.r)}`, { ...o, face: null });
       else if (f.op === "deburr") add("finish", f.note || "Ébavurer, casser les angles vifs 0,2 à 0,5 mm", o);
-      else if (f.op === "finish") add("finish", `Finition : ${f.note || spec.finish || "à préciser"}`, o);
+      else if (f.op === "finish") add("finish", `Finition : ${f.note || finishText(spec) || "à préciser"}`, o);
       else if (f.op === "shell") add("machine", `Évider, paroi ${fr(f.t)}`, o);
       else if (f.op === "extrude" && f.mode === "cut") add("machine", "Fraiser le profil (enlèvement)", o);
       else if (["boss", "pad"].includes(f.op)) add("machine", `Laisser ${n > 1 ? `${n} bossages` : "un bossage"} (matière conservée autour)`, o);
@@ -213,7 +214,7 @@ export function routing(spec, built) {
   if (FO) { for (const b of foldSteps(FO)) add("bend", b.text, { tools: b.tools }); if (FO.flanges.length > 1) advice.push("Ordre des plis à confirmer par l'atelier : un bord déjà plié ne doit pas heurter l'outil ni la butée au pli suivant."); }
   if (nearNet && shaped) steps.splice(steps.findIndex((x) => x.text === nearLines[0]) + 1, 0, { kind: "machine", text: `${shaped} forme(s) venue(s) d'outillage ou d'impression (coque, bossages, ouvertures) : aucune reprise`, face: null, source: null, iface: null, tools: [] });
   if (!steps.some((s) => s.kind === "finish" && /bavur/i.test(s.text)) && proc !== "purchased") add("finish", "Ébavurer, casser les angles vifs 0,2 à 0,5 mm");
-  if (spec.finish && !steps.some((s) => /^Finition/.test(s.text))) add("finish", `Finition : ${spec.finish}`);
+  if (finishText(spec) && !steps.some((s) => /^Finition/.test(s.text))) add("finish", `Finition : ${finishText(spec)}`);      // a wood finish (cad/wood_finish.js) or the free text
   add("check", "Contrôler les cotes des interfaces (voir le dessin)");
   const rank = { stock: 0, cut: 1, machine: 2, hole: 2, bend: 2.5, finish: 3, check: 4 };
   steps.sort((a, b) => rank[a.kind] - rank[b.kind]);           // stable: shop order is kept inside each stage

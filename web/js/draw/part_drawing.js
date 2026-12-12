@@ -9,6 +9,7 @@
    with something inside gets a section A-A, hatched, beside the top view, and its cutting plane on the top view. Datums and geometric
    tolerances come from the interfaces and read as ASME Y14.5. Pure layout code (browser and Node). */
 
+import { finishEn } from "../cad/wood_finish.js";
 import { PAPER, STYLE, LW, dimLinear, centerMark, featureControlFrame, fcfWidth, datumFeature, viewLabel, drawBorder, drawTitleBlock, drawNotes, drawTable, drawRevisionTable, leaderNote, sectionArrows, arrowHead, fitText, TITLE_BLOCK_H, TITLE_BLOCK_W, TOL_BLOCK_W } from "./drafting.js";
 import { uosOf, uosLines, uosNote, UOS_STD } from "./uos.js";
 import { Room, inked, dry, placeLabel, placeBox } from "./sheet_room.js";
@@ -101,7 +102,7 @@ export function noteList(spec, sem, dims, o = {}) {
   const mat = materialOrDefault(spec.material), rules = new Map(), u = o.uos || uosOf(null);
   for (const g of sem.gdt) if (g.rule) rules.set(g.rule, [...(rules.get(g.rule) || []), g.name]);
   return [{ key: "standard", text: uosNote(u, drawingUnit() === "in") },
-    { key: "material", text: `Material: ${mat.name}.${spec.finish ? ` Finish: ${say(spec.finish)}.` : ""} Process: ${processName(spec.process) || "to be defined"}. Break sharp edges ${len(0.2)} to ${len(0.5)} ${drawingUnit()}; deburr.` },
+    { key: "material", text: `Material: ${mat.name}.${finishEn(spec, say) ? ` Finish: ${finishEn(spec, say)}.` : ""} Process: ${processName(spec.process) || "to be defined"}. Break sharp edges ${len(0.2)} to ${len(0.5)} ${drawingUnit()}; deburr.` },
     { key: "marks", text: "Each dimension carries a numbered round balloon, on the view that shows it or in the table (sheet 2 when there is one). Each geometric tolerance is a feature control frame with a leader to the feature it controls; above it, the number of features and their tags in the hole table. Boxed dimensions (in brackets in the table) are basic dimensions: they locate a pattern toleranced in position relative to datums A, B and C." },
     ...classNotes(dims).map((text, i) => ({ key: `class${i + 1}`, text })), ...[...rules].map(([rule, names], i) => ({ key: `rule${i + 1}`, text: `Position tolerances calculated (${rule}): ${names.map(say).join("; ")}.` })),
     ...markingRows(spec).map((m, i) => ({ key: `marking${i + 1}`, text: `Marking ${m.id}${m.name ? ` (${say(m.name)})` : ""}: ${m.process}, ${len(m.w)} x ${len(m.h)} ${drawingUnit()}${m.at ? `, centred at ${m.at.map((v) => len(v)).join(", ")} on the face of normal (${m.face.join(", ")})` : ", position to be given"}; colours ${m.colors.join(", ") || "per artwork"}${m.legends.length ? `; legends: ${m.legends.map(say).join(", ")}` : ""}${m.windows ? `; ${m.windows} clear window(s)` : ""}. Artwork: the SVG of the marking, at scale (outlined on the view, chain line).` }))];
@@ -257,7 +258,7 @@ function composeSheet(sheet0, data, minIdx = 0) {
   drawRevisionTable(sheet, frame.x + frame.w, frame.y, revs.slice(-4), { align: "right" });
   const tolBlock = { lines: uosLines(U, drawingUnit() === "in"), example: !U.sure, std: UOS_STD };
   let sheets = 1;
-  const block = (n, sh = sheet) => drawTitleBlock(sh, frame, { title: `${say(spec.name) || spec.id}${o.variant ? ` — VARIANT ${say(o.variant)}` : ""}`, partNumber: spec.id, revision: spec.revision || "A", material: mat.name, finish: say(spec.finish) || "—", mass: massOf(built.mass),
+  const block = (n, sh = sheet) => drawTitleBlock(sh, frame, { title: `${say(spec.name) || spec.id}${o.variant ? ` — VARIANT ${say(o.variant)}` : ""}`, partNumber: spec.id, revision: spec.revision || "A", material: mat.name, finish: finishEn(spec, say) || "—", mass: massOf(built.mass),
     scale: n === 1 ? scale[1] : "—", sheet: `${n}/${sheets}`, size: "B (11 × 17)", drawnBy: o.drawnBy || "", checkedBy: o.checkedBy || "", approvedBy: o.approvedBy || "", date: o.date || "", company: o.organisation || "DynamiteOrbit.ai", project: say((project && project.name) || ""),
     projection: third ? "third" : "first", units: drawingUnit(), status: o.status || "Preliminary", uos: tolBlock });
   room.rect(frame.x + frame.w - TITLE_BLOCK_W - TOL_BLOCK_W, frame.y + frame.h - TITLE_BLOCK_H, TITLE_BLOCK_W + TOL_BLOCK_W, TITLE_BLOCK_H);      // drawn at the end, when the number of sheets is known : its room is taken now

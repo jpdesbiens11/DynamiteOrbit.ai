@@ -13,6 +13,7 @@ import { boardGuide } from "../pcba/guide.js";
 import { netsOf, isolationGuide, boardIsolationGuide } from "../analysis/cc_guide.js";
 import { productBoards, roleIssues } from "../pcba/board_role.js";
 import { markingChecks } from "./marking.js";
+import { finishChecks } from "../cad/wood_finish.js";
 import { harnessChecks } from "./harness.js";
 import { SERIES } from "../cad/connector_series.js";
 import { driveChains, chainFindings, relationFindings } from "./drive_chain.js";
@@ -32,7 +33,8 @@ export function partIssues(part, others = new Set()) {
   if (!part.process) add("todo", "aucun procédé : le DFx et la gamme ne savent pas comment elle se fabrique.");
   else if (!PROCESSES[part.process]) add("warn", `procédé « ${part.process} » inconnu.`);
   else if (mat && !bought && Array.isArray(mat.processes) && !mat.processes.includes(part.process)) add("warn", `${processName(part.process)} n'est pas un procédé courant pour ${mat.name}. Vérifiez la matière ou le procédé.`);
-  for (const g of markingChecks(part)) add(g.level, `marquage — ${g.text}`);      // its markings (core/marking.js)
+  for (const g of markingChecks(part)) add(g.level, `marquage — ${g.text}`);
+  for (const g of finishChecks(part)) add(g.level, `finition — ${g.text}`);      // a wood finish (cad/wood_finish.js)      // its markings (core/marking.js)
   if (part.harness) for (const g of harnessChecks(part.harness, null)) if (g.level !== "tip") add(g.level, `harnais — ${g.text}`);      // a harness alone : the nets of the board are read in its studio (core/harness.js)
   if (part.family === "connector" && part.library && !part.step) { const d = part.library.dims;      // a connector of the library : how far its shape can be trusted
     if (d === "typed") add("warn", "connecteur modélisé d'après une enveloppe saisie de mémoire, non relue sur la fiche. Correctif : comparez-le au dessin du fabricant, ou déposez son modèle 3D officiel, avant de figer son logement ou son empreinte.");

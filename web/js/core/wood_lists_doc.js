@@ -15,13 +15,13 @@ export const shopCsv = (shop) => csv([["Rayon", "Article", "Quantité", "Chute",
   ...shop.lines.map((l) => [aisleSay(l), l.what, l.qty, l.offcut ? l.offcut.map((o) => (l.kind === "sheet" ? `${o} %` : `${fr(o)} mm`)).join(" · ") : "", money(l.price), money(l.cost)]),
   ["Total des prix tapés", "", "", "", "", money(shop.total)]]);
 /** The aisle of a line of the shopping list : the lumber and the sheets are the wood of the store ; the hardware says its aisle (core/wood_lists.js). */
-export const aisleSay = (l) => (l.kind === "hardware" ? l.aisleSay || "Quincaillerie du bois" : "Bois du magasin");
+export const aisleSay = (l) => (l.kind === "hardware" ? l.aisleSay || "Quincaillerie du bois" : l.kind === "finish" ? l.aisleSay || "Peinture et finition" : "Bois du magasin");
 
 /** The document (Word and PDF). o : { title, copies, date } */
 export function woodListsDoc(L, o = {}) {
   const { cut, shop } = L, n = cut.copies;
   const blocks = [
-    { type: "p", text: `${cut.rows.length} pièce${cut.rows.length > 1 ? "s" : ""} de bois à couper${n > 1 ? `, pour ${n} exemplaires` : ""} ; ${shop.lines.filter((l) => l.kind !== "hardware").length} ligne${shop.lines.length > 1 ? "s" : ""} de bois et ${shop.hardware.length} de quincaillerie à acheter.` },
+    { type: "p", text: `${cut.rows.length} pièce${cut.rows.length > 1 ? "s" : ""} de bois à couper${n > 1 ? `, pour ${n} exemplaires` : ""} ; ${shop.lines.filter((l) => l.kind === "lumber" || l.kind === "sheet").length} ligne${shop.lines.length > 1 ? "s" : ""} de bois, ${(shop.finish || []).length} de finition et ${shop.hardware.length} de quincaillerie à acheter.` },
     { type: "h2", text: "Liste de débit (cut list)" },
     { type: "table", head: ["Pièce", "Qté", "Ép. × larg. × long. (mm)", "Fil", "Dans"], widths: [24, 8, 24, 12, 32], rows: cut.rows.map((r) => [`${r.id} — ${r.name}`, String(r.qty), `${fr(r.t)} × ${fr(r.w)} × ${fr(r.L)}`, r.grain, r.stock]) },
     ...(cut.skipped.length ? [{ type: "p", style: "warn", text: `Pas dans la liste : ${cut.skipped.map((s) => `${s.id} (${s.why})`).join(" ; ")}.` }] : []),

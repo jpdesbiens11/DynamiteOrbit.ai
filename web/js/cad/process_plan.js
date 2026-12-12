@@ -3,6 +3,7 @@
    interfaces ask to hold and the questions worth asking before the order. It is built on the routing of cad/shop.js
    (operations in shop order) and proposes ; the supplier's own routing prevails. */
 
+import { finishText, finishAtHome } from "./wood_finish.js";
 import { routing, FACE_FR } from "./shop.js";
 import { PROCESSES, material, processName } from "./materials.js";
 import { evalDeep, resolveParams } from "./expr.js";
@@ -65,7 +66,7 @@ function questions(spec, r, facts, opts) {
   if (deep.length) add("Perçages", `${deep.length} perçage(s) borgne(s) de plus de 5 fois le diamètre : débourrage ou foret long, quelle tolérance de position tenez-vous au fond ?`);
   if ((spec.interfaces || []).some((i) => i.type === "fit" || i.type === "pins")) add("Tolérances", "Les ajustements (alésages, goupilles) sont-ils alésés ou interpolés ? Quel moyen de contrôle ?");
   add("Tolérances", "Tolérance générale ISO 2768-mK et cotes d'interface à ± 0,1 : y a-t-il une cote que vous déconseillez à ce prix ?");
-  if (spec.finish && !/brut|aucun/i.test(spec.finish)) add("Finition", `Finition « ${spec.finish} » : faite chez vous ou sous-traitée ? Délai ajouté ? Zones à épargner (filetages, portées, appuis électriques) ?`);
+  if (finishText(spec) && !finishAtHome(spec) && !/brut|aucun/i.test(spec.finish)) add("Finition", `Finition « ${spec.finish} » : faite chez vous ou sous-traitée ? Délai ajouté ? Zones à épargner (filetages, portées, appuis électriques) ?`);
   if (proc === "sheet_metal") add("Pliage", "Rayon de pliage et outillage disponibles ? Sens du laminage par rapport aux plis ? Tolérance d'angle ?");
   if (proc === "laser_cut" || proc === "sheet_metal") add("Découpe", "Quelle source laser et quel gaz pour cette matière ? Bavure, oxyde ou bord carbonisé : quel état de bord est livré, comment est-il contrôlé ?");
   if (proc === "fdm" || proc === "mjf" || proc === "sla") add("Impression", "Orientation d'impression proposée ? Supports sur quelles faces ? Tenue des cotes d'interface sans reprise ?");
@@ -105,7 +106,8 @@ export function processPlan(spec, built, opts = {}) {
   phase("bend", "Pliage", "Presse plieuse", of(["bend"]), { hold: "butée arrière réglée sur la cote du bord ; premier pli contrôlé à l'équerre avant la série" });
   const fin = of(["finish"]), surface = fin.filter((s) => /^Finition/.test(s.text));
   phase("deburr", "Ébavurage", "Établi", bare ? [] : fin.filter((s) => !/^Finition/.test(s.text)));
-  phase("surface", "Traitement de surface", "Sous-traitant", surface, { outsourced: surface.length > 0 && !/brut|aucun|peinture maison/i.test(spec.finish || ""), checks: surface.length ? ["Épaisseur et teinte conformes ; zones épargnées respectées", "Certificat du sous-traitant joint"] : [] });
+  if (finishAtHome(spec)) phase("surface", "Finition", "Atelier (pinceau, rouleau)", surface, { outsourced: false, checks: surface.length ? ["Poncer (papier fin), dépoussiérer avant chaque couche ; teinte et nombre de couches conformes", "Séchage entre les couches : celui que dit le contenant"] : [] });      // a wood finish, done at home (cad/wood_finish.js)
+  else phase("surface", "Traitement de surface", "Sous-traitant", surface, { outsourced: surface.length > 0 && !/brut|aucun|peinture maison/i.test(spec.finish || ""), checks: surface.length ? ["Épaisseur et teinte conformes ; zones épargnées respectées", "Certificat du sous-traitant joint"] : [] });
   const chars = characteristics(spec, scope);
   phase("check", "Contrôle", "Métrologie", [], { force: true, checks: [...chars.map((c) => `${c.text} — ${c.control}`), "Aspect : pas de bavure, pas de choc, pas de rayure sur les faces fonctionnelles"] });
   phase("pack", "Marquage et conditionnement", "Expédition", [], { force: true, checks: [`Identifier : ${spec.id}, révision ${spec.revision || "A"}`, "Protéger les faces d'appui et les filetages ; emballer pièce par pièce"] });

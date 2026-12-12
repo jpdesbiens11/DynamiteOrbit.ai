@@ -20,7 +20,7 @@ import { pdfDoc } from "../core/pdfdoc.js";
 import { noticeSection } from "./assembly_notice_ui.js";
 
 /* the pictogram of an aisle : the wood of the store, the wood hardware, the hardware store, the online order (cad/mech_parts_store.js) */
-const AISLE_ICON = { lumber: "saw", wood: "bolt", shop: "store", online: "parcel" };
+const AISLE_ICON = { lumber: "saw", wood: "bolt", shop: "store", online: "parcel", finish: "palette" };
 const enc = encodeURIComponent, fr = (x) => String(x).replace(".", ",");
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const woodParts = () => store.parts.filter((p) => isWood(p, material));
@@ -72,14 +72,15 @@ function render(main, args) {
       let went = []; store.commit(`Exemple retiré : ${exampleName(ex)}`, (p) => { went = dropExampleKey(p, ex); }); toast(`Retiré : ${went.join(", ")}.`, "success"); go("#/home"); }, { icon: "trash", small: true })));
   let alive = true;
   (async () => {
-    let parts2, hw = [], bboxes = {}, ctx = null;
+    let parts2, hw = [], bboxes = {}, areas = {}, ctx = null;
+    const areaOf = (b) => (b.bodies || []).reduce((m, x) => m + (x.area || 0), 0) || null;      // the surface area the kernel read (all faces), for a finish
     try {
-      if (T.kind === "asm") { ctx = await buildAssembly(find(T.id)); hw = ctx.hardware || []; for (const [id, b] of Object.entries(ctx.built || {})) bboxes[id] = b.bbox;
+      if (T.kind === "asm") { ctx = await buildAssembly(find(T.id)); hw = ctx.hardware || []; for (const [id, b] of Object.entries(ctx.built || {})) { bboxes[id] = b.bbox; areas[id] = areaOf(b); }
         parts2 = [...partCounts(find(T.id), find)].map(([id, qty]) => ({ spec: store.part(id), qty })).filter((x) => x.spec); }
-      else { const spec = store.part(T.id), b = await kernel.build(spec); bboxes[spec.id] = b.bbox; parts2 = [{ spec, qty: Math.max(1, Math.round((spec.intent || {}).quantity || 1)) }]; }      // a part alone : as many as it is made (its quantity)
+      else { const spec = store.part(T.id), b = await kernel.build(spec); bboxes[spec.id] = b.bbox; areas[spec.id] = areaOf(b); parts2 = [{ spec, qty: Math.max(1, Math.round((spec.intent || {}).quantity || 1)) }]; }      // a part alone : as many as it is made (its quantity)
     } catch (e) { if (e && e.cancelled) return; if (alive) center.querySelector("[data-wb-state]").textContent = `La construction a échoué : ${e.message || e}. La liste lit les bruts seulement.`; parts2 = parts2 || (T.kind === "part" ? [{ spec: store.part(T.id), qty: 1 }] : []); }
     if (!alive) return;
-    const L = woodLists({ parts: parts2, hw, bboxes, materialOf: material, copies: S.copies || 1, prices: S.prices || {} }), name = T.id;
+    const L = woodLists({ parts: parts2, hw, bboxes, areas, materialOf: material, copies: S.copies || 1, prices: S.prices || {} }), name = T.id;
     center.querySelector("[data-wb-state]").textContent = `${L.cut.rows.length} pièce(s) de bois${L.cut.copies > 1 ? `, ${L.cut.copies} exemplaires` : ""}.`;
     setGuide([...L.cut.skipped.map((s) => ({ level: "todo", text: `${s.id} — ${s.why}.`, hash: `#/parts/${enc(s.id)}` })), ...L.cut.rows.filter((r) => r.grain === "à dire").map((r) => ({ level: "warn", text: `${r.id} — le fil n'est pas dit : la longueur est prise sur la plus grande cote.`, hash: `#/parts/${enc(r.id)}` }))]);
     center.append(el("div", { class: "form-actions", style: { justifyContent: "flex-start" } },
@@ -92,7 +93,7 @@ function render(main, args) {
     const priceOf = (key) => el("input", { type: "number", min: 0, step: "any", value: (S.prices || {})[key] ?? "", placeholder: "prix", class: "wb-price", "aria-label": `Prix unitaire : ${key}`,
       onChange: (e) => { const v = e.target.value === "" ? null : Number(e.target.value); store.commit("Liste d'achat : un prix tapé", (p) => { const w = p.woodBuy || { copies: 1, prices: {} }, pr = { ...(w.prices || {}) }; if (v === null || !(v >= 0)) delete pr[key]; else pr[key] = v; p.woodBuy = { ...w, prices: pr }; }); go(location.hash); } });
     center.append(el("h2", null, "Liste d'achat"), el("table", { class: "data", "data-shop-list": "" }, el("thead", null, el("tr", null, ...["Rayon", "Article", "Qté", "Chute", "Prix unitaire", "Coût"].map((h) => el("th", null, h)))),
-      el("tbody", null, L.shop.lines.map((l) => el("tr", { "data-shop-line": l.key, "data-aisle": l.kind === "hardware" ? l.aisle : "lumber" }, el("td", { class: "small" }, icon(AISLE_ICON[l.kind === "hardware" ? l.aisle : "lumber"] || "bolt"), " ", aisleSay(l)), el("td", null, l.what), el("td", null, String(l.qty)),
+      el("tbody", null, L.shop.lines.map((l) => el("tr", { "data-shop-line": l.key, "data-aisle": l.kind === "hardware" ? l.aisle : l.kind === "finish" ? "finish" : "lumber" }, el("td", { class: "small" }, icon(AISLE_ICON[l.kind === "hardware" ? l.aisle : l.kind === "finish" ? "finish" : "lumber"] || "bolt"), " ", aisleSay(l)), el("td", null, l.what), el("td", null, String(l.qty)),
         el("td", null, l.offcut ? l.offcut.map((o) => (l.kind === "sheet" ? `${o} %` : `${fr(o)} mm`)).join(" · ") : "—"), el("td", null, priceOf(l.key)), el("td", null, l.cost !== undefined ? l.cost.toFixed(2).replace(".", ",") : "—"))))),
       el("p", null, el("b", null, `Total des prix tapés : ${L.shop.total.toFixed(2).replace(".", ",")}`), L.shop.missing.length ? ` — ${L.shop.missing.length} ligne(s) sans prix.` : ""));
     const sheets = L.shop.sheets.flatMap((P) => P.sheets.map((s, i) => ({ s, P, i })));

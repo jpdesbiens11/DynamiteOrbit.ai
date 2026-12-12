@@ -274,6 +274,27 @@ JP, 10 décembre 2026 : « Can I add screws or bolt or nails onscreen easily rig
 - Où : la fiche Bois d'une pièce (« Clous »), la vue du joint (`core/mate_view_wood.js`). Essai : `tests/node/nail_joint.test.mjs`. **Pas
   vérifié** : la tenue d'un clou (l'arrachement, la Table 8–4 n'est pas lue) ; un clou en biais (en « toe-nail »).
 
+## 10. La finition du bois (v0.382.0)
+
+JP, 12 décembre 2026 : « Tu peux faire le décompte des matériaux dans l'outil et faire une analyse de prix dans la page DFX ? » — la première étape :
+une finition que l'outil compte. Une pièce de bois dit sa finition dans `woodFinish` (`web/js/cad/wood_finish.js`) :
+
+| Champ | Ce qu'il dit |
+|---|---|
+| `kind` | `paint` (Paint, peinture — un apprêt dessous, compté à part) · `stain` (Stain, teinture — elle ne protège pas) · `clear` (Clear coat, vernis) · `oil` (Oil finish, huile) |
+| `color` | un **nom** de couleur (« noir », « crème »), jamais une marque ni la référence d'un fabricant |
+| `coats` | 1 à 6, la valeur d'usage du genre d'office |
+| `faces` | `all` (toutes les faces : la surface de la pièce construite, lue par le noyau) · `show` (la face vue et ses chants) · `top` (la grande face seule) — ces deux-là lues sur l'enveloppe |
+
+**Ce qui est d'usage, et dit** : le rendement par couche (peinture 9 m²/L, teinture 10, vernis 11, huile 12), la perte de 10 %, les contenants
+(236 mL à 3,78 L) — non lus ; l'étiquette du contenant fait foi. Le papier abrasif, les pinceaux et les rouleaux ne sont pas comptés.
+
+Elle va **sur le dessin** (la note « Finish » et le cartouche, en anglais : « paint, black, 2 coats, all faces, over primer »), **dans la gamme**
+(une phase « Finition » à l'atelier, pas chez un sous-traitant), **dans la liste d'achat** (le rayon « Peinture et finition » : une ligne par genre
+et par couleur, les litres et le contenant, un prix tapé), **dans la notice** (une dernière étape « Finir », les pièces finies en couleur) et
+**au guide** (une peinture ou une teinture sans couleur). Elle se choisit dans la section « Bois » de la fiche d'une pièce : une tuile par genre,
+son pictogramme et sa couleur. `finish`, le texte libre, reste lu quand une pièce n'a pas de finition structurée.
+
 ## À venir
 
 5. Le patron 1:1 en mosaïque.

@@ -94,6 +94,10 @@ export function noticeOf(asm0, built, o = {}) {
   const touched = touchedOf(asm0);
   if (touched.size) { const rows = [...touched].map(([id, qty]) => ({ id, name: nameOf(id), qty, kind: "screw" }));
     steps.push({ n: steps.length + 1, type: "fastener", arrive: true, title: "Poser les fixations", how: ["Percer d'abord là où la pièce n'a pas de trou (l'outil ne le perce pas).", ...rows.map((h) => `${h.qty} × ${h.name}`)], hardware: rows, mates: [], fresh: [], shown: [...(steps.length ? steps[steps.length - 1].shown : base ? [base] : [])] }); }
+  const fin = [...counts.keys()].map((id) => ({ id, text: o.finishOf ? o.finishOf(id) : "" })).filter((x) => x.text);      // the finish of each part (cad/wood_finish.js) : a last step « Finir »
+  if (fin.length) { steps.push({ n: steps.length + 1, type: "finish", arrive: false, title: "Finir", how: ["Poncer au papier fin, dépoussiérer. Souvent plus commode pièce par pièce, avant le montage : les vis et la colle tiennent mieux sur le bois nu (d'usage).",
+    ...fin.map((x) => `${q(nameOf(x.id))} : ${x.text}.`), "Le séchage entre deux couches est celui que dit le contenant."], hardware: [], mates: [], fresh: insts.filter((i) => fin.some((x) => x.id === i.part)).map((i) => i.id), shown: [...(steps.length ? steps[steps.length - 1].shown : base ? [base] : [])] });
+    ["Pinceau ou rouleau", "Papier abrasif fin"].forEach((t) => tools.add(t)); }
   if (floating.length) notes.push(`Pas dans la notice, faute d'un assemblage qui la tienne : ${floating.join(", ")}.`);
   if (loose.length) notes.push(`Accouplements entre pièces qui ne tiennent pas à la base : ${loose.join(", ")}.`);
   return { base, need: { parts: [...counts].map(([id, qty]) => ({ id, name: nameOf(id), qty })), hardware: [...hardware(asm, built), ...[...touched].map(([id, qty]) => ({ id, name: nameOf(id), qty, kind: "screw" }))], tools: [...tools, ...ALWAYS] }, steps, notes, floating };
