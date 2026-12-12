@@ -138,6 +138,10 @@ l'outil comme toute pièce du commerce, chaque famille avec le niveau de lecture
 | Équerre d'angle (1 à 3 po) | toutes | d'usage |
 | Taquet de tablette (5 mm, ¼ po) | toutes | d'usage |
 | Tourillon cannelé (Ø 6 à 12) | toutes | d'usage — le numéro des tourillons de l'assemblage (`DOWEL-8x40`) ; les cannelures ne sont pas dessinées |
+| Attache de plateau en 8 (v0.384.0) | toutes | d'usage ; un anneau dans une creusure de la traverse (foret à façonner Ø 19), l'autre sous le plateau : elle pivote, le plateau bouge en travers du fil ; paquet de 8 |
+| Attache de plateau en Z (v0.384.0) | toutes | d'usage ; la patte basse glisse dans un trait de scie de la traverse ; paquet de 8 |
+| Équerre d'angle de table, 3 et 4 po (v0.384.0) | toutes | d'usage ; ses pattes à 45° dans un trait de scie de chaque traverse ; paquet de 4 ; la vis à double filet de sa taille au milieu |
+| Vis à double filet (M6 à M10) (v0.384.0) | toutes | d'usage ; filet bois d'un côté, métrique de l'autre, non dessinés ; paquet de 10 |
 
 Chaque taille se construit dans le noyau (`tests/node/mech_parts.test.mjs`) ; **Bibliothèque › « Bois du magasin »** (`modules/wood_store.js`)
 montre le bois d'œuvre, les panneaux, le bois franc, les goujons et la colle, chacun « lu » ou « d'usage ». Aucun magasin, aucune marque,

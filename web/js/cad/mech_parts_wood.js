@@ -93,4 +93,35 @@ export const WOOD_HARDWARE = {
     build(v, s, L) { if (!(L > 0)) throw new Error("La longueur du tourillon est demandée."); const d = v.d, k = r3(0.1 * d);
       return { features: [revolve("corps", [[0, 0], [d / 2 - k, 0], [d / 2, k], [d / 2, L - k], [d / 2 - k, L], [0, L]])], frame: "De z = 0 à L ; l'axe est Z." }; },
     desig: (s, l) => `Fluted wooden dowel Ø${n(s)} × ${n(l)}` },
+  /* the hardware of a table top (JP, 12 décembre 2026 : step 3 of « le décompte ») : what holds a solid top to its aprons and lets it move across its grain */
+  tabletopFig8: { group: "wood", label: "Figure-8 desktop fastener", fr: "Attache de plateau en 8", std: null, shape: "tabletop", pack: "tabletop", material: "STEEL-1018", dims: "typical", idPrefix: "FIG8",
+    sizes: tbl(["D", "s", "t", "hole"], { std: [19, 16, 2.5, 4.5] }),
+    basis: "Aucune norme : deux anneaux d'acier en 8, d'usage (aucune page lue). Un anneau se visse dans une creusure du haut de la traverse (foret à façonner Ø 19, profond de l'épaisseur), l'autre sous le plateau : l'attache pivote et laisse le plateau bouger en travers du fil. Les trous sont dessinés droits (une vis n° 8), la fraisure ne l'est pas.",
+    build(v) { const f = [-1, 1].map((sx, i) => ({ op: "cylinder", id: `anneau${i + 1}`, d: v.D, h: v.t, at: [r3(sx * v.s / 2), 0, 0], axis: "Z" }));
+      for (const sx of [-1, 1]) f.push(hole(`trou${sx > 0 ? "B" : "A"}`, v.hole, [sx * v.s / 2, 0, -0.1], v.t + 0.2));
+      return { features: f, frame: "Posée sur z = 0, épaisse de t ; les deux anneaux le long de X : −X dans la traverse, +X sous le plateau." }; },
+    desig: (s, l, v) => `Figure-8 desktop fastener — ${n(v.D + v.s)} × ${n(v.D)} × ${n(v.t)}` },
+  tabletopZ: { group: "wood", label: "Tabletop fastener (Z clip)", fr: "Attache de plateau en Z", std: null, shape: "tabletop", pack: "tabletop", material: "STEEL-1018", dims: "typical", idPrefix: "ZCLIP",
+    sizes: tbl(["L", "w", "h", "t", "hole"], { std: [32, 19, 8, 1.6, 4.5] }),
+    basis: "Aucune norme : une bande d'acier pliée en Z, d'usage (aucune page lue). Sa patte basse entre dans un trait de scie fait dans la face intérieure de la traverse, sa patte haute se visse sous le plateau ; la patte glisse dans le trait : le plateau bouge en travers du fil.",
+    build(v) { const { L, w, h, t } = v, y = r3(-w / 2);
+      return { features: [{ op: "box", id: "patte_basse", size: [r3(L / 2 + t / 2), w, t], at: [r3(-L / 2), y, 0] }, { op: "box", id: "ame", size: [t, w, h], at: [r3(-t / 2), y, 0] },
+        { op: "box", id: "patte_haute", size: [r3(L / 2 + t / 2), w, t], at: [r3(-t / 2), y, r3(h - t)] }, hole("trou", v.hole, [L / 4 + t / 4, 0, h - t - 0.1], t + 0.2)],
+        frame: "La patte basse (−X) posée sur z = 0 entre dans le trait de scie ; la patte haute (+X), à z = h − t, se visse sous le plateau ; la largeur le long de Y." }; },
+    desig: (s, l, v) => `Tabletop fastener, Z clip — ${n(v.L)} × ${n(v.w)}` },
+  tableCornerBrace: { group: "wood", label: "Table corner brace", fr: "Équerre d'angle de table", std: null, shape: "bracket", pack: "brace", material: "STEEL-1018", dims: "typical", idPrefix: "TABLEBRACE",
+    sizes: tbl(["P", "h", "f", "t", "bolt"], { "3in": [inch(3), 38, 25, 2, 8], "4in": [inch(4), 51, 30, 2.5, 10] }),
+    basis: "Aucune norme : une plaque d'acier en travers de l'angle de deux traverses, ses deux pattes à 45° qui entrent dans un trait de scie de chaque traverse, d'usage (aucune page lue). La vis à double filet de la même taille traverse son trou au milieu et se visse dans le pied : l'écrou serre le pied contre les traverses. Pour tenir le pied d'une table, pas pour porter une personne (WOOD-12).",
+    build(v) { const { P, h, f, t } = v, c = Math.SQRT1_2, dy = -(c * (f + t / 2) - t / 2) / 2;      // the envelope centred on Y
+      const flange = (sx) => { const ex = sx * P / 2, ux = sx * c, uy = c, nx = -uy * sx * (t / 2), ny = ux * sx * (t / 2);
+        return prism(`patte${sx > 0 ? "B" : "A"}`, [[ex - nx, dy - ny], [ex + ux * f - nx, dy + uy * f - ny], [ex + ux * f + nx, dy + uy * f + ny], [ex + nx, dy + ny]], 0, h); };
+      return { features: [{ op: "box", id: "plaque", size: [r3(P), t, h], at: [r3(-P / 2), r3(dy - t / 2), 0] }, flange(-1), flange(1), hole("trou_vis", v.bolt + 1, [0, dy - t / 2 - 0.1, h / 2], t + 0.2, "Y")],
+        frame: "La plaque le long de X, haute de h (z de 0 à h) ; l'angle des traverses du côté −Y ; les pattes partent à 45° vers +Y. Le trou de la vis à double filet au milieu, suivant Y." }; },
+    desig: (s, l, v) => `Table corner brace ${s.replace("in", " in")} — for hanger bolt M${v.bolt}` },
+  hangerBolt: { group: "wood", label: "Hanger bolt (wood thread and machine thread)", fr: "Vis à double filet", std: null, shape: "hangerbolt", pack: "bolt", material: "STEEL-1018", dims: "typical", idPrefix: "HANGERBOLT",
+    sizes: tbl(["d", "Lw", "Lm"], { M6x60: [6, 30, 30], M8x80: [8, 40, 40], M10x100: [10, 50, 50] }),
+    basis: "Aucune norme lue : une tige filetée bois d'un côté, métrique de l'autre, longueurs d'usage (aucune page lue). Le filet n'est pas dessiné ; l'avant-trou du côté bois suit celui d'une vis à bois (Wood Handbook, chap. 8 : `screwHoles`). Son écrou et sa rondelle viennent souvent avec l'équerre.",
+    build(v) { const r = v.d / 2, k = r3(Math.min(v.Lw * 0.15, v.d));
+      return { features: [revolve("tige", [[0, -v.Lw], [r * 0.3, -v.Lw], [r, -v.Lw + k], [r, v.Lm - 0.5], [r - 0.5, v.Lm], [0, v.Lm]])], frame: "Le filet bois vers −Z (z de −Lw à 0), le filet métrique vers +Z (z de 0 à Lm) ; l'axe est Z." }; },
+    desig: (s, l, v) => `Hanger bolt M${n(v.d)} × ${n(v.Lw + v.Lm)} (wood ${n(v.Lw)} / metric ${n(v.Lm)})` },
 };

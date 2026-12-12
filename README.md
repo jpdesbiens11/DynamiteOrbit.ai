@@ -9,6 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
+> Trois cent quatre-vingt-quatrième itération (v0.384.0 : la quincaillerie d'un plateau de bois massif — l'attache en 8 et l'attache en Z, qui laissent le plateau bouger en travers du fil, l'équerre d'angle de table et sa vis à double filet ; cotes d'usage, en paquets). Voir [docs/BOIS.md](docs/BOIS.md) § 3.
 > Trois cent quatre-vingt-troisième itération (v0.383.0 : le bois franc se compte en pieds-planche sur le brut, par quarts de pouce — un 6/4 raboté fait 33 mm —, une pièce plus large qu'une planche devient un panneau collé, ses joints et sa colle comptés, un prix par pmp). Voir [docs/BOIS.md](docs/BOIS.md) § 11.
 > Trois cent quatre-vingt-deuxième itération (v0.382.0 : une pièce de bois dit sa finition — peinture, teinture, vernis ou huile, une couleur par son nom, des couches, des faces —, comptée dans la liste d'achat, écrite sur le dessin, dans la gamme et la notice). Voir [docs/BOIS.md](docs/BOIS.md) § 10.
 > Trois cent quatre-vingt-unième itération (v0.381.0 : la DFE se rapporte à un produit — une étagère, une table — et plus seulement à un module de batterie ; la lecture par kWh, les cells, les wirebonds et le second use ne se montrent que pour un produit qui porte des cells).

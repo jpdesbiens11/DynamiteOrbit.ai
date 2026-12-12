@@ -97,7 +97,7 @@ function packSheets(key, pieces, kerf) {
 /** Pack sizes of usage, by kind of hardware : the pack the store sells decides. */
 export const PACKS = { screw: 100, nail: 100, dowel: 50, insert: 10, pin: 20, hinge: 2, brace: 4,
   nut: 10, bolt: 10, hook: 10, bracket: 4, magnet: 10, eye: 10, clip: 5, carabiner: 4, strap: 10,
-  caster: 4, pair: 2, pad: 16, tie: 100, cableclip: 20, washer: 10 };      // the Magasins (cad/mech_parts_store.js `pack`) : a rod, a sheet, a profile, a bike hook, a guitar hanger are bought one by one (`unit`)
+  caster: 4, pair: 2, pad: 16, tie: 100, cableclip: 20, washer: 10, tabletop: 8 };      // the Magasins (cad/mech_parts_store.js `pack`) : a rod, a sheet, a profile, a bike hook, a guitar hanger are bought one by one (`unit`)
 const packOf = (h) => (h.kind === "adhesive" ? null : PACKS[h.kind] || null);
 
 /* glue in the bottles sold (usage) : the smallest that holds it, else as many of the largest as it takes */
