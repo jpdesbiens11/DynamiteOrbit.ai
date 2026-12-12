@@ -295,6 +295,22 @@ et par couleur, les litres et le contenant, un prix tapé), **dans la notice** (
 **au guide** (une peinture ou une teinture sans couleur). Elle se choisit dans la section « Bois » de la fiche d'une pièce : une tuile par genre,
 son pictogramme et sa couleur. `finish`, le texte libre, reste lu quand une pièce n'a pas de finition structurée.
 
+## 11. Le bois franc au pied-planche, le panneau collé (v0.383.0)
+
+Un bois franc (une essence `hardwood` de `cad/wood.js` : érable, chêne, cerisier, frêne, bouleau jaune, tilleul) ne se vend pas comme le bois
+de charpente : il se vend **brut, par quarts de pouce** (4/4, 5/4, 8/4…), en largeurs et longueurs variables, et se compte en **pieds-planche**
+(« pmp », board foot : 1 po × 12 po × 1 pi = 144 po³, sur le brut — la définition de l'unité). `web/js/core/wood_hardwood.js` :
+
+- **L'épaisseur** : le plus mince quart qui, raboté deux faces, donne l'épaisseur finie (*Wood Handbook*, Table 6–4, lue : un 6/4 brut de 38 mm
+  fait 33 mm) ; plus épais que le 16/4, la pièce se colle **en épaisseurs** (`quarterFor`).
+- **La largeur** : plus large que les planches que l'on trouve (140 mm nets d'office, la personne la change dans la liste d'achat), la pièce
+  est un **panneau collé** de lames égales, ses joints et sa colle comptés (`hardwoodPiece`).
+- **L'achat** : une ligne par essence et par quart, en pmp sur le brut (la lame + 5 mm de dressage, la longueur + 50 mm), plus **25 % de perte**
+  pour les défauts ; la colle des joints (200 mL/m²) s'ajoute à la bouteille ; **un prix se tape par pied-planche** (`hardwoodLines`).
+
+Tout ce qui n'est pas la Table 6–4 ou la définition du pmp est **d'usage, et dit** : la largeur des planches, les surépaisseurs, la perte, la
+colle. Le bois de charpente (résineux, `lumberFor`) ne change pas.
+
 ## À venir
 
 5. Le patron 1:1 en mosaïque.

@@ -12,6 +12,8 @@ import { WOOD_PANELS, SAW_KERF, LASER_KERF_WOOD } from "../cad/wood.js";
 import { MECH_FAMILIES } from "../cad/mech_parts.js";
 import { aisleOf, AISLE_WORDS } from "../cad/mech_parts_store.js";
 import { finishNeeds } from "../cad/wood_finish.js";
+import { isHardwood, hardwoodStock, hardwoodLines, HW_BASIS } from "./wood_hardwood.js";
+import { species } from "../cad/wood.js";
 
 const r1 = (x) => Math.round(x * 10) / 10, AX = { x: 0, y: 1, z: 2 };
 const panelOf = (id) => WOOD_PANELS.find((p) => p.id === id) || null;
@@ -47,6 +49,7 @@ export function cutList(parts, o = {}) {
     const row = { id: spec.id, name: spec.name || spec.id, qty: n, material: spec.material, panel: !!panel, t: r1(t), w: r1(w), L: r1(L), grain: g !== null && g !== order[0] ? "le long" : panel && panel.face && g === null ? "libre" : g === null ? "à dire" : "en travers",
       kerf: laser ? LASER_KERF_WOOD : SAW_KERF, laser, fixed: g !== null && g !== order[0] };
     if (panel) row.stock = `${panel.name.split(" (")[0]} ${r1(t)} mm${panel.thick.some((x) => Math.abs(x - t) < 0.3) ? "" : " (épaisseur non vendue)"}`;
+    else if (isHardwood(spec)) { const H = hardwoodStock(species(spec.material).fr, t, w, L, o.hardwood); row.stock = H.text; row.hardwood = { species: spec.material, piece: H.piece }; }      // a hardwood : by quarters and board feet (core/wood_hardwood.js)
     else { const p = lumberFor(t, w); row.stock = p ? `${p.name.replace("x", " × ")} (${p.t} × ${p.w} mm)${p.exact ? "" : " à refendre ou raboter"}` : "plus gros que le bois vendu : à coller en lamellé"; row.lumber = p ? p.name : null; }
     rows.push(row);
   }
@@ -97,6 +100,8 @@ export const PACKS = { screw: 100, nail: 100, dowel: 50, insert: 10, pin: 20, hi
   caster: 4, pair: 2, pad: 16, tie: 100, cableclip: 20, washer: 10 };      // the Magasins (cad/mech_parts_store.js `pack`) : a rod, a sheet, a profile, a bike hook, a guitar hanger are bought one by one (`unit`)
 const packOf = (h) => (h.kind === "adhesive" ? null : PACKS[h.kind] || null);
 
+/* glue in the bottles sold (usage) : the smallest that holds it, else as many of the largest as it takes */
+const bottled = (r) => { const b = GLUE_BOTTLES.find((x) => x >= r.qty) || GLUE_BOTTLES[GLUE_BOTTLES.length - 1]; return { ...r, buy: Math.ceil(r.qty / b), pack: `bouteille de ${b} mL`, unitBuy: "bouteille" }; };
 /** The hardware to buy : the hardware rows of the joints (core/assembly_logic.js `hardware`) and the purchased parts of the Quincaillerie
     (`library.mech` of a wood family) ; glue in bottles. hw : [{ id, name, qty, kind, unit? }] ; bought : [{ spec, qty }] ; copies. */
 export function hardwareToBuy(hw, bought, copies = 1) {
@@ -105,7 +110,7 @@ export function hardwareToBuy(hw, bought, copies = 1) {
   for (const { spec, qty } of bought || []) { const k = spec.library && spec.library.mech, F = k && MECH_FAMILIES[k], aisle = aisleOf(k, F); if (!aisle) continue;      // the wood hardware and the two aisles of the Magasins
     const kind = F.pack || { nail: "nail", woodscrew: "screw", winsert: "insert", insert: "insert", hinge: "hinge", bracket: "brace", shelfpin: "pin", dowel: "dowel", nut: "nut", washer: "washer" }[F.shape] || "other"; add(spec.id, spec.name, qty * copies, kind, null, aisle); }
   return [...rows.values()].map((r) => {
-    if (r.unit === "mL") { const b = GLUE_BOTTLES.find((x) => x >= r.qty) || GLUE_BOTTLES[GLUE_BOTTLES.length - 1]; return { ...r, buy: Math.ceil(r.qty / b), pack: `bouteille de ${b} mL`, unitBuy: "bouteille" }; }
+    if (r.unit === "mL") return bottled(r);
     const p = packOf(r); if (r.kind === "pair") return { ...r, buy: Math.ceil(r.qty / 2), pack: "par paire (une par côté du tiroir)", unitBuy: "paire" };
     return p ? { ...r, buy: Math.ceil(r.qty / p), pack: `paquet de ${p} (d'usage)`, unitBuy: "paquet" } : { ...r, buy: Math.ceil(r.qty), pack: "à l'unité", unitBuy: "pc" };
   }).map((r) => ({ ...r, aisleSay: AISLE_WORDS[r.aisle] })).sort((a, b) => AISLE_ORDER.indexOf(a.aisle) - AISLE_ORDER.indexOf(b.aisle) || a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id));
@@ -117,9 +122,10 @@ export const AISLE_ORDER = ["wood", "shop", "online"];
     « sheet:PLY-BIRCH:12:4x8 », the id of a hardware row) → { lumber, sheets, hardware, lines, total, missing, notes } */
 /** The aisle of the finishes on a shopping list. */
 export const FINISH_AISLE = "Peinture et finition";
-export function shoppingList(cut, hw = [], prices = {}, finish = null) {
-  const byName = new Map(), byPanel = new Map(), odd = [];
+export function shoppingList(cut, hw = [], prices = {}, finish = null, hwo = {}) {
+  const byName = new Map(), byPanel = new Map(), odd = [], HW = hardwoodLines(cut.rows.filter((r) => r.hardwood), hwo);
   for (const r of cut.rows) {
+    if (r.hardwood) continue;
     const pieces = Array.from({ length: r.qty }, () => ({ id: r.id, L: r.L, w: r.w, t: r.t, kerf: r.kerf, fixed: r.fixed }));
     if (r.panel) { const k = `${r.material}:${r.t}`; byPanel.set(k, [...(byPanel.get(k) || []), ...pieces]); }
     else if (r.lumber) byName.set(r.lumber, [...(byName.get(r.lumber) || []), ...pieces]);
@@ -132,21 +138,23 @@ export function shoppingList(cut, hw = [], prices = {}, finish = null) {
       offcut: P.boards.filter((b) => b.length === len).map((b) => b.offcut) }); }
   for (const P of sheetPacks) { const [mat, t] = P.key.split(":"), panel = panelOf(mat), by = new Map(); for (const s of P.sheets) by.set(s.size.id, [...(by.get(s.size.id) || []), s]);
     for (const [sid, ss] of by) lines.push({ key: `sheet:${mat}:${t}:${sid}`, what: `${panel.name.split(" (")[0]} ${String(t).replace(".", ",")} mm, ${ss[0].size.fr.toLowerCase()} (${ss[0].size.L} × ${ss[0].size.W} mm)`, qty: ss.length, kind: "sheet", offcut: ss.map((s) => s.offcut) }); }
+  lines.push(...HW.lines);      // the hardwood, in board feet
+  if (HW.glue > 0) { const prev = hw.find((h) => h.id === "ADH-PVA"); hw = [...hw.filter((h) => h !== prev), bottled({ id: "ADH-PVA", name: "Wood glue (PVA)", kind: "adhesive", unit: "mL", aisle: "wood", aisleSay: AISLE_WORDS.wood, qty: Math.round(HW.glue + (prev ? prev.qty : 0)) })]; }      // the glue of the glued panels
   for (const f of (finish && finish.lines) || []) lines.push({ key: f.key, what: f.what, qty: f.buy, kind: "finish", aisleSay: FINISH_AISLE, parts: f.parts });      // the finishes (cad/wood_finish.js)
   for (const h of hw) lines.push({ key: h.id, what: `${h.name} — ${h.qty} ${h.unit === "mL" ? "mL" : "pc"}, ${h.pack}`, qty: h.buy, kind: "hardware", aisle: h.aisle || "wood", aisleSay: h.aisleSay || AISLE_WORDS.wood });
   let total = 0; const missing = [];
   for (const l of lines) { const p = prices[l.key]; if (typeof p === "number" && p >= 0) { l.price = p; l.cost = Math.round(p * l.qty * 100) / 100; total += l.cost; } else missing.push(l.key); }
   const notes = ["Rangement d'usage (le plus long d'abord dans une longueur de 8 pi — ou la plus courte qui tient la plus longue pièce —, puis la planche raccourcie ; des bandes en travers d'une feuille) : une bonne liste, pas l'optimum.",
     `Trait de scie de ${String(SAW_KERF).replace(".", ",")} mm après chaque pièce ; ${String(LASER_KERF_WOOD).replace(".", ",")} mm au laser. Les bouts d'usine ne sont pas recoupés : prévoyez-le sur la chute.`,
-    "Longueurs, feuilles et paquets d'usage : ce que le magasin vend fait foi. Aucun prix de magasin : un prix est celui que vous tapez.", ...((finish && finish.notes) || [])];
+    "Longueurs, feuilles et paquets d'usage : ce que le magasin vend fait foi. Aucun prix de magasin : un prix est celui que vous tapez.", ...(HW.lines.length ? [HW_BASIS, "Le bois franc : son prix se tape par pied-planche."] : []), ...((finish && finish.notes) || [])];
   return { lumber: lumberPacks, sheets: sheetPacks, hardware: hw, finish: (finish && finish.lines) || [], lines, total: Math.round(total * 100) / 100, missing, odd, notes };
 }
 
-/** All of it for a product. o : { parts: [{ spec, qty }], hw, bboxes, areas: { id: mm² of the part built }, materialOf, copies, prices } */
+/** All of it for a product. o : { parts: [{ spec, qty }], hw, bboxes, areas: { id: mm² of the part built }, materialOf, copies, prices, hardwood: { width, waste } } */
 export function woodLists(o) {
   const made = o.parts.filter((x) => x.spec.process !== "purchased" && x.spec.family !== "purchased"), cut = cutList(made, o);
   const hw = hardwareToBuy(o.hw, o.parts.filter((x) => x.spec.process === "purchased" || x.spec.family === "purchased"), cut.copies);
   const fin = finishNeeds(made.filter((x) => x.spec.woodFinish).map((x) => ({ spec: x.spec, qty: x.qty * cut.copies, dims: partSize(x.spec, (o.bboxes || {})[x.spec.id]), area: (o.areas || {})[x.spec.id] || null })));
-  return { cut, shop: shoppingList(cut, hw, o.prices || {}, fin) };
+  return { cut, shop: shoppingList(cut, hw, o.prices || {}, fin, o.hardwood || {}) };
 }
 export { LUMBER_SOLD };
