@@ -315,7 +315,7 @@ de charpente : il se vend **brut, par quarts de pouce** (4/4, 5/4, 8/4…), en l
 Tout ce qui n'est pas la Table 6–4 ou la définition du pmp est **d'usage, et dit** : la largeur des planches, les surépaisseurs, la perte, la
 colle. Le bois de charpente (résineux, `lumberFor`) ne change pas.
 
-## 12. Le coût : Design for Cost, faire ou acheter (v0.386.0)
+## 12. Le coût : Design for Cost, faire ou acheter (v0.387.0)
 
 **L'écran « Coût »** (`#/cost/<asm:ID | part:ID>`, `web/js/modules/cost.js` ; Produit › DFx, dont il partage la tuile et qui y mène par son onglet « Coût
 (Design for Cost) » ; en Bricoleur, « ça coûte ? » à côté de « ça tient ? ») lit **la liste d'achat** du produit (`core/wood_lists.js`) et la
