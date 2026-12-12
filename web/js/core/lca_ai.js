@@ -7,7 +7,7 @@
    step and written in the journal of the answers of AI ; every value it brings stays « to confirm » until a person validates.
    The tool calls no AI. Pure : no page. */
 
-import { STAGES, TAGS, ensureStudy, round, studyOf } from "./lca.js";
+import { STAGES, TAGS, ensureStudy, round, studyOf, unitOf } from "./lca.js";
 import { refList } from "./lca_refs.js";
 import { skillsBlock, skillFilesOf } from "./skills_prompt.js";
 
@@ -19,20 +19,20 @@ const lineOut = (l) => ({ key: l.key, stage: l.stage, item: l.item, term: l.term
 /** The brief given to the assistant. ctx : { inv, tot, update (a study already exists with values from a person or an AI), skills (loaded : core/skills_prompt.js
     promptSkillIds("dfe")), skillDir (their folder in the package ; none : the text alone) } → markdown */
 export function lcaPrompt(project, ctx) {
-  const { inv, tot } = ctx, s = studyOf(project), update = ctx.update ?? (Object.keys(s.lines).length > 0 || s.extra.length > 0 || !!s.ai);
+  const { inv, tot } = ctx, s = studyOf(project), U = inv.unit || unitOf(inv, s.settings), update = ctx.update ?? (Object.keys(s.lines).length > 0 || s.extra.length > 0 || !!s.ai);
   return [`# Consigne — analyse du cycle de vie (GES) de « ${(project && project.name) || "projet"} »`, "",
     update ? "**Mise à jour** : le projet a déjà une analyse (`acv_en_cours.json`). Garde ce qui est juste, corrige ce qui ne l'est pas, dis pourquoi, ligne par ligne." : "**Première analyse** : l'outil a rempli ce qu'il sait (`inventaire_acv.json`) ; à toi de l'éprouver et de la compléter.", "",
     "## Méthode — à tenir", "",
-    "- Cadre : ISO 14040 / ISO 14044 ; empreinte carbone : ISO 14067 ; étapes : modules d'information de EN 15804+A2 — A1 matières premières, A2 transport vers l'usine, A3 fabrication (pièces, puis assemblage du module), C1–C4 fin de vie, D au-delà des frontières du système (second use, recyclage) déclaré à part, jamais soustrait du total.",
-    "- Indicateur : GWP100, IPCC AR6 (kg CO2e). Unité fonctionnelle : un module ; aussi par kWh de capacité nominale. Phase d'utilisation exclue.",
-    `- Périmètre : l'assemblage ${inv.scope.asm ? `${inv.scope.asm.id} « ${inv.scope.asm.name || ""} »` : "(aucun)"} ; ${round(inv.kg, 2)} kg comptés, ${round(inv.kwh, 3)} kWh. Total de l'outil : ${round(tot.total, 1)} kg CO2e (A1–C4), D = ${round(tot.credits, 1)} kg CO2e.`,
-    `- Réglages : électricité des cells « ${s.settings.cellsGrid} », des pièces « ${s.settings.partsGrid} », de l'assemblage « ${s.settings.buildGrid} » ; encapsulant des wirebonds « ${s.settings.encapsulant} » (hypothèse : pas encore dans le design) ; recyclage des cells « ${s.settings.eol} » ; second use ${s.settings.secondLife ? `${Math.round(s.settings.slShare * 100)} % des modules` : "non"}.`, "",
+    "- Cadre : ISO 14040 / ISO 14044 ; empreinte carbone : ISO 14067 ; étapes : modules d'information de EN 15804+A2 — A1 matières premières, A2 transport vers l'usine, A3 fabrication (pièces, puis assemblage), C1–C4 fin de vie, D au-delà des frontières du système (second use, recyclage) déclaré à part, jamais soustrait du total.",
+    `- Indicateur : GWP100, IPCC AR6 (kg CO2e). Unité fonctionnelle : ${U.one}${U.kwh ? " ; aussi par kWh de capacité nominale" : ""}. Phase d'utilisation exclue.`,
+    `- Périmètre : l'assemblage ${inv.scope.asm ? `${inv.scope.asm.id} « ${inv.scope.asm.name || ""} »` : "(aucun)"} ; ${round(inv.kg, 2)} kg comptés${U.kwh ? `, ${round(inv.kwh, 3)} kWh` : ""}. Total de l'outil : ${round(tot.total, 1)} kg CO2e (A1–C4), D = ${round(tot.credits, 1)} kg CO2e.`,
+    U.kwh ? `- Réglages : électricité des cells « ${s.settings.cellsGrid} », des pièces « ${s.settings.partsGrid} », de l'assemblage « ${s.settings.buildGrid} » ;${U.battery ? ` encapsulant des wirebonds « ${s.settings.encapsulant} » (hypothèse : pas encore dans le design) ;` : ""} recyclage des cells « ${s.settings.eol} » ; second use ${s.settings.secondLife ? `${Math.round(s.settings.slShare * 100)} % des batteries` : "non"}.` : `- Réglages : électricité des procédés des pièces « ${s.settings.partsGrid} », de l'assemblage « ${s.settings.buildGrid} ». Aucune cell.`, "",
     "## Ce que je te demande", "",
     "1. Lis `inventaire_acv.json` : chaque ligne a une clé (`key`), une quantité, un facteur et sa source. Vérifie chaque facteur contre une source PUBLIQUE et nomme-la (titre, éditeur, année, URL). Dis honnêtement comment tu l'as lue : `read` (le document lui-même), `page` (la page de présentation), `excerpt` (un résumé), `usual` (valeur d'usage), `unread`. N'invente aucun nombre ni aucune page.",
     "2. Les procédés spéciaux : dis leur caractère environnemental (énergie, chutes, émissions, substances) — injection, extrusion, usinage, soudage laser, wire bonding, encapsulation, finitions (zingage, ENIG), reflow.",
     "3. Ajoute ce qui manque (emballage, pâte thermique, visserie, colle si tu en vois une) avec une clé nouvelle `new:<nom>`, son étape et sa source.",
     `4. Tague chaque ligne : ${Object.entries(TAGS).map(([k, t]) => `\`${k}\` — ${t.fr}`).join(" ; ")}. Un poste toxique dit son classement CLP / GHS (phrases H) et sa source.`,
-    "5. Écris les key findings (les hotspots d'abord) et les recommandations, chacune avec son horizon : `now` (disponible maintenant) ou `2-3y` (dans 2 à 3 ans), et le gain estimé en kg CO2e par module.",
+    "5. Écris les key findings (les hotspots d'abord) et les recommandations, chacune avec son horizon : `now` (disponible maintenant) ou `2-3y` (dans 2 à 3 ans), et le gain estimé en kg CO2e par unité fonctionnelle.",
     "6. Ne change pas le design : tu ne rends ni pièce ni assemblage, seulement l'analyse.", "",
     "## Ce que tu rends", "",
     `Un seul document JSON, au format \`${LCA_FORMAT}\` (voir \`format_reponse.json\`), dans un bloc de code. Pour une ligne existante, garde sa \`key\` et ne donne que ce qui change. La personne voit un aperçu ligne par ligne avant d'appliquer ; chaque valeur que tu rends reste « à confirmer » jusqu'à ce qu'une personne la valide.`, "",
@@ -41,7 +41,7 @@ export function lcaPrompt(project, ctx) {
 /** An example of the answer, which the brief points to. */
 export const ANSWER_EXAMPLE = { format: LCA_FORMAT, method: "ISO 14067, EN 15804+A2 modules, GWP100 IPCC AR6", summary: "Une phrase : ce que l'analyse dit.",
   lines: [{ key: "A1:mat:EXAMPLE-PART", factor: 4.1, source: "Titre de la source, éditeur, année", url: "https://…", how: "read", tags: ["eco"], note: "Pourquoi ce facteur." },
-    { key: "new:packaging", stage: "A2", item: "Emballage carton du module", qty: 0.4, unit: "kg", factor: 1.1, factorUnit: "kg CO2e/kg", source: "…", how: "excerpt", tags: ["waste"], note: "…" }],
+    { key: "new:packaging", stage: "A2", item: "Emballage carton du produit", qty: 0.4, unit: "kg", factor: 1.1, factorUnit: "kg CO2e/kg", source: "…", how: "excerpt", tags: ["waste"], note: "…" }],
   findings: [{ title: "Hotspot : …", text: "…", tags: ["toxic"], kgco2e: 0 }],
   recommendations: [{ title: "…", text: "…", horizon: "now", saving_kgco2e: 0 }],
   references: [{ id: "ref-1", title: "…", publisher: "…", year: 2024, url: "https://…", how: "read" }] };
@@ -50,7 +50,7 @@ export const ANSWER_EXAMPLE = { format: LCA_FORMAT, method: "ISO 14067, EN 15804
 export function lcaFiles(project, o) {
   const lines = o.inv.lines.map(lineOut), refs = refList(o.inv.lines.map((l) => l.src));
   const files = [{ name: "consigne_acv.md", text: lcaPrompt(project, { ...o, skillDir: (o.skills || []).length ? "skills-metier/" : undefined }) },
-    { name: "inventaire_acv.json", text: JSON.stringify({ format: "dynamiteorbit/lca-inventory@1", project: (project && project.name) || "", scope: o.inv.scope.asm ? o.inv.scope.asm.id : "", kwh: round(o.inv.kwh, 4), massKg: round(o.inv.kg, 4), totals: { byStage: Object.fromEntries(Object.entries(o.tot.byStage).map(([k, v]) => [k, round(v, 3)])), total: round(o.tot.total, 3), credits: round(o.tot.credits, 3), perKwh: round(o.tot.perKwh, 3) }, stages: STAGES.map((x) => ({ id: x.id, code: x.code, label: x.label, fr: x.fr })), lines, notes: o.inv.notes, missing: o.inv.missing }, null, 1) },
+    { name: "inventaire_acv.json", text: JSON.stringify({ format: "dynamiteorbit/lca-inventory@1", project: (project && project.name) || "", scope: o.inv.scope.asm ? o.inv.scope.asm.id : "", unit: o.inv.unit ? o.inv.unit.one : "", kwh: round(o.inv.kwh, 4), massKg: round(o.inv.kg, 4), totals: { byStage: Object.fromEntries(Object.entries(o.tot.byStage).map(([k, v]) => [k, round(v, 3)])), total: round(o.tot.total, 3), credits: round(o.tot.credits, 3), perKwh: round(o.tot.perKwh, 3) }, stages: STAGES.map((x) => ({ id: x.id, code: x.code, label: x.label, fr: x.fr })), lines, notes: o.inv.notes, missing: o.inv.missing }, null, 1) },
     { name: "inventaire_acv.csv", text: [["key", "stage", "item", "qty", "unit", "factor", "factor unit", "kg CO2e", "source", "how", "to confirm", "tags"].join(";"), ...lines.map((l) => [l.key, l.stage, l.item, l.qty, l.unit, l.factor, l.factorUnit, l.kgco2e, l.source, l.how, l.sure ? "" : "oui", l.tags.join(" ")].map(csvCell).join(";"))].join("\n") },
     { name: "acv_en_cours.json", text: JSON.stringify({ study: (project && project.lca && project.lca[0]) || null, findings: o.findings || [], recommendations: o.recos || [], alternatives: (o.alts || []).map((a) => ({ id: a.id, title: a.title, horizon: a.horizon, total: round(a.total, 2), delta: round(a.delta, 2) })) }, null, 1) },
     { name: "references.md", text: ["# Références utilisées par l'outil", "", ...refs.map((r) => `- [${r.n}] ${r.title} — ${r.publisher || ""}${r.year ? `, ${r.year}` : ""}${r.url ? ` — ${r.url}` : ""} (lecture : ${r.how})`), ""].join("\n") },

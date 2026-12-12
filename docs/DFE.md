@@ -19,7 +19,7 @@ l'assemblage au Québec (des réglages du volet de gauche) ; le silicone et l'ep
   de dans 2 à 3 ans, chiffrées sur le même produit ; les postes tagués.
 - **Les tags** — la feuille **eco** (favorable), la poubelle **waste** (néfaste : déchet, perte, matière non récupérée), le biohazard
   **toxic** (nocif ou toxique : classement CLP / GHS, phrases H). Chaque ligne dit pourquoi elle porte ses tags.
-- **Volet de gauche** (ce que l'on entre) : l'assemblage analysé, l'électricité des cells, des procédés et de l'assemblage, les wirebonds et
+- **Volet de gauche** (ce que l'on entre) : l'unité fonctionnelle et l'assemblage analysé, l'électricité des cells, des procédés et de l'assemblage, les wirebonds et
   leur encapsulant, la filière de recyclage des cells, le second use, le transport. **Volet de droite** (ce que l'on obtient) : les
   documents, l'aller-retour avec l'IA, la ligne choisie (quantité, facteur, source — « Confirmer », « Valeur de l'outil »), la validation
   par une personne, la légende.
@@ -27,7 +27,10 @@ l'assemblage au Québec (des réglages du volet de gauche) ; le silicone et l'ep
 ## 2. La méthode
 
 - Cadre ISO 14040 / 14044 ; empreinte carbone ISO 14067 ; un seul indicateur, le **GWP100 de l'IPCC AR6**, en kg CO2e ; calcul en SI.
-- Unité fonctionnelle : **un module** (l'assemblage choisi), aussi lu par kWh de capacité nominale. Phase d'utilisation exclue.
+- Unité fonctionnelle : **un produit** — l'assemblage choisi, un exemplaire (v0.381.0 ; avant : toujours « un module »). Un produit qui
+  assemble lui-même ses cells reste **un module** ; une personne peut nommer l'unité (« une étagère » : le bilan se dit « par étagère »,
+  `settings.unit`, `unitOf` de `core/lca.js`). La lecture **par kWh** de capacité nominale, l'électricité des cells, les wirebonds, la fin de
+  vie des cells et le second use ne viennent que pour un produit qui porte des cells. Phase d'utilisation exclue.
 - Étapes, nommées par les modules d'information de **EN 15804+A2** (une norme de produits de construction, reprise ici pour ses noms : un
   choix de l'outil) : **A1** matières premières et composants achetés (du berceau à la porte du fournisseur) ; **A2** transport jusqu'à
   l'usine ; **A3** fabrication, en deux — les pièces (procédés spéciaux compris) et l'assemblage du module ; **C1–C4** fin de vie, jusqu'à la

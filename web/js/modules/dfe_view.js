@@ -7,7 +7,7 @@
 import { el, icon, badge } from "../core/dom.js";
 import { SvgSheet } from "../draw/svg.js";
 import { STAGES, TAGS, LIGHTS } from "../core/lca.js";
-import { figureOf, synthHead, num, pct, howWord, HORIZON, shortOf } from "../core/lca_doc.js";
+import { figureOf, synthHeadOf, num, pct, howWord, HORIZON, shortOf, unitIn } from "../core/lca_doc.js";
 import { STAGE_ICON, spriteOf } from "../core/lca_icons.js";
 import { cite } from "../core/lca_refs.js";
 
@@ -32,21 +32,22 @@ const light = (l) => el("i", { class: `dfe-light ${l}`, "data-tip": LIGHTS[l].fr
 const ex = (txt, l) => el("span", { class: l.sure === false ? "dfe-ex" : "", "data-tip": l.sure === false ? "Valeur d'exemple : à entrer ou à confirmer dans la marge de droite" : null }, txt);
 
 function synthTable(R, page) {
+  const kwh = unitIn(R).kwh, cut = (cells) => (kwh ? cells : cells.filter((c, i) => i !== 3));
   const rows = [...R.synth.map((s) => ({ attrs: { "data-stage": s.stage.id, class: s.stage.id === "D" ? "dfe-d" : "" }, cells: [el("span", { class: "dfe-stage-cell" }, stageIcon(s.stage), el("span", null, el("b", null, s.stage.code), ` ${s.stage.label}`, el("div", { class: "muted small" }, s.stage.fr))), el("b", null, num(s.kg)),
     s.share === null ? badge("à part", "ok") : el("span", null, light(s.share >= 0.2 ? "red" : s.share >= 0.05 ? "orange" : "green"), ` ${pct(s.share)}`), num(s.perKwh), s.top.map((l) => `${shortOf(l)} (${num(l.kg)})`).join(" ; ") || "—", tagChips(s.tags), el("span", null, s.srcs.map((x) => citeBtn(R, x, page)))] })),
     { attrs: { class: "dfe-total" }, cells: [el("span", null, el("b", null, "Total A1 à C4"), el("div", { class: "muted small" }, "Du berceau à la fin de vie, hors phase d'utilisation")), el("b", null, num(R.tot.total)), "100 %", el("b", null, num(R.tot.perKwh)), "", "", citeBtn(R, "iso-14067", page)] }];
-  return el("div", { class: "table-wrap dfe-synth" }, el("table", { class: "data" }, el("thead", null, el("tr", null, synthHead.filter((h, i) => i !== 1).map((h) => el("th", null, h)))), el("tbody", null, rows.map((r) => el("tr", r.attrs, r.cells.map((c) => el("td", null, c)))))));
+  return el("div", { class: "table-wrap dfe-synth" }, el("table", { class: "data" }, el("thead", null, el("tr", null, synthHeadOf(R).filter((h, i) => i !== 1).map((h) => el("th", null, h)))), el("tbody", null, rows.map((r) => el("tr", r.attrs, cut(r.cells).map((c) => el("td", null, c)))))));
 }
 function kpis(R) {
-  const t = R.tot, n = (k) => R.inv.lines.filter((l) => (l.tags || []).includes(k) && l.stage !== "D").length;
-  return el("div", { class: "kpis dfe-kpis" }, el("div", { class: "kpi" }, el("b", null, num(t.total)), el("span", null, "kg CO2e par module (A1–C4)")), el("div", { class: "kpi" }, el("b", null, num(t.perKwh)), el("span", null, `kg CO2e par kWh (${num(R.inv.kwh, 3)} kWh)`)),
+  const t = R.tot, U = unitIn(R), n = (k) => R.inv.lines.filter((l) => (l.tags || []).includes(k) && l.stage !== "D").length;
+  return el("div", { class: "kpis dfe-kpis" }, el("div", { class: "kpi", "data-dfe-kpi": "total" }, el("b", null, num(t.total)), el("span", null, `kg CO2e ${U.per} (A1–C4)`)), U.kwh ? el("div", { class: "kpi", "data-dfe-kpi": "kwh" }, el("b", null, num(t.perKwh)), el("span", null, `kg CO2e par kWh (${num(R.inv.kwh, 3)} kWh)`)) : null,
     el("div", { class: "kpi" }, el("b", null, num(t.perKg)), el("span", null, `kg CO2e par kg (${num(R.inv.kg, 2)} kg)`)), el("div", { class: "kpi dfe-kpi-d" }, el("b", null, num(t.credits)), el("span", null, "module D, à part")),
     el("div", { class: "kpi" }, el("b", null, ...["eco", "waste", "toxic"].map((k) => el("span", { class: "dfe-kpi-tag" }, tagChips([k]), ` ${n(k)}`))), el("span", null, "postes tagués")), el("div", { class: "kpi" + (t.unsure ? " dfe-kpi-ex" : "") }, el("b", null, String(t.unsure)), el("span", null, "valeurs d'exemple à confirmer")));
 }
 /** The analysis : the synthesis first, the stages, the alternatives, the references. */
 export function drawAnalysis(page, R, o = {}) {
   page.append(el("section", { class: "card dfe-sec", "data-dfe-sec": "synthese" }, el("h2", null, "1. Synthèse"), kpis(R),
-    el("p", { class: "small" }, `Unité fonctionnelle : un module ${R.inv.scope.asm ? `${R.inv.scope.asm.id}` : ""} — ${num(R.inv.kg, 2)} kg, ${num(R.inv.kwh, 3)} kWh. Le module D (second use, recyclage) est déclaré à part et ne se soustrait pas du total `, citeBtn(R, "en-15804", page), "."), figureImg("cycle", R), synthTable(R, page), figureImg("stages", R)));
+    el("p", { class: "small", "data-dfe-unit": "" }, `Unité fonctionnelle : ${unitIn(R).one} ${R.inv.scope.asm ? `${R.inv.scope.asm.id}` : ""} — ${num(R.inv.kg, 2)} kg${unitIn(R).kwh ? `, ${num(R.inv.kwh, 3)} kWh` : ""}. Le module D (second use, recyclage) est déclaré à part et ne se soustrait pas du total `, citeBtn(R, "en-15804", page), "."), figureImg("cycle", R), synthTable(R, page), figureImg("stages", R)));
   STAGES.forEach((s, i) => { const ls = R.inv.lines.filter((l) => l.stage === s.id); if (!ls.length) return;
     page.append(el("section", { class: "card dfe-sec", "data-dfe-sec": s.id }, el("h2", null, stageIcon(s), `${i + 2}. ${s.code} — ${s.label} `, badge(`${num(R.tot.byStage[s.id])} kg CO2e`, s.id === "D" ? "ok" : "neutral")), el("p", { class: "muted small" }, s.fr),
       el("div", { class: "table-wrap" }, el("table", { class: "data dfe-lines" }, el("thead", null, el("tr", null, ["Ligne", "Tags", "Quantité", "Facteur", "kg CO2e", "Part", "Source"].map((h) => el("th", null, h)))),

@@ -6,7 +6,7 @@
    the title page, the approvals and the note are added there) ; the deck is a list of slides (core/pptx.js) ; the two figures are drawn once,
    on a sheet (vectors in the PDF, an image in Word and PowerPoint). Pure : no page. */
 
-import { STAGES, TAGS, LIGHTS, round, lcaSynthesis, lcaTotals, studyOf } from "./lca.js";
+import { STAGES, TAGS, LIGHTS, round, lcaSynthesis, lcaTotals, studyOf, unitOf } from "./lca.js";
 import { lcaFindings, lcaRecommendations, lcaAlternatives } from "./lca_findings.js";
 import { refList, cite } from "./lca_refs.js";
 import { METHOD_HOW } from "./methods.js";
@@ -33,7 +33,12 @@ export { drawStages, drawHotspots, drawCycle, drawTags, drawAlternatives, drawBa
 
 /* ---------- the rows the screen and the documents share ---------- */
 export const synthHead = ["Étape (EN 15804)", "Ce qu'elle couvre", "kg CO2e", "Part", "kg CO2e / kWh", "Principaux contributeurs", "Tags", "Sources"];
-export const synthRows = (R) => [...R.synth.map((s) => [`${s.stage.code} — ${s.stage.label}`, s.stage.fr, num(s.kg), s.share === null ? "à part" : pct(s.share), num(s.perKwh), s.top.map((l) => `${shortOf(l)} (${num(l.kg)})`).join(" ; ") || "—", tagWords(s.tags) || "—", s.srcs.map((x) => cite(R.refs, x)).join(" ") || "—"]),
+/** The functional unit of a reading (core/lca.js unitOf). The column per kWh is kept only for a product that carries cells. */
+export const unitIn = (R) => (R.inv && R.inv.unit) || unitOf(R.inv || {});
+const dropKwh = (R, row) => (unitIn(R).kwh ? row : row.filter((c, i) => i !== 4));
+export const synthHeadOf = (R) => dropKwh(R, synthHead);
+export const synthRows = (R) => synthRowsAll(R).map((r) => dropKwh(R, r));
+const synthRowsAll = (R) => [...R.synth.map((s) => [`${s.stage.code} — ${s.stage.label}`, s.stage.fr, num(s.kg), s.share === null ? "à part" : pct(s.share), num(s.perKwh), s.top.map((l) => `${shortOf(l)} (${num(l.kg)})`).join(" ; ") || "—", tagWords(s.tags) || "—", s.srcs.map((x) => cite(R.refs, x)).join(" ") || "—"]),
   ["Total A1 à C4", "Du berceau à la fin de vie, hors phase d'utilisation", num(R.tot.total), "100 %", num(R.tot.perKwh), "", "", cite(R.refs, "iso-14067")]];
 export const lineHead = ["Ligne", "Terme du métier", "Quantité", "Facteur", "kg CO2e", "Tags", "Source (lecture)"];
 export const lineRow = (R, l) => [`${l.item}${l.sure === false ? " (exemple à confirmer)" : ""}${l.changed ? ` (changée : ${l.changed === "ai" ? "IA" : "personne"})` : ""}`, l.term || "", `${num(l.qty)} ${l.unit}`, `${num(l.factor)} ${l.fu}`, num(l.kg), tagWords(l.tags) || "—", `${cite(R.refs, l.src)} ${howWord(l.how)}`];
@@ -41,12 +46,12 @@ export const lineRow = (R, l) => [`${l.item}${l.sure === false ? " (exemple à c
 /** The report, as a neutral document model. o : { project name, date } → { title, subtitle, kind, blocks } */
 export function lcaDocModel(project, R, o = {}) {
   const B = [], h1 = (t) => B.push({ type: "h1", text: t }), h2 = (t) => B.push({ type: "h2", text: t }), p = (t, style) => B.push({ type: "p", text: t, ...(style ? { style } : {}) }), list = (items) => B.push({ type: "list", items });
-  const s = R.study.settings, asm = R.inv.scope.asm, c = (id) => cite(R.refs, id);
+  const s = R.study.settings, asm = R.inv.scope.asm, c = (id) => cite(R.refs, id), U = unitIn(R);
   B.push({ type: "toc" });
   h1("1. Synthèse");
-  p(`Unité fonctionnelle : un module ${asm ? `${asm.id} « ${asm.name || ""} »` : ""} — ${num(R.inv.kg, 2)} kg, ${num(R.inv.kwh, 3)} kWh de capacité nominale. Empreinte du berceau à la fin de vie (A1 à C4), hors phase d'utilisation : ${num(R.tot.total)} kg CO2e, soit ${num(R.tot.perKwh)} kg CO2e par kWh ${c("iso-14067")} ${c("en-15804")}. Les charges évitées par le second use et le recyclage (module D) : ${num(R.tot.credits)} kg CO2e, déclarées à part.`);
+  p(`Unité fonctionnelle : ${U.one} ${asm ? `${asm.id} « ${asm.name || ""} »` : ""} — ${num(R.inv.kg, 2)} kg${U.kwh ? `, ${num(R.inv.kwh, 3)} kWh de capacité nominale` : ""}. Empreinte du berceau à la fin de vie (A1 à C4), hors phase d'utilisation : ${num(R.tot.total)} kg CO2e${U.kwh ? `, soit ${num(R.tot.perKwh)} kg CO2e par kWh` : ""} ${c("iso-14067")} ${c("en-15804")}. Les charges évitées par le second use et le recyclage (module D) : ${num(R.tot.credits)} kg CO2e, déclarées à part.`);
   B.push(figureOf("cycle", R));
-  B.push({ type: "table", head: synthHead, rows: synthRows(R), widths: [14, 20, 8, 7, 8, 22, 9, 8], caption: "Tableau 1 — Synthèse de l'analyse du cycle de vie, kg CO2e (GWP100, IPCC AR6)." });
+  B.push({ type: "table", head: synthHeadOf(R), rows: synthRows(R), widths: dropKwh(R, [14, 20, 8, 7, 8, 22, 9, 8]), caption: "Tableau 1 — Synthèse de l'analyse du cycle de vie, kg CO2e (GWP100, IPCC AR6)." });
   B.push(figureOf("stages", R));
   h1("2. Key findings & hotspots");
   B.push(figureOf("hotspots", R));
@@ -56,15 +61,15 @@ export function lcaDocModel(project, R, o = {}) {
   if (R.ai.findings.length) { h2("Ce qu'une IA a ajouté (à valider)"); list(R.ai.findings.map((f) => `${f.title} — ${f.text}`)); }
   h1("3. Recommandations");
   B.push(figureOf("alternatives", R));
-  B.push({ type: "table", head: ["Horizon", "Recommandation", `Gain par ${R.inv.pack ? "module" : "produit"} (kg CO2e)`], rows: [...R.recos, ...R.ai.recos.map((r) => ({ ...r, title: `${r.title} (IA, à valider)` }))].map((r) => [HORIZON[r.horizon] || r.horizon, `${r.title} — ${r.text}`, r.kg ? num(r.kg) : "—"]), widths: [14, 68, 18], caption: "Tableau 3 — Recommandations, de ce qui est disponible maintenant à ce qui vient dans 2 à 3 ans." });
+  B.push({ type: "table", head: ["Horizon", "Recommandation", `Gain ${U.per} (kg CO2e)`], rows: [...R.recos, ...R.ai.recos.map((r) => ({ ...r, title: `${r.title} (IA, à valider)` }))].map((r) => [HORIZON[r.horizon] || r.horizon, `${r.title} — ${r.text}`, r.kg ? num(r.kg) : "—"]), widths: [14, 68, 18], caption: "Tableau 3 — Recommandations, de ce qui est disponible maintenant à ce qui vient dans 2 à 3 ans." });
   h1("4. Méthode et périmètre");
   list([`Cadre : ISO 14040 ${c("iso-14040")} et ISO 14044 ${c("iso-14044")} ; empreinte carbone : ISO 14067 ${c("iso-14067")} ; étapes : modules d'information de EN 15804+A2 ${c("en-15804")} ; comptabilité de produit : GHG Protocol ${c("ghg-product")}.`,
     `Indicateur : GWP100 de l'IPCC AR6 ${c("ipcc-ar6")}, en kg CO2e. Les calculs sont en SI.`,
     `Périmètre : ${asm ? `l'assemblage ${asm.id}` : "les pièces du projet"} ; la phase d'utilisation est exclue ; une interface d'échange avec un autre produit n'est comptée que si elle est dans l'assemblage choisi.`,
-    `Électricité : cells « ${s.cellsGrid} », procédés des pièces « ${s.partsGrid} », assemblage « ${s.buildGrid} ». Fin de vie des cells : « ${s.eol} ». Second use : ${s.secondLife ? `${Math.round(s.slShare * 100)} % des modules, ${Math.round(s.slSoh * 100)} % de SoH` : "non"}.`,
-    R.inv.pack ? `Wirebonds et encapsulant : ${s.bonds ? `hypothèse — ils ne sont pas encore dans les pièces ; encapsulant « ${s.encapsulant} »` : "non comptés"}.` : "Aucune cellule assemblée par le produit : ni wirebonds, ni essai de fin de ligne ; une batterie achetée est une pièce.",
+    U.kwh ? `Électricité : cells « ${s.cellsGrid} », procédés des pièces « ${s.partsGrid} », assemblage « ${s.buildGrid} ». Fin de vie des cells : « ${s.eol} ». Second use : ${s.secondLife ? `${Math.round(s.slShare * 100)} % des batteries, ${Math.round(s.slSoh * 100)} % de SoH` : "non"}.` : `Électricité : procédés des pièces « ${s.partsGrid} », assemblage « ${s.buildGrid} ». Aucune cell : ni lecture par kWh, ni second use de batterie.`,
+    R.inv.pack ? `Wirebonds et encapsulant : ${s.bonds ? `hypothèse — ils ne sont pas encore dans les pièces ; encapsulant « ${s.encapsulant} »` : "non comptés"}.` : U.kwh ? "Aucune cell assemblée par le produit : ni wirebonds, ni essai de fin de ligne ; une batterie achetée est une pièce." : "Le produit ne porte aucune cell.",
     "Masses lues du modèle 3D de chaque pièce ; une pièce usinée sans brut déclaré part de sa boîte englobante (exemple). Une valeur d'exemple reste marquée « à confirmer » jusqu'à ce qu'une personne l'entre ou la confirme.",
-    `Ce que l'Europe demandera aux batteries : l'empreinte par kWh sur la vie et un passeport ${c("eu-2023-1542")} — pour les batteries visées ; ce module est sous 2 kWh, à confirmer.`]);
+    ...(U.kwh ? [`Ce que l'Europe demandera aux batteries : l'empreinte par kWh sur la vie et un passeport ${c("eu-2023-1542")} — pour les batteries visées ; ${R.inv.kwh <= 2 ? "cette batterie est sous 2 kWh" : "au-dessus de 2 kWh, l'article 7 s'applique"}, à confirmer.`] : [])]);
   h1("5. Inventaire, étape par étape");
   for (const st of STAGES) { const ls = R.inv.lines.filter((l) => l.stage === st.id); if (!ls.length) continue;
     h2(`${st.code} — ${st.label} : ${num(R.tot.byStage[st.id])} kg CO2e`); B.push(figureOf(`stage:${st.id}`, R)); p(st.fr, "muted");
@@ -84,16 +89,16 @@ export function lcaDocModel(project, R, o = {}) {
 
 /** The deck : the analysis and its main findings and recommendations, each slide with its figure. images : { cycle, stages, hotspots, tags, altNow, altLater } → { bytes, type, w, h } (made by the screen). */
 export function lcaSlides(project, R, images = {}) {
-  const s = (title, sub, bullets, image, box) => ({ title, sub, bullets, ...(image ? { image } : {}), ...(box ? { box } : {}) }), c = (id) => cite(R.refs, id), top = R.tot.hotspots.slice(0, 5);
+  const s = (title, sub, bullets, image, box) => ({ title, sub, bullets, ...(image ? { image } : {}), ...(box ? { box } : {}) }), c = (id) => cite(R.refs, id), top = R.tot.hotspots.slice(0, 5), U = unitIn(R);
   const now = [...R.recos, ...R.ai.recos].filter((r) => r.horizon === "now"), later = [...R.recos, ...R.ai.recos].filter((r) => r.horizon === "2-3y");
   return [
-    s(`Analyse du cycle de vie — ${(project && project.name) || "projet"}`, `DfE · Design for Environment — bilan GES du ${R.inv.pack ? "module" : "produit"}`, [`${num(R.tot.total)} kg CO2e par module (A1 à C4), ${num(R.tot.perKwh)} kg CO2e par kWh`, `Module D (second use, recyclage) : ${num(R.tot.credits)} kg CO2e, à part`, `Méthode : ISO 14067 ${c("iso-14067")}, modules EN 15804+A2 ${c("en-15804")}, GWP100 IPCC AR6 ${c("ipcc-ar6")}`, R.study.validated && R.study.validated.by ? `Validée par ${R.study.validated.by}` : "Brouillon : pas encore validée par une personne"], images.cycle),
-    s("Synthèse par étape", "kg CO2e par module", R.synth.map((r) => `${r.stage.code} ${r.stage.label} : ${num(r.kg)}${r.share !== null ? ` (${pct(r.share)})` : " (à part)"}`), images.stages),
+    s(`Analyse du cycle de vie — ${(project && project.name) || "projet"}`, `DfE · Design for Environment — bilan GES ${U.battery ? "du module" : `pour ${U.one}`}`, [`${num(R.tot.total)} kg CO2e ${U.per} (A1 à C4)${U.kwh ? `, ${num(R.tot.perKwh)} kg CO2e par kWh` : ""}`, `Module D (second use, recyclage) : ${num(R.tot.credits)} kg CO2e, à part`, `Méthode : ISO 14067 ${c("iso-14067")}, modules EN 15804+A2 ${c("en-15804")}, GWP100 IPCC AR6 ${c("ipcc-ar6")}`, R.study.validated && R.study.validated.by ? `Validée par ${R.study.validated.by}` : "Brouillon : pas encore validée par une personne"], images.cycle),
+    s("Synthèse par étape", `kg CO2e ${U.per}`, R.synth.map((r) => `${r.stage.code} ${r.stage.label} : ${num(r.kg)}${r.share !== null ? ` (${pct(r.share)})` : " (à part)"}`), images.stages),
     s("Hotspots", "Les lignes qui pèsent le plus", top.map((l) => ({ text: `${shortOf(l)} : ${num(l.kg)} kg CO2e (${pct(l.share)})${l.tags.length ? ` — ${tagWords(l.tags)}` : ""}`, color: l.light === "red" ? "B91C1C" : undefined })), images.hotspots),
     s("Key findings", "Ce qu'on retient", R.findings.slice(0, 7).map((f) => `${f.title}${f.tags.length ? ` [${tagWords(f.tags)}]` : ""}`), images.tags),
-    s("Recommandations — maintenant", "Disponibles sur le marché", now.slice(0, 7).map((r) => `${r.title}${r.kg ? ` — ${num(r.kg)} kg CO2e de moins par module` : ""}${r.by === "ai" ? " (IA, à valider)" : ""}`), images.altNow),
-    s("Recommandations — dans 2 à 3 ans", "Annoncées, à suivre", later.slice(0, 7).map((r) => `${r.title}${r.kg ? ` — ${num(r.kg)} kg CO2e de moins par module` : ""}${r.by === "ai" ? " (IA, à valider)" : ""}`), images.altLater),
-    s("Méthode et limites", "Ce que l'analyse couvre et ne couvre pas", ["Phase d'utilisation exclue ; un module comme unité fonctionnelle", `${R.tot.unsure} valeurs d'exemple à confirmer : distances, énergies, wirebonds et encapsulant supposés`, "Facteurs publics typiques : l'EPD du fournisseur les remplace", "Module D déclaré à part, jamais soustrait du total"], images.cycle),
+    s("Recommandations — maintenant", "Disponibles sur le marché", now.slice(0, 7).map((r) => `${r.title}${r.kg ? ` — ${num(r.kg)} kg CO2e de moins ${U.per}` : ""}${r.by === "ai" ? " (IA, à valider)" : ""}`), images.altNow),
+    s("Recommandations — dans 2 à 3 ans", "Annoncées, à suivre", later.slice(0, 7).map((r) => `${r.title}${r.kg ? ` — ${num(r.kg)} kg CO2e de moins ${U.per}` : ""}${r.by === "ai" ? " (IA, à valider)" : ""}`), images.altLater),
+    s("Méthode et limites", "Ce que l'analyse couvre et ne couvre pas", [`Phase d'utilisation exclue ; ${U.one} comme unité fonctionnelle`, `${R.tot.unsure} valeurs d'exemple à confirmer : distances, énergies${U.battery ? ", wirebonds et encapsulant supposés" : " et quantités supposées"}`, "Facteurs publics typiques : l'EPD du fournisseur les remplace", "Module D déclaré à part, jamais soustrait du total"], images.cycle),
     s("Références", "Citées dans l'analyse", R.refs.slice(0, 10).map((r) => `[${r.n}] ${r.title.split(" — ")[0]} — ${r.publisher || ""} (${howWord(r.how)})`)),
   ];
 }

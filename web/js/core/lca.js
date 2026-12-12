@@ -5,7 +5,8 @@
    The method (choices announced to JP, the menu having been closed by a message) : ISO 14040 / 14044 for the frame, ISO 14067 for the carbon
    footprint, the information modules of EN 15804+A2 for the stages — A1 raw material supply, A2 transport to the factory, A3 manufacturing
    (the parts, then the assembly of the module), C1–C4 end of life, D beyond the system boundary (second use and recycling, shown APART and
-   never taken off the total) ; GWP100 of IPCC AR6 ; the functional unit : one module, also read per kWh of rated capacity. The use phase is
+   never taken off the total) ; GWP100 of IPCC AR6 ; the functional unit : one product (a shelf, a table — a module when the product assembles
+   its own cells : unitOf), read per kWh of rated capacity only when the product carries cells. The use phase is
    out of the scope, and said so. Every value comes from lca_data.js with its source (lca_refs.js) and how it was read ; a value the tool
    supposes (a quantity not in the design, a distance, an energy of assembly) is an EXAMPLE until a person confirms it.
    What the project keeps (project.lca, one study) : the settings, what a person or an AI changed on a line, the lines added, the findings and
@@ -21,7 +22,7 @@ export const STAGES = [
   { id: "A1", code: "A1", label: "Raw material supply", fr: "Matières premières et composants achetés, du berceau à la porte du fournisseur", color: "#a16207" },
   { id: "A2", code: "A2", label: "Transport to manufacturer", fr: "Transport des matières et des composants jusqu'à l'usine d'assemblage", color: "#64748b" },
   { id: "A3p", code: "A3", label: "Manufacturing — parts", fr: "Transformation en pièces finies, procédés spéciaux compris", color: "#2563eb" },
-  { id: "A3a", code: "A3", label: "Manufacturing — module assembly", fr: "Assemblage du module et essai de fin de ligne", color: "#7c3aed" },
+  { id: "A3a", code: "A3", label: "Manufacturing — assembly", fr: "Assemblage du produit et son contrôle (pour une batterie, l'essai de fin de ligne)", color: "#7c3aed" },
   { id: "C", code: "C1–C4", label: "End of life", fr: "Fin de vie : collecte, démontage, recyclage et élimination", color: "#dc2626" },
   { id: "D", code: "D", label: "Benefits beyond the system boundary", fr: "Second use et recyclage : charges évitées, montrées à part, jamais soustraites du total", color: "#16a34a" },
 ];
@@ -35,7 +36,7 @@ export const TAGS = {
 /** The words of the trade, in English, with their French : [English, French, what it is] — for the glossary of the Help (core/terms.js). */
 export const LCA_TERMS = [["Life cycle assessment (LCA)", "analyse du cycle de vie (ACV)", "ISO 14040 / 14044 : les impacts d'un produit, de l'extraction des matières à sa fin de vie"],
   ["Design for Environment (DfE)", "écoconception", "concevoir en tenant compte des impacts du produit sur son cycle de vie"], ["Carbon footprint of a product (CFP)", "empreinte carbone d'un produit", "ISO 14067 : les gaz à effet de serre seuls, en kg CO2e"],
-  ["Global warming potential (GWP100)", "potentiel de réchauffement global à 100 ans", "ce qu'un kg de gaz réchauffe, comparé au CO2 ; valeurs de l'IPCC AR6"], ["Functional unit", "unité fonctionnelle", "ce à quoi tout se rapporte : ici, un module"],
+  ["Global warming potential (GWP100)", "potentiel de réchauffement global à 100 ans", "ce qu'un kg de gaz réchauffe, comparé au CO2 ; valeurs de l'IPCC AR6"], ["Functional unit", "unité fonctionnelle", "ce à quoi tout se rapporte : un produit (une étagère, une table), un module pour une batterie"],
   ["Cradle-to-gate", "du berceau à la porte", "de l'extraction à la sortie de l'usine du fournisseur"], ["Cradle-to-grave", "du berceau à la tombe", "jusqu'à la fin de vie"], ["System boundary", "frontière du système", "ce que l'analyse compte, et ce qu'elle laisse dehors"],
   ["Information module (A1–A3, C1–C4, D)", "module d'information", "les étapes nommées par EN 15804+A2"], ["Emission factor", "facteur d'émission", "kg CO2e par kg, par kWh, par m² ou par t·km"],
   ["Hotspot", "point chaud", "une ligne qui pèse lourd dans le total : là où se gagne l'impact"], ["Key findings", "constats clés", "ce qu'on retient de l'interprétation (ISO 14044)"],
@@ -51,14 +52,24 @@ export const lightOf = (share) => (share >= 0.2 ? "red" : share >= 0.05 ? "orang
 export const LIGHTS = { red: { fr: "hotspot (≥ 20 % du total)", color: "#dc2626" }, orange: { fr: "notable (5 à 20 %)", color: "#d97706" }, green: { fr: "mineur (< 5 %)", color: "#16a34a" } };
 
 /** The settings of a study, and what they mean. Every one is a choice of the project, kept in project.lca. */
-export const DEFAULTS = { scope: "", cellsGrid: "asia", partsGrid: "world", buildGrid: "qc", encapsulant: "silicone", bonds: true, eol: "hydro", secondLife: true, slShare: 0.5, slSoh: 0.8, transport: true };
+export const DEFAULTS = { unit: "", scope: "", cellsGrid: "asia", partsGrid: "world", buildGrid: "qc", encapsulant: "silicone", bonds: true, eol: "hydro", secondLife: true, slShare: 0.5, slSoh: 0.8, transport: true };
 export const CHOICES = {
   cellsGrid: { label: "Cells — electricity mix of the maker", fr: "Électricité de l'usine des cells", options: ["asia", "world", "ca"] },
   partsGrid: { label: "Parts — electricity mix of the processes", fr: "Électricité des procédés des pièces", options: ["world", "asia", "qc"] },
-  buildGrid: { label: "Assembly — electricity mix", fr: "Électricité de l'assemblage du module", options: ["qc", "world", "asia"] },
+  buildGrid: { label: "Assembly — electricity mix", fr: "Électricité de l'assemblage", options: ["qc", "world", "asia"] },
   encapsulant: { label: "Wire bond encapsulant", fr: "Encapsulant des wirebonds", options: ["silicone", "epoxy", "pu", "none"] },
   eol: { label: "Recycling route of the cells", fr: "Filière de recyclage des cells", options: ["hydro", "pyro"] },
 };
+
+/** The functional unit (JP, 12 décembre 2026 : la DFE d'un meuble en bois — « un module » ne lui va pas) : what everything is reported to. A product
+    that assembles its own cells is « un module » ; anything else « un produit », or the words a person typed (settings.unit : « une étagère »).
+    The reading per kWh is only for a product that carries cells (kwh). → { one (« une étagère »), noun (« étagère »), per (« par étagère »), kwh, battery } */
+export function unitOf(inv, settings = {}) {
+  const typed = String((settings && settings.unit) || "").trim().replace(/\s+/g, " ").slice(0, 60), base = inv && inv.pack ? "module" : "produit";
+  const noun = typed ? typed.replace(/^(?:une|un|les|le|la)\s+|^l['’]/i, "") || typed : base;
+  return { one: typed || `un ${base}`, noun, per: `par ${noun}`, kwh: !!(inv && inv.kwh > 0), battery: !!(inv && inv.pack), typed: !!typed };
+}
+export const capFirst = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 
 /* ---------- the study the project keeps ---------- */
 /** The study of the project, read with its defaults. → { id, settings, lines (changes by key), extra, findings, recommendations, references, validated, ai } */
@@ -141,7 +152,8 @@ export function lcaInventory(project, o = {}) {
   /* what the project or an AI changed, and what it added */
   for (const l of lines) { const c = study.lines[l.key]; if (!c) continue; Object.assign(l, pickLine(c)); l.changed = c.by || "person"; l.kg = l.qty * l.factor * (l.sign || 1); }
   for (const x of study.extra) if (x && x.on !== false && Number.isFinite(+x.qty) && Number.isFinite(+x.factor)) push({ ...pickLine(x), key: x.key, stage: STAGES.some((s) => s.id === x.stage) ? x.stage : "A1", item: x.item || x.key, unit: x.unit || "kg", fu: x.fu || "kg CO2e/kg", qty: +x.qty, factor: +x.factor, sign: x.stage === "D" ? -1 : 1, added: x.by || "person", sure: !!x.sure });
-  return { lines, scope: sc, kwh, kg: massKg, notes, missing, pack };
+  const inv = { lines, scope: sc, kwh, kg: massKg, notes, missing, pack }; inv.unit = unitOf(inv, set);
+  return inv;
 }
 const RAW_FROM = { stock: "Matière première de la gamme", bbox: "Brut estimé par la boîte englobante de la pièce (aucun brut déclaré : un exemple)", near: "Brut proche de la forme (alternative)" };
 const MACHINED = new Set(["cnc_milling", "cnc_turning"]);

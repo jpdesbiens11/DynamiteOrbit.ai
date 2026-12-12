@@ -5,14 +5,15 @@
    pictogram and its tags ; the three tags with what they hold ; what the alternatives save ; a banner at the head of each stage. Every number
    is read from the analysis (core/lca_doc.js lcaReport). Pure. */
 
-import { STAGES, TAGS, LIGHTS, round } from "./lca.js";
+import { STAGES, TAGS, LIGHTS, round, unitOf } from "./lca.js";
 import { drawIcon, drawBadge, STAGE_ICON, tint } from "./lca_icons.js";
 
 const n = (v) => (Number.isFinite(v) ? round(v, Math.abs(v) < 1 ? 3 : Math.abs(v) < 100 ? 2 : 1).toLocaleString("fr-CA").replace(/ | /g, " ") : "—");
 const p = (v) => (Number.isFinite(v) ? `${round(v * 100, 1).toLocaleString("fr-CA")} %` : "");
 const INK = "#1f2937", MUTED = "#64748b", T = (sheet, x, y, s, o = {}) => sheet.text(x, y, s, { size: 2.6, color: INK, baseline: "middle", ...o });
-export const SHORT = { A1: "Matières premières", A2: "Transport", A3p: "Fabrication des pièces", A3a: "Assemblage du module", B: "Utilisation", C: "Fin de vie" };
+export const SHORT = { A1: "Matières premières", A2: "Transport", A3p: "Fabrication des pièces", A3a: "Assemblage", B: "Utilisation", C: "Fin de vie" };
 const TAG_COLOR = { eco: TAGS.eco.color, waste: TAGS.waste.color, toxic: TAGS.toxic.color }, TAG_ICON = { eco: "leaf", waste: "trash", toxic: "biohazard" };
+const unitIn = (R) => (R.inv && R.inv.unit) || unitOf(R.inv || {});
 const short = (l) => l.item.split(" — ").slice(0, 2).join(" — ").replace(/ \(× \d+\)$/, "");
 const arrow = (sheet, x1, y1, x2, y2, color, o = {}) => { sheet.line(x1, y1, x2, y2, { color, w: o.w || 0.45, dash: o.dash || null }); const a = Math.atan2(y2 - y1, x2 - x1), s = o.head || 1.8;
   sheet.polyline([[x2 - s * Math.cos(a - 0.45), y2 - s * Math.sin(a - 0.45)], [x2, y2], [x2 - s * Math.cos(a + 0.45), y2 - s * Math.sin(a + 0.45)]], { color, w: o.w || 0.45 }); };
@@ -26,7 +27,8 @@ function tagRow(sheet, lines, x, y, size = 3.2) {
 /** The life cycle : a strip of the stages, the use phase dashed (out of the scope), and the loop of module D back to the raw materials. */
 export function drawCycle(sheet, x, y, w, h, R) {
   const steps = ["A1", "A2", "A3p", "A3a", "B", "C"], col = w / steps.length, r = Math.min(7.5, col * 0.28), cy = y + 13;
-  T(sheet, x, y + 2.5, `Le cycle de vie du module — ${n(R.tot.total)} kg CO2e du berceau à la fin de vie, ${n(R.tot.perKwh)} kg CO2e par kWh`, { size: 3.1, font: "bold" });
+  const U = unitIn(R);
+  T(sheet, x, y + 2.5, `Le cycle de vie, ${U.per} — ${n(R.tot.total)} kg CO2e du berceau à la fin de vie${U.kwh ? `, ${n(R.tot.perKwh)} kg CO2e par kWh` : ""}`, { size: 3.1, font: "bold" });
   steps.forEach((id, i) => {
     const cx = x + col * (i + 0.5), st = STAGES.find((s) => s.id === id), out = id === "B", color = out ? "#94a3b8" : st.color, kg = out ? null : R.tot.byStage[id];
     drawBadge(sheet, STAGE_ICON[id], cx, cy, r, color, { dash: out });
@@ -48,7 +50,7 @@ export function drawCycle(sheet, x, y, w, h, R) {
 /** The stages, one bar each, with their pictogram ; D apart. */
 export function drawStages(sheet, x, y, w, h, R) {
   const rows = R.synth, max = Math.max(1e-9, ...rows.map((r) => Math.abs(r.kg))), lab = 58, bar = w - lab - 30, rh = (h - 6) / rows.length;
-  T(sheet, x, y + 2.5, `Bilan GES par étape — kg CO2e par module (total A1–C4 : ${n(R.tot.total)} ; D à part)`, { size: 3.1, font: "bold" });
+  T(sheet, x, y + 2.5, `Bilan GES par étape — kg CO2e ${unitIn(R).per} (total A1–C4 : ${n(R.tot.total)} ; D à part)`, { size: 3.1, font: "bold" });
   rows.forEach((r, i) => { const yy = y + 6 + rh * i, c = yy + rh / 2, bw = (Math.abs(r.kg) / max) * bar;
     drawBadge(sheet, STAGE_ICON[r.stage.id], x + 3, c, Math.min(3, rh * 0.42), r.stage.color);
     T(sheet, x + 7.5, c, `${r.stage.code} ${SHORT[r.stage.id] || "Recyclage, second life"}`.slice(0, 34), { size: 2.5, color: "#334155" });
@@ -79,7 +81,7 @@ export function drawTags(sheet, x, y, w, h, R) {
 /** What the alternatives save, per module, coloured by when they are available. horizon : "now", "2-3y" or none for both. */
 export function drawAlternatives(sheet, x, y, w, h, R, horizon = null) {
   const alts = R.alts.filter((a) => a.delta < -0.005 && (!horizon || a.horizon === horizon)), max = Math.max(1e-9, ...alts.map((a) => -a.delta)), lab = 78, bar = w - lab - 28, rh = (h - 10) / Math.max(1, alts.length);
-  T(sheet, x, y + 2.5, `Ce que les alternatives économisent — kg CO2e par module${horizon ? (horizon === "now" ? ", disponibles maintenant" : ", dans 2 à 3 ans") : ""}`, { size: 3.1, font: "bold" });
+  T(sheet, x, y + 2.5, `Ce que les alternatives économisent — kg CO2e ${unitIn(R).per}${horizon ? (horizon === "now" ? ", disponibles maintenant" : ", dans 2 à 3 ans") : ""}`, { size: 3.1, font: "bold" });
   if (!alts.length) { T(sheet, x, y + 10, "Aucune alternative de cet horizon ne réduit le total.", { size: 2.6, color: MUTED }); return; }
   alts.forEach((a, i) => { const c = y + 7 + rh * (i + 0.5), bw = (-a.delta / max) * bar, col = a.horizon === "now" ? "#16a34a" : "#2563eb";
     T(sheet, x, c, a.title.slice(0, 52), { size: 2.4, color: "#334155" });
@@ -98,11 +100,11 @@ export function drawBanner(sheet, x, y, w, h, R, id) {
 }
 
 export const FIGURES = {
-  cycle: { width: 170, height: 72, draw: drawCycle, caption: "Figure — Le cycle de vie du module : les étapes et leur part, les tags, la boucle du module D." },
-  stages: { width: 170, height: 62, draw: drawStages, caption: "Figure — Bilan GES par étape (EN 15804+A2), kg CO2e par module." },
+  cycle: { width: 170, height: 72, draw: drawCycle, caption: "Figure — Le cycle de vie du produit : les étapes et leur part, les tags, la boucle du module D." },
+  stages: { width: 170, height: 62, draw: drawStages, caption: "Figure — Bilan GES par étape (EN 15804+A2), kg CO2e par unité fonctionnelle." },
   hotspots: { width: 170, height: 74, draw: drawHotspots, caption: "Figure — Hotspots : rouge ≥ 20 % du total, orange 5 à 20 %, vert < 5 %." },
   tags: { width: 170, height: 62, draw: drawTags, caption: "Figure — eco (la feuille), waste (la poubelle), toxic (le biohazard)." },
-  alternatives: { width: 170, height: 58, draw: drawAlternatives, caption: "Figure — Ce que chaque alternative économise par module." },
+  alternatives: { width: 170, height: 58, draw: drawAlternatives, caption: "Figure — Ce que chaque alternative économise par unité fonctionnelle." },
 };
 /** A figure block of the document model. key : a FIGURES key, or "stage:<id>" for a banner ; o.horizon for the alternatives. */
 export function figureOf(key, R, o = {}) {

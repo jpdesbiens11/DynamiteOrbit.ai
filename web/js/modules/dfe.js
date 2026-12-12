@@ -54,22 +54,24 @@ function render(main, args) {
     left.append(el("div", { class: "side-head" }, el("h2", null, "DFE")), el("p", { class: "muted small dfe-lede" }, "Design for Environment : l'analyse du cycle de vie du produit, en GES. L'outil remplit ce qu'il sait ; une IA complète par son paquet ; une personne valide."));
     const body = el("div", { class: "side-scroll" }); left.append(body);
     const sel = (key, value, options, onPick) => el("select", { "data-dfe-set": key, "aria-label": key, onChange: (e) => onPick(e.target.value) }, options.map(([v, label]) => el("option", { value: v, selected: v === value }, label)));
-    const asms = p.assemblies || [], sc = scopeOf(p, s);
-    body.append(el("div", { class: "side-section", "data-fold-note": sc.asm ? sc.asm.id : "aucun" }, el("h3", null, "Périmètre"),
-      field("L'assemblage analysé (unité fonctionnelle : un exemplaire)", sel("scope", sc.asm ? sc.asm.id : "", asms.map((a) => [a.id, `${a.id} — ${a.name || ""}`]), (v) => commit(`périmètre ${v}`, (x) => setSetting(x, "scope", v)))),
+    const asms = p.assemblies || [], sc = scopeOf(p, s), U = st.R ? st.R.inv.unit : null, cells = !!(U && U.kwh), pack = !!(U && U.battery);
+    const unitIn = el("input", { type: "text", value: s.unit || "", placeholder: U && !U.typed ? U.one : "une étagère, une table…", "data-dfe-set": "unit", "aria-label": "Unité fonctionnelle", onChange: (e) => commit(`unité fonctionnelle « ${e.target.value.trim() || "d'office"} »`, (x) => setSetting(x, "unit", e.target.value.trim())) });
+    body.append(el("div", { class: "side-section", "data-fold-note": sc.asm ? `${U ? U.one : ""} · ${sc.asm.id}` : "aucun" }, el("h3", null, "Périmètre"),
+      field("Unité fonctionnelle — ce à quoi tout se rapporte (vide : « un produit », « un module » pour une batterie)", unitIn),
+      field("L'assemblage analysé (un exemplaire)", sel("scope", sc.asm ? sc.asm.id : "", asms.map((a) => [a.id, `${a.id} — ${a.name || ""}`]), (v) => commit(`périmètre ${v}`, (x) => setSetting(x, "scope", v)))),
       el("p", { class: "muted small" }, "Phase d'utilisation exclue. Ce qui n'est pas dans l'assemblage n'est pas compté — sauf une carte du produit qui n'y est pas montée, comptée une fois.")));
     const grid = (key) => field(`${CHOICES[key].label} — ${CHOICES[key].fr}`, sel(key, s[key], CHOICES[key].options.map((o) => [o, `${WORDS[o]} · ${num((GRID[o] || GRID.world).v * 1000, 1)} g CO2e/kWh`]), (v) => commit(`${CHOICES[key].fr} : ${WORDS[v]}`, (x) => setSetting(x, key, v))));
-    body.append(el("div", { class: "side-section", "data-fold-note": `${WORDS[s.cellsGrid]} · ${WORDS[s.buildGrid]}` }, el("h3", null, "Électricité"), grid("cellsGrid"), grid("partsGrid"), grid("buildGrid"),
-      el("p", { class: "muted small" }, "Les cells dominent le bilan : l'électricité de leur usine est le premier levier.")));
-    body.append(el("div", { class: "side-section", "data-fold-note": s.bonds ? WORDS[s.encapsulant] : "Off" }, el("h3", null, "Wirebonds et encapsulant"),
+    body.append(el("div", { class: "side-section", "data-fold-note": `${cells ? `${WORDS[s.cellsGrid]} · ` : ""}${WORDS[s.buildGrid]}` }, el("h3", null, "Électricité"), cells ? grid("cellsGrid") : null, grid("partsGrid"), grid("buildGrid"),
+      cells ? el("p", { class: "muted small" }, "Les cells dominent le bilan : l'électricité de leur usine est le premier levier.") : null));
+    if (pack) body.append(el("div", { class: "side-section", "data-fold-note": s.bonds ? WORDS[s.encapsulant] : "Off" }, el("h3", null, "Wirebonds et encapsulant"),
       el("div", { class: "dfe-row" }, onOff(!!s.bonds, (on) => commit(`wirebonds ${on ? "On" : "Off"}`, (x) => setSetting(x, "bonds", on)), "Les wirebonds"), el("span", null, "Wirebonds aluminium, 2 par cell (hypothèse : pas encore dans les pièces)")),
       s.bonds ? field("Encapsulant — le seul polymère de collage ou coating", sel("encapsulant", s.encapsulant, CHOICES.encapsulant.options.map((o) => [o, WORDS[o]]), (v) => commit(`encapsulant ${WORDS[v]}`, (x) => setSetting(x, "encapsulant", v)))) : null,
       el("p", { class: "muted small" }, "L'autre encapsulant est comparé dans les alternatives.")));
     const numIn = (key, v, min, max, step) => el("input", { type: "number", min, max, step, value: String(v), "data-dfe-set": key, onChange: (e) => { const n = Math.max(min, Math.min(max, +e.target.value)); if (Number.isFinite(n)) commit(`${key} ${n}`, (x) => setSetting(x, key, n)); } });
-    body.append(el("div", { class: "side-section", "data-fold-note": `${WORDS[s.eol]}${s.secondLife ? " · second use" : ""}` }, el("h3", null, "Fin de vie, second use"),
+    if (cells) body.append(el("div", { class: "side-section", "data-fold-note": `${WORDS[s.eol]}${s.secondLife ? " · second use" : ""}` }, el("h3", null, "Fin de vie, second use"),
       field(CHOICES.eol.fr, sel("eol", s.eol, CHOICES.eol.options.map((o) => [o, WORDS[o]]), (v) => commit(`recyclage ${WORDS[v]}`, (x) => setSetting(x, "eol", v)))),
       el("div", { class: "dfe-row" }, onOff(!!s.secondLife, (on) => commit(`second use ${on ? "On" : "Off"}`, (x) => setSetting(x, "secondLife", on)), "Le second use"), el("span", null, "Second use en stockage stationnaire (module D)")),
-      s.secondLife ? el("div", { class: "form-row" }, field("Part des modules (0 à 1)", numIn("slShare", s.slShare, 0, 1, 0.05)), field("SoH restant (0 à 1)", numIn("slSoh", s.slSoh, 0.5, 1, 0.05))) : null,
+      s.secondLife ? el("div", { class: "form-row" }, field("Part des batteries (0 à 1)", numIn("slShare", s.slShare, 0, 1, 0.05)), field("SoH restant (0 à 1)", numIn("slSoh", s.slSoh, 0.5, 1, 0.05))) : null,
       el("div", { class: "dfe-row" }, onOff(!!s.transport, (on) => commit(`transport ${on ? "On" : "Off"}`, (x) => setSetting(x, "transport", on)), "Le transport des cells"), el("span", null, "Transport des cells jusqu'à l'usine (A2)"))));
     const g = st.R ? lcaGuide(p, st.R.inv, s) : []; body.append(el("div", { class: "side-section", "data-fold-note": g.length ? String(g.length) : "rien" }, el("h3", null, "À régler — le guide"), guideBox(g)));
     setGuide(g);
