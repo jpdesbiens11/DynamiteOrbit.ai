@@ -17,6 +17,7 @@ import { partCounts, finder } from "./asm_levels.js";
 import { productBoards } from "../pcba/board_role.js";
 import { material as matOf } from "../cad/materials.js";
 import { MAT, PROC, GRID, CELL, PCBA, EOL, MOVE, BUILD, HOOKS, matFactor } from "./lca_data.js";
+import { woodLines, woodCredits } from "./lca_wood.js";
 
 export const STAGES = [
   { id: "A1", code: "A1", label: "Raw material supply", fr: "Matières premières et composants achetés, du berceau à la porte du fournisseur", color: "#a16207" },
@@ -52,13 +53,14 @@ export const lightOf = (share) => (share >= 0.2 ? "red" : share >= 0.05 ? "orang
 export const LIGHTS = { red: { fr: "hotspot (≥ 20 % du total)", color: "#dc2626" }, orange: { fr: "notable (5 à 20 %)", color: "#d97706" }, green: { fr: "mineur (< 5 %)", color: "#16a34a" } };
 
 /** The settings of a study, and what they mean. Every one is a choice of the project, kept in project.lca. */
-export const DEFAULTS = { unit: "", scope: "", cellsGrid: "asia", partsGrid: "world", buildGrid: "qc", encapsulant: "silicone", bonds: true, eol: "hydro", secondLife: true, slShare: 0.5, slSoh: 0.8, transport: true };
+export const DEFAULTS = { unit: "", scope: "", cellsGrid: "asia", partsGrid: "world", buildGrid: "qc", encapsulant: "silicone", bonds: true, eol: "hydro", secondLife: true, slShare: 0.5, slSoh: 0.8, transport: true, woodEol: "mix" };
 export const CHOICES = {
   cellsGrid: { label: "Cells — electricity mix of the maker", fr: "Électricité de l'usine des cells", options: ["asia", "world", "ca"] },
   partsGrid: { label: "Parts — electricity mix of the processes", fr: "Électricité des procédés des pièces", options: ["world", "asia", "qc"] },
   buildGrid: { label: "Assembly — electricity mix", fr: "Électricité de l'assemblage", options: ["qc", "world", "asia"] },
   encapsulant: { label: "Wire bond encapsulant", fr: "Encapsulant des wirebonds", options: ["silicone", "epoxy", "pu", "none"] },
   eol: { label: "Recycling route of the cells", fr: "Filière de recyclage des cells", options: ["hydro", "pyro"] },
+  woodEol: { label: "End of life of the wood", fr: "Fin de vie du bois", options: ["mix", "landfill", "burn", "reuse"] },
 };
 
 /** The functional unit (JP, 12 décembre 2026 : la DFE d'un meuble en bois — « un module » ne lui va pas) : what everything is reported to. A product
@@ -136,6 +138,8 @@ export function lcaInventory(project, o = {}) {
     if (k === "pcb") {
       const b = twinOf.get(id); pcbaLines(push, id, name, b, p, n, kgAll, set, F, grid); recovered.push({ id, kind: "pcba", kg: kgAll }); continue;
     }
+    const wm = matOf(p.material);
+    if (k === "part" && wm && wm.cls === "wood") { woodLines({ push, F, grid, set, recovered }, p, wm, name, kgAll); continue; }
     partLines(push, p, name, k, kgAll, rawAll, set, F, grid, recovered, alt.nearNet && raw0 ? "near" : m.rawFrom);
   }
   for (const b of unmounted) { const tw = parts.get(b.part), g = (masses[b.part] || {}).g; if (!tw || !g) { if (tw) missing.push(b.part); continue; } massKg += g / 1000; notes.push(`La carte ${b.id} n'est pas montée dans ${sc.asm ? sc.asm.id : "l'assemblage"} : elle est comptée une fois.`); pcbaLines(push, b.part, `${b.part} — ${b.name || b.id} (hors assemblage)`, b, tw, 1, g / 1000, set, F, grid); recovered.push({ id: b.part, kind: "pcba", kg: g / 1000 }); }
@@ -212,6 +216,7 @@ function bondLines(push, counts, parts, set, F, grid) {
   const e = EOL.materials[E.eol]; push({ key: "C:encapsulant", stage: "C", ref: "", item: `${e.fr} — encapsulant ${E.label}`, term: e.term, qty: kg, unit: "kg", factor: e.carbon ? round(e.carbon * 44 / 12, 3) : e.v, fu: "kg CO2e/kg", src: e.src, how: e.how, sure: false, tags: e.tags, why: e.why });
 }
 function creditLines(push, recovered, kwh, set, F) {
+  woodCredits(push, recovered, F);
   const bySet = new Map();
   for (const r of recovered.filter((x) => x.kind === "mat")) { const k = r.mf.recycle; bySet.set(k, (bySet.get(k) || 0) + r.kg); }
   for (const [k, kg] of bySet) { const c = EOL.credits[k]; if (c) push({ key: `D:${k}`, stage: "D", ref: "", item: `Recyclage — ${c.fr}`, term: c.term, qty: kg * c.rate, unit: "kg", factor: F(`credit:${k}`, c.v), fu: "kg CO2e/kg évité", src: c.src, how: c.how, sure: c.sure !== false, sign: -1, tags: ["eco"], why: `${Math.round(c.rate * 100)} % récupéré. ${c.why}` }); }
@@ -230,7 +235,10 @@ export function lcaTotals(inv) {
   const total = STAGES.filter((s) => s.id !== "D").reduce((s, x) => s + byStage[x.id], 0), credits = byStage.D;
   const hotspots = inv.lines.filter((l) => l.stage !== "D" && l.kg > 0).map((l) => ({ ...l, share: total > 0 ? l.kg / total : 0 })).map((l) => ({ ...l, light: lightOf(l.share) })).sort((a, b) => b.kg - a.kg);
   const tags = { eco: 0, waste: 0, toxic: 0 }; for (const l of inv.lines) for (const t of l.tags || []) if (t in tags) tags[t]++;
-  return { byStage, total, credits, net: total + credits, perKwh: inv.kwh > 0 ? total / inv.kwh : null, perKg: inv.kg > 0 ? total / inv.kg : null, hotspots, tags, unsure: inv.lines.filter((l) => l.sure === false).length };
+  /* GWP-biogenic, APART (EN 15804+A2) : the carbon the wood took from the air (A1, negative) and what the end of life gives back (C) — never in the total */
+  const bioBy = Object.fromEntries(STAGES.map((s) => [s.id, 0])); for (const l of inv.lines) if (Number.isFinite(l.bio)) bioBy[l.stage] = (bioBy[l.stage] || 0) + l.bio;
+  const bio = { byStage: bioBy, total: STAGES.filter((s) => s.id !== "D").reduce((s, x) => s + bioBy[x.id], 0), stored: -Math.min(0, bioBy.A1), any: inv.lines.some((l) => Number.isFinite(l.bio) && l.bio !== 0) };
+  return { bio, byStage, total, credits, net: total + credits, perKwh: inv.kwh > 0 ? total / inv.kwh : null, perKg: inv.kg > 0 ? total / inv.kg : null, hotspots, tags, unsure: inv.lines.filter((l) => l.sure === false).length };
 }
 /** The rows of the synthesis table : one per stage, with its share, its main contributors, its tags and its sources. → [{ stage, kg, share, perKwh, top: [line], tags, srcs }] */
 export function lcaSynthesis(inv, tot = lcaTotals(inv)) {

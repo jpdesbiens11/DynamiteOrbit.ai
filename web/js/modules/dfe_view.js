@@ -7,7 +7,7 @@
 import { el, icon, badge } from "../core/dom.js";
 import { SvgSheet } from "../draw/svg.js";
 import { STAGES, TAGS, LIGHTS } from "../core/lca.js";
-import { figureOf, synthHeadOf, num, pct, howWord, HORIZON, shortOf, unitIn } from "../core/lca_doc.js";
+import { figureOf, synthHeadOf, num, pct, howWord, HORIZON, shortOf, unitIn, bioHead, bioRows } from "../core/lca_doc.js";
 import { STAGE_ICON, spriteOf } from "../core/lca_icons.js";
 import { cite } from "../core/lca_refs.js";
 
@@ -42,12 +42,13 @@ function kpis(R) {
   const t = R.tot, U = unitIn(R), n = (k) => R.inv.lines.filter((l) => (l.tags || []).includes(k) && l.stage !== "D").length;
   return el("div", { class: "kpis dfe-kpis" }, el("div", { class: "kpi", "data-dfe-kpi": "total" }, el("b", null, num(t.total)), el("span", null, `kg CO2e ${U.per} (A1–C4)`)), U.kwh ? el("div", { class: "kpi", "data-dfe-kpi": "kwh" }, el("b", null, num(t.perKwh)), el("span", null, `kg CO2e par kWh (${num(R.inv.kwh, 3)} kWh)`)) : null,
     el("div", { class: "kpi" }, el("b", null, num(t.perKg)), el("span", null, `kg CO2e par kg (${num(R.inv.kg, 2)} kg)`)), el("div", { class: "kpi dfe-kpi-d" }, el("b", null, num(t.credits)), el("span", null, "module D, à part")),
+    t.bio && t.bio.any ? el("div", { class: "kpi dfe-kpi-d", "data-dfe-kpi": "bio" }, el("b", null, num(-t.bio.stored)), el("span", null, `kg CO2 biogénique stocké, à part (net ${num(t.bio.total)})`)) : null,
     el("div", { class: "kpi" }, el("b", null, ...["eco", "waste", "toxic"].map((k) => el("span", { class: "dfe-kpi-tag" }, tagChips([k]), ` ${n(k)}`))), el("span", null, "postes tagués")), el("div", { class: "kpi" + (t.unsure ? " dfe-kpi-ex" : "") }, el("b", null, String(t.unsure)), el("span", null, "valeurs d'exemple à confirmer")));
 }
 /** The analysis : the synthesis first, the stages, the alternatives, the references. */
 export function drawAnalysis(page, R, o = {}) {
   page.append(el("section", { class: "card dfe-sec", "data-dfe-sec": "synthese" }, el("h2", null, "1. Synthèse"), kpis(R),
-    el("p", { class: "small", "data-dfe-unit": "" }, `Unité fonctionnelle : ${unitIn(R).one} ${R.inv.scope.asm ? `${R.inv.scope.asm.id}` : ""} — ${num(R.inv.kg, 2)} kg${unitIn(R).kwh ? `, ${num(R.inv.kwh, 3)} kWh` : ""}. Le module D (second use, recyclage) est déclaré à part et ne se soustrait pas du total `, citeBtn(R, "en-15804", page), "."), figureImg("cycle", R), synthTable(R, page), figureImg("stages", R)));
+    el("p", { class: "small", "data-dfe-unit": "" }, `Unité fonctionnelle : ${unitIn(R).one} ${R.inv.scope.asm ? `${R.inv.scope.asm.id}` : ""} — ${num(R.inv.kg, 2)} kg${unitIn(R).kwh ? `, ${num(R.inv.kwh, 3)} kWh` : ""}. Le module D (second use, recyclage) est déclaré à part et ne se soustrait pas du total `, citeBtn(R, "en-15804", page), "."), figureImg("cycle", R), synthTable(R, page), bioRows(R).length ? el("div", { class: "table-wrap dfe-bio", "data-dfe-bio": "" }, el("p", { class: "small" }, "Carbone biogénique (GWP-biogenic) — à part, jamais soustrait du total fossile ", citeBtn(R, "en-15804", page), ". EN 16485 (les règles du bois) n'a pas été lue ", citeBtn(R, "en-16485", page), "."), el("table", { class: "data" }, el("thead", null, el("tr", null, bioHead.map((h) => el("th", null, h)))), el("tbody", null, bioRows(R).map((r) => el("tr", null, r.map((c) => el("td", null, c))))))) : null, figureImg("stages", R)));
   STAGES.forEach((s, i) => { const ls = R.inv.lines.filter((l) => l.stage === s.id); if (!ls.length) return;
     page.append(el("section", { class: "card dfe-sec", "data-dfe-sec": s.id }, el("h2", null, stageIcon(s), `${i + 2}. ${s.code} — ${s.label} `, badge(`${num(R.tot.byStage[s.id])} kg CO2e`, s.id === "D" ? "ok" : "neutral")), el("p", { class: "muted small" }, s.fr),
       el("div", { class: "table-wrap" }, el("table", { class: "data dfe-lines" }, el("thead", null, el("tr", null, ["Ligne", "Tags", "Quantité", "Facteur", "kg CO2e", "Part", "Source"].map((h) => el("th", null, h)))),

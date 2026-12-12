@@ -24,7 +24,7 @@ export const howWord = (h) => (METHOD_HOW[h] ? METHOD_HOW[h].label : h || "—")
 export function lcaReport(project, o) {
   const study = o.study || studyOf(project), inv = o.inv, tot = lcaTotals(inv), alts = o.alts || lcaAlternatives(project, { masses: o.masses, study, inv });
   const synth = lcaSynthesis(inv, tot), findings = lcaFindings(project, inv, tot, alts), recos = lcaRecommendations(inv, alts);
-  const order = [...synth.flatMap((s) => s.srcs), ...inv.lines.map((l) => l.src)], refs = refList(order, study.references);
+  const order = [...synth.flatMap((s) => s.srcs), ...inv.lines.map((l) => l.src), ...inv.lines.flatMap((l) => l.also || [])], refs = refList(order, study.references);
   return { inv, tot, synth, findings, recos, alts, refs, study, ai: { findings: study.findings || [], recos: study.recommendations || [] } };
 }
 
@@ -40,6 +40,12 @@ export const synthHeadOf = (R) => dropKwh(R, synthHead);
 export const synthRows = (R) => synthRowsAll(R).map((r) => dropKwh(R, r));
 const synthRowsAll = (R) => [...R.synth.map((s) => [`${s.stage.code} — ${s.stage.label}`, s.stage.fr, num(s.kg), s.share === null ? "à part" : pct(s.share), num(s.perKwh), s.top.map((l) => `${shortOf(l)} (${num(l.kg)})`).join(" ; ") || "—", tagWords(s.tags) || "—", s.srcs.map((x) => cite(R.refs, x)).join(" ") || "—"]),
   ["Total A1 à C4", "Du berceau à la fin de vie, hors phase d'utilisation", num(R.tot.total), "100 %", num(R.tot.perKwh), "", "", cite(R.refs, "iso-14067")]];
+/** GWP-biogenic, apart (EN 15804+A2) : what the wood took from the air and what the end of life gives back. → [] when the product holds no wood */
+export const bioHead = ["Étape", "GWP-biogenic (kg CO2e)", "Ce que c'est"];
+export const bioRows = (R) => (!R.tot.bio || !R.tot.bio.any ? [] : [
+  ["A1 — matières", num(R.tot.bio.byStage.A1), "Le CO2 que le bois a pris à l'air en poussant, stocké dans les pièces (négatif)"],
+  ["C1–C4 — fin de vie", num(R.tot.bio.byStage.C), "Ce que l'enfouissement ou l'incinération rend à l'air ; un réemploi le garde stocké hors du système"],
+  ["Net A1 à C4", num(R.tot.bio.total), "Montré à part, jamais soustrait du total fossile"]]);
 export const lineHead = ["Ligne", "Terme du métier", "Quantité", "Facteur", "kg CO2e", "Tags", "Source (lecture)"];
 export const lineRow = (R, l) => [`${l.item}${l.sure === false ? " (exemple à confirmer)" : ""}${l.changed ? ` (changée : ${l.changed === "ai" ? "IA" : "personne"})` : ""}`, l.term || "", `${num(l.qty)} ${l.unit}`, `${num(l.factor)} ${l.fu}`, num(l.kg), tagWords(l.tags) || "—", `${cite(R.refs, l.src)} ${howWord(l.how)}`];
 
@@ -53,6 +59,8 @@ export function lcaDocModel(project, R, o = {}) {
   B.push(figureOf("cycle", R));
   B.push({ type: "table", head: synthHeadOf(R), rows: synthRows(R), widths: dropKwh(R, [14, 20, 8, 7, 8, 22, 9, 8]), caption: "Tableau 1 — Synthèse de l'analyse du cycle de vie, kg CO2e (GWP100, IPCC AR6)." });
   B.push(figureOf("stages", R));
+  if (bioRows(R).length) { p(`Carbone biogénique (GWP-biogenic), déclaré à part comme le demande EN 15804+A2 ${c("en-15804")} : le bois a stocké ${num(R.tot.bio.stored)} kg de CO2 ; net sur le cycle, ${num(R.tot.bio.total)} kg CO2e. Il ne se soustrait pas du total fossile. EN 16485 (les règles du bois) n'a pas été lue ${c("en-16485")}.`);
+    B.push({ type: "table", head: bioHead, rows: bioRows(R), widths: [22, 18, 60], caption: "Tableau 1 bis — Carbone biogénique, à part (kg CO2e)." }); }
   h1("2. Key findings & hotspots");
   B.push(figureOf("hotspots", R));
   list(R.findings.map((f) => `${f.title}${f.tags && f.tags.length ? ` [${tagWords(f.tags)}]` : ""} — ${f.text}`));
@@ -92,7 +100,7 @@ export function lcaSlides(project, R, images = {}) {
   const s = (title, sub, bullets, image, box) => ({ title, sub, bullets, ...(image ? { image } : {}), ...(box ? { box } : {}) }), c = (id) => cite(R.refs, id), top = R.tot.hotspots.slice(0, 5), U = unitIn(R);
   const now = [...R.recos, ...R.ai.recos].filter((r) => r.horizon === "now"), later = [...R.recos, ...R.ai.recos].filter((r) => r.horizon === "2-3y");
   return [
-    s(`Analyse du cycle de vie — ${(project && project.name) || "projet"}`, `DfE · Design for Environment — bilan GES ${U.battery ? "du module" : `pour ${U.one}`}`, [`${num(R.tot.total)} kg CO2e ${U.per} (A1 à C4)${U.kwh ? `, ${num(R.tot.perKwh)} kg CO2e par kWh` : ""}`, `Module D (second use, recyclage) : ${num(R.tot.credits)} kg CO2e, à part`, `Méthode : ISO 14067 ${c("iso-14067")}, modules EN 15804+A2 ${c("en-15804")}, GWP100 IPCC AR6 ${c("ipcc-ar6")}`, R.study.validated && R.study.validated.by ? `Validée par ${R.study.validated.by}` : "Brouillon : pas encore validée par une personne"], images.cycle),
+    s(`Analyse du cycle de vie — ${(project && project.name) || "projet"}`, `DfE · Design for Environment — bilan GES ${U.battery ? "du module" : `pour ${U.one}`}`, [`${num(R.tot.total)} kg CO2e ${U.per} (A1 à C4)${U.kwh ? `, ${num(R.tot.perKwh)} kg CO2e par kWh` : ""}`, `Module D (second use, recyclage) : ${num(R.tot.credits)} kg CO2e, à part`, ...(R.tot.bio && R.tot.bio.any ? [`Carbone biogénique stocké : ${num(R.tot.bio.stored)} kg CO2 ; net ${num(R.tot.bio.total)} kg CO2e, à part`] : []), `Méthode : ISO 14067 ${c("iso-14067")}, modules EN 15804+A2 ${c("en-15804")}, GWP100 IPCC AR6 ${c("ipcc-ar6")}`, R.study.validated && R.study.validated.by ? `Validée par ${R.study.validated.by}` : "Brouillon : pas encore validée par une personne"], images.cycle),
     s("Synthèse par étape", `kg CO2e ${U.per}`, R.synth.map((r) => `${r.stage.code} ${r.stage.label} : ${num(r.kg)}${r.share !== null ? ` (${pct(r.share)})` : " (à part)"}`), images.stages),
     s("Hotspots", "Les lignes qui pèsent le plus", top.map((l) => ({ text: `${shortOf(l)} : ${num(l.kg)} kg CO2e (${pct(l.share)})${l.tags.length ? ` — ${tagWords(l.tags)}` : ""}`, color: l.light === "red" ? "B91C1C" : undefined })), images.hotspots),
     s("Key findings", "Ce qu'on retient", R.findings.slice(0, 7).map((f) => `${f.title}${f.tags.length ? ` [${tagWords(f.tags)}]` : ""}`), images.tags),

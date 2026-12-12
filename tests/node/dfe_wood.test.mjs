@@ -41,3 +41,33 @@ test("DFE · unit : the words a person types become the unit (« une étagère �
   assert.equal(unitOf({ kwh: 1, pack: true }).one, "un module", "a product that assembles its cells stays « un module »");
   for (const r of lcaRecommendations(inv, lcaAlternatives(project, { masses, inv }))) assert.doesNotMatch(r.text, /par module/);
 });
+
+import { WOOD_LCA, WOOD_EOL, WOOD_ROUTES, GLUE, woodFactor } from "../../web/js/core/lca_wood.js";
+import { refById } from "../../web/js/core/lca_refs.js";
+import { material } from "../../web/js/cad/materials.js";
+
+test("DFE · wood : each factor read in a public EPD or study (table and page said), per kg made by the tool, the biogenic carbon apart", () => {
+  for (const [k, f] of Object.entries({ ...WOOD_LCA, GLUE })) { const r = refById(f.src); assert.ok(r, `${k} : ${f.src}`); assert.equal(r.how, "read", k); assert.ok(r.where && r.url, `${k} says where`); }
+  assert.equal(refById("en-16485").how, "unread", "EN 16485 is said unread");
+  assert.equal(WOOD_LCA.softwood.v, 0.1372, "63,12 kg CO2e / 460 kg"); assert.equal(WOOD_LCA.MDF.v, 0.6455, "469,36 / 727,10"); assert.equal(WOOD_LCA.PARTICLEBOARD.v, 0.4761, "315,81 / 663,29");
+  assert.equal(WOOD_LCA["PLY-BIRCH"].sure, false, "birch plywood borrows the softwood plywood : said");
+  const maple = woodFactor("WOOD-MAPLE-S", material("WOOD-MAPLE-S")); assert.ok(Math.abs(maple.v - WOOD_LCA.hardwood.m3 / (material("WOOD-MAPLE-S").rho * 1000)) < 1e-3, "a hardwood per m³, per kg by its density");
+  assert.equal(woodFactor("WOOD-PINE-EW", material("WOOD-PINE-EW")).src, "awc-lumber"); assert.equal(woodFactor("MDF", material("MDF")).src, "cpa-mdf");
+  assert.deepEqual(WOOD_ROUTES.mix, { landfill: 0.82, burn: 0.18 }, "the average North American treatment the CPA EPDs print");
+  assert.ok(Math.abs(WOOD_EOL.pb.burn.credit - 969.85 / 663.29) < 1e-3 && WOOD_EOL.pb.landfill.bio < 0.3, "particleboard : module D of the incineration, a landfill keeps most of its carbon");
+});
+
+test("DFE · wood : a shelf of maple — wood lines, transport and woodworking examples, the end of life by route, GWP-biogenic never in the total", () => {
+  const { project, masses } = shelf(), inv = lcaInventory(project, { masses }), t = lcaTotals(inv);
+  const a1 = inv.lines.find((l) => l.key === "A1:mat:SH-SIDE"); assert.equal(a1.src, "bergman-2008"); assert.ok(a1.bio < 0 && a1.tags.includes("eco")); assert.ok(a1.also.includes("en-16485"));
+  assert.ok(inv.lines.some((l) => l.key === "A3p:proc:SH-SIDE" && l.sure === false), "woodworking : an example"); assert.ok(inv.lines.some((l) => l.key === "A2:wood:SH-SIDE" && l.sure === false));
+  assert.deepEqual(inv.lines.filter((l) => /^C:wood-/.test(l.key) && l.ref === "SH-SIDE").map((l) => l.key.split(":")[1]), ["wood-landfill", "wood-burn"]);
+  const fossil = inv.lines.filter((l) => l.stage !== "D").reduce((s, l) => s + l.kg, 0); assert.ok(Math.abs(fossil - t.total) < 1e-9, "the biogenic carbon is not in the total");
+  assert.ok(t.bio.any && t.bio.stored > 20 && t.bio.total < 0, "stored, partly given back : net negative with 82 % landfill");
+  assert.ok(t.credits < 0, "module D : the heat of the 18 % burnt");
+  setSetting(project, "woodEol", "burn"); const tb = lcaTotals(lcaInventory(project, { masses })); assert.ok(Math.abs(tb.bio.total) < 1e-6, "all burnt : the stored carbon goes back, net zero");
+  setSetting(project, "woodEol", "reuse"); const ir = lcaInventory(project, { masses }); assert.ok(ir.lines.some((l) => l.key === "D:wood-reuse"));
+  const R = lcaReport(project, { inv, masses }); assert.ok(R.refs.some((r) => r.id === "zhao-2024") && R.refs.some((r) => r.id === "en-16485"), "the harvest and the unread norm are cited");
+  assert.match(JSON.stringify(lcaDocModel({ name: "x" }, R).blocks), /Carbone biogénique \(GWP-biogenic\)/);
+  setSetting(project, "woodEol", "mix"); assert.ok(lcaFindings(project, inv).some((f) => f.id === "wood")); assert.ok(lcaAlternatives(project, { masses, inv }).some((a) => a.id === "wood-reuse"));
+});

@@ -14,7 +14,7 @@ import { skillsBlock, skillFilesOf } from "./skills_prompt.js";
 export const LCA_FORMAT = "dynamiteorbit/lca@1";
 const HOWS = ["read", "page", "excerpt", "typed", "usual", "own", "unread"];
 const csvCell = (v) => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-const lineOut = (l) => ({ key: l.key, stage: l.stage, item: l.item, term: l.term || "", qty: round(l.qty, 6), unit: l.unit, factor: round(l.factor, 6), factorUnit: l.fu, kgco2e: round(l.kg, 4), source: l.src || "", how: l.how || "", sure: l.sure !== false, tags: l.tags || [], why: l.why || "" });
+const lineOut = (l) => ({ key: l.key, stage: l.stage, item: l.item, term: l.term || "", qty: round(l.qty, 6), unit: l.unit, factor: round(l.factor, 6), factorUnit: l.fu, kgco2e: round(l.kg, 4), ...(Number.isFinite(l.bio) ? { gwpBiogenic: round(l.bio, 4) } : {}), source: l.src || "", how: l.how || "", sure: l.sure !== false, tags: l.tags || [], why: l.why || "" });
 
 /** The brief given to the assistant. ctx : { inv, tot, update (a study already exists with values from a person or an AI), skills (loaded : core/skills_prompt.js
     promptSkillIds("dfe")), skillDir (their folder in the package ; none : the text alone) } → markdown */
@@ -24,7 +24,7 @@ export function lcaPrompt(project, ctx) {
     update ? "**Mise à jour** : le projet a déjà une analyse (`acv_en_cours.json`). Garde ce qui est juste, corrige ce qui ne l'est pas, dis pourquoi, ligne par ligne." : "**Première analyse** : l'outil a rempli ce qu'il sait (`inventaire_acv.json`) ; à toi de l'éprouver et de la compléter.", "",
     "## Méthode — à tenir", "",
     "- Cadre : ISO 14040 / ISO 14044 ; empreinte carbone : ISO 14067 ; étapes : modules d'information de EN 15804+A2 — A1 matières premières, A2 transport vers l'usine, A3 fabrication (pièces, puis assemblage), C1–C4 fin de vie, D au-delà des frontières du système (second use, recyclage) déclaré à part, jamais soustrait du total.",
-    `- Indicateur : GWP100, IPCC AR6 (kg CO2e). Unité fonctionnelle : ${U.one}${U.kwh ? " ; aussi par kWh de capacité nominale" : ""}. Phase d'utilisation exclue.`,
+    `- Indicateur : GWP100, IPCC AR6 (kg CO2e) ; le carbone biogénique du bois (champ « gwpBiogenic ») est déclaré à part, jamais soustrait. Unité fonctionnelle : ${U.one}${U.kwh ? " ; aussi par kWh de capacité nominale" : ""}. Phase d'utilisation exclue.`,
     `- Périmètre : l'assemblage ${inv.scope.asm ? `${inv.scope.asm.id} « ${inv.scope.asm.name || ""} »` : "(aucun)"} ; ${round(inv.kg, 2)} kg comptés${U.kwh ? `, ${round(inv.kwh, 3)} kWh` : ""}. Total de l'outil : ${round(tot.total, 1)} kg CO2e (A1–C4), D = ${round(tot.credits, 1)} kg CO2e.`,
     U.kwh ? `- Réglages : électricité des cells « ${s.settings.cellsGrid} », des pièces « ${s.settings.partsGrid} », de l'assemblage « ${s.settings.buildGrid} » ;${U.battery ? ` encapsulant des wirebonds « ${s.settings.encapsulant} » (hypothèse : pas encore dans le design) ;` : ""} recyclage des cells « ${s.settings.eol} » ; second use ${s.settings.secondLife ? `${Math.round(s.settings.slShare * 100)} % des batteries` : "non"}.` : `- Réglages : électricité des procédés des pièces « ${s.settings.partsGrid} », de l'assemblage « ${s.settings.buildGrid} ». Aucune cell.`, "",
     "## Ce que je te demande", "",

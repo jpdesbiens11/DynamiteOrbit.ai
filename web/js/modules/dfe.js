@@ -21,7 +21,8 @@ import { cite } from "../core/lca_refs.js";
 import { drawAnalysis, drawFindings, tagChips } from "./dfe_view.js";
 import { exportButtons, aiButtons, openDfeAi } from "./dfe_out.js";
 
-const WORDS = { asia: "Asie de l'Est", world: "Mix mondial", ca: "Canada", qc: "Québec (Hydro-Québec)", silicone: "Silicone gel", epoxy: "Epoxy glob-top", pu: "Polyurethane", none: "Aucun", hydro: "Hydrometallurgy", pyro: "Pyrometallurgy" };
+import { WOOD_ROUTE_WORDS } from "../core/lca_wood.js";
+const WORDS = { ...WOOD_ROUTE_WORDS, asia: "Asie de l'Est", world: "Mix mondial", ca: "Canada", qc: "Québec (Hydro-Québec)", silicone: "Silicone gel", epoxy: "Epoxy glob-top", pu: "Polyurethane", none: "Aucun", hydro: "Hydrometallurgy", pyro: "Pyrometallurgy" };
 let current = null;      // the reading on screen : what the « IA » button at the head of the left panel hands over
 const cache = new Map();      // JSON of a part → its mass and its stock, for the visit : a part that does not change is not built again
 
@@ -72,7 +73,13 @@ function render(main, args) {
       field(CHOICES.eol.fr, sel("eol", s.eol, CHOICES.eol.options.map((o) => [o, WORDS[o]]), (v) => commit(`recyclage ${WORDS[v]}`, (x) => setSetting(x, "eol", v)))),
       el("div", { class: "dfe-row" }, onOff(!!s.secondLife, (on) => commit(`second use ${on ? "On" : "Off"}`, (x) => setSetting(x, "secondLife", on)), "Le second use"), el("span", null, "Second use en stockage stationnaire (module D)")),
       s.secondLife ? el("div", { class: "form-row" }, field("Part des batteries (0 à 1)", numIn("slShare", s.slShare, 0, 1, 0.05)), field("SoH restant (0 à 1)", numIn("slSoh", s.slSoh, 0.5, 1, 0.05))) : null,
-      el("div", { class: "dfe-row" }, onOff(!!s.transport, (on) => commit(`transport ${on ? "On" : "Off"}`, (x) => setSetting(x, "transport", on)), "Le transport des cells"), el("span", null, "Transport des cells jusqu'à l'usine (A2)"))));
+      null));
+    const wood = !!(st.R && st.R.inv.lines.some((l) => /^C:wood-/.test(l.key)));
+    if (wood) body.append(el("div", { class: "side-section", "data-fold-note": WORDS[s.woodEol] || "" }, el("h3", null, "Le bois"),
+      field(`${CHOICES.woodEol.fr} — ${CHOICES.woodEol.label}`, sel("woodEol", s.woodEol, CHOICES.woodEol.options.map((o) => [o, WORDS[o]]), (v) => commit(`fin de vie du bois : ${WORDS[v]}`, (x) => setSetting(x, "woodEol", v)))),
+      el("p", { class: "muted small" }, "Le carbone que le bois a pris à l'air (GWP-biogenic) est montré à part, jamais soustrait du total : ce que la fin de vie lui rend dépend de ce choix.")));
+    body.append(el("div", { class: "side-section", "data-fold-note": s.transport ? "On" : "Off" }, el("h3", null, "Transport"),
+      el("div", { class: "dfe-row" }, onOff(!!s.transport, (on) => commit(`transport ${on ? "On" : "Off"}`, (x) => setSetting(x, "transport", on)), "Le transport"), el("span", null, cells ? "Transport des cells et du bois jusqu'à l'usine ou au magasin (A2)" : "Transport des matières jusqu'à l'atelier ou au magasin (A2)"))));
     const g = st.R ? lcaGuide(p, st.R.inv, s) : []; body.append(el("div", { class: "side-section", "data-fold-note": g.length ? String(g.length) : "rien" }, el("h3", null, "À régler — le guide"), guideBox(g)));
     setGuide(g);
   }

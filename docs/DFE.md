@@ -60,6 +60,31 @@ peuplée chez Furushima, 29 pour un BMS entier chez Llamas-Orozco).
 **La base ICE n'est pas utilisée** : sa licence gratuite l'interdit dans un calcul ou un outil, et les licences v4.1 ont pris fin le
 30 septembre 2026 (annonce de Circular Ecology, lue).
 
+## 3 bis. Le bois (v0.382.0)
+
+Demande de JP, 12 décembre 2026 : savoir s'il vaut mieux acheter un meuble ou le faire soi-même en bois franc. Une pièce dont la matière est
+du bois (`cls: "wood"`, `cad/wood.js`) passe par `core/lca_wood.js` :
+
+- **A1** — le bois acheté, pièce + 15 % de chute (un exemple : la liste de débit dit la vraie chute). Facteurs **lus**, du berceau à la porte de
+  la scierie (récolte, transport des billes, sciage, séchage, rabotage ou pressage compris) : bois de **résineux** 63,12 kg CO2e/m³ pour 460 kg
+  (EPD AWC/CWC, Table 9 p. 15) ; **contreplaqué de résineux** 219,32/m³ pour 484 kg (EPD AWC/CWC, Table 8 p. 12) — le contreplaqué de
+  bouleau le prend faute de mieux, à confirmer ; **MDF** 469,36/m³ pour 727,10 kg et **panneau de particules** 315,81/m³ pour 663,29 kg
+  (EPD 639 et 638 de la CPA, Table 6 p. 15) ; **bois franc** : aucune EPD lue — l'inventaire de la scierie de Bergman & Bowe (USDA FPL, Table 1 :
+  139 kg CO2 fossile et 0,273 kg CH4 par m³) plus la récolte (11 kg CO2e par m³ de bois rond, Zhao et al. 2024, au rendement de 43,7 %),
+  une somme de l'outil, rapportée au kg par la masse volumique de l'essence. Par kg : un calcul de l'outil, dit sur la ligne.
+- **A2** — le transport du bois de la scierie au magasin, en camion : distance d'exemple (800 km), à confirmer.
+- **A3** — scie, perceuse, défonceuse : énergie d'exemple (0,1 kWh/kg).
+- **C1–C4 et D** — la fin de vie au choix (« Le bois » du volet de gauche) : d'office **82 % enfoui, 18 % brûlé** avec récupération
+  d'énergie (la moyenne nord-américaine que les EPD de la CPA impriment, Table 9), ou tout enfoui, tout brûlé, tout réemployé. Transport et
+  traitement par kg d'après les scénarios des EPD (Tables 10 à 12) ; le bois massif prend le gaz d'enfouissement de l'EPD du résineux et, pour
+  le reste, les lignes du panneau de particules (à confirmer). Le **module D** — la chaleur récupérée, le bois neuf évité par un réemploi — reste à part.
+- **Le carbone biogénique** (GWP-biogenic) : le CO2 que le bois a pris à l'air (50 % de carbone dans la masse anhydre, × 44/12, comme les EPD
+  l'impriment) est **négatif en A1**, ce que la fin de vie rend est positif en C ; il est **montré à part** — un indicateur, une table sous la
+  synthèse, une phrase des documents — et **jamais soustrait du total** fossile. EN 16485 (les règles du bois) n'a pas été lue.
+- **La colle** : un facteur lu (1,36 kg CO2e/kg, EPD modèle d'adhésifs en dispersion de FEICA, au pire cas — une colle de sol, pas une colle
+  à bois) ; elle n'est pas encore comptée d'office (le projet ne dit pas combien il en met) : à ajouter en ligne.
+- Le formaldéhyde des résines des panneaux : son classement CLP n'a pas été relu ici, aucun tag toxic.
+
 ## 4. Ce que la personne et l'IA changent
 
 L'analyse se **recalcule** à chaque changement du produit. Le projet ne garde que l'**étude** (`project.lca[0]`) : les réglages, ce
