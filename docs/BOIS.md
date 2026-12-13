@@ -351,6 +351,10 @@ la liste d'achat comme le Coût comptent dans ce format-là (« paquet de 100 (t
 La clé d'une ligne de finition ne dépend plus du contenant (`finish:<genre>:<couleur>`) : un prix tapé ne se perd pas quand le contenant change.
 Une réponse d'IA donne le format que son prix achète (`per`), toujours « à confirmer ».
 
+**Lié à la DFE** (v0.395.0) : « Acheter plutôt » se relie à une ligne « faire ou acheter » de la DFE (`woodBuy.buy.lca` = son id, `BUY-n` de
+`project.lca[0].buy`) par le menu « Lié à la DFE » ; l'écran Coût montre le nom de cette ligne, ou dit qu'elle n'existe plus — la DFE est lue,
+jamais écrite (`lcaBuys`, `lcaBuyOf` de `core/dfc.js`) ; l'aller-retour IA garde le lien tel quel.
+
 **Ce qui sort** : CSV, Word et PDF au gabarit (`core/dfc_doc.js`) ; une section du rapport (les lignes lues sans construire) ; le guide ;
 **l'aller-retour IA** (`cost:all`, document `cost/1`, `core/ai_more.js`) — chaque prix rendu devient « à confirmer » avec sa source, le taux
 horaire reste celui de la personne, la réponse appliquée entre au journal (`woodBuy`).

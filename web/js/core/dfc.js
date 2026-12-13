@@ -56,6 +56,10 @@ export function costOf(L, c = {}) {
   return { groups, lines, materials: { total, perCopy, missing, examples }, time, labour, buy, copies: n, notes: [COST_BASIS] };
 }
 
+/** The lines « faire ou acheter » of the DFE (project.lca[0].buy : BUY-n), read, never written — what « Acheter plutôt » can be tied to. */
+export const lcaBuys = (project) => ((((project && project.lca) || [])[0] || {}).buy || []).filter((b) => b && b.id);
+/** The line of the DFE a cost is tied to (woodBuy.buy.lca), or null when it names none or one that is gone. */
+export const lcaBuyOf = (project, id) => (id ? lcaBuys(project).find((b) => b.id === id) || null : null);
 /** What the guide says of a cost. → [{ level, text }] */
 export function costChecks(C) {
   const out = [];
@@ -95,11 +99,12 @@ export function costApply(project, d) {
     prices[l.key] = r2(l.price); notes[l.key] = { source: clean(l.source), at: clean(l.at, 40), how: clean(l.how, 80) || "proposé par une IA", sure: false };
   }
   W.prices = prices; W.notes = notes;
-  if (d.buy && typeof d.buy.price === "number" && d.buy.price >= 0) W.buy = { price: r2(d.buy.price), source: clean(d.buy.source), at: clean(d.buy.at, 40), how: clean(d.buy.how, 80) || "proposé par une IA", sure: false };
+  if (d.buy && typeof d.buy.price === "number" && d.buy.price >= 0) { const lca = typeof d.buy.lca === "string" ? clean(d.buy.lca, 30) : (W.buy || {}).lca;      // the line of the DFE it is tied to, kept as it is
+    W.buy = { price: r2(d.buy.price), source: clean(d.buy.source), at: clean(d.buy.at, 40), how: clean(d.buy.how, 80) || "proposé par une IA", sure: false, ...(lca ? { lca } : {}) }; }
   project.woodBuy = W; return W;
 }
 export const COST_HELP = [
   "« lines » : chaque ligne de la liste d'achat (sa « key », ce qu'elle est, sa quantité ; « need » et « needUnit » : ce qu'il faut, en pièces ou en mL). Donne « price » (le prix d'une unité vendue, dans la monnaie de la personne) et, pour une ligne qui a « need », « per » : le paquet (pièces) ou le contenant (mL) que ce prix achète, « source » (la page où tu l'as lu), « at » (la date) et « how » (comment : lu sur la page, estimé…).",
   "Un prix que tu donnes est un exemple : il est gardé « à confirmer » jusqu'à ce que la personne le confirme. Ne nomme aucun magasin dans le texte si la personne ne l'a pas fait.",
-  "« buy » : le prix d'un produit semblable du commerce (price, source, at, how) — un exemple aussi. Le taux horaire (« rate ») est le choix de la personne : ne le change pas.",
+  "« buy » : le prix d'un produit semblable du commerce (price, source, at, how) — un exemple aussi ; « lca » : l'id de la ligne « faire ou acheter » de la DFE qu'il chiffre (BUY-1…), gardé tel quel. Le taux horaire (« rate ») est le choix de la personne : ne le change pas.",
 ];

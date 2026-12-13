@@ -80,3 +80,16 @@ test("cost : the format bought typed with the price — a pack of 100 dowels, a 
   moreApply(project, "cost:all", { dw: "cost/1", lines: [{ key, price: 30, per: 946, source: "une page" }] });
   assert.equal(project.woodBuy.formats[key].per, 946, "an answer gives the format its price was read for"); assert.equal(project.woodBuy.notes[key].sure, false);
 });
+
+test("cost : « Acheter plutôt » tied to a line « faire ou acheter » of the DFE — read, never written ; kept by the round trip", async () => {
+  const { lcaBuys, lcaBuyOf } = await import("../../web/js/core/dfc.js");
+  const lca = [{ buy: [{ id: "BUY-1", kind: "kit", name: "Meuble en kit du commerce" }, { id: "BUY-2", kind: "imported", name: "Bois massif venu de loin" }] }];
+  const project = { parts: [side, shelf], assemblies: [], lca, woodBuy: { copies: 1, prices: {}, buy: { price: 120, source: "un catalogue", sure: true, lca: "BUY-2" } } };
+  assert.equal(lcaBuys(project).length, 2); assert.equal(lcaBuyOf(project, "BUY-2").name, "Bois massif venu de loin"); assert.equal(lcaBuyOf(project, "BUY-9"), null, "a line the DFE no longer has");
+  const before = JSON.stringify(project.lca);
+  const d = moreDoc(project, "cost:all"); assert.equal(d.buy.lca, "BUY-2", "the AI receives the tie");
+  moreApply(project, "cost:all", { ...d, buy: { price: 140, source: "une page" } }); assert.equal(project.woodBuy.buy.lca, "BUY-2", "an answer that does not name it keeps it");
+  moreApply(project, "cost:all", { ...d, buy: { price: 140, source: "une page", lca: "BUY-1" } }); assert.equal(project.woodBuy.buy.lca, "BUY-1");
+  assert.equal(JSON.stringify(project.lca), before, "the DFE is never written");
+  const L = woodLists({ parts, hw, materialOf: material, prices: {} }); assert.equal(costOf(L, project.woodBuy).buy.lca, "BUY-1", "the cost carries it");
+});

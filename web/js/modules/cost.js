@@ -12,7 +12,7 @@ import { artefactPick } from "./artefact_pick.js";
 import { partAsmGroups } from "../core/artefact_groups.js";
 import { isWood } from "../core/wood_lists.js";
 import { costTarget } from "../core/dfc_lines.js";
-import { costOf, costChecks } from "../core/dfc.js";
+import { costOf, costChecks, lcaBuys, lcaBuyOf } from "../core/dfc.js";
 import { costCsv, costReport, costSay, money, STATE_WORDS } from "../core/dfc_doc.js";
 import { buildWoodLists, formatInput, putFormat } from "./wood_build.js";
 import { partCounts } from "../core/asm_levels.js";
@@ -48,6 +48,8 @@ function render(main, args) {
       field("Source", el("input", { type: "text", value: B.source || "", placeholder: "la page, le catalogue…", onChange: (e) => setBuy("source", e.target.value.trim(), "source") })),
       el("div", { class: "form-row tight" }, field("Date", el("input", { type: "text", value: B.at || "", placeholder: "AAAA-MM-JJ", onChange: (e) => setBuy("at", e.target.value.trim(), "date") })),
         field("Comment", el("input", { type: "text", value: B.how || "", placeholder: "lu sur la page", onChange: (e) => setBuy("how", e.target.value.trim(), "lecture") }))),
+      lcaBuys(store.project).length ? field("Lié à la DFE", el("select", { "data-cost-lca": "", "aria-label": "La ligne « faire ou acheter » de la DFE que ce prix chiffre", onChange: (e) => setBuy("lca", e.target.value || null, "lien à la DFE") },
+        el("option", { value: "" }, "— aucune —"), lcaBuys(store.project).map((b) => el("option", { value: b.id, selected: b.id === B.lca }, `${b.id} — ${b.name || b.kind}`))), "La ligne « faire ou acheter » de la DFE qui compare le même produit du commerce.") : null,
       B.sure === false ? btn("Confirmer ce prix", () => setW("Coût : prix du commerce confirmé", (w) => { w.buy = { ...w.buy, sure: true }; }), { small: true, icon: "check" }) : null)));
   right.append(el("div", { class: "side-head" }, el("h2", null, "Ensuite")), el("div", { class: "side-scroll" },
     el("p", { class: "small" }, "Les quantités et les prix se tapent aussi dans la liste d'achat :"), el("a", { class: "btn", href: `#/buy/${enc(`${T.kind}:${T.id}`)}` }, icon("saw"), "Liste d'achat"),
@@ -82,6 +84,7 @@ function render(main, args) {
       el("p", null, `${hm(C.time.minutes)} pour la commande, ${hm(C.time.perCopy)} par exemplaire.${C.labour ? ` Au taux de ${money(C.labour.rate)} de l'heure : ${money(C.labour.total)}.` : ""}`));
     if (C.buy) center.append(el("section", { class: "card", "data-cost-make-buy": "", style: { marginTop: "1rem" } }, el("h2", null, icon("store"), " Faire ou acheter"),
       el("p", null, `Le faire : ${money(C.buy.make)} par exemplaire (matières${C.labour ? " et atelier" : " seulement"}) ; l'acheter : ${money(C.buy.price)}${C.buy.sure === false ? " (à confirmer)" : ""}${C.buy.source ? ` — ${C.buy.source}` : ""}.`),
+      C.buy.lca ? el("p", { class: "small", "data-cost-lca-name": "" }, icon("leaf"), lcaBuyOf(store.project, C.buy.lca) ? ` Lié à la DFE : ${C.buy.lca} — ${lcaBuyOf(store.project, C.buy.lca).name || ""}. ` : ` Lié à la DFE : ${C.buy.lca}, une ligne qu'elle n'a plus. `, el("a", { href: "#/dfe" }, "Ouvrir la DFE")) : null,
       C.buy.partial ? el("p", { class: "small warn" }, "Comparaison partielle : une ligne sans prix ou un temps non valorisé n'y compte pas.") : null));
     center.append(el("h3", null, "Comment le coût est compté"), el("ul", { class: "small" }, C.notes.map((n) => el("li", null, n))));
   })();
