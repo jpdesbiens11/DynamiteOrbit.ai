@@ -76,3 +76,17 @@ test("finish : no brand — a colour is a name ; the convention is in the refere
   assert.ok(!/benjamin|sherwin|behr|minwax|varathane|watco|cil\b|sico|para\b/i.test(src), "no maker of paint named");
   assert.match(readFileSync(new URL("../../docs/BOIS.md", import.meta.url), "utf8"), /woodFinish/);
 });
+
+test("finish in layers : a paint then a clear coat — words, litres, shopping, DFE ; one layer still read as before", async () => {
+  const { finishLayers, finishValue } = await import("../../web/js/cad/wood_finish.js"), { finishLines } = await import("../../web/js/core/lca_wood.js");
+  const top = { ...seat, id: "TOP", woodFinish: [{ kind: "paint", color: "noir", coats: 2 }, { kind: "clear", coats: 2 }] };
+  assert.equal(finishLayers(top).length, 2); assert.equal(finishLayers(seat).length, 1, "the old object : one layer"); assert.deepEqual(woodFinishOf(top).kind, "paint");
+  assert.equal(finishText(top), "Peinture noir, 2 couches, toutes les faces, sur un apprêt ; puis Vernis (polyuréthane), 2 couches, toutes les faces");
+  assert.match(finishEn(top), /paint, black, 2 coats, all faces, over primer; then clear coat, 2 coats/);
+  const N = finishNeeds([{ spec: top, qty: 1, dims: [1000, 300, 38] }]); assert.deepEqual(N.lines.map((l) => l.kind).sort(), ["clear", "paint", "primer"], "the varnish counted apart, the primer once");
+  const L = woodLists({ parts: [{ spec: top, qty: 1 }], hw: [], materialOf: material }); assert.equal(L.shop.lines.filter((l) => l.kind === "finish").length, 3);
+  assert.deepEqual(finishValue([{ kind: "oil" }]), { kind: "oil" }, "one layer is written back as an object"); assert.equal(finishValue([]), null);
+  const stain = { ...seat, woodFinish: [{ kind: "stain", color: "noyer" }, { kind: "clear" }] }; assert.ok(!finishChecks(stain).some((g) => g.level === "tip"), "a stain under a varnish : protected");
+  const rows = []; finishLines({ push: (r) => rows.push(r), F: (k, v) => v, m: { dims: [1000, 300, 38] }, n: 1 }, top, "Plateau");
+  assert.deepEqual(rows.map((r) => r.key.split(":")[1]).sort(), ["finish-clear", "finish-paint", "finish-primer"], "the DFE counts every layer");
+});

@@ -11,7 +11,7 @@ import { lumberFor, lengthsSold, LUMBER_SOLD, lumber, SHEET_SIZES, GLUE_BOTTLES 
 import { WOOD_PANELS, SAW_KERF, LASER_KERF_WOOD } from "../cad/wood.js";
 import { MECH_FAMILIES } from "../cad/mech_parts.js";
 import { aisleOf, AISLE_WORDS } from "../cad/mech_parts_store.js";
-import { finishNeeds } from "../cad/wood_finish.js";
+import { finishNeeds, finishLayers } from "../cad/wood_finish.js";
 import { isHardwood, hardwoodStock, hardwoodLines, HW_BASIS } from "./wood_hardwood.js";
 import { species } from "../cad/wood.js";
 
@@ -154,7 +154,7 @@ export function shoppingList(cut, hw = [], prices = {}, finish = null, hwo = {})
 export function woodLists(o) {
   const made = o.parts.filter((x) => x.spec.process !== "purchased" && x.spec.family !== "purchased"), cut = cutList(made, o);
   const hw = hardwareToBuy(o.hw, o.parts.filter((x) => x.spec.process === "purchased" || x.spec.family === "purchased"), cut.copies);
-  const fin = finishNeeds(made.filter((x) => x.spec.woodFinish).map((x) => ({ spec: x.spec, qty: x.qty * cut.copies, dims: partSize(x.spec, (o.bboxes || {})[x.spec.id]), area: (o.areas || {})[x.spec.id] || null })));
+  const fin = finishNeeds(made.filter((x) => finishLayers(x.spec).length).map((x) => ({ spec: x.spec, qty: x.qty * cut.copies, dims: partSize(x.spec, (o.bboxes || {})[x.spec.id]), area: (o.areas || {})[x.spec.id] || null })));
   return { cut, shop: shoppingList(cut, hw, o.prices || {}, fin, o.hardwood || {}) };
 }
 export { LUMBER_SOLD };

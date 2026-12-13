@@ -6,7 +6,7 @@
    EN 16485 (the rules of EN 15804 for wood) has not been read, and that is said. The use phase is outside the scope.
    Pure : data, and the lines of a wood part. */
 
-import { woodFinishOf, finishArea, WOOD_FINISHES, FINISH_WASTE } from "../cad/wood_finish.js";
+import { finishLayers, finishArea, WOOD_FINISHES, FINISH_WASTE } from "../cad/wood_finish.js";
 
 /** Per kg of product, kg CO2e. A1–A3 of the EPD (raw material, transport to the mill, sawing, drying, planing or pressing). bio : the CO2 the
     product stores, kg CO2 per kg (50 % carbon of the oven-dry mass, × 44/12 — as the EPDs print it). */
@@ -95,11 +95,12 @@ export function woodCredits(push, recovered, F) {
 /** The finish of a wood part : its area (read on the part built, or on its envelope), the coats, the coverage and the waste of cad/wood_finish.js — the
     litres, made kg by the density, × the factor. A paint carries its primer. ctx.m : { area (mm², one part), dims } ; ctx.n : how many. */
 export function finishLines(ctx, p, name) {
-  const f = woodFinishOf(p); if (!f) return;
-  const { push, F } = ctx, m = ctx.m || {}, n = ctx.n || 1, K = WOOD_FINISHES[f.kind], a = finishArea(p, m.dims, m.area) * n; if (!(a > 0)) return;
+  finishLayers(p).forEach((f, li) => {      // every layer of the finish (v0.392.0 : a paint then a clear coat, a stain then a varnish)
+  const { push, F } = ctx, m = ctx.m || {}, n = ctx.n || 1, K = WOOD_FINISHES[f.kind], a = finishArea(p, m.dims, m.area, f) * n; if (!(a > 0)) return;
   const one = (key, k, coats, coverage, label) => { const L = (a * coats / coverage) * (1 + FINISH_WASTE), X = FINISH_LCA[k];
-    push({ key: `A1:finish-${k}:${p.id}`, stage: "A1", ref: p.id, item: `${label} — ${name}`, term: X.term, qty: L * X.rho, unit: "kg", factor: F(`fin:${k}`, X.v), fu: "kg CO2e/kg", src: "dfe-example", how: "usual", sure: false, tags: [],
+    push({ key: `A1:finish-${k}:${p.id}${li ? `:${li + 1}` : ""}`, stage: "A1", ref: p.id, item: `${label} — ${name}`, term: X.term, qty: L * X.rho, unit: "kg", factor: F(`fin:${k}`, X.v), fu: "kg CO2e/kg", src: "dfe-example", how: "usual", sure: false, tags: [],
       why: `${Math.round(a * 1000) / 1000} m² × ${coats} couche${coats > 1 ? "s" : ""} ÷ ${coverage} m²/L + ${Math.round(FINISH_WASTE * 100)} % de perte = ${Math.round(L * 1000) / 1000} L (rendement et perte d'usage, cad/wood_finish.js). ${X.why}` }); };
   one("finish", f.kind, f.coats, K.coverage, `${K.fr}${f.color ? ` ${f.color}` : ""}`);
-  if (K.primer) one("primer", "primer", 1, K.primer.coverage, K.primer.fr);
+  if (K.primer && li === 0) one("primer", "primer", 1, K.primer.coverage, K.primer.fr);
+  });
 }

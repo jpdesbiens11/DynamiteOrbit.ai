@@ -299,6 +299,12 @@ et par couleur, les litres et le contenant, un prix tapé), **dans la notice** (
 **au guide** (une peinture ou une teinture sans couleur). Elle se choisit dans la section « Bois » de la fiche d'une pièce : une tuile par genre,
 son pictogramme et sa couleur. `finish`, le texte libre, reste lu quand une pièce n'a pas de finition structurée.
 
+**En couches** (v0.392.0) : `woodFinish` est une couche (un objet, comme avant) ou une **liste de couches**, la première posée d'abord — une
+peinture puis un vernis, une teinture puis un vernis (`finishLayers`, `finishValue` : une couche s'écrit toujours en objet, un ancien fichier
+se relit tel quel). Chaque couche a sa surface, ses litres et sa ligne dans la liste d'achat ; l'apprêt va sous une peinture posée sur le bois nu
+(une fois) ; le dessin, la gamme et la notice disent les couches dans l'ordre (« … ; puis … ») ; la DFE compte chacune (`finishLines` de
+`core/lca_wood.js`) ; une teinture sous un vernis n'est plus dite « sans protection ». Dans la fiche : « + Une couche par-dessus ».
+
 ## 11. Le bois franc au pied-planche, le panneau collé (v0.383.0)
 
 Un bois franc (une essence `hardwood` de `cad/wood.js` : érable, chêne, cerisier, frêne, bouleau jaune, tilleul) ne se vend pas comme le bois

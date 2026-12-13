@@ -7,7 +7,7 @@ import { el, field, fmt, fmtLen, btn, icon } from "../core/dom.js";
 import { interfaceDialog, nextIfaceId } from "../core/part_edit.js";
 import { INTERFACE_TYPES } from "../cad/interfaces.js";
 import { store } from "../core/store.js";
-import { WOOD_FINISHES, FINISH_KINDS, FINISH_FACES, woodFinishOf, blankFinish, finishChecks } from "../cad/wood_finish.js";
+import { WOOD_FINISHES, FINISH_KINDS, FINISH_FACES, finishLayers, finishValue, blankFinish, finishChecks } from "../cad/wood_finish.js";
 import { GRAIN_AXES, grainOf, acrossGrain, seasonalMove, species, panel, screwHoles, INDOOR_MC } from "../cad/wood.js";
 
 const AX = { x: "X", y: "Y", z: "Z" };
@@ -22,24 +22,29 @@ function jointsBlock(s, id, b) {
     el("div", { class: "form-actions", style: { justifyContent: "flex-start", flexWrap: "wrap" } }, JOINTS.map(([k, ic, l]) => btn(l, () => add(k), { small: true, icon: ic, tip: `${INTERFACE_TYPES[k].label} — ${INTERFACE_TYPES[k].doc}` }))),
     mine.length ? el("ul", { class: "small" }, mine.map((i) => el("li", null, `${i.id} · ${INTERFACE_TYPES[i.type].label} · côté ${i.side === "B" ? "B" : "A"}, face ${i.face || "+Z"}`))) : el("p", { class: "muted small" }, "Aucun assemblage du bois sur cette pièce : un bouton en pose un, comme toute interface — l'autre pièce reçoit le côté B."));
 }
-/** The finish of a wood part (cad/wood_finish.js) : its kind in tiles, each with its pictogram and colour, then its colour, coats and faces. */
+/** The finish of a wood part (cad/wood_finish.js) : its first layer chosen in tiles, each with its pictogram and colour ; then each layer — its
+    kind, colour, coats and faces — and « + Une couche par-dessus » (a clear coat over a paint or a stain). */
 function finishBlock(s, id) {
-  const f = woodFinishOf(s), put = (v, what) => store.updatePart(id, (x) => { if (v) x.woodFinish = v; else delete x.woodFinish; }, `${s.id} : finition — ${what}`);
-  const tile = (k) => { const K = WOOD_FINISHES[k], on = f && f.kind === k;
+  const L = finishLayers(s), put = (layers, what) => store.updatePart(id, (x) => { const v = finishValue(layers); if (v) x.woodFinish = v; else delete x.woodFinish; }, `${s.id} : finition — ${what}`);
+  const f = L[0], tile = (k) => { const K = WOOD_FINISHES[k], on = f && f.kind === k;
     return el("button", { type: "button", class: `btn btn-small${on ? " btn-primary" : ""}`, style: { borderLeft: `4px solid ${K.color}` }, "aria-pressed": on ? "true" : "false", "data-finish-kind": k, title: `${K.label} — ${K.say}`,
-      onClick: () => put(on ? null : { ...blankFinish(k), ...(f && f.color && k !== "clear" && k !== "oil" ? { color: f.color } : {}) }, on ? "aucune" : K.fr) }, icon(K.icon), K.fr); };
+      onClick: () => put(on ? L.slice(1) : [{ ...blankFinish(k), ...(f && f.color && k !== "clear" && k !== "oil" ? { color: f.color } : {}) }, ...L.slice(1)], on ? "première couche retirée" : K.fr) }, icon(K.icon), K.fr); };
   const body = [el("p", { class: "field-label" }, "Finition (finish)"), el("div", { class: "form-actions", style: { justifyContent: "flex-start", flexWrap: "wrap" } }, FINISH_KINDS.map(tile))];
   if (!f) body.push(el("p", { class: "muted small" }, s.finish ? `Finition en texte : « ${s.finish} » — une tuile en fait une finition que la liste d'achat compte.` : "Aucune finition : le bois reste brut. Une tuile la choisit ; elle va sur le dessin, dans la gamme, la liste d'achat et la notice."));
-  else {
-    const set = (k, v, what) => put({ ...f, [k]: v }, what);
-    body.push(el("div", { class: "form-row tight" },
-      field("Couleur", el("input", { type: "text", value: f.color, placeholder: "noir, crème…", "data-finish-color": "1", onChange: (e) => set("color", e.target.value.trim(), "couleur") }), "Un nom de couleur, jamais une marque."),
-      field("Couches", el("input", { type: "number", min: 1, max: 6, step: 1, value: f.coats, "data-finish-coats": "1", onChange: (e) => set("coats", Math.max(1, Math.min(6, Math.round(Number(e.target.value) || 1))), "couches") }))),
-      field("Faces", el("select", { "data-finish-faces": "1", onChange: (e) => set("faces", e.target.value, "faces") }, Object.entries(FINISH_FACES).map(([k, F]) => el("option", { value: k, selected: k === f.faces }, F.fr)))),
-      el("p", { class: "muted small" }, `${WOOD_FINISHES[f.kind].say} Rendement d'usage : ${WOOD_FINISHES[f.kind].coverage} m²/L par couche — l'étiquette du contenant fait foi.`),
-      ...finishChecks(s).map((g) => el("p", { class: `small ${g.level === "todo" ? "warn" : "muted"}` }, g.text)));
-  }
-  return el("div", { "data-wood-finish": f ? f.kind : "" }, ...body);
+  L.forEach((g, i) => {
+    const set = (k, v, what) => put(L.map((x, j) => (j === i ? { ...x, [k]: v } : x)), what), K = WOOD_FINISHES[g.kind];
+    body.push(el("div", { class: "side-subsection", "data-finish-layer": String(i + 1), style: { borderLeft: `3px solid ${K.color}`, paddingLeft: ".5rem", marginTop: ".4rem" } },
+      el("p", { class: "small" }, icon(K.icon), el("b", null, ` Couche ${i + 1} — ${K.fr}`), i ? btn("Retirer", () => put(L.filter((_, j) => j !== i), `couche ${i + 1} retirée`), { small: true, icon: "trash" }) : null),
+      i ? el("label", { class: "field" }, el("span", { class: "field-label" }, "Genre"), el("select", { onChange: (e) => set("kind", e.target.value, "genre") }, FINISH_KINDS.map((k) => el("option", { value: k, selected: k === g.kind }, WOOD_FINISHES[k].fr)))) : null,
+      el("div", { class: "form-row tight" },
+        field("Couleur", el("input", { type: "text", value: g.color, placeholder: "noir, crème…", "data-finish-color": String(i + 1), onChange: (e) => set("color", e.target.value.trim(), "couleur") }), i ? null : "Un nom de couleur, jamais une marque."),
+        field("Couches", el("input", { type: "number", min: 1, max: 6, step: 1, value: g.coats, "data-finish-coats": String(i + 1), onChange: (e) => set("coats", Math.max(1, Math.min(6, Math.round(Number(e.target.value) || 1))), "couches") }))),
+      field("Faces", el("select", { "data-finish-faces": String(i + 1), onChange: (e) => set("faces", e.target.value, "faces") }, Object.entries(FINISH_FACES).map(([k, F]) => el("option", { value: k, selected: k === g.faces }, F.fr)))),
+      el("p", { class: "muted small" }, `${K.say} Rendement d'usage : ${K.coverage} m²/L par couche — l'étiquette du contenant fait foi.`)));
+  });
+  if (f) body.push(btn("+ Une couche par-dessus", () => put([...L, { ...blankFinish("clear"), faces: L[L.length - 1].faces }], "couche de vernis ajoutée"), { small: true, icon: "layers", tip: "Un vernis sur une peinture ou une teinture : il est compté à part (litres, liste d'achat, DFE)" }));
+  body.push(...finishChecks(s).map((g) => el("p", { class: `small ${g.level === "todo" ? "warn" : "muted"}` }, g.text)));
+  return el("div", { "data-wood-finish": f ? L.map((x) => x.kind).join("+") : "" }, ...body);
 }
 /** The wood section of a part : null when its material is not a wood. s : the part, id, b : its build (bbox). */
 export function woodSection(s, id, mat, b) {
