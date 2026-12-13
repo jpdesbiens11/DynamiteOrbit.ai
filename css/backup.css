@@ -1,0 +1,14 @@
+/* DynamiteOrbit.ai — Sauvegarde (modules/backup.js) : what the project file weighs — the product and its memory, then its history, one bar
+   in two colours — and the list of backups of Drive, each tagged « sauvegarde » (the project file alone) or « dossier complet ». */
+
+.backup-bar { display: flex; height: .9rem; margin: .4rem 0 .5rem; border-radius: 999px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); }
+.backup-bar > span { display: block; height: 100%; }
+.backup-bar-design { background: var(--hl-blue); }
+.backup-bar-history { background: var(--hl-violet); }
+.backup-dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; vertical-align: -.05rem; }
+
+.backup-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.backup-list li { display: grid; gap: .3rem; padding: .45rem .55rem; border-radius: var(--r-small); border: 1px solid var(--line); background: var(--surface); }
+.backup-tag { display: inline-block; padding: .05rem .45rem; border-radius: 999px; font-size: .7rem; font-weight: 600; letter-spacing: .01em; border: 1px solid; }
+.backup-tag.file { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.backup-tag.folder { color: var(--info); border-color: var(--info); background: var(--info-soft); }

@@ -1,0 +1,71 @@
+/* DynamiteOrbit.ai — Électronique 7, the HIL rig (modules/hil_rig.js, modules/hil_rig_view.js) : the ladder of the targets, the rig drawn from the
+   boards — the instruments coloured by nature, the FIU dashed —, the channels by nature in the left pane, what the rig asks in the right pane. */
+
+.hil-centre { display: flex; flex-direction: column; gap: .5rem; min-width: 0; padding: .6rem; }
+.hil-ladder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.hil-step { display: grid; gap: .05rem; padding: .45rem .7rem; border-right: 1px solid var(--line); min-width: 0; }
+.hil-step:last-child { border-right: 0; }
+.hil-step b { font-size: .86rem; } .hil-step .small { color: var(--muted); }
+.hil-step-k { font-family: var(--mono, ui-monospace, monospace); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.hil-step.done { background: color-mix(in srgb, var(--ok) 12%, var(--surface)); }
+.hil-step.cur { background: color-mix(in srgb, #16a34a 14%, var(--surface)); box-shadow: inset 0 -3px 0 #16a34a; }
+@media (max-width: 760px) { .hil-ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hil-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+.hil-legend { display: inline-flex; flex-wrap: wrap; gap: .25rem .8rem; font-size: .78rem; color: var(--muted); }
+.hil-legend > span { display: inline-flex; align-items: center; gap: .35rem; }
+.hil-legend i { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+.hil-legend i.fiu { width: 11px; height: 11px; border: 1.5px dashed var(--warn); border-radius: 3px; background: none; }
+.hil-host { position: relative; flex: 1; min-height: 420px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.hil-svg { width: 100%; height: 100%; display: block; }
+.hil-sheet { flex: 1; overflow: auto; }
+.hil-harness h3 { margin: .7rem 0 .3rem; font-size: .9rem; }
+
+/* the drawing */
+.hil-board { fill: color-mix(in srgb, #16a34a 12%, var(--surface)); stroke: #3f7f53; stroke-width: 1.6; }
+.hil-board-name { font-size: 13px; font-weight: 700; fill: var(--ink); }
+.hil-conn { fill: var(--surface-2, #f1f2f4); stroke: var(--ink-soft, #44546f); stroke-width: 1; }
+.hil-conn-t { font: 700 11px var(--mono, ui-monospace, monospace); fill: #2c6640; }
+.hil-small { font-size: 11px; fill: var(--muted); }
+.hil-inst { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.hil-inst-t { font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+.hil-ch { cursor: pointer; }
+.hil-ch .line { fill: none; stroke: var(--n); stroke-width: 2.2; }
+.hil-ch .tip { fill: var(--n, #475569); }
+.hil-ch.stimulus { --n: #946100; } .hil-ch.output { --n: #077489; } .hil-ch.bus { --n: #a12c70; } .hil-ch.debug { --n: #2c57cc; }
+.hil-ch:hover .hil-inst, .hil-ch:focus-visible .hil-inst { stroke: var(--n); stroke-width: 2; }
+.hil-ch.sel .hil-inst { stroke: var(--n); stroke-width: 2.6; fill: color-mix(in srgb, var(--n) 10%, var(--surface)); }
+.hil-ch.sel .line { stroke-width: 3.4; }
+.hil-ch.off .line { stroke-dasharray: 5 4; opacity: .45; } .hil-ch.off .hil-inst { opacity: .55; }
+.hil-ch.cable .line { stroke-width: 2.6; }
+.hil-fiu { fill: var(--surface); stroke: var(--warn); stroke-width: 1.4; stroke-dasharray: 4 3; }
+
+/* the panes */
+.hil-row { display: flex; align-items: center; gap: .5rem; padding: .3rem .35rem; border-radius: 8px; font-size: .84rem; }
+.hil-row small { display: block; color: var(--muted); font-size: .74rem; line-height: 1.25; }
+.hil-row.ch { cursor: pointer; } .hil-row.ch:hover { background: var(--surface-2, #f1f2f4); }
+.hil-row.ch.sel { background: color-mix(in srgb, var(--n) 12%, var(--surface)); outline: 1.5px solid var(--n); }
+.hil-row.ch.off b { text-decoration: line-through; color: var(--muted); }
+.hil-row .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--n); flex: none; }
+.hil-row.virtual svg { opacity: .6; } .hil-row .count { font-family: var(--mono, ui-monospace, monospace); font-weight: 600; }
+.hil-targets { display: grid; gap: .3rem; }
+.hil-target { display: grid; gap: .1rem; text-align: left; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; font: inherit; color: inherit; }
+.hil-target small { color: var(--muted); font-size: .74rem; line-height: 1.25; }
+.hil-target.on { border: 2px solid #16a34a; background: color-mix(in srgb, #16a34a 10%, var(--surface)); }
+.hil-target .badge { justify-self: start; }
+.hil-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+.hil-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.hil-kpi { position: relative; display: grid; padding: .35rem .6rem .35rem .8rem; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.hil-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--n); }
+.hil-kpi span { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.hil-kpi b { font-family: var(--mono, ui-monospace, monospace); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.hil-mtable td, .hil-mtable th { padding: .2rem .35rem; font-size: .8rem; }
+.hil-cls { display: inline-flex; align-items: center; gap: .35rem; } .hil-cls i { width: 8px; height: 8px; border-radius: 2px; background: var(--n); }
+.hil-run { display: grid; padding: .3rem .5rem; border-left: 3px solid var(--line); margin: .25rem 0; font-size: .82rem; }
+.hil-run small { color: var(--muted); } .hil-run.ok { border-left-color: var(--ok); } .hil-run.bad { border-left-color: var(--danger, #dc2626); }
+.hil-chsheet { border-left: 4px solid var(--n); padding-left: .6rem; }
+.hil-dl { display: grid; grid-template-columns: auto 1fr; gap: .15rem .6rem; font-size: .8rem; margin: .4rem 0; }
+.hil-dl dt { color: var(--muted); } .hil-dl dd { margin: 0; }
+.hil-rec { display: contents; }
+/* grafted (v0.270.0) : the node boards held for real, the faults a mission already plays */
+.hil-real { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin: .3rem 0; } .hil-real input { width: 4.2rem; }
+.hil-chips .chip.played { border-style: solid; font-weight: 600; }

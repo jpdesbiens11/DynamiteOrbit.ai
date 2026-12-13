@@ -1,0 +1,38 @@
+/* DynamiteOrbit.ai — Banc HIL : the four that say the module, the inputs of the bench in their groups, the window « Matériel du système »
+   (JP, 28 novembre 2026 : « garde les 3-4 trucs évidents… les autres dans le bas de la marge de gauche, bien ordonnés… un pop-up de la
+   configuration matériel : cartes, sensors, actuators »). modules/sw_lab.js, modules/sw_hw_ui.js. */
+
+/* the four, on top of the centre : one card each, its pictogram, its name, its value large */
+.swlab-rack.keys { display: flex; flex-wrap: wrap; align-items: stretch; gap: .5rem; padding: .45rem .6rem; overflow: visible; }
+.swlab-key { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: .55rem; align-items: center; min-width: 11rem; padding: .35rem .7rem; border: 1.5px solid var(--line); border-left: 4px solid #2563eb; border-radius: 10px; background: var(--surface); }
+.swlab-key svg { grid-row: 1 / 3; width: 22px; height: 22px; color: #2563eb; }
+.swlab-key small { color: var(--muted); font-size: .72rem; line-height: 1.15; }
+.swlab-key b { font-family: var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; font-size: 1.15rem; }
+.swlab-key[data-sw-key="adc_t"] { border-left-color: #ea580c; } .swlab-key[data-sw-key="adc_t"] svg { color: #ea580c; }
+.swlab-key[data-sw-key="adc_i"] { border-left-color: #0891b2; } .swlab-key[data-sw-key="adc_i"] svg { color: #0891b2; }
+.swlab-rack.keys > .grow { flex: 1; } .swlab-rack.keys > button { align-self: center; }
+
+/* the others, at the bottom of the left pane : one group each, its colour, its pictogram */
+.swlab-rack.grouped { display: grid; gap: .5rem; padding: 0; overflow: visible; background: none; border: 0; }
+.swlab-group { border-left: 4px solid var(--g); padding: .1rem 0 .2rem .55rem; }
+.swlab-group h4 { display: flex; align-items: center; gap: .35rem; margin: 0; color: var(--g); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+.swlab-group h4 svg { width: 15px; height: 15px; }
+.swlab-says { margin: .1rem 0 .3rem; color: var(--muted); font-size: .74rem; }
+.swlab-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+
+/* the window « Matériel du système » */
+.swhw-svg { width: 100%; height: auto; margin: .4rem 0 .8rem; background: color-mix(in srgb, var(--surface) 92%, #64748b); border-radius: 10px; }
+.swhw-t { font: 12px system-ui, sans-serif; fill: var(--ink, #0f172a); } .swhw-h { font: 600 13px system-ui, sans-serif; fill: var(--ink, #0f172a); }
+.swhw-s { font: 11px system-ui, sans-serif; fill: var(--ink, #0f172a); } .swhw-s.b { font-weight: 600; fill: #2563eb; } .swhw-s.act { fill: #dc2626; }
+.swhw-net { font: 10px var(--mono, ui-monospace, monospace); fill: #64748b; }
+.swhw-veh { fill: color-mix(in srgb, #16a34a 10%, transparent); stroke: #16a34a; stroke-width: 1.5; }
+.swhw-main { fill: color-mix(in srgb, #2563eb 8%, transparent); stroke: #2563eb; stroke-width: 2; }
+.swhw-block { fill: color-mix(in srgb, #7c3aed 9%, transparent); stroke: #7c3aed; stroke-width: 1.5; } .swhw-block.virtual { stroke-dasharray: 5 4; fill: none; }
+.swhw-w { stroke: #64748b; stroke-width: 1.4; fill: none; } .swhw-w.bus { stroke: #7c3aed; stroke-width: 2.4; } .swhw-w.out { stroke: #dc2626; } .swhw-w.in { stroke: #16a34a; }
+.swhw-sense { fill: #0891b2; } .swhw-act { fill: none; stroke: #dc2626; stroke-width: 1.6; } .swhw-led { stroke: #0f172a; stroke-width: .8; }
+.swhw-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; }
+.swhw-group { border: 1.5px solid var(--line); border-top: 4px solid var(--g); border-radius: 10px; padding: .45rem .6rem; }
+.swhw-group h4 { display: flex; align-items: center; gap: .35rem; margin: 0 0 .3rem; color: var(--g); font-size: .85rem; }
+.swhw-group h4 svg { width: 16px; height: 16px; } .swhw-group h4 small { margin-left: auto; color: var(--muted); }
+.swhw-group ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .25rem; }
+.swhw-group li b { display: block; font-size: .82rem; } .swhw-group li small { color: var(--muted); font-size: .72rem; }

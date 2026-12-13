@@ -1,0 +1,75 @@
+/* DynamiteOrbit.ai — Écosystème (modules/eco.js, eco_map.js) : the map of what depends on what, the interview, the frame. */
+.eco-view { display: flex; flex-direction: column; min-height: 0; } .eco-host { flex: 1; min-height: 0; overflow: hidden; position: relative; background: var(--paper); } .eco-host.panning { cursor: grabbing; }
+.eco-map { display: block; user-select: none; } .eco-back { fill: transparent; cursor: grab; } .eco-head { font: 700 12px var(--font); fill: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.eco-edge { fill: none; stroke-width: 2; opacity: .85; } .eco-edge.key { stroke-dasharray: 5 3; } .eco-edge.case, .eco-edge.reads { stroke-dasharray: 2 3; } .eco-edge.faded { opacity: .12; }
+.eco-node { cursor: pointer; outline: none; } .eco-node.faded { opacity: .35; }
+.eco-box { fill: var(--surface); stroke: color-mix(in srgb, var(--graphite) 35%, transparent); stroke-width: 1.2; }
+.eco-node:hover .eco-box, .eco-node:focus-visible .eco-box { stroke: var(--graphite); stroke-width: 2; }
+.eco-node.target .eco-box { stroke: var(--graphite); stroke-width: 3; fill: color-mix(in srgb, var(--acc) 30%, var(--surface)); }
+.eco-node.hit .eco-box { stroke: #d97706; stroke-width: 2.4; fill: color-mix(in srgb, #f59e0b 12%, var(--surface)); }
+.eco-id { font: 700 13px var(--font); fill: var(--ink-strong); } .eco-sub { font: 400 11px var(--font); fill: var(--muted); } .eco-depth { font: 700 12px var(--font); fill: #b45309; }
+.eco-legend, .eco-files, .eco-rules { list-style: none; margin: .3rem 0 0; padding: 0; font-size: .84rem; }
+.eco-legend li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding: .25rem 0; } .eco-legend li > i { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+.eco-files li { padding: .15rem 0; } .eco-files .linklike, .eco-view .linklike { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--ink-strong); text-decoration: underline; cursor: pointer; }
+.eco-pre { white-space: pre-wrap; font: .78rem/1.45 var(--mono); max-height: 70vh; overflow: auto; background: var(--surface-2); padding: .7rem; border-radius: 6px; }
+.eco-rules li { display: flex; align-items: center; gap: .35rem; padding: .2rem 0; } .eco-rules li input[type=text] { flex: 1; min-width: 0; } .eco-rules li.off input[type=text] { opacity: .55; }
+.eco-add { display: flex; gap: .35rem; margin-top: .4rem; } .eco-add input { flex: 1; min-width: 0; }
+.eco-frame { margin: .3rem 0; border-left: 3px solid var(--line); padding-left: .5rem; } .eco-frame summary { cursor: pointer; font-size: .86rem; } .eco-frame ul { margin: .3rem 0 .2rem; padding-left: 1rem; font-size: .8rem; }
+.eco-frame ul li { margin-bottom: .15rem; }
+/* the exchange package (modules/eco_exchange.js) : a group per kind of artefact, its colour on the edge */
+.exchange-kind { border-left: 3px solid var(--k, var(--line)); padding: .15rem 0 .15rem .45rem; margin: .3rem 0; }
+.exchange-kind > summary { cursor: pointer; font-size: .84rem; display: flex; align-items: center; gap: .3rem; }
+.exchange-kind > summary .sk-icon { width: 14px; height: 14px; color: var(--k); }
+.exchange-kind .badge { margin-left: auto; }
+/* « Rapporter un paquet » (modules/eco_import.js) : the three ways, grouped ; a conflict side by side */
+.xin-drop { border: 2px dashed var(--line); border-radius: 10px; padding: 1rem; text-align: center; }
+.xin-drop > .sk-icon { width: 28px; height: 28px; }
+.xin-head p { margin: .2rem 0; } .xin-who { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .4rem 0; }
+.xin-rows { list-style: none; margin: .3rem 0; padding: 0; }
+.xin-row { border-left: 3px solid var(--k, var(--line)); padding: .3rem .5rem; margin: .25rem 0; background: var(--panel, transparent); }
+.xin-row.off { opacity: .55; }
+.xin-line { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; } .xin-line .sk-icon { width: 14px; height: 14px; color: var(--k); }
+.xin-row p { margin: .15rem 0; } .xin-choose { display: flex; gap: 1rem; font-size: .85rem; }
+.xside { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; } .xside-col pre { max-height: 70vh; overflow: auto; font-size: .74rem; }
+.xside-diff { background: rgba(220, 38, 38, .14); display: inline; }
+@media (max-width: 760px) { .xside { grid-template-columns: 1fr; } }
+/* Produit › ICD (modules/icd.js) : the natures of a line, the lines grouped by nature */
+.icd-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
+.icd-kind { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; border: 1px solid var(--line); border-left: 4px solid var(--k); border-radius: 8px; padding: .35rem .45rem; background: transparent; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.icd-kind .sk-icon { width: 16px; height: 16px; color: var(--k); } .icd-kind small { color: var(--muted); font-size: .74rem; } .icd-kind:hover { background: color-mix(in srgb, var(--k) 10%, transparent); }
+.icd-page { padding: 1rem 1.2rem; overflow: auto; } .icd-group { margin: .8rem 0; } .icd-group > h3 { display: flex; align-items: center; gap: .3rem; color: var(--k); }
+.icd-rows { list-style: none; margin: 0; padding: 0; }
+.icd-row { border-left: 4px solid var(--k); border-radius: 6px; padding: .4rem .6rem; margin: .3rem 0; background: var(--panel, transparent); cursor: pointer; }
+.icd-row.on { outline: 2px solid var(--k); } .icd-row.off { opacity: .55; } .icd-row p { margin: .2rem 0 0; }
+.icd-line { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.icd-links .chip { font-size: .72rem; margin-right: .25rem; } .icd-links .chip.bad, .icd-checks .bad { color: #dc2626; } .icd-checks .ok .sk-icon { color: #16a34a; }
+.icd-checks { list-style: none; padding: 0; } .icd-sure { display: flex; align-items: center; gap: .4rem; margin: .4rem 0; }
+.icd-pins { width: 100%; font-size: .8rem; border-collapse: collapse; } .icd-pins td, .icd-pins th { padding: .1rem .25rem; border-bottom: 1px solid var(--line); text-align: left; } .icd-pins input { width: 100%; }
+/* Produit › Programme (modules/program.js, program_tabs.js) : the tabs Cadre · Sources · Lots, the gauges of the budgets */
+.program-tabs { display: flex; gap: .3rem; margin: 0 0 .6rem; border-bottom: 1px solid var(--line); }
+.program-tabs a { display: inline-flex; align-items: center; gap: .25rem; padding: .3rem .7rem; border-radius: 8px 8px 0 0; color: var(--muted); text-decoration: none; border: 1px solid transparent; border-bottom: 0; }
+.program-tabs a.on { color: inherit; border-color: var(--line); background: var(--panel, transparent); font-weight: 600; } .program-tabs .sk-icon { width: 15px; height: 15px; }
+.program-budgets > h3 { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.program-gauges { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem; }
+.program-gauge { border: 1px solid var(--line); border-top: 4px solid var(--k); border-radius: 8px; padding: .45rem .6rem; cursor: pointer; }
+.program-gauge p { margin: .25rem 0 0; } .program-gauge-head { display: flex; align-items: center; gap: .3rem; } .program-gauge-head .sk-icon { width: 16px; height: 16px; color: var(--k); }
+.program-bar { position: relative; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--k) 12%, transparent); margin-top: .35rem; overflow: hidden; }
+.program-bar .alloc { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--k) 55%, transparent); }
+.program-bar .meas { position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--fg, #111); }
+.program-gauge.over { border-color: #dc2626; } .program-gauge.tight .program-bar { outline: 1px dashed #d97706; }
+/* Produit › Programme › Lots (modules/lots.js) : the Kanban board of the work packages, the lean gates, the checks of the integration */
+.lots-board { display: grid; grid-template-columns: repeat(5, minmax(150px, 1fr)); gap: .5rem; align-items: start; overflow-x: auto; }
+.lots-col { border-top: 4px solid var(--k); border-radius: 8px; background: color-mix(in srgb, var(--k) 6%, transparent); padding: .35rem; min-height: 8rem; }
+.lots-col > h3 { display: flex; align-items: center; gap: .3rem; color: var(--k); margin: .1rem .2rem .4rem; font-size: .95rem; flex-wrap: wrap; } .lots-col > h3 .sk-icon { width: 16px; height: 16px; }
+.lots-col ul { list-style: none; margin: 0; padding: 0; }
+.lots-card { border: 1px solid var(--line); border-left: 4px solid var(--k); border-radius: 6px; padding: .4rem .5rem; margin: 0 0 .4rem; background: var(--bg, #fff); cursor: pointer; }
+.lots-card.on { outline: 2px solid var(--k); } .lots-card.off { opacity: .55; } .lots-card p { margin: .2rem 0 0; } .lots-card .sk-icon { width: 14px; height: 14px; vertical-align: -2px; }
+.lots-move { display: flex; justify-content: space-between; margin-top: .25rem; } .lots-ready { color: #16a34a; }
+.lots-gates { padding-left: 1.1rem; margin: 0; } .lots-gates li { margin: .25rem 0; } .lots-gates li.ok > .sk-icon { color: #16a34a; } .lots-gates p { margin: 0; }
+.lots-checks { list-style: none; padding: 0; } .lots-checks li { margin: .2rem 0; } .lots-checks li.ok { opacity: .8; }
+.lots-icd { display: flex; flex-direction: column; gap: .1rem; max-height: 12rem; overflow: auto; } .lots-owner { display: flex; gap: .3rem; } .lots-owner input { flex: 1; }
+.lots-accept input { min-width: 3rem; } .chip.proposed { border-style: dashed; } .chip-x { border: 0; background: transparent; cursor: pointer; color: inherit; padding: 0 .15rem; }
+@media (max-width: 900px) { .lots-board { grid-template-columns: repeat(5, 220px); } }
+/* the answer of an AI brought back as a file, on every AI window (modules/answer_drop.js) */
+.answer-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .35rem 0; }
+.answer-over { outline: 2px dashed var(--graphite, #475569); outline-offset: 2px; background: color-mix(in srgb, var(--acc, #fbbf24) 10%, transparent); }

@@ -1,0 +1,29 @@
+/* DynamiteOrbit.ai — the window « Aligner avec Orbit » of the Exigences pages (modules/reqs_align_ui.js) and the badge of an Orbit requirement. */
+.rq-orbit { font-size: .7rem; font-weight: 650; padding: 0 .45rem; border-radius: 999px; color: #fff; background: #7c3aed; letter-spacing: .02em; }
+.rqa { display: grid; gap: .7rem; }
+.rqa-block { border-top: 4px solid var(--c); padding-top: .35rem; display: grid; gap: .5rem; }
+.rqa-block > h3 { display: flex; align-items: center; gap: .4rem; margin: 0; color: var(--c); font-size: 1rem; }
+.rqa-block > h3 svg { width: 18px; height: 18px; } .rqa-block > h3 small { margin-left: auto; padding: 0 .5rem; border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, var(--surface)); color: var(--c); font-size: .78rem; }
+.rqa-props { display: grid; gap: .55rem; }
+.rqa-card { border: 1.5px solid color-mix(in srgb, var(--c) 35%, var(--line)); border-left: 6px solid var(--c); border-radius: 10px; padding: .5rem .7rem; background: var(--surface); }
+.rqa-card header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.rqa-kind { display: inline-flex; align-items: center; gap: .25rem; padding: .05rem .5rem; border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, var(--surface)); color: var(--c); font-size: .74rem; font-weight: 650; }
+.rqa-kind svg { width: 14px; height: 14px; }
+.rqa-card > p { margin: .3rem 0; }
+.rqa-two { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; } @media (max-width: 720px) { .rqa-two { grid-template-columns: 1fr; } }
+.rqa-two small { color: var(--muted); font-size: .74rem; }
+.rqa-was { margin: .15rem 0 0; padding: .4rem .5rem; border-radius: 6px; background: var(--surface-2); color: var(--ink-soft); font-size: .86rem; text-decoration: line-through; text-decoration-color: color-mix(in srgb, #dc2626 55%, transparent); }
+.rqa-two textarea { width: 100%; box-sizing: border-box; margin-top: .15rem; font: inherit; font-size: .86rem; line-height: 1.35; padding: .4rem .5rem; border-radius: 6px; border: 1.5px solid color-mix(in srgb, #16a34a 45%, var(--line)); background: color-mix(in srgb, #16a34a 5%, var(--surface)); color: var(--ink); resize: vertical; }
+.rqa-group { border: 1.5px solid var(--line); border-top: 4px solid var(--c); border-radius: 10px; padding: .45rem .6rem; }
+.rqa-group h4 { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 .4rem; color: var(--c); font-size: .9rem; }
+.rqa-group h4 svg { width: 16px; height: 16px; } .rqa-group h4 small { color: var(--muted); font-weight: 400; } .rqa-group h4 .btn { margin-left: auto; }
+.rqa-cands { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .5rem; }
+.rqa-cand { display: grid; gap: .25rem; align-content: start; border: 1.5px solid color-mix(in srgb, var(--c) 30%, var(--line)); border-left: 5px solid var(--c); border-radius: 8px; padding: .4rem .55rem; background: var(--surface); }
+.rqa-cand header { display: flex; align-items: baseline; gap: .4rem; font-size: .86rem; } .rqa-cand header small { margin-left: auto; color: var(--muted); }
+.rqa-cand > p { margin: 0; font-size: .84rem; line-height: 1.35; }
+.rqa-cand.in { opacity: .72; background: var(--surface-2); } .rqa-cand.orphan { border-left-style: dashed; }
+.rqa-cand > .btn, .rqa-done { justify-self: end; }
+.rqa-done { display: inline-flex; align-items: center; gap: .2rem; color: #16a34a; font-size: .8rem; font-weight: 600; } .rqa-done svg { width: 14px; height: 14px; }
+.rqa-parents { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; } .rqa-parents small { color: var(--muted); font-size: .74rem; }
+.rqa-key { font-size: .72rem; font-weight: 650; padding: 0 .4rem; border-radius: 4px; background: color-mix(in srgb, #ca8a04 18%, var(--surface)); color: var(--ink-strong); }
+.rqa-orphan { display: inline-flex; align-items: center; gap: .2rem; font-size: .74rem; color: #b45309; font-weight: 600; } .rqa-orphan svg { width: 13px; height: 13px; }
