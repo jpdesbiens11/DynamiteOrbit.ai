@@ -40,11 +40,11 @@ export function drawCycle(sheet, x, y, w, h, R) {
     if (!out) { const ls = R.inv.lines.filter((l) => l.stage === id), tags = ["eco", "waste", "toxic"].filter((t) => ls.some((l) => (l.tags || []).includes(t))).length; tagRow(sheet, ls, cx - tags * 3.7, cy + r + 19.6, 2.8); }
   });
   /* module D : the loop back, from the end of life to the raw materials */
-  const yl = y + h - 9, xA = x + col * 0.5, xC = x + col * 5.5, d = R.inv.lines.filter((l) => l.stage === "D"), sl = d.filter((l) => /second-life/.test(l.key)).reduce((s, l) => s + l.kg, 0), rc = R.tot.credits - sl, g = STAGES.find((s) => s.id === "D").color;
+  const yl = y + h - 9, xA = x + col * 0.5, xC = x + col * 5.5, d = R.inv.lines.filter((l) => l.stage === "D"), sl = d.filter((l) => /second-life|wood-reuse/.test(l.key)).reduce((s, l) => s + l.kg, 0), slWord = R.inv.kwh > 0 ? "Second life" : "Réemploi", rc = R.tot.credits - sl, g = STAGES.find((s) => s.id === "D").color;
   sheet.polyline([[xC, cy + r + 22.5], [xC, yl], [xA, yl]], { color: g, w: 0.45, dash: [1.4, 0.9] }); arrow(sheet, xA, yl, xA, cy + r + 22.5, g, { w: 0.45, dash: [1.4, 0.9] });
   const mid = (xA + xC) / 2;
   drawBadge(sheet, "recycle", mid - col * 0.75, yl, 4.6, g, { fill: "#ffffff" }); T(sheet, mid - col * 0.75 + 5.6, yl - 4.6, "Recyclage", { size: 2.4, font: "bold", color: g }); T(sheet, mid - col * 0.75 + 5.6, yl - 1.9, `${n(rc)} kg CO2e`, { size: 2.3, color: g });
-  drawBadge(sheet, "second", mid + col * 0.55, yl, 4.6, g, { fill: "#ffffff" }); T(sheet, mid + col * 0.55 + 5.6, yl - 4.6, "Second life", { size: 2.4, font: "bold", color: g }); T(sheet, mid + col * 0.55 + 5.6, yl - 1.9, `${n(sl)} kg CO2e`, { size: 2.3, color: g });
+  drawBadge(sheet, "second", mid + col * 0.55, yl, 4.6, g, { fill: "#ffffff" }); T(sheet, mid + col * 0.55 + 5.6, yl - 4.6, slWord, { size: 2.4, font: "bold", color: g }); T(sheet, mid + col * 0.55 + 5.6, yl - 1.9, `${n(sl)} kg CO2e`, { size: 2.3, color: g });
   T(sheet, x, y + h - 2, "D — charges évitées, déclarées à part (EN 15804+A2) : jamais soustraites du total.", { size: 2.2, font: "italic", color: MUTED });
 }
 /** The stages, one bar each, with their pictogram ; D apart. */
@@ -53,7 +53,7 @@ export function drawStages(sheet, x, y, w, h, R) {
   T(sheet, x, y + 2.5, `Bilan GES par étape — kg CO2e ${unitIn(R).per} (total A1–C4 : ${n(R.tot.total)} ; D à part)`, { size: 3.1, font: "bold" });
   rows.forEach((r, i) => { const yy = y + 6 + rh * i, c = yy + rh / 2, bw = (Math.abs(r.kg) / max) * bar;
     drawBadge(sheet, STAGE_ICON[r.stage.id], x + 3, c, Math.min(3, rh * 0.42), r.stage.color);
-    T(sheet, x + 7.5, c, `${r.stage.code} ${SHORT[r.stage.id] || "Recyclage, second life"}`.slice(0, 34), { size: 2.5, color: "#334155" });
+    T(sheet, x + 7.5, c, `${r.stage.code} ${SHORT[r.stage.id] || (R.inv.kwh > 0 ? "Recyclage, second life" : "Réemploi, recyclage")}`.slice(0, 34), { size: 2.5, color: "#334155" });
     sheet.rect(x + lab, c - rh * 0.28, Math.max(0.3, bw), rh * 0.56, { fill: r.stage.color, color: null });
     T(sheet, x + lab + bw + 2, c, `${n(r.kg)}${r.share !== null ? ` (${p(r.share)})` : " (à part)"}`, { size: 2.5 }); });
 }

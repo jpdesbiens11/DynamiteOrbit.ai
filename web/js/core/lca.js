@@ -25,7 +25,7 @@ export const STAGES = [
   { id: "A3p", code: "A3", label: "Manufacturing — parts", fr: "Transformation en pièces finies, procédés spéciaux compris", color: "#2563eb" },
   { id: "A3a", code: "A3", label: "Manufacturing — assembly", fr: "Assemblage du produit et son contrôle (pour une batterie, l'essai de fin de ligne)", color: "#7c3aed" },
   { id: "C", code: "C1–C4", label: "End of life", fr: "Fin de vie : collecte, démontage, recyclage et élimination", color: "#dc2626" },
-  { id: "D", code: "D", label: "Benefits beyond the system boundary", fr: "Second use et recyclage : charges évitées, montrées à part, jamais soustraites du total", color: "#16a34a" },
+  { id: "D", code: "D", label: "Benefits beyond the system boundary", fr: "Réemploi, seconde vie, récupération d'énergie et recyclage : charges évitées, montrées à part, jamais soustraites du total", color: "#16a34a" },
 ];
 export const stageOf = (id) => STAGES.find((s) => s.id === id) || null;
 /** The three tags JP asked for : what is good for the environment, what is harmful (waste, loss), what is plainly noxious or toxic. */
@@ -150,7 +150,8 @@ export function lcaInventory(project, o = {}) {
   const pack = [...sc.counts].some(([id]) => { const q = parts.get(id); return q && kindOf(q) === "cell" && !(q.library && q.library.pack); });
   if (set.bonds && pack) bondLines(push, sc.counts, parts, set, F, grid);
   /* the module put together : its energy at the assembly, its end-of-line test */
-  push({ key: "A3a:build", stage: "A3a", ref: sc.asm ? sc.asm.id : "", item: pack ? `Assemblage du module — ${BUILD.energy.fr}` : "Assemblage du produit — vissage, câblage, contrôle (valeur d'exemple)", term: pack ? "Module assembly" : "Product assembly", qty: F("build:kwh", BUILD.energy.kwh), unit: "kWh", factor: grid(set.buildGrid), fu: "kg CO2e/kWh", src: (GRID[set.buildGrid] || GRID.world).src, how: (GRID[set.buildGrid] || GRID.world).how, sure: false, tags: set.buildGrid === "qc" ? ["eco"] : [], why: `${BUILD.energy.why} Mix : ${(GRID[set.buildGrid] || GRID.world).fr}.` });
+  const woody = !pack && !kwh && lines.some((l) => /^C:wood-/.test(l.key)), B = pack ? BUILD.energy : woody ? BUILD.wood : BUILD.product, G = GRID[set.buildGrid] || GRID.world;
+  push({ key: "A3a:build", stage: "A3a", ref: sc.asm ? sc.asm.id : "", item: `${pack ? "Assemblage du module" : "Assemblage du produit"} — ${B.fr} (valeur d'exemple)`, term: pack ? "Module assembly" : "Product assembly", qty: F("build:kwh", B.kwh), unit: "kWh", factor: grid(set.buildGrid), fu: "kg CO2e/kWh", src: G.src, how: G.how, sure: false, tags: set.buildGrid === "qc" ? ["eco"] : [], why: `${B.why} Mix : ${G.fr}.` });
   if (kwh && pack) push({ key: "A3a:eol-test", stage: "A3a", ref: sc.asm ? sc.asm.id : "", item: "Essai de fin de ligne — un cycle de charge et de décharge", term: "End-of-line test", qty: kwh * BUILD.test.loss, unit: "kWh", factor: grid(set.buildGrid), fu: "kg CO2e/kWh", src: (GRID[set.buildGrid] || GRID.world).src, how: (GRID[set.buildGrid] || GRID.world).how, sure: false, why: BUILD.test.why });
   /* beyond the boundary : what the second use and the recycling avoid (module D) */
   creditLines(push, recovered, kwh, set, F);

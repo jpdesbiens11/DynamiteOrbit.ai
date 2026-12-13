@@ -9,6 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
+> Trois cent quatre-vingt-onzième itération (v0.391.0 : dans la DFE, un meuble de bois s’assemble par vissage, collage et ponçage à la main, avec une énergie d’exemple à sa mesure ; plus aucun mot de batterie quand le produit n’en porte pas).
 > Trois cent quatre-vingt-dixième itération (v0.390.0 : « Fixation » pose l'attache en 8 et l'attache en Z d'un plateau sur une face, comme une patère ; l'équerre de table et la vis à double filet se posent à la main, et c'est dit). Voir [docs/BOIS.md](docs/BOIS.md) § 13.
 > Trois cent quatre-vingt-neuvième itération (v0.389.0 : le bois franc se prend dans les quarts qu'on trouve, 8/4 d'office, puis se colle en épaisseurs ; WD-03 n'avertit que quand un assemblage tient la pièce raide en travers du fil ; DFA-09 compte les tourillons ; un bois se lit contre son module de rupture dans les modèles analytiques). Voir [docs/BOIS.md](docs/BOIS.md) § 13.
 > Trois cent quatre-vingt-huitième itération (v0.388.0 : la DFE compare le produit fait à ce qu’on achèterait à sa place — un meuble en kit du commerce, du bois massif venu de loin, ou l’empreinte publiée d’un produit — avec les mêmes facteurs et les mêmes étapes ; la durée de vie en rapport ; le module D et le carbone biogénique à part).

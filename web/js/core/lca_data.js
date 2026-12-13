@@ -113,6 +113,8 @@ export const MOVE = { sea: { v: 0.016, km: 20000, fr: "porte-conteneurs, Asie �
 /** The module put together. No source read : examples. */
 export const BUILD = {
   energy: { kwh: 2.0, fr: "soudage laser, vissage, contrôle", why: "Énergie d'exemple par module : soudage laser des languettes, vissage, mesures." },
+  product: { kwh: 2.0, fr: "vissage, câblage, contrôle", why: "Énergie d'exemple pour assembler le produit : vissage, câblage, contrôle." },
+  wood: { kwh: 0.3, fr: "vissage, collage, ponçage à la main", why: "Énergie d'exemple pour assembler un meuble de bois : visseuse, ponceuse, quelques heures d'outils à main électriques (0,3 kWh), d'usage, aucune source lue." },
   test: { loss: 0.1, why: "Un cycle de charge et de décharge au banc : environ 10 % de l'énergie du module perdue (rendement aller-retour), valeur d'exemple." },
 };
 /** What a line says beyond its numbers : the cells, the electromechanical parts, the finishes found in a material, the wire bonds and their encapsulant. */

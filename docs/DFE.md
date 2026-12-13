@@ -74,6 +74,9 @@ du bois (`cls: "wood"`, `cad/wood.js`) passe par `core/lca_wood.js` :
   une somme de l'outil, rapportée au kg par la masse volumique de l'essence. Par kg : un calcul de l'outil, dit sur la ligne.
 - **A2** — le transport du bois de la scierie au magasin, en camion : distance d'exemple (800 km), à confirmer.
 - **A3** — scie, perceuse, défonceuse : énergie d'exemple (0,1 kWh/kg).
+- **A3 — assemblage** (v0.391.0) : un produit de bois s'assemble « vissage, collage, ponçage à la main », 0,3 kWh d'exemple par produit ;
+  un autre produit sans cells, « vissage, câblage, contrôle », 2 kWh d'exemple ; les mots d'un module de batterie (soudage laser des languettes,
+  essai de fin de ligne, seconde vie) seulement quand le produit assemble ses cells — un essai le tient sur l'écran, les figures, les documents et la consigne.
 - **C1–C4 et D** — la fin de vie au choix (« Le bois » du volet de gauche) : d'office **82 % enfoui, 18 % brûlé** avec récupération
   d'énergie (la moyenne nord-américaine que les EPD de la CPA impriment, Table 9), ou tout enfoui, tout brûlé, tout réemployé. Transport et
   traitement par kg d'après les scénarios des EPD (Tables 10 à 12) ; le bois massif prend le gaz d'enfouissement de l'EPD du résineux et, pour

@@ -120,3 +120,17 @@ test("DFE · make or buy : through the round trip lca@1 — read, previewed, app
   validate(project, "Une personne"); assert.equal(studyOf(project).buy[0].materials[0].sure, true); assert.notEqual(studyOf(project).buy[0].by, "ai");
   assert.match(readFileSync(new URL("../../web/js/core/exchange_kinds.js", import.meta.url), "utf8"), /lca: \{ cls: "source"/, "the study (and its buy) travels as the « lca » source key");
 });
+
+import { FIGURES } from "../../web/js/core/lca_figures.js";
+import { SvgSheet } from "../../web/js/draw/svg.js";
+import { BUILD } from "../../web/js/core/lca_data.js";
+
+test("DFE · words : a wooden product never reads battery words — assembly by hand tools, no languettes, cells, wirebonds, second life", () => {
+  const { project, masses } = shelf(), inv = lcaInventory(project, { masses }), R = lcaReport(project, { inv, masses });
+  const build = inv.lines.find((l) => l.key === "A3a:build"); assert.equal(build.qty, BUILD.wood.kwh); assert.match(build.item, /vissage, collage, ponçage/); assert.equal(build.sure, false);
+  const figs = Object.entries(FIGURES).map(([, F]) => { const sh = new SvgSheet({ width: F.width, height: F.height }); F.draw(sh, 0, 0, F.width, F.height, R); return sh.toString(); }).join(" ");
+  const all = [JSON.stringify(inv.lines), JSON.stringify(lcaDocModel({ name: "x" }, R).blocks), JSON.stringify(lcaSlides({ name: "x" }, R)), JSON.stringify(lcaFindings(project, inv)), lcaPrompt(project, { inv, tot: lcaTotals(inv) }), figs].join(" ").replace(/Le produit ne porte aucune cell\./g, "");
+  assert.doesNotMatch(all, /languette|soudage laser|wirebond|wire bond|\bcells?\b|Second life|second use|par module/i);
+  const robot = { name: "r", parts: [{ id: "B", name: "Boîtier", process: "injection_molding", material: "ABS" }], assemblies: [{ id: "A", name: "A", instances: [{ id: "i1", part: "B" }] }] };
+  assert.equal(lcaInventory(robot, { masses: { B: { g: 200 } } }).lines.find((l) => l.key === "A3a:build").qty, BUILD.product.kwh, "a product with no wood keeps the generic assembly");
+});
