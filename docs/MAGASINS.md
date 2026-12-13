@@ -64,6 +64,13 @@ Sa ligne dans `STORE_HARDWARE` avec `build`, `desig`, `idPrefix`, `pack`, sa mat
 dans `PACKS` s'il se vend en paquet ; elle se construit dans `tests/node/mech_parts.test.mjs` (chaque taille) et passe
 `tests/node/stores.test.mjs`. Ses deux noms vont au glossaire d'eux-mêmes (`label`, `fr`).
 
+## Ce que la pose demande (v0.393.0)
+
+Une famille des Magasins dit les vis que sa pose demande (`comes`) : la roulette pivotante, quatre vis à bois Ø 4 × 16 ; la patère, deux Ø 4 × 30 ;
+la pince pour manche d'outil, une Ø 4 × 20 ; le support de guitare, deux Ø 4 × 40. D'usage, vendues à part : la liste d'achat les compte avec la
+quincaillerie du bois (`comesOf`, `hardwareToBuy` de `core/wood_lists.js`), la notice les dit à l'étape qui pose la pièce ; quand la boîte les
+fournit, on les raye. **Une nouvelle famille dit ce que sa pose demande, ou rien.**
+
 ## Reste
 
 Les rayons du rangement de la maison et de la cuisine ; des cotes lues sur une page publique ; la force d'un

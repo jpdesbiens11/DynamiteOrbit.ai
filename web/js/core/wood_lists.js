@@ -9,7 +9,7 @@
 
 import { lumberFor, lengthsSold, LUMBER_SOLD, lumber, SHEET_SIZES, GLUE_BOTTLES } from "../cad/wood_stock.js";
 import { WOOD_PANELS, SAW_KERF, LASER_KERF_WOOD } from "../cad/wood.js";
-import { MECH_FAMILIES } from "../cad/mech_parts.js";
+import { MECH_FAMILIES, mechPart } from "../cad/mech_parts.js";
 import { aisleOf, AISLE_WORDS } from "../cad/mech_parts_store.js";
 import { finishNeeds, finishLayers } from "../cad/wood_finish.js";
 import { isHardwood, hardwoodStock, hardwoodLines, HW_BASIS } from "./wood_hardwood.js";
@@ -94,6 +94,13 @@ function packSheets(key, pieces, kerf) {
   return { key, sheets, tooBig };
 }
 
+/** What a purchased part of the library asks to be mounted (`comes` of its family : the screws of a figure-8, of a hinge, of a caster — usage,
+    bought apart ; when its box holds them, cross them out). → [{ id, name, qty, family }] — the ids of the Quincaillerie. */
+export function comesOf(key, size) {
+  const F = MECH_FAMILIES[key]; if (!F || !F.comes) return [];
+  const v = (F.sizes || {})[size] || {}, list = typeof F.comes === "function" ? F.comes(size, v) : F.comes;
+  return list.map((c) => { const p = mechPart({ family: c.family, size: c.size, length: c.length }); return { id: p.id, name: p.name, qty: c.qty, family: c.family }; });
+}
 /** Pack sizes of usage, by kind of hardware : the pack the store sells decides. */
 export const PACKS = { screw: 100, nail: 100, dowel: 50, insert: 10, pin: 20, hinge: 2, brace: 4,
   nut: 10, bolt: 10, hook: 10, bracket: 4, magnet: 10, eye: 10, clip: 5, carabiner: 4, strap: 10,
@@ -108,7 +115,8 @@ export function hardwareToBuy(hw, bought, copies = 1) {
   const rows = new Map(), add = (id, name, qty, kind, unit, aisle) => { const r = rows.get(id) || { id, name, qty: 0, kind, unit: unit || "pc", aisle: aisle || "wood" }; r.qty = Math.round((r.qty + qty) * 100) / 100; rows.set(id, r); };
   for (const h of hw || []) add(h.id, h.name, h.qty * copies, h.kind || "other", h.unit);
   for (const { spec, qty } of bought || []) { const k = spec.library && spec.library.mech, F = k && MECH_FAMILIES[k], aisle = aisleOf(k, F); if (!aisle) continue;      // the wood hardware and the two aisles of the Magasins
-    const kind = F.pack || { nail: "nail", woodscrew: "screw", winsert: "insert", insert: "insert", hinge: "hinge", bracket: "brace", shelfpin: "pin", dowel: "dowel", nut: "nut", washer: "washer" }[F.shape] || "other"; add(spec.id, spec.name, qty * copies, kind, null, aisle); }
+    const kind = F.pack || { nail: "nail", woodscrew: "screw", winsert: "insert", insert: "insert", hinge: "hinge", bracket: "brace", shelfpin: "pin", dowel: "dowel", nut: "nut", washer: "washer" }[F.shape] || "other"; add(spec.id, spec.name, qty * copies, kind, null, aisle);
+    for (const c of comesOf(k, spec.library.size)) add(c.id, c.name, c.qty * qty * copies, "screw", null, "wood"); }      // what its mounting asks : the screws of a fastener plate (`comes`, usage)
   return [...rows.values()].map((r) => {
     if (r.unit === "mL") return bottled(r);
     const p = packOf(r); if (r.kind === "pair") return { ...r, buy: Math.ceil(r.qty / 2), pack: "par paire (une par côté du tiroir)", unitBuy: "paire" };

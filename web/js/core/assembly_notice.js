@@ -50,7 +50,7 @@ export function placingOrder(asm) {
 /** The instructions of an assembly. asm : the assembly as built (buildAssembly's ctx.asm) ; built : its parts built ;
     o.nameOf(partId) → its name. → { base, need: { parts, hardware, tools }, steps, notes, floating } */
 export function noticeOf(asm0, built, o = {}) {
-  const asm = unplaced(asm0), nameOf = o.nameOf || ((id) => id), insts = asm.instances || [], partOf = Object.fromEntries(insts.map((i) => [i.id, i.part]));
+  const asm = unplaced(asm0), nameOf = o.nameOf || ((id) => id), comes = o.comesOf || (() => []), insts = asm.instances || [], partOf = Object.fromEntries(insts.map((i) => [i.id, i.part]));
   const { seq, base, floating, loose } = placingOrder(asm);
   const typeOf = (m) => (ifaceOf(built, partOf[m.a.inst], m.a.iface) || {}).type || "?";
   const groups = [];
@@ -83,6 +83,7 @@ export function noticeOf(asm0, built, o = {}) {
     else if (J.glued) how.push("Colle à bois sur les faces qui se touchent ; serrer, essuyer ce qui déborde. Le temps de séchage est celui que dit la colle.");
     else if (G.type === "planar") how.push("Poser à sa place, face contre face : l'assemblage ne met ici ni vis ni colle.");
     for (const h of hw) how.push(`${String(h.qty).replace(".", ",")}${h.unit ? ` ${h.unit}` : " ×"} ${h.name}`);
+    for (const id of fresh) for (const c of comes(partOf[id])) how.push(`${c.qty} × ${c.name} pour poser ${q(nameOf(partOf[id]))} (d'usage, vendues à part)`);      // the screws a purchased part asks (core/wood_lists.js comesOf)
     return { n: n + 1, type: G.type, arrive: fresh.length > 0, title, how, hardware: hw, mates: mates.map((m) => m.id), fresh: fresh.length ? fresh : [...new Set(mates.flatMap((m) => [m.a.inst, m.b.inst]))], shown: [...shown] };
   });
   const counts = new Map(); for (const i of insts) counts.set(i.part, (counts.get(i.part) || 0) + 1);
@@ -93,14 +94,14 @@ export function noticeOf(asm0, built, o = {}) {
   ];
   const touched = touchedOf(asm0);
   if (touched.size) { const rows = [...touched].map(([id, qty]) => ({ id, name: nameOf(id), qty, kind: "screw" }));
-    steps.push({ n: steps.length + 1, type: "fastener", arrive: true, title: "Poser les fixations", how: ["Percer d'abord là où la pièce n'a pas de trou (l'outil ne le perce pas).", ...rows.map((h) => `${h.qty} × ${h.name}`)], hardware: rows, mates: [], fresh: [], shown: [...(steps.length ? steps[steps.length - 1].shown : base ? [base] : [])] }); }
+    steps.push({ n: steps.length + 1, type: "fastener", arrive: true, title: "Poser les fixations", how: ["Percer d'abord là où la pièce n'a pas de trou (l'outil ne le perce pas).", ...rows.map((h) => `${h.qty} × ${h.name}`), ...rows.flatMap((h) => comes(h.id).map((c) => `${c.qty * h.qty} × ${c.name} pour poser ${q(h.name)} (d'usage, vendues à part)`))], hardware: rows, mates: [], fresh: [], shown: [...(steps.length ? steps[steps.length - 1].shown : base ? [base] : [])] }); }
   const fin = [...counts.keys()].map((id) => ({ id, text: o.finishOf ? o.finishOf(id) : "" })).filter((x) => x.text);      // the finish of each part (cad/wood_finish.js) : a last step « Finir »
   if (fin.length) { steps.push({ n: steps.length + 1, type: "finish", arrive: false, title: "Finir", how: ["Poncer au papier fin, dépoussiérer. Souvent plus commode pièce par pièce, avant le montage : les vis et la colle tiennent mieux sur le bois nu (d'usage).",
     ...fin.map((x) => `${q(nameOf(x.id))} : ${x.text}.`), "Le séchage entre deux couches est celui que dit le contenant."], hardware: [], mates: [], fresh: insts.filter((i) => fin.some((x) => x.id === i.part)).map((i) => i.id), shown: [...(steps.length ? steps[steps.length - 1].shown : base ? [base] : [])] });
     ["Pinceau ou rouleau", "Papier abrasif fin"].forEach((t) => tools.add(t)); }
   if (floating.length) notes.push(`Pas dans la notice, faute d'un assemblage qui la tienne : ${floating.join(", ")}.`);
   if (loose.length) notes.push(`Accouplements entre pièces qui ne tiennent pas à la base : ${loose.join(", ")}.`);
-  return { base, need: { parts: [...counts].map(([id, qty]) => ({ id, name: nameOf(id), qty })), hardware: [...hardware(asm, built), ...[...touched].map(([id, qty]) => ({ id, name: nameOf(id), qty, kind: "screw" }))], tools: [...tools, ...ALWAYS] }, steps, notes, floating };
+  return { base, need: { parts: [...counts].map(([id, qty]) => ({ id, name: nameOf(id), qty })), hardware: [...hardware(asm, built), ...[...touched].map(([id, qty]) => ({ id, name: nameOf(id), qty, kind: "screw" })), ...[...counts, ...touched].flatMap(([id, n]) => comes(id).map((c) => ({ id: c.id, name: c.name, qty: c.qty * n, kind: "screw" })))], tools: [...tools, ...ALWAYS] }, steps, notes, floating };
 }
 
 /** The document (Word and PDF : core/docx.js, core/pdfdoc.js). pics : { cover, steps: [jpeg data URL per step] } ; size : [w, h] of the pictures. */

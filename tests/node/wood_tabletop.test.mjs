@@ -39,3 +39,16 @@ test("tabletop : the figure-8 on the edge of an apron, the Z clip under the top 
   const F8 = make(mechPart({ family: "tabletopFig8", size: "std" })), Ff = fastenerRefs(F8, howFasten("tabletopFig8")); assert.ok(!Ff.why, Ff.why);
   const pf = fastenAt({ built: top, ent: above, M, eye: [0, 0, 1], at: [100, 30, 21] }, Ff); assert.equal(pf.on, "face"); assert.match(pf.held, /semelle/);
 });
+
+test("tabletop : what comes with a purchased part — the screws of a figure-8, a hinge, a caster — counted on the shopping list and in the notice", async () => {
+  const { comesOf } = await import("../../web/js/core/wood_lists.js"), { noticeOf } = await import("../../web/js/core/assembly_notice.js");
+  assert.deepEqual(comesOf("tabletopFig8", "std").map((c) => [c.id, c.qty]), [["WOODSCREW-4x16", 2]], "two screws Ø4 × 16 of the Quincaillerie");
+  assert.equal(comesOf("buttHinge", "3in")[0].qty, 6, "a hinge of three holes per leaf : six screws");
+  assert.equal(comesOf("caster", sizesOf("caster")[0])[0].qty, 4); assert.deepEqual(comesOf("woodScrew", "4"), [], "a screw asks nothing");
+  const fig8 = mechPart({ family: "tabletopFig8", size: "std" });
+  const H = hardwareToBuy([{ id: "WOODSCREW-4x16", name: "Wood screw Ø4 × 16", qty: 10, kind: "screw" }], [{ spec: fig8, qty: 6 }], 1);
+  const sc = H.find((h) => h.id === "WOODSCREW-4x16"); assert.equal(sc.qty, 22, "10 of the joints + 2 × 6 of the fasteners, on one line"); assert.match(H.find((h) => h.id === fig8.id).name, /Figure-8/);
+  const asm = { id: "T", instances: [{ id: "top", part: "TOP", fixed: true }, { id: "f1", part: fig8.id, fastener: { touched: "face", parts: ["top"] } }, { id: "f2", part: fig8.id, fastener: { touched: "face", parts: ["top"] } }], mates: [] };
+  const N = noticeOf(asm, { TOP: { interfaces: [] } }, { nameOf: (id) => id, comesOf: (id) => (id === fig8.id ? comesOf("tabletopFig8", "std") : []) });
+  assert.ok(N.need.hardware.some((h) => h.id === "WOODSCREW-4x16" && h.qty === 4), "the notice needs them"); assert.ok(N.steps.some((s) => s.how.some((h) => /4 × Wood screw Ø4 × 16, countersunk pour poser/.test(h))));
+});

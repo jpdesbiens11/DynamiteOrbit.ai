@@ -15,6 +15,7 @@ import { pdfDoc } from "../core/pdfdoc.js";
 import { docx } from "../core/docx.js";
 import { store } from "../core/store.js";
 import { finishText } from "../cad/wood_finish.js";
+import { comesOf } from "../core/wood_lists.js";
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const FRESH = "#ea580c", W = 960, H = 720;
@@ -53,7 +54,7 @@ async function pictures(ctx, N, say) {
 
 /** The section of the screen : the steps, and the two documents. ctx : buildAssembly's ; asmDoc : the assembly ; nameOf(partId). */
 export function noticeSection(ctx, asmDoc, nameOf) {
-  const N = noticeOf(ctx.asm, ctx.built, { nameOf, finishOf: (id) => finishText(store.part(id) || {}) }), name = asmDoc.id;
+  const N = noticeOf(ctx.asm, ctx.built, { nameOf, finishOf: (id) => finishText(store.part(id) || {}), comesOf: (id) => { const s = store.part(id); return s && s.library && s.library.mech ? comesOf(s.library.mech, s.library.size) : []; } }), name = asmDoc.id;
   const make = async (kind) => {
     const pics = await underVeil(pageVeil(), "Notice de montage : les images…", (say) => pictures(ctx, N, say), { kernel: false, cancelled: "Notice annulée : rien n'a été écrit." }).catch((e) => { pageVeil().set(""); toast(`Notice : ${e.message || e}`, "error"); return null; });
     if (!pics) return;

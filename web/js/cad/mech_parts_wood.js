@@ -66,14 +66,14 @@ export const WOOD_HARDWARE = {
       return { features: [revolve("corps", [[v.d / 2, 0], [R, 0], [R, -g], [R - 0.5, -1.5 * g], [R, -2 * g], [R, -3 * g], [R - 0.5, -3.5 * g], [R, -4 * g], [R, -v.L], [v.d / 2, -v.L]])],
         frame: "Le haut de l'insert affleure à z = 0, il descend vers −Z dans le bois ; l'axe est Z." }; },
     desig: (s, l, v) => `Threaded insert for wood ${s} — Ø${n(v.D)} × ${n(v.L)}, pilot Ø${n(v.hole)}` },
-  buttHinge: { group: "wood", label: "Butt hinge", fr: "Penture (charnière à lames)", std: null, shape: "hinge", material: "STEEL-1018", dims: "typical", idPrefix: "HINGE",
+  buttHinge: { group: "wood", label: "Butt hinge", fr: "Penture (charnière à lames)", std: null, shape: "hinge", comes: (s, v) => [{ family: "woodScrew", size: "4", length: 16, qty: 2 * v.holes }], material: "STEEL-1018", dims: "typical", idPrefix: "HINGE",
     sizes: tbl(["H", "W", "t", "kd", "holes"], { "2in": [inch(2), 44, 1.2, 4.8, 2], "2.5in": [inch(2.5), 51, 1.5, 6, 3], "3in": [inch(3), 64, 1.8, 7.2, 3], "3.5in": [inch(3.5), 89, 2.2, 8.8, 3] }),
     basis: "Aucune norme lue : une penture à deux lames, ouverte à plat ; hauteur à la taille vendue (2 à 3 ½ po), largeur ouverte, épaisseur, nœud et nombre de trous d'usage. Les trous sont dessinés droits au Ø 4,5 (une vis n° 8) : la fraisure n'est pas dessinée. Elle ne transmet pas de mouvement mené : elle tourne à la main (WOOD-12).",
     build(v) { const H = v.H, W = v.W, f = [prism("lames", [[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2], [-W / 2, H / 2]], 0, v.t), { op: "cylinder", id: "noeud", d: v.kd, h: r3(H), at: [0, r3(-H / 2), r3(v.t / 2)], axis: "Y" }];
       for (const sx of [-1, 1]) for (let i = 0; i < v.holes; i++) f.push(hole(`trou${sx > 0 ? "B" : "A"}${i + 1}`, 4.5, [sx * W / 4 + sx * 2, (i - (v.holes - 1) / 2) * (H - 16) / Math.max(1, v.holes - 1), -0.1], v.t + 0.2));
       return { features: f, frame: "Ouverte à plat : les lames posées sur z = 0, épaisses de t ; l'axe du nœud est parallèle à Y, au centre." }; },
     desig: (s, l, v) => `Butt hinge ${s.replace("in", " in")} — ${n(v.H)} × ${n(v.W)} open` },
-  cornerBrace: { group: "wood", label: "Corner brace (L bracket)", fr: "Équerre d'angle", std: null, shape: "bracket", material: "STEEL-1018", dims: "typical", idPrefix: "CORNERBRACE",
+  cornerBrace: { group: "wood", label: "Corner brace (L bracket)", fr: "Équerre d'angle", std: null, shape: "bracket", comes: (s, v) => [{ family: "woodScrew", size: "4", length: 16, qty: 2 * v.holes }], material: "STEEL-1018", dims: "typical", idPrefix: "CORNERBRACE",
     sizes: tbl(["a", "w", "t", "holes"], { "1in": [inch(1), 13, 1.5, 1], "1.5in": [inch(1.5), 16, 2, 2], "2in": [inch(2), 16, 2, 2], "3in": [inch(3), 19, 2.5, 2] }),
     basis: "Aucune norme : une équerre pliée à 90°, ailes à la taille vendue (1 à 3 po), largeur, épaisseur et trous (Ø 4,5, une vis n° 8) d'usage. Pour tenir un angle d'un meuble, pas pour porter une charge sur une personne (WOOD-12).",
     build(v) { const a = v.a, t = v.t, f = [{ op: "box", id: "aile_h", size: [r3(a), v.w, t], at: [r3(-a / 2), r3(-v.w / 2), 0] }, { op: "box", id: "aile_v", size: [t, v.w, r3(a)], at: [r3(-a / 2), r3(-v.w / 2), 0] }];
@@ -94,14 +94,14 @@ export const WOOD_HARDWARE = {
       return { features: [revolve("corps", [[0, 0], [d / 2 - k, 0], [d / 2, k], [d / 2, L - k], [d / 2 - k, L], [0, L]])], frame: "De z = 0 à L ; l'axe est Z." }; },
     desig: (s, l) => `Fluted wooden dowel Ø${n(s)} × ${n(l)}` },
   /* the hardware of a table top (JP, 12 décembre 2026 : step 3 of « le décompte ») : what holds a solid top to its aprons and lets it move across its grain */
-  tabletopFig8: { group: "wood", label: "Figure-8 desktop fastener", fr: "Attache de plateau en 8", std: null, shape: "tabletop", pack: "tabletop", material: "STEEL-1018", dims: "typical", idPrefix: "FIG8",
+  tabletopFig8: { group: "wood", label: "Figure-8 desktop fastener", fr: "Attache de plateau en 8", std: null, shape: "tabletop", pack: "tabletop", comes: [{ family: "woodScrew", size: "4", length: 16, qty: 2 }], material: "STEEL-1018", dims: "typical", idPrefix: "FIG8",
     sizes: tbl(["D", "s", "t", "hole"], { std: [19, 16, 2.5, 4.5] }),
     basis: "Aucune norme : deux anneaux d'acier en 8, d'usage (aucune page lue). Un anneau se visse dans une creusure du haut de la traverse (foret à façonner Ø 19, profond de l'épaisseur), l'autre sous le plateau : l'attache pivote et laisse le plateau bouger en travers du fil. Les trous sont dessinés droits (une vis n° 8), la fraisure ne l'est pas. Posée par « Fixation » sur la face touchée (le chant du haut de la ceinture, ou le dessous du plateau) : la creusure n'est pas dessinée.",
     build(v) { const f = [-1, 1].map((sx, i) => ({ op: "cylinder", id: `anneau${i + 1}`, d: v.D, h: v.t, at: [r3(sx * v.s / 2), 0, 0], axis: "Z" }));
       for (const sx of [-1, 1]) f.push(hole(`trou${sx > 0 ? "B" : "A"}`, v.hole, [sx * v.s / 2, 0, -0.1], v.t + 0.2));
       return { features: f, frame: "Posée sur z = 0, épaisse de t ; les deux anneaux le long de X : −X dans la traverse, +X sous le plateau." }; },
     desig: (s, l, v) => `Figure-8 desktop fastener — ${n(v.D + v.s)} × ${n(v.D)} × ${n(v.t)}` },
-  tabletopZ: { group: "wood", label: "Tabletop fastener (Z clip)", fr: "Attache de plateau en Z", std: null, shape: "tabletop", pack: "tabletop", material: "STEEL-1018", dims: "typical", idPrefix: "ZCLIP",
+  tabletopZ: { group: "wood", label: "Tabletop fastener (Z clip)", fr: "Attache de plateau en Z", std: null, shape: "tabletop", pack: "tabletop", comes: [{ family: "woodScrew", size: "4", length: 16, qty: 1 }], material: "STEEL-1018", dims: "typical", idPrefix: "ZCLIP",
     sizes: tbl(["L", "w", "h", "t", "hole"], { std: [32, 19, 8, 1.6, 4.5] }),
     basis: "Aucune norme : une bande d'acier pliée en Z, d'usage (aucune page lue). Sa patte basse entre dans un trait de scie fait dans la face intérieure de la traverse, sa patte haute se visse sous le plateau ; la patte glisse dans le trait : le plateau bouge en travers du fil. Posée par « Fixation » sous le plateau, son dessus contre la face touchée ; le trait de scie de la ceinture n'est pas dessiné.",
     build(v) { const { L, w, h, t } = v, y = r3(-w / 2);
@@ -109,7 +109,7 @@ export const WOOD_HARDWARE = {
         { op: "box", id: "patte_trait", size: [r3(L / 2 + t / 2), w, t], at: [r3(-L / 2), y, r3(-h)] }, hole("trou", v.hole, [L / 4 + t / 4, 0, -t - 0.1], t + 0.2)],
         frame: "La patte vissée (+X), son dessus à z = 0 tourné vers +Z, se pose sous le plateau ; la patte du trait (−X), à z = −h, entre dans le trait de scie de la ceinture ; la largeur le long de Y." }; },
     desig: (s, l, v) => `Tabletop fastener, Z clip — ${n(v.L)} × ${n(v.w)}` },
-  tableCornerBrace: { group: "wood", label: "Table corner brace", fr: "Équerre d'angle de table", std: null, shape: "bracket", pack: "brace", material: "STEEL-1018", dims: "typical", idPrefix: "TABLEBRACE",
+  tableCornerBrace: { group: "wood", label: "Table corner brace", fr: "Équerre d'angle de table", std: null, shape: "bracket", pack: "brace", comes: [{ family: "woodScrew", size: "4", length: 20, qty: 4 }], material: "STEEL-1018", dims: "typical", idPrefix: "TABLEBRACE",
     sizes: tbl(["P", "h", "f", "t", "bolt"], { "3in": [inch(3), 38, 25, 2, 8], "4in": [inch(4), 51, 30, 2.5, 10] }),
     basis: "Aucune norme : une plaque d'acier en travers de l'angle de deux traverses, ses deux pattes à 45° qui entrent dans un trait de scie de chaque traverse, d'usage (aucune page lue). La vis à double filet de la même taille traverse son trou au milieu et se visse dans le pied : l'écrou serre le pied contre les traverses. Pour tenir le pied d'une table, pas pour porter une personne (WOOD-12).",
     build(v) { const { P, h, f, t } = v, c = Math.SQRT1_2, dy = -(c * (f + t / 2) - t / 2) / 2;      // the envelope centred on Y

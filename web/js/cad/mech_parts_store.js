@@ -143,7 +143,7 @@ export const STORE_HARDWARE = {
         { op: "cylinder", id: "tige", d: v.d, h: r3(v.ls + v.d / 2), at: [0, 0, r3(-v.ls)], axis: "Z" }],
         frame: "Le bas de l'œil touche z = 0, la tige entre dans le bois vers −Z ; l'œil est dans le plan XZ ; l'axe de la tige est Z." }; },
     desig: (s, l, v) => `Screw eye Ø${n(v.d)} — eye Ø${n(v.e)}, shank ${n(v.ls)}` },
-  toolClip: { group: "shop", label: "Spring clip for tool handles", fr: "Pince à ressort pour manche d'outil", std: null, shape: "toolclip", material: "STEEL-1018", dims: "typical", idPrefix: "TOOLCLIP", pack: "clip",
+  toolClip: { group: "shop", comes: [{ family: "woodScrew", size: "4", length: 20, qty: 1 }], label: "Spring clip for tool handles", fr: "Pince à ressort pour manche d'outil", std: null, shape: "toolclip", material: "STEEL-1018", dims: "typical", idPrefix: "TOOLCLIP", pack: "clip",
     sizes: tbl(["g", "a", "W", "H", "t"], { "19-25": [19, 22, 45, 15, 1.5], "25-32": [25, 28, 52, 18, 1.8] }),
     basis: "Aucune norme : une pince d'acier à ressort vissée au mur, qui tient le manche d'un balai, d'un râteau, d'une pelle ou d'un bâton de hockey ; l'écart au repos (ici, le plus petit manche de la taille) et les cotes d'usage, aucune page lue. Les bras droits représentent la pince : leur courbure n'est pas dessinée.",
     build(v) { const t = v.t, x = r3(v.g / 2 + t / 2);
@@ -151,7 +151,7 @@ export const STORE_HARDWARE = {
         { op: "box", id: "bras_g", size: [t, v.H, v.a], at: [r3(-x - t / 2), r3(-v.H / 2), r3(t)] }, { op: "box", id: "bras_d", size: [t, v.H, v.a], at: [r3(x - t / 2), r3(-v.H / 2), r3(t)] }],
         frame: "La semelle est posée sur z = 0 (contre le mur), percée au centre pour une vis ; les deux bras montent vers +Z, le manche passe entre eux, le long de Y." }; },
     desig: (s) => `Spring clip for tool handles Ø${s.replace("-", "–")} mm` },
-  guitarHanger: { group: "shop", label: "Guitar wall hanger", fr: "Support mural de guitare", std: null, shape: "guitarhanger", material: "STEEL-1018", dims: "typical", idPrefix: "GUITARHANGER", pack: "unit",
+  guitarHanger: { group: "shop", comes: [{ family: "woodScrew", size: "4", length: 40, qty: 2 }], label: "Guitar wall hanger", fr: "Support mural de guitare", std: null, shape: "guitarhanger", material: "STEEL-1018", dims: "typical", idPrefix: "GUITARHANGER", pack: "unit",
     sizes: tbl(["B", "bt", "da", "L", "Y", "p"], { standard: [60, 15, 12, 75, 70, 35], long: [60, 15, 12, 110, 80, 40] }),
     basis: "Aucune norme : un support mural à fourche qui tient une guitare par sa tête, une semelle vissée dans un montant, un bras, une fourche à deux doigts d'usage, aucune page lue. La mousse ou le caoutchouc qui protège le vernis n'est pas dessiné : un vernis nitrocellulosique réagit avec certains caoutchoucs, la fiche du support le dit ou non.",
     build(v) { const z0 = v.bt, ze = r3(v.bt + v.L);
@@ -162,7 +162,7 @@ export const STORE_HARDWARE = {
         frame: "La semelle est posée sur z = 0 (contre le mur), le bras sort vers +Z ; au bout, la fourche : ses deux doigts montent vers +Y, la tête de la guitare se pose entre eux." }; },
     desig: (s, l, v) => `Guitar wall hanger, ${s} — reach ${n(v.L)}, yoke ${n(v.Y)}` },
   /* ---------------- Home storage (JP, 10 décembre 2026, par menu : « Rangement maison ») ---------------- */
-  caster: { group: "shop", label: "Swivel plate caster", fr: "Roulette pivotante à platine", std: null, shape: "caster", material: "STEEL-1018", dims: "typical", idPrefix: "CASTER", pack: "caster",
+  caster: { group: "shop", comes: [{ family: "woodScrew", size: "4", length: 16, qty: 4 }], label: "Swivel plate caster", fr: "Roulette pivotante à platine", std: null, shape: "caster", material: "STEEL-1018", dims: "typical", idPrefix: "CASTER", pack: "caster",
     sizes: tbl(["D", "w", "P", "t", "H"], { "50mm": [50, 20, 60, 2.5, 70], "75mm": [75, 24, 70, 3, 100] }),
     basis: "Aucune norme : une roulette pivotante à platine vissée sous un bac, un meuble de rangement ou un chariot d'atelier ; diamètre et largeur de la roue, platine et hauteur hors tout d'usage, aucune page lue. Dessinée d'une seule matière (la roue est en caoutchouc ou en polyuréthane), la roue sous l'axe de pivot (le déport n'est pas dessiné). La charge par roulette est celle que dit l'emballage : jamais sous une chaise, un escabeau ni ce qui porte une personne.",
     build(v) { const zc = r3(-(v.H - v.D / 2)), fx = r3(v.w / 2 + 2), ft = 2.5, fy = r3(v.D * 0.6), c = r3(v.P / 2 - 8);
@@ -185,7 +185,7 @@ export const STORE_HARDWARE = {
     basis: "Aucune norme : un patin rond adhésif sous le pied d'un meuble, d'un bac ou d'une boîte, pour ne pas rayer le plancher ou la tablette ; diamètre et épaisseur d'usage, aucune page lue. En feutre ou en caoutchouc : la matière est l'EPDM de la base, le feutre n'y est pas ; l'adhésif n'est pas dessiné.",
     build(v) { return { features: [{ op: "cylinder", id: "patin", d: v.d, h: v.t, at: [0, 0, 0], axis: "Z" }], frame: "Collé sur z = 0 par sa face adhésive, épais vers +Z ; centré." }; },
     desig: (s, l, v) => `Adhesive furniture pad Ø${n(v.d)} × ${n(v.t)}` },
-  coatHook: { group: "shop", label: "Wall hook (coat hook)", fr: "Patère murale", std: null, shape: "coathook", material: "STEEL-1018", dims: "typical", idPrefix: "COATHOOK", pack: "unit",
+  coatHook: { group: "shop", comes: [{ family: "woodScrew", size: "4", length: 30, qty: 2 }], label: "Wall hook (coat hook)", fr: "Patère murale", std: null, shape: "coathook", material: "STEEL-1018", dims: "typical", idPrefix: "COATHOOK", pack: "unit",
     sizes: tbl(["B", "H", "bt", "d", "L", "k"], { "50mm": [22, 60, 3, 10, 50, 16], "80mm": [25, 70, 3, 12, 80, 18] }),
     basis: "Aucune norme : une patère vissée au mur ou dans une porte, pour un manteau, un sac, une laisse ou des clés ; semelle, bras et bouton d'usage, aucune page lue. Le bras est dessiné droit, son relevé n'est pas dessiné. Elle tient ce que dit l'emballage, vissée dans un montant ou avec la cheville du mur : jamais une personne.",
     build(v) { return { features: [{ op: "box", id: "semelle", size: [v.B, v.H, v.bt], at: [r3(-v.B / 2), r3(-v.H / 2), 0] },

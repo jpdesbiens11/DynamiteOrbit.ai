@@ -143,6 +143,11 @@ l'outil comme toute pièce du commerce, chaque famille avec le niveau de lecture
 | Équerre d'angle de table, 3 et 4 po (v0.384.0) | toutes | d'usage ; ses pattes à 45° dans un trait de scie de chaque traverse ; paquet de 4 ; la vis à double filet de sa taille au milieu |
 | Vis à double filet (M6 à M10) (v0.384.0) | toutes | d'usage ; filet bois d'un côté, métrique de l'autre, non dessinés ; paquet de 10 |
 
+**Ce qui l'accompagne** (v0.393.0) : une pièce achetée dit les vis que sa pose demande (`comes` de sa famille : l'attache en 8, deux vis Ø 4 × 16 ;
+l'attache en Z, une ; l'équerre de table, quatre Ø 4 × 20 ; une penture ou une équerre, deux par trou d'une aile) — des vis de la Quincaillerie,
+comptées par `hardwareToBuy` sur la même ligne que celles des assemblages (la liste d'achat et le Coût), et dans la notice (« pour poser … »).
+D'usage, vendues à part : quand la boîte les fournit, on les raye (`comesOf` de `core/wood_lists.js`).
+
 Chaque taille se construit dans le noyau (`tests/node/mech_parts.test.mjs`) ; **Bibliothèque › « Bois du magasin »** (`modules/wood_store.js`)
 montre le bois d'œuvre, les panneaux, le bois franc, les goujons et la colle, chacun « lu » ou « d'usage ». Aucun magasin, aucune marque,
 aucun prix.
