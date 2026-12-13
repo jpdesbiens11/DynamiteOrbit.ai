@@ -17,11 +17,18 @@ export const NOTICE_JOINTS = {
   wood_screw: { verb: "Visser", tools: ["Perceuse et forets (passage et avant-trou)", "Fraise à chanfreiner (tête fraisée)", "Tournevis"] },
   finger_joint: { verb: "Assembler à doigts", glued: true, tools: ["Colle à bois (PVA)", "Serre-joints ou ruban adhésif"] },
   dado: { verb: "Glisser dans la rainure", glued: true, tools: ["Colle à bois (PVA)", "Serre-joints"] },
+  mortise_tenon: { verb: "Emmancher le tenon dans la mortaise", glued: true, tools: ["Mortaiseuse ou ciseau à bois (mortaise)", "Scie à tenon (joues et épaulements)", "Colle à bois (PVA)", "Serre-joints"] },
   dowel: { verb: "Assembler aux tourillons", glued: true, tools: ["Colle à bois (PVA)", "Maillet", "Serre-joints"] },
   planar: { verb: "Poser" },
 };
 const ALWAYS = ["Équerre (vérifier chaque angle)", "Chiffon humide (la colle qui déborde)"];
 const ifaceOf = (built, part, id) => ((built[part] || {}).interfaces || []).find((i) => i.id === id) || null;
+/** How many joints of each kind an assembly has (its live mates, read by their interface) : { mortise_tenon: 4, … } — for the shop time of the Coût. */
+export function jointCounts(asm, built) {
+  const partOf = Object.fromEntries((asm.instances || []).map((i) => [i.id, i.part])), out = {};
+  for (const m of asm.mates || []) { if (m.off || !m.a) continue; const t = (ifaceOf(built, partOf[m.a.inst], m.a.iface) || {}).type; if (t) out[t] = (out[t] || 0) + 1; }
+  return out;
+}
 const q = (s) => `« ${s} »`;
 
 /** The assembly as the hand screws it : the screws put in place by « Poser les vis » (core/mech_place.js) are the hardware of their joint's step

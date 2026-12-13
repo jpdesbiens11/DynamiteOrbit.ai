@@ -96,7 +96,27 @@ export const WOOD_INTERFACES = {
     gdt: () => null,
     signature: (p) => `${r2(p.t)}|${r2(p.depth)}|${r2(p.length)}`,
   },
+  mortise_tenon: {
+    label: "Mortise and tenon", fr: "Assemblage à tenon et mortaise",
+    doc: "Le coin d'une table ou d'un cadre : le tenon au bout d'une traverse entre dans une mortaise du pied, collé. A = la pièce mortaisée (face : celle où la mortaise s'ouvre) ; B = la pièce à tenon (face : son bout). « w » la largeur de la traverse, « T » son épaisseur, « t » l'épaisseur du tenon (d'usage : environ le tiers de T), « L » sa longueur, « sh » l'épaulement en haut et en bas, « offset » le décalage du tenon vers la face extérieure (v+), « clear » le jeu de collage, « mitre » : deux tenons qui se rencontrent dans un pied ont le bout coupé en onglet (dit, non dessiné). La mortaise est plus profonde de 1 mm que le tenon (la colle). Proportions d'usage, aucune source lue.",
+    params: { w: 80, T: 21, t: 7, L: 25, sh: 10, offset: 0, clear: 0.2, mitre: false }, optsA: {}, optsB: {},
+    compile(side, p) {
+      const tw = p.w - 2 * p.sh, c = p.clear || 0;
+      if (side === "A") return [{ op: "pocket", rectUV: [r2(tw + c), r2(p.t + c)], r: 0, depth: r2(p.L + 1), centerUV: [0, p.offset || 0] }];
+      const lo = (p.offset || 0) - p.t / 2, hi = (p.offset || 0) + p.t / 2, a = lo + p.T / 2 + 1, b = p.T / 2 + 1 - hi, out = [];      // the cheeks, 1 mm past the faces ; then the shoulders
+      if (a > 1) out.push({ op: "pocket", rectUV: [p.w + 2, r2(a)], r: 0, depth: p.L, centerUV: [0, r2(lo - a / 2)] });
+      if (b > 1) out.push({ op: "pocket", rectUV: [p.w + 2, r2(b)], r: 0, depth: p.L, centerUV: [0, r2(hi + b / 2)] });
+      if (p.sh > 0) for (const s of [-1, 1]) out.push({ op: "pocket", rectUV: [p.sh + 1, p.t], r: 0, depth: p.L, centerUV: [r2(s * (p.w / 2 - (p.sh - 1) / 2)), p.offset || 0] });
+      return out;
+    },
+    shift: (side, p) => (side === "B" ? -p.L : 0),      // the shoulders of B sit against the face of A : its frame is L inside its end
+    hardware(p) { return [glue(2 * (p.w - 2 * p.sh) * p.L + 2 * p.t * p.L)]; },
+    gdt: () => null,
+    signature: (p) => `${r2(p.w)}|${r2(p.t)}|${r2(p.L)}|${r2(p.sh)}|${r2(p.offset || 0)}`,
+  },
 };
+/** The usual proportions of a mortise and tenon (usage, not read) : the tenon about a third of the rail's thickness, as long as the leg allows. */
+export const tenonFor = (T, w, legSide = 0) => ({ T, w, t: r2(Math.max(6, T / 3)), L: r2(legSide ? Math.min(30, legSide * 0.6) : 25), sh: r2(Math.min(12, w * 0.15)), offset: 0, clear: 0.2 });
 /** Each joint of the wood : does it carry a turn (it ties the parts once glued or screwed), is it read in a STEP ? */
 export const WOOD_JOINT_FACTS = {
   wood_screw: { rigid: true, say: "vis à bois", read: false, why: "un avant-trou ne dit pas la vis ni le bois : la vis se déclare" },
@@ -104,4 +124,5 @@ export const WOOD_JOINT_FACTS = {
   dowel: { rigid: true, say: "tourillons collés", read: false, why: "deux trous borgnes ne disent pas le tourillon ni la colle" },
   finger_joint: { rigid: true, say: "assemblage à doigts collé", read: false, why: "des entailles se lisent comme des découpes, pas comme un assemblage" },
   dado: { rigid: true, say: "rainure collée", read: false, why: "une rainure ne dit pas la planche qui y entre" },
+  mortise_tenon: { rigid: true, say: "tenon et mortaise collés", read: false, why: "une poche ne dit pas le tenon qui y entre" },
 };

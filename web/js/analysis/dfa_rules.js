@@ -192,7 +192,7 @@ export function checkAssembly(asm, ctx = {}) {
       const m = massOf(i.id);
       if (i.fixed || m <= 2000) continue;
       let loc = 0;
-      for (const x of M) if (x.ok && (x.m.a.inst === i.id || x.m.b.inst === i.id)) loc += x.ia.type === "pins" || x.ia.type === "rail" || x.ia.type === "finger_joint" ? 2 : x.ia.type === "dowel" ? Math.min(2, patternPoints((x.ia.params || {}).pattern).length) : x.ia.type === "fit" || x.ia.type === "dado" ? 1 : 0;      // dowels locate as pins do ; a glued finger joint holds both ways, a dado one
+      for (const x of M) if (x.ok && (x.m.a.inst === i.id || x.m.b.inst === i.id)) loc += x.ia.type === "pins" || x.ia.type === "rail" || x.ia.type === "finger_joint" || x.ia.type === "mortise_tenon" ? 2 : x.ia.type === "dowel" ? Math.min(2, patternPoints((x.ia.params || {}).pattern).length) : x.ia.type === "fit" || x.ia.type === "dado" ? 1 : 0;      // dowels locate as pins do ; a glued finger joint holds both ways, a dado one
       if (loc < 2) add("DFA-09", { value: loc, limit: 2, unit: "éléments de positionnement", feature: i.id, where: matPoint(matrix(i.id), (partOf(i.id).built.cog) || [0, 0, 0]),
         message: `${nameOf(i.id)} pèse ${num(m / 1000, 2)} kg et n'a que ${loc} élément(s) de positionnement (goupilles, tourillons, centrage, glissière, doigts, rainure). Limite : 2 pour une pièce de plus de 2 kg. Correctif : ajouter une interface « pins » (2 goupilles) pour que la pièce se pose avant le vissage.` });
     }

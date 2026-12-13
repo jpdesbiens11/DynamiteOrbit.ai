@@ -71,3 +71,30 @@ test("WD-08 : a lead hole made for another wood, a point with too little wood ; 
   const fj = INTERFACE_TYPES.finger_joint.hardware(INTERFACE_TYPES.finger_joint.params); assert.equal(fj[0].adhesive, "pva");
   assert.equal(compileInterface({ id: "X", type: "finger_joint", side: "A", face: "+X", params: { w: 100, t: 6, T: 6, fw: 10 } }, 100).frame.o[0], 94, "A's frame moved 6 mm into the part");
 });
+
+test("a mortise and tenon : the tenon in its mortise, the shoulders against the leg, glued, nothing in common", async () => {
+  const P = { w: 80, T: 21, t: 7, L: 25, sh: 10, offset: 0, clear: 0.2 };
+  const r = await pair(box("LEG", "WOOD-OAK-NR", [50, 700, 50], { id: "MT", type: "mortise_tenon", side: "A", face: "+X", at: [350, 25], key: "mt", params: P }, "y"),
+    box("RAIL", "WOOD-OAK-NR", [600, 80, 21], { id: "MT", type: "mortise_tenon", side: "B", face: "-X", at: [40, 10.5], key: "mt", params: P }));
+  assert.ok(r.common < 0.05, `no volume in common (${r.common})`);
+  assert.ok(Math.abs(r.bboxB[0] - 25) < 1e-6, "the end of the tenon 25 mm into the leg (its face at x = 50, the mortise 26 deep)");
+  assert.ok(Math.abs(50 * 700 * 50 - r.bA.bodies[0].volume - 60.2 * 7.2 * 26) < 0.5, "the mortise : (80 − 2 × 10 + 0.2) × (7 + 0.2) × (25 + 1)");
+  assert.ok(Math.abs(600 * 80 * 21 - r.bB.bodies[0].volume - (80 * 21 - 60 * 7) * 25) < 0.5, "the tenon : 60 × 7 left of the 80 × 21 end, 25 long");
+  const hw = INTERFACE_TYPES.mortise_tenon.hardware(P); assert.equal(hw[0].adhesive, "pva");
+  const { tenonFor, WOOD_JOINT_FACTS } = await import("../../web/js/cad/interfaces_wood.js");
+  assert.equal(tenonFor(21, 80, 50).t, 7, "about a third of the rail"); assert.ok(WOOD_JOINT_FACTS.mortise_tenon.rigid);
+  const { NOTICE_JOINTS } = await import("../../web/js/core/assembly_notice.js"); assert.ok(NOTICE_JOINTS.mortise_tenon.glued && NOTICE_JOINTS.mortise_tenon.tools.some((t) => /scie à tenon/i.test(t)));
+});
+
+test("WD-09 : a mortise wall too thin, two mortises that meet in a leg — mitred, said", async () => {
+  const K = await kernel(), P = { w: 80, T: 21, t: 7, L: 40, sh: 10, offset: 0, clear: 0.2 };
+  const leg = (ifaces, side = 50) => ({ id: "LEG", material: "WOOD-OAK-NR", process: "woodworking", grain: "y", features: [{ op: "box", id: "b", size: [side, 700, side] }], interfaces: ifaces });
+  const mt = (id, face, at, extra = {}) => ({ id, type: "mortise_tenon", side: "A", face, at, rot: face === "+Z" ? 90 : 0, key: id, params: { ...P, ...extra } });
+  const w9 = (spec) => checkPart(spec, buildPart(K, spec)).findings.filter((f) => f.id === "WD-09");
+  assert.deepEqual(w9(leg([mt("M1", "+X", [350, 25])])), [], "one mortise in a 50 mm leg : walls of about 21 mm");
+  assert.ok(w9(leg([mt("M1", "+X", [350, 15], { t: 20 })], 30)).some((f) => /paroi/.test(f.message)), "a 20 mm tenon in a 30 mm leg : walls under 6 mm");
+  const meet = w9(leg([mt("M1", "+X", [350, 25]), mt("M2", "+Z", [25, 350])]));
+  assert.ok(meet.some((f) => f.severity === "warn" && /se rencontrent/.test(f.message)), "two 40 mm tenons from adjacent faces of a 50 mm leg meet");
+  const mitred = w9(leg([mt("M1", "+X", [350, 25], { mitre: true }), mt("M2", "+Z", [25, 350], { mitre: true })]));
+  assert.ok(mitred.some((f) => f.severity === "info" && /onglet/.test(f.message)), "mitred : said, an info"); K.flush();
+});

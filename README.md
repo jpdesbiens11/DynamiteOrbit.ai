@@ -9,6 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
+> > Trois cent quatre-vingt-seizième itération (v0.396.0 : le tenon et la mortaise, sixième assemblage du bois — sa géométrie des deux côtés, WD-09, la notice, la DFA et le temps d'atelier du Coût). Voir [docs/BOIS.md](docs/BOIS.md) § 14.
 > Trois cent quatre-vingt-quinzième itération (v0.395.0 : « Acheter plutôt » du Coût se relie à une ligne « faire ou acheter » de la DFE, dont il montre le nom). Voir [docs/BOIS.md](docs/BOIS.md) § 12.
 > Trois cent quatre-vingt-quatorzième itération (v0.394.0 : le format acheté — le paquet ou le contenant — se tape avec le prix, et la liste d'achat et le Coût comptent dans ce format-là). Voir [docs/BOIS.md](docs/BOIS.md) § 12.
 > Trois cent quatre-vingt-treizième itération (v0.393.0 : une pièce achetée dit les vis que sa pose demande — l'attache en 8, une penture, une roulette —, comptées dans la liste d'achat, le Coût et la notice). Voir [docs/BOIS.md](docs/BOIS.md) § 3 et [docs/MAGASINS.md](docs/MAGASINS.md).

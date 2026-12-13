@@ -78,7 +78,8 @@ Types (params are shared, opts belong to one side):
   "dowel": params { "d": 8, "length": 30, "pattern": {...} } — A and B : blind holes of the dowel, half its length + 1 mm deep.
   "finger_joint": params { "w": 100, "t": 6, "T": 6, "fw": 10, "clear": 0.1 } — A = the board whose end shows (face = its end, thickness t ; "at" on mid-thickness), B = the board that receives it (face = its inner face near its end, thickness T ; "at" t/2 from its end) ; an odd number of fingers, the two outer ones on A.
   "dado": params { "t": 18, "depth": 6, "length": 200, "clear": 0.2, "kind": "dado|groove|rabbet" } — A = the board that enters (face = its end), B = the board grooved (face = where the groove is cut) ; a rabbet is a dado placed astride the edge.
-  For finger_joint and dado the frame of A is moved INTO the part by the thickness of B (or the depth) : the two frames meet where the parts touch.
+  "mortise_tenon": params { "w": 80, "T": 21, "t": 7, "L": 25, "sh": 10, "offset": 0, "clear": 0.2, "mitre": false } — A = the leg mortised (face = where the mortise opens), B = the rail with the tenon (face = its end) ; w, T the rail's width and thickness, t the tenon thickness, L its length, sh the shoulder at each edge ; "mitre": true when two tenons meet inside one leg and their ends are mitred ; glued. Proportions of usage, not read.
+  For finger_joint and dado the frame of A is moved INTO the part by the thickness of B (or the depth) ; for mortise_tenon the frame of B is moved L into its end : the two frames meet where the parts touch.
 On a hollow part, bolt_pattern side A must also give opts {"depth": ...} or the holes cross the whole part.
 
 ## 4. Raw stock and Shop operations — make the part the way a craftsman would

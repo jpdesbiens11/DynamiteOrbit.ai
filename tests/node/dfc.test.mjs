@@ -37,6 +37,17 @@ test("cost : shop time of usage, valued only at a rate typed ; copies divide the
   const C = costOf(lists(), { rate: 30 }); assert.equal(C.labour.total, Math.round(T1.minutes / 60 * 30 * 100) / 100);
 });
 
+test("cost : a mortise and tenon cut by hand counts its shop time, per copy (usage) ; joints counted from the assembly", async () => {
+  const { jointCounts } = await import("../../web/js/core/assembly_notice.js");
+  const built = { LEG: { interfaces: [{ id: "M1", type: "mortise_tenon", side: "A" }] }, RAIL: { interfaces: [{ id: "T1", type: "mortise_tenon", side: "B" }, { id: "S1", type: "wood_screw", side: "A" }] } };
+  const asm = { instances: [{ id: "i1", part: "LEG" }, { id: "i2", part: "RAIL" }], mates: [{ id: "M1", a: { inst: "i1", iface: "M1" }, b: { inst: "i2", iface: "T1" } }, { id: "M2", a: { inst: "i2", iface: "S1" }, b: { inst: "i1", iface: "X" } }] };
+  const J = jointCounts(asm, built); assert.deepEqual(J, { mortise_tenon: 1, wood_screw: 1 });
+  const L1 = woodLists({ parts, hw, materialOf: material, copies: 1, joints: { mortise_tenon: 4 } }), L2 = woodLists({ parts, hw, materialOf: material, copies: 2, joints: { mortise_tenon: 4 } });
+  const row = (T) => T.rows.find(([w]) => /tenons? et mortaises?/.test(w));
+  assert.deepEqual(row(shopTime(L1)), ["4 tenons et mortaises taillés", 4 * SHOP_MINUTES.mortiseTenon]); assert.equal(row(shopTime(L2))[1], 8 * SHOP_MINUTES.mortiseTenon);
+  assert.equal(row(shopTime(lists())), undefined, "no mortise : no row");
+});
+
 test("cost : « Acheter plutôt » — the difference, said partial when a price is missing", () => {
   const L = lists(), all = Object.fromEntries(L.shop.lines.map((l) => [l.key, 1]));
   const C = costOf(L, { prices: all, rate: 0, buy: { price: 1000, source: "un catalogue", sure: true } });

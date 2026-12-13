@@ -102,8 +102,9 @@ test("the other kinds of interface have their definition too : fit, drive coupli
   const dw = await pair("dowel", { d: 6, length: 20, pattern: { type: "single" } }); assert.match(fact(dw.def, "Dowels"), /Ø6 × 20/); assert.equal(cyls(dw.solids).length, 1); inside(dw.section);
   const fj = await pair("finger_joint", { w: 40, t: 4, T: 4, fw: 8, clear: 0.1 }); assert.match(fact(fj.def, "Fingers"), /^5 doigts/); assert.equal(loops(fj.solids).length, 1); inside(fj.section);
   const dd = await pair("dado", { t: 4, depth: 2, length: 30, clear: 0.2 }); assert.match(fact(dd.def, "Groove"), /30 × 4,2 mm, 2 mm de profond/); inside(dd.section);
+  const mt = await pair("mortise_tenon", { w: 80, T: 21, t: 7, L: 25, sh: 10, offset: 0, clear: 0.2 }); assert.match(fact(mt.def, "Tenon"), /60 × 7 mm, 25 mm de long/); assert.match(fact(mt.def, "Mortise"), /60,2 × 7,2 mm, 26 mm de profond/); assert.equal(loops(mt.solids).length, 1); inside(mt.section); assert.match(texts(mt.section), /tenon 7 × 25/);
   // no kind of interface is left without its picture
-  const seen = { fit, drive, planar, bond, cutout: cut, rail, weld, contact, wood_screw: ws, nail: nl, dowel: dw, finger_joint: fj, dado: dd };
+  const seen = { fit, drive, planar, bond, cutout: cut, rail, weld, contact, wood_screw: ws, nail: nl, dowel: dw, finger_joint: fj, dado: dd, mortise_tenon: mt };
   for (const type of Object.keys(INTERFACE_TYPES)) { if (type === "bolt_pattern" || type === "pins") continue; const s = seen[type]; assert.ok(s, `${type} is covered`); assert.equal(s.def.type, type); assert.equal(s.def.label, INTERFACE_TYPES[type].label); assert.ok(s.def.facts.length >= 3, `${type} : facts`); assert.ok(s.solids.length >= 1, `${type} : solids`); assert.ok(s.section.items.length >= 5, `${type} : section`); }
 });
 

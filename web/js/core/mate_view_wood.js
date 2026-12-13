@@ -7,7 +7,7 @@ import { fingers, nailFor } from "../cad/interfaces_wood.js";
 
 const r2 = (x) => Math.round(x * 100) / 100, fr = (x) => String(r2(x)).replace(".", ",");
 const COL = { screw: "#3a3f47", dowel: "#d9b46a", glue: "#f2c94c", area: "#ff8a3d" };
-export const WOOD_TYPES = new Set(["wood_screw", "nail", "dowel", "finger_joint", "dado"]);
+export const WOOD_TYPES = new Set(["wood_screw", "nail", "dowel", "finger_joint", "dado", "mortise_tenon"]);
 
 /** The facts of a wood joint, in words. say(key, value) ; hw(kind) : its hardware. */
 export function woodFacts(type, p, oA, oB, say, hw) {
@@ -21,6 +21,8 @@ export function woodFacts(type, p, oA, oB, say, hw) {
     say("Pilot hole", "aucun dans un résineux ; ≈ 3/4 du Ø du clou dans un bois dur ou près d'un bout, pour ne pas fendre (d'usage)"); }
   else if (type === "dowel") { const d = hw("dowel"); say("Dowels", d ? `${d.qty} × ${d.name}` : `Ø ${fr(p.d)} × ${fr(p.length)}`); say("Holes", `Ø ${fr(p.d)}, ${fr(p.length / 2 + 1)} mm de profond de chaque côté`); say("Glue", glue); }
   else if (type === "finger_joint") { const { n, f } = fingers(p.w, p.fw); say("Fingers", `${n} doigts de ${fr(f)} mm sur ${fr(p.w)} mm — les deux du bord sur A`); say("Boards", `A ${fr(p.t)} mm · B ${fr(p.T)} mm`); say("Clearance", `${fr(p.clear || 0)} mm par doigt`); say("Glue", glue); }
+  else if (type === "mortise_tenon") { const tw = p.w - 2 * p.sh; say("Tenon", `${fr(tw)} × ${fr(p.t)} mm, ${fr(p.L)} mm de long — joues de ${fr((p.T - p.t) / 2)} mm, épaulements de ${fr(p.sh)} mm (proportions d'usage)`);
+    say("Mortise", `${fr(tw + (p.clear || 0))} × ${fr(p.t + (p.clear || 0))} mm, ${fr(p.L + 1)} mm de profond`); say("Glue", glue); }
   else if (type === "dado") { say("Kind", p.kind === "groove" ? "groove (le long du fil)" : p.kind === "rabbet" ? "rabbet (feuillure, au bord)" : "dado (en travers du fil)"); say("Groove", `${fr(p.length)} × ${fr(p.t + (p.clear || 0))} mm, ${fr(p.depth)} mm de profond`); say("Glue", glue); }
 }
 
@@ -32,6 +34,7 @@ export function woodSolids(def, out) {
   else if (def.type === "nail") { const nl = nailFor(def.grip, p.kind); for (const q of def.pts) cyl(along(q, -def.grip), along(q, nl.L - def.grip), nl.D / 2, COL.screw, nl.name); }
   else if (def.type === "dowel") for (const q of def.pts) cyl(along(q, -p.length / 2), along(q, p.length / 2), p.d / 2, COL.dowel, `tourillon Ø ${fr(p.d)} × ${fr(p.length)}`);
   else if (def.type === "finger_joint") loop(p.w, p.t, `${fingers(p.w, p.fw).n} doigts sur ${fr(p.w)} mm`);
+  else if (def.type === "mortise_tenon") loop(p.w - 2 * p.sh, p.t, `tenon ${fr(p.w - 2 * p.sh)} × ${fr(p.t)} × ${fr(p.L)}`);
   else loop(p.length, p.t + (p.clear || 0), `rainure ${fr(p.length)} × ${fr(p.t)}`);
 }
 
@@ -51,6 +54,9 @@ export function woodSection(def, h) {
     const { n } = fingers(p.w, p.fw), w = 150 / n;
     for (let i = 0; i < n; i++) it.push(R(40 + i * w, mid - 18, w, 36, i % 2 === 0 ? FA : FB));
     it.push(tag(mid - 22, "A"), TX(196, mid + 4, "B", { size: 9, weight: 700 })); note(mid + 30, `${n} fingers`); it.push(TX(8, H - 6, `box joint ${fr(p.w)} mm — A ${fr(p.t)} · B ${fr(p.T)}`, { size: 7.5 }));
+  } else if (def.type === "mortise_tenon") {
+    it.push(R(40, mid, 150, bot - mid, FB), R(cx - 30, 26, 60, mid - 26, FA), R(cx - 10, mid, 20, 30, FA), TX(cx + 34, 40, "A", { size: 9, weight: 700 }), tag(bot - 5, "B"));
+    note(mid + 14, `tenon ${fr(p.t)} × ${fr(p.L)} mm`); it.push(TX(8, H - 6, `mortise and tenon ${fr(p.w - 2 * p.sh)} × ${fr(p.t)}, glued`, { size: 7.5 }));
   } else {
     it.push(R(40, mid, 150, bot - mid, FB), R(cx - 10, mid, 20, 16, "#ffffff"), R(cx - 9, 26, 18, mid + 16 - 26, FA), TX(cx + 14, 40, "A", { size: 9, weight: 700 }), tag(bot - 5, "B"));
     note(mid + 14, `${p.kind || "dado"} ${fr(p.depth)} mm`); it.push(TX(8, H - 6, `${fr(p.length)} × ${fr(p.t + (p.clear || 0))} mm, glued`, { size: 7.5 }));

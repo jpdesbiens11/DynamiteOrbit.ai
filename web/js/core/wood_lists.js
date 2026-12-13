@@ -167,6 +167,6 @@ export function woodLists(o) {
   const made = o.parts.filter((x) => x.spec.process !== "purchased" && x.spec.family !== "purchased"), cut = cutList(made, o);
   const hw = hardwareToBuy(o.hw, o.parts.filter((x) => x.spec.process === "purchased" || x.spec.family === "purchased"), cut.copies);
   const fin = finishNeeds(made.filter((x) => finishLayers(x.spec).length).map((x) => ({ spec: x.spec, qty: x.qty * cut.copies, dims: partSize(x.spec, (o.bboxes || {})[x.spec.id]), area: (o.areas || {})[x.spec.id] || null })));
-  return { cut, shop: shoppingList(cut, hw, o.prices || {}, fin, o.hardwood || {}, o.formats || {}) };
+  return { cut, shop: shoppingList(cut, hw, o.prices || {}, fin, o.hardwood || {}, o.formats || {}), joints: o.joints || {} };
 }
 export { LUMBER_SOLD };

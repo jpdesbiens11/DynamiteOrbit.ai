@@ -13,8 +13,8 @@ export const COST_GROUPS = [
   { key: "hardware", label: "Quincaillerie", en: "Hardware", icon: "bolt", color: "#475569", of: (l) => l.kind === "hardware" },
 ];
 /** Shop minutes of usage (not read) : for a person used to the tools ; yours prevail. */
-export const SHOP_MINUTES = { setup: 30, piece: 6, laser: 2, edgeJoint: 15, fastener: 1, dowel: 2, finishM2Coat: 12 };
-export const COST_BASIS = "Le coût des matières vient de la liste d'achat : les quantités vendues (longueurs, feuilles, pieds-planche, contenants, paquets) au prix que vous tapez — un paquet entamé compte entier. Le temps d'atelier est estimé d'usage (préparer 30 min, 6 min par pièce sciée et poncée, 2 min au laser, 15 min par joint de panneau collé, 1 min par vis ou clou, 12 min par m² et par couche de finition), pour une personne qui a l'habitude : le vôtre fait foi. Le séchage n'est pas compté. Aucun prix de magasin : un prix est celui que vous tapez.";
+export const SHOP_MINUTES = { setup: 30, piece: 6, laser: 2, edgeJoint: 15, fastener: 1, dowel: 2, mortiseTenon: 30, finishM2Coat: 12 };
+export const COST_BASIS = "Le coût des matières vient de la liste d'achat : les quantités vendues (longueurs, feuilles, pieds-planche, contenants, paquets) au prix que vous tapez — un paquet entamé compte entier. Le temps d'atelier est estimé d'usage (préparer 30 min, 6 min par pièce sciée et poncée, 2 min au laser, 15 min par joint de panneau collé, 1 min par vis ou clou, 30 min par tenon et mortaise taillés à la main, 12 min par m² et par couche de finition), pour une personne qui a l'habitude : le vôtre fait foi. Le séchage n'est pas compté. Aucun prix de magasin : un prix est celui que vous tapez.";
 
 /** The state of a price : typed (a person's), example (« à confirmer » : an AI or a page not confirmed), none. */
 export function priceState(key, prices = {}, notes = {}) {
@@ -34,6 +34,8 @@ export function shopTime(L, M = SHOP_MINUTES) {
   if (joints) rows.push([`${joints} joint${joints > 1 ? "s" : ""} de panneau collé`, joints * M.edgeJoint]);
   if (fasteners) rows.push([`${fasteners} vis ou clous`, fasteners * M.fastener]);
   if (dowels) rows.push([`${dowels} tourillon${dowels > 1 ? "s" : ""}`, dowels * M.dowel]);
+  const mt = ((L.joints || {}).mortise_tenon || 0) * n;
+  if (mt) rows.push([`${mt} tenon${mt > 1 ? "s" : ""} et mortaise${mt > 1 ? "s" : ""} taillé${mt > 1 ? "s" : ""}`, mt * M.mortiseTenon]);
   if (coats) rows.push([`${String(r2(coats)).replace(".", ",")} m² × couches de finition`, coats * M.finishM2Coat]);
   const work = rows.reduce((m, [, v]) => m + v, 0), minutes = Math.round(M.setup + work);
   rows.unshift(["Préparer (une fois pour la commande)", M.setup]);

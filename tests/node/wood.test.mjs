@@ -62,7 +62,7 @@ const BUILT = { bbox: [0, 0, 0, 400, 250, 19], facts: { holes: [{ d: 4, at: [5, 
 const ids = (r) => r.findings.map((f) => f.id);
 
 test("the DFx of woodworking : grain, movement, router corner, screw distances, end grain, sold thickness", () => {
-  assert.ok(RULEBOOK.some((b) => b.process === "woodworking" && b.rules.length === 8));
+  assert.ok(RULEBOOK.some((b) => b.process === "woodworking" && b.rules.length === 9));
   const none = checkPart(OAK, BUILT); assert.ok(ids(none).includes("WD-01")); const f1 = none.findings.find((f) => f.id === "WD-01"); assert.equal(f1.fix.patch[0].value, "x", "the grain along the long side");
   const x = checkPart({ ...OAK, grain: "x" }, BUILT), wd3 = x.findings.find((f) => f.id === "WD-03");
   assert.equal(wd3.value, 3.04); assert.equal(wd3.severity, "info", "nothing holds it across its grain : it can move (v0.388.0)"); assert.match(wd3.message, /Éq\. 13–3/);

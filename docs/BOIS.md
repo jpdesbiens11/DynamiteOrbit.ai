@@ -378,6 +378,25 @@ horaire reste celui de la personne, la réponse appliquée entre au journal (`wo
   comme la patère, un Coincident sur la face, leurs vis ensuite ; la creusure et le trait de scie ne sont pas dessinés. L'équerre de table et
   la vis à double filet entrent en biais dans l'angle : elles sont dans `NOT_TOUCHED` (à poser à la main, « Mate »).
 
+## 14. Le tenon et la mortaise (v0.396.0)
+
+Le coin d'une table ou d'un cadre de bois franc : le **tenon** au bout d'une traverse entre dans une **mortaise** du pied, collé — l'interface
+`mortise_tenon` de `cad/interfaces_wood.js` (« Tenon et mortaise » dans la fiche Bois d'une pièce).
+
+- **A, la pièce mortaisée** : une poche de (w − 2 sh + jeu) × (t + jeu), profonde de L + 1 mm (la colle a où aller), centrée sur `offset`.
+- **B, la pièce à tenon** : ses deux joues enlevées sur la longueur L, et un épaulement de `sh` de chaque côté ; son repère entre de L dans
+  sa traverse (`shift`) : les épaulements s'appuient contre la face du pied. Collé (la colle sur les joues et les chants du tenon).
+- **Les proportions sont d'usage, non lues** (`tenonFor`) : le tenon d'environ un tiers de l'épaisseur de la traverse (au moins 6 mm), long
+  de 25 mm ou de 60 % du côté du pied (au plus 30), des épaulements d'environ 15 % de la largeur (au plus 12 mm).
+- **WD-09** (`analysis/dfx_rules_wood.js`) : une paroi de mortaise de moins de **6 mm** (`MORTISE_WALL`, d'usage) jusqu'à la face du pied,
+  ou un fond de moins de 3 mm, avertit ; **deux mortaises qui se rencontrent dans un pied** (les deux traverses d'un coin) avertissent, ou
+  sont dites en information quand les deux tenons portent `mitre: true` (leurs bouts coupés en onglet se partagent la place).
+- **Ce qui suit** : la notice (« Emmancher le tenon dans la mortaise », collé ; mortaiseuse ou ciseau à bois, scie à tenon, serre-joints —
+  `NOTICE_JOINTS`), DFA-09 (un tenon guide pour deux), WD-03 (un tenon collé tient la traverse raide sur sa largeur), la fiche du joint et
+  sa coupe, et **le temps d'atelier du Coût** : 30 min par tenon et mortaise taillés à la main, par exemplaire (d'usage ; `jointCounts` de
+  `core/assembly_notice.js` compte les joints de l'assemblage). Un STEP ne le propose pas (`WOOD_JOINT_FACTS`).
+- **Ce qui n'est pas fait** : la cheville qui traverse (drawbore), le tenon traversant et coincé, la résistance du joint (aucune source lue).
+
 ## À venir
 
 5. Le patron 1:1 en mosaïque.
