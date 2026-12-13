@@ -20,6 +20,7 @@ import { lcaReport, num, howWord } from "../core/lca_doc.js";
 import { cite } from "../core/lca_refs.js";
 import { drawAnalysis, drawFindings, tagChips } from "./dfe_view.js";
 import { exportButtons, aiButtons, openDfeAi } from "./dfe_out.js";
+import { buyPanel } from "./dfe_buy.js";
 
 import { WOOD_ROUTE_WORDS } from "../core/lca_wood.js";
 const WORDS = { ...WOOD_ROUTE_WORDS, asia: "Asie de l'Est", world: "Mix mondial", ca: "Canada", qc: "Québec (Hydro-Québec)", silicone: "Silicone gel", epoxy: "Epoxy glob-top", pu: "Polyurethane", none: "Aucun", hydro: "Hydrometallurgy", pyro: "Pyrometallurgy" };
@@ -89,6 +90,7 @@ function render(main, args) {
     const body = el("div", { class: "side-scroll" }); right.append(body);
     if (R) body.append(el("div", { class: "side-section", "data-fold-note": "Word · PDF · PowerPoint" }, el("h3", null, "Les documents"), exportButtons(() => st.R)));
     body.append(el("div", { class: "side-section", "data-fold-note": R && R.study.ai ? "réponse appliquée" : "paquet, réponse" }, el("h3", null, "Avec l'IA"), aiButtons(() => st.R)));
+    if (R) body.append(el("div", { class: "side-section", "data-fold-note": R.mob && R.mob.rows.length > 1 ? `${R.mob.rows.length - 1} produit${R.mob.rows.length > 2 ? "s" : ""}` : "à ajouter" }, el("h3", null, "Faire ou acheter"), buyPanel(p, R.inv.kg, commit)));
     const l = R && st.sel ? R.inv.lines.find((x) => x.key === st.sel) : null;
     body.append(el("div", { class: "side-section", "data-fold-note": l ? l.key : "aucune" }, el("h3", null, "La ligne choisie"), l ? lineCard(R, l) : el("p", { class: "muted small" }, "Un clic sur une ligne de l'analyse l'ouvre ici : sa quantité, son facteur, sa source, pourquoi elle porte ses tags.")));
     const s = R ? R.study : studyOf(p), who = el("input", { type: "text", placeholder: "Votre nom", value: (s.validated && s.validated.by) || "", "data-dfe-by": "", "aria-label": "Nom de la personne qui valide" });

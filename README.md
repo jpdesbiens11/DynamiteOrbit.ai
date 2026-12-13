@@ -9,6 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
+> Trois cent quatre-vingt-huitième itération (v0.388.0 : la DFE compare le produit fait à ce qu’on achèterait à sa place — un meuble en kit du commerce, du bois massif venu de loin, ou l’empreinte publiée d’un produit — avec les mêmes facteurs et les mêmes étapes ; la durée de vie en rapport ; le module D et le carbone biogénique à part).
 > Trois cent quatre-vingt-septième itération (v0.387.0 : l'écran Coût, dans la tuile DFx — Design for Cost : le coût des matières lu de la liste d'achat, chaque prix tapé, à confirmer ou absent, le temps d'atelier d'usage au taux tapé, « Acheter plutôt » contre un produit du commerce ; en Bricoleur, « ça coûte ? »). Voir [docs/BOIS.md](docs/BOIS.md) § 12.
 > Trois cent quatre-vingt-sixième itération (v0.386.0 : la DFE compte la finition d’une pièce de bois — peinture et son apprêt, teinture, vernis, huile — de la surface lue aux litres puis aux kg ; facteurs d’exemple, aucune EPD moyenne de finition lue).
 > Trois cent quatre-vingt-cinquième itération (v0.385.0 : la DFE lit le bois — facteurs des EPD de l’industrie nord-américaine et de l’inventaire du bois franc, fin de vie au choix, carbone biogénique déclaré à part, jamais soustrait du total).

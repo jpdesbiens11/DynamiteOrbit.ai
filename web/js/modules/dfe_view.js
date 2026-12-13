@@ -10,6 +10,7 @@ import { STAGES, TAGS, LIGHTS } from "../core/lca.js";
 import { figureOf, synthHeadOf, num, pct, howWord, HORIZON, shortOf, unitIn, bioHead, bioRows } from "../core/lca_doc.js";
 import { STAGE_ICON, spriteOf } from "../core/lca_icons.js";
 import { cite } from "../core/lca_refs.js";
+import { buySection } from "./dfe_buy.js";
 
 /** The tags of a line : their pictograms (eco : the leaf ; waste : the bin ; toxic : the biohazard). */
 export function tagChips(tags) {
@@ -59,10 +60,11 @@ export function drawAnalysis(page, R, o = {}) {
             el("td", null, share === null ? "" : el("span", null, light(share >= 0.2 ? "red" : share >= 0.05 ? "orange" : "green"), ` ${pct(share)}`)), el("td", null, citeBtn(R, l.src, page), el("small", { class: "muted" }, ` ${howWord(l.how)}`))); }))))));
   });
   if (R.inv.notes.length) page.append(el("ul", { class: "muted small" }, R.inv.notes.map((n) => el("li", null, n))));
-  page.append(el("section", { class: "card dfe-sec", "data-dfe-sec": "alternatives" }, el("h2", null, `${STAGES.length + 2}. Alternatives`), el("p", { class: "muted small" }, "Une chose changée à la fois, sur le même produit, recalculée ; disponible maintenant ou dans 2 à 3 ans."),
+  page.append(buySection(R, STAGES.length + 2));
+  page.append(el("section", { class: "card dfe-sec", "data-dfe-sec": "alternatives" }, el("h2", null, `${STAGES.length + 3}. Alternatives`), el("p", { class: "muted small" }, "Une chose changée à la fois, sur le même produit, recalculée ; disponible maintenant ou dans 2 à 3 ans."),
     el("div", { class: "table-wrap" }, el("table", { class: "data" }, el("thead", null, el("tr", null, ["Alternative", "Horizon", "Total", "Écart", "Écart en D", "Ce qu'elle change"].map((h) => el("th", null, h)))),
       el("tbody", null, R.alts.map((a) => el("tr", { "data-alt": a.id }, el("td", null, el("b", null, a.title)), el("td", null, badge(HORIZON[a.horizon], a.horizon === "now" ? "ok" : "info")), el("td", null, num(a.total)), el("td", { class: a.delta < -0.005 ? "dfe-better" : a.delta > 0.005 ? "dfe-worse" : "" }, `${a.delta > 0 ? "+" : ""}${num(a.delta)} (${pct(a.share)})`), el("td", null, num(a.dCredits)), el("td", { class: "small" }, a.says))))))));
-  page.append(el("section", { class: "card dfe-sec", "data-dfe-sec": "references" }, el("h2", null, `${STAGES.length + 3}. Références`), el("p", { class: "muted small" }, "Citées [n] dans les tableaux et les sections. La lecture dit comment chaque source a été vue : « page lue » n'est pas « lu »."),
+  page.append(el("section", { class: "card dfe-sec", "data-dfe-sec": "references" }, el("h2", null, `${STAGES.length + 4}. Références`), el("p", { class: "muted small" }, "Citées [n] dans les tableaux et les sections. La lecture dit comment chaque source a été vue : « page lue » n'est pas « lu »."),
     el("ol", { class: "dfe-refs" }, R.refs.map((r) => el("li", { "data-ref": String(r.n) }, el("b", null, r.title), ` — ${r.publisher || ""}${r.year ? `, ${r.year}` : ""}. `, r.url ? el("a", { href: r.url, target: "_blank", rel: "noopener noreferrer" }, r.url) : null, " ", badge(howWord(r.how), r.how === "read" ? "ok" : r.how === "page" ? "info" : "neutral"), el("div", { class: "muted small" }, r.uses || ""))))));
 }
 /** Key findings & hotspots : what one remembers. */

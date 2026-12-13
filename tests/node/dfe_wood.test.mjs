@@ -86,3 +86,37 @@ test("DFE · finish : spec.woodFinish counted — area × coats ÷ coverage + wa
   const none = shelf(); assert.ok(!lcaInventory(none.project, { masses: none.masses }).lines.some((l) => /finish/.test(l.key)), "no finish, no line");
   const m = massOfBuilt({ material: "WOOD-MAPLE-S", process: "woodworking" }, { mass: 100, bbox: [0, 0, 0, 10, 20, 30], bodies: [{ area: 2200 }] }); assert.deepEqual([m.area, m.dims], [2200, [10, 20, 30]], "the kernel gives the area and the envelope");
 });
+
+import { BUY_KINDS, addBuy, setBuy, dropBuy, buyLines, makeOrBuy, buyGuide } from "../../web/js/core/lca_buy.js";
+import { readLcaAnswer, lcaPlan, applyLcaAnswer, lcaPrompt as briefOf, ANSWER_EXAMPLE } from "../../web/js/core/lca_ai.js";
+import { readFileSync } from "node:fs";
+import { validate } from "../../web/js/core/lca.js";
+
+test("DFE · make or buy : a flat-pack kit, solid wood from far away, a published footprint — the same factors and stages, D and biogenic apart", () => {
+  const { project, masses } = shelf(), inv = lcaInventory(project, { masses });
+  assert.equal(makeOrBuy(project, inv).rows.length, 1, "the product made alone"); assert.match(buyGuide(project)[0].text, /ajoutez un meuble acheté/);
+  const kit = addBuy(project, "kit", inv.kg), far = addBuy(project, "imported", inv.kg), pub = addBuy(project, "published", inv.kg);
+  assert.deepEqual([kit.id, far.id, pub.id], ["BUY-1", "BUY-2", "BUY-3"]); assert.ok(kit.materials.every((m) => m.sure === false), "masses of usage until entered");
+  const L = buyLines(kit, studyOf(project).settings); assert.ok(L.lines.some((l) => l.key === "BUY-1:A1:PARTICLEBOARD" && l.src === "cpa-particleboard" && l.bio < 0)); assert.ok(L.lines.some((l) => l.key === "BUY-1:A2:sea") && L.lines.some((l) => l.stage === "D"));
+  setBuy(project, pub.id, { published: { kgco2e: 60, src: "Fiche fictive, 2026", how: "typed", sure: true } });
+  setBuy(project, kit.id, { life: 0.5, materials: kit.materials.map((m) => ({ ...m, sure: true })) });
+  const M = makeOrBuy(project, inv); assert.deepEqual(M.rows.map((r) => r.id), ["made", "BUY-1", "BUY-2", "BUY-3"]);
+  const k = M.rows[1]; assert.ok(Math.abs(k.perService - k.total * 0.5) < 1e-9, "the lifetime as a ratio the person enters"); assert.equal(M.rows[3].total, 60);
+  assert.ok(M.notCovered.some((t) => /utilisation/.test(t)) && M.notCovered.some((t) => /durée de vie/.test(t)));
+  const R = lcaReport(project, { inv, masses }); assert.equal(R.mob.rows.length, 4); assert.match(JSON.stringify(lcaDocModel({ name: "x" }, R).blocks), /Faire ou acheter/); assert.ok(lcaSlides({ name: "x" }, R).some((s) => s.title === "Faire ou acheter"));
+  setBuy(project, far.id, { on: false }); assert.equal(makeOrBuy(project, inv).rows.length, 3, "Off : kept, counts for nothing");
+  dropBuy(project, pub.id); assert.equal(studyOf(project).buy.length, 2);
+  for (const K of Object.values(BUY_KINDS)) assert.doesNotMatch(K.fr, /[A-Z]{4,}/, "no brand in the kinds");
+});
+
+test("DFE · make or buy : through the round trip lca@1 — read, previewed, applied « to confirm » ; a person confirms ; kept in the .dwiz study", () => {
+  const { project, masses } = shelf(), inv = lcaInventory(project, { masses });
+  assert.match(briefOf(project, { inv, tot: lcaTotals(inv) }), /Faire ou acheter/); assert.ok(ANSWER_EXAMPLE.buy.length);
+  const read = readLcaAnswer(JSON.stringify({ format: "dynamiteorbit/lca@1", lines: [], buy: [{ id: "BUY-9", kind: "kit", materials: [{ mat: "PARTICLEBOARD", kg: 10 }, { mat: "NOT-A-MAT", kg: 1 }], sea: 9000 }, { kind: "nonsense" }] }));
+  assert.ok(read.ok); assert.equal(read.answer.buy.length, 1); assert.equal(read.answer.buy[0].materials.length, 1); assert.ok(read.problems.some((p) => /illisible/.test(p)));
+  const plan = lcaPlan(inv, read.answer); assert.equal(plan.buy, 1);
+  applyLcaAnswer(project, read.answer, plan); const b = studyOf(project).buy[0]; assert.equal(b.by, "ai"); assert.equal(b.materials[0].sure, false);
+  assert.ok(buyGuide(project).some((g) => /IA/.test(g.text)));
+  validate(project, "Une personne"); assert.equal(studyOf(project).buy[0].materials[0].sure, true); assert.notEqual(studyOf(project).buy[0].by, "ai");
+  assert.match(readFileSync(new URL("../../web/js/core/exchange_kinds.js", import.meta.url), "utf8"), /lca: \{ cls: "source"/, "the study (and its buy) travels as the « lca » source key");
+});

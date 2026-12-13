@@ -11,6 +11,7 @@ import { lcaFindings, lcaRecommendations, lcaAlternatives } from "./lca_findings
 import { refList, cite } from "./lca_refs.js";
 import { METHOD_HOW } from "./methods.js";
 import { figureOf } from "./lca_figures.js";
+import { makeOrBuy } from "./lca_buy.js";
 
 export const num = (v, d) => (Number.isFinite(v) ? round(v, d ?? (Math.abs(v) < 1 ? 3 : Math.abs(v) < 100 ? 2 : 1)).toLocaleString("fr-CA") : "—");
 export const pct = (v) => (Number.isFinite(v) ? `${num(v * 100, 1)} %` : "—");
@@ -24,8 +25,9 @@ export const howWord = (h) => (METHOD_HOW[h] ? METHOD_HOW[h].label : h || "—")
 export function lcaReport(project, o) {
   const study = o.study || studyOf(project), inv = o.inv, tot = lcaTotals(inv), alts = o.alts || lcaAlternatives(project, { masses: o.masses, study, inv });
   const synth = lcaSynthesis(inv, tot), findings = lcaFindings(project, inv, tot, alts), recos = lcaRecommendations(inv, alts);
-  const order = [...synth.flatMap((s) => s.srcs), ...inv.lines.map((l) => l.src), ...inv.lines.flatMap((l) => l.also || [])], refs = refList(order, study.references);
-  return { inv, tot, synth, findings, recos, alts, refs, study, ai: { findings: study.findings || [], recos: study.recommendations || [] } };
+  const mob = makeOrBuy(project, inv, tot);
+  const order = [...synth.flatMap((s) => s.srcs), ...inv.lines.map((l) => l.src), ...inv.lines.flatMap((l) => l.also || []), ...mob.rows.flatMap((r) => (r.lines || []).map((l) => l.src))], refs = refList(order, study.references);
+  return { inv, tot, synth, findings, recos, alts, refs, study, mob, ai: { findings: study.findings || [], recos: study.recommendations || [] } };
 }
 
 /* the figures are drawn once (core/lca_figures.js) : the same on the screen, in the PDF (vectors), in Word and in PowerPoint (images) */
@@ -46,6 +48,9 @@ export const bioRows = (R) => (!R.tot.bio || !R.tot.bio.any ? [] : [
   ["A1 — matières", num(R.tot.bio.byStage.A1), "Le CO2 que le bois a pris à l'air en poussant, stocké dans les pièces (négatif)"],
   ["C1–C4 — fin de vie", num(R.tot.bio.byStage.C), "Ce que l'enfouissement ou l'incinération rend à l'air ; un réemploi le garde stocké hors du système"],
   ["Net A1 à C4", num(R.tot.bio.total), "Montré à part, jamais soustrait du total fossile"]]);
+/** « Faire ou acheter » : one row per product. */
+export const mobHead = ["Produit", "A1 à C4 (kg CO2e)", "Durée (× le fait)", "Par service rendu", "Module D", "Biogénique", "À confirmer"];
+export const mobRows = (R) => (R.mob && R.mob.rows.length > 1 ? R.mob.rows.map((r) => [`${r.made ? "★ " : ""}${r.name}`, num(r.total), r.made ? "—" : num(r.life), num(r.perService), num(r.credits), num(r.bio), String(r.unsure)]) : []);
 export const lineHead = ["Ligne", "Terme du métier", "Quantité", "Facteur", "kg CO2e", "Tags", "Source (lecture)"];
 export const lineRow = (R, l) => [`${l.item}${l.sure === false ? " (exemple à confirmer)" : ""}${l.changed ? ` (changée : ${l.changed === "ai" ? "IA" : "personne"})` : ""}`, l.term || "", `${num(l.qty)} ${l.unit}`, `${num(l.factor)} ${l.fu}`, num(l.kg), tagWords(l.tags) || "—", `${cite(R.refs, l.src)} ${howWord(l.how)}`];
 
@@ -83,6 +88,11 @@ export function lcaDocModel(project, R, o = {}) {
     h2(`${st.code} — ${st.label} : ${num(R.tot.byStage[st.id])} kg CO2e`); B.push(figureOf(`stage:${st.id}`, R)); p(st.fr, "muted");
     B.push({ type: "table", head: lineHead, rows: ls.map((l) => lineRow(R, l)), widths: [30, 18, 11, 13, 8, 9, 11] }); }
   if (R.inv.notes.length) list(R.inv.notes);
+  if (mobRows(R).length) { h1("6. Faire ou acheter");
+    B.push(figureOf("makebuy", R));
+    p(`Le produit fait, à côté de ce qu'on achèterait à sa place : les mêmes facteurs et les mêmes étapes. ${R.mob.best ? `Le plus bas par service rendu : ${R.mob.best.name} (${num(R.mob.best.perService)} kg CO2e).` : ""}`);
+    B.push({ type: "table", head: mobHead, rows: mobRows(R), widths: [32, 12, 10, 12, 10, 12, 12], caption: "Tableau 4 bis — Faire ou acheter, kg CO2e (GWP100) ; module D et carbone biogénique à part." });
+    list(R.mob.notCovered.map((t) => `Pas couvert : ${t}`)); }
   h1("6. Alternatives");
   B.push({ type: "table", head: ["Alternative", "Horizon", "Total (kg CO2e)", "Écart", "Écart en D", "Ce qu'elle change"], rows: R.alts.map((a) => [a.title, HORIZON[a.horizon], num(a.total), `${num(a.delta)} (${pct(a.share)})`, num(a.dCredits), a.says]), widths: [26, 11, 11, 13, 9, 30], caption: "Tableau 4 — Une chose changée à la fois, sur le même produit." });
   h1("7. Qualité des données et validation");
@@ -106,6 +116,7 @@ export function lcaSlides(project, R, images = {}) {
     s("Key findings", "Ce qu'on retient", R.findings.slice(0, 7).map((f) => `${f.title}${f.tags.length ? ` [${tagWords(f.tags)}]` : ""}`), images.tags),
     s("Recommandations — maintenant", "Disponibles sur le marché", now.slice(0, 7).map((r) => `${r.title}${r.kg ? ` — ${num(r.kg)} kg CO2e de moins ${U.per}` : ""}${r.by === "ai" ? " (IA, à valider)" : ""}`), images.altNow),
     s("Recommandations — dans 2 à 3 ans", "Annoncées, à suivre", later.slice(0, 7).map((r) => `${r.title}${r.kg ? ` — ${num(r.kg)} kg CO2e de moins ${U.per}` : ""}${r.by === "ai" ? " (IA, à valider)" : ""}`), images.altLater),
+    ...(mobRows(R).length ? [s("Faire ou acheter", "Le produit fait et ce qu'on achèterait à sa place", R.mob.rows.map((r) => `${r.made ? "★ " : ""}${r.name} : ${num(r.perService)} kg CO2e${r.life !== 1 ? ` (durée × ${num(r.life)})` : ""}`), images.makebuy)] : []),
     s("Méthode et limites", "Ce que l'analyse couvre et ne couvre pas", [`Phase d'utilisation exclue ; ${U.one} comme unité fonctionnelle`, `${R.tot.unsure} valeurs d'exemple à confirmer : distances, énergies${U.battery ? ", wirebonds et encapsulant supposés" : " et quantités supposées"}`, "Facteurs publics typiques : l'EPD du fournisseur les remplace", "Module D déclaré à part, jamais soustrait du total"], images.cycle),
     s("Références", "Citées dans l'analyse", R.refs.slice(0, 10).map((r) => `[${r.n}] ${r.title.split(" — ")[0]} — ${r.publisher || ""} (${howWord(r.how)})`)),
   ];

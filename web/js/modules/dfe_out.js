@@ -45,7 +45,7 @@ async function word(R) {
 function pdf(R) { download(`${base()}.pdf`, pdfDoc(model(R)), "application/pdf"); toast("Rapport DFE : PDF écrit.", "success", 3500); }
 async function deck(R) {
   const p = store.project, d = (p && p.drawing) || {}, img = async (k, o) => { const x = await pngOf(figureOf(k, R, o)); return { bytes: x.png, type: "png", w: x.pngSize[0], h: x.pngSize[1] }; };
-  const slides = lcaSlides(p, R, { cycle: await img("cycle"), stages: await img("stages"), hotspots: await img("hotspots"), tags: await img("tags"), altNow: await img("alternatives", { horizon: "now" }), altLater: await img("alternatives", { horizon: "2-3y" }) });
+  const slides = lcaSlides(p, R, { cycle: await img("cycle"), stages: await img("stages"), hotspots: await img("hotspots"), tags: await img("tags"), altNow: await img("alternatives", { horizon: "now" }), altLater: await img("alternatives", { horizon: "2-3y" }), makebuy: R.mob && R.mob.rows.length > 1 ? await img("makebuy") : undefined });
   download(`${base()}.pptx`, new Blob([pptx({ title: `Analyse du cycle de vie — ${p.name || p.id}`, slides, confidential: confidentialNote(d.organisation, d.confidentiality) })], { type: PPTX }), PPTX);
   toast(`Présentation DFE : ${slides.length} diapositives — l'analyse, les hotspots, les findings, les recommandations.`, "success", 5000);
 }
@@ -92,7 +92,7 @@ export function openDfeImport(getR) {
     box.replaceChildren(); read = readLcaAnswer(area.value); plan = null; if (!area.value.trim()) return;
     if (!read.ok) { box.append(el("p", { class: "bad" }, read.problems.join(" "))); return; }
     plan = lcaPlan(getR().inv, read.answer); keep.clear();
-    box.append(...read.problems.map((t) => el("p", { class: "small warn" }, t)), el("p", { class: "small" }, `${plan.counts.modify} ligne(s) modifiée(s), ${plan.counts.add} ajoutée(s), ${plan.counts.unknown} inconnue(s) — écartée(s), ${plan.counts.same} sans changement ; ${plan.findings} finding(s), ${plan.recommendations} recommandation(s). Écart sur le total : ${num(plan.delta)} kg CO2e.`),
+    box.append(...read.problems.map((t) => el("p", { class: "small warn" }, t)), el("p", { class: "small" }, `${plan.counts.modify} ligne(s) modifiée(s), ${plan.counts.add} ajoutée(s), ${plan.counts.unknown} inconnue(s) — écartée(s), ${plan.counts.same} sans changement ; ${plan.findings} finding(s), ${plan.recommendations} recommandation(s). Écart sur le total : ${num(plan.delta)} kg CO2e.`), ...(plan.buy ? [el("div", { class: "dfe-row", "data-plan": "buy" }, onOff(true, (on) => keep.set("buy", on), "Faire ou acheter"), el("span", { class: "small" }, `« Faire ou acheter » : ${plan.buy} produit(s) acheté(s) proposé(s), à confirmer par une personne.`))] : []),
       el("div", { class: "table-wrap" }, el("table", { class: "data" }, el("thead", null, el("tr", null, ["", "Ligne", "Avant", "Après", "Source rendue"].map((h) => el("th", null, h)))),
         el("tbody", null, plan.rows.map((r) => { const can = r.action === "modify" || r.action === "add"; if (can) keep.set(r.key, true);
           return el("tr", { "data-plan": r.key, class: can ? "" : "muted" }, el("td", null, can ? onOff(true, (on, ev) => { keep.set(r.key, on); ev.currentTarget.classList.toggle("on", on); ev.currentTarget.setAttribute("aria-checked", on ? "true" : "false"); }, r.key) : badge(r.action === "same" ? "inchangée" : "inconnue", "neutral")),

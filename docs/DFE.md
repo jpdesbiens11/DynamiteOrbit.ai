@@ -91,6 +91,26 @@ du bois (`cls: "wood"`, `cad/wood.js`) passe par `core/lca_wood.js` :
   acheté. Aucun classement CLP lu : aucun tag toxic. Le film suit le bois en fin de vie, sans ligne à part.
 - Le formaldéhyde des résines des panneaux : son classement CLP n'a pas été relu ici, aucun tag toxic.
 
+## 3 ter. Faire ou acheter (v0.388.0)
+
+À côté du produit fait, la personne ajoute (marge de droite, groupe « Faire ou acheter ») ce qu'on achèterait à sa place —
+`project.lca[0].buy`, `core/lca_buy.js`, écran `modules/dfe_buy.js` :
+
+- un **genre de produit**, jamais une marque ni un magasin : « meuble en kit du commerce » (panneau de particules plaqué, pattes en acier ou en
+  bois), « meuble en bois massif venu de loin » ; ses **masses par matière** (panneau de particules, MDF, contreplaqué, résineux, bois franc,
+  acier, plastique) — d'usage, tirées de la masse du produit fait, en pointillé jusqu'à ce que la personne les entre d'après la fiche du
+  produit ; son **transport** par mer et par route (distances et facteurs d'exemple) ; son **emballage** (carton, facteur d'exemple) ; sa
+  fabrication à l'usine de meubles (énergie d'exemple, au mix mondial) ;
+- ou **l'empreinte publiée** d'un produit précis : un nombre, sa source et sa lecture, entrés par la personne.
+
+Les **mêmes facteurs** (`core/lca_wood.js`, `lca_data.js`), les **mêmes étapes**, le même scénario de fin de vie du bois : la comparaison est
+de même à même ; le module D et le carbone biogénique restent à part. La **durée de vie** est un rapport que la personne entre (« le meuble
+fait dure n fois celui-ci », d'office 1) : la colonne « par service rendu » multiplie l'empreinte du produit acheté par ce rapport. **Pas
+couvert, et dit** : la phase d'utilisation, le déplacement au magasin et la livraison, les masses d'usage d'un produit acheté. Une figure côte
+à côte (une barre par produit, ses étapes) ; une section du rapport Word / PDF et une diapositive ; au guide (les masses à entrer, ce qu'une
+IA a apporté) ; dans l'aller-retour `dynamiteorbit/lca@1` (champ `buy`, lu, montré, appliqué « à confirmer » : une réponse d'IA ne confirme
+jamais ; « Valider l'analyse » le confirme). L'étude voyage sous la clé `lca` du paquet d'échange : aucune nouvelle clé de projet.
+
 ## 4. Ce que la personne et l'IA changent
 
 L'analyse se **recalcule** à chaque changement du produit. Le projet ne garde que l'**étude** (`project.lca[0]`) : les réglages, ce

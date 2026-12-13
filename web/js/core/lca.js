@@ -77,7 +77,7 @@ export const capFirst = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 /** The study of the project, read with its defaults. → { id, settings, lines (changes by key), extra, findings, recommendations, references, validated, ai } */
 export function studyOf(project) {
   const s = (project && Array.isArray(project.lca) && project.lca[0]) || {};
-  return { id: s.id || "LCA-1", name: s.name || "Analyse du cycle de vie", settings: { ...DEFAULTS, ...(s.settings || {}) }, lines: s.lines || {}, extra: s.extra || [], findings: s.findings || [], recommendations: s.recommendations || [], references: s.references || [], validated: s.validated || null, ai: s.ai || null };
+  return { id: s.id || "LCA-1", name: s.name || "Analyse du cycle de vie", settings: { ...DEFAULTS, ...(s.settings || {}) }, lines: s.lines || {}, extra: s.extra || [], findings: s.findings || [], recommendations: s.recommendations || [], references: s.references || [], validated: s.validated || null, ai: s.ai || null, buy: s.buy || [] };
 }
 /** The study, made in the project if it is not there — to be called inside one step of the store. */
 export function ensureStudy(project) {
@@ -94,6 +94,7 @@ export function validate(project, by, keys = null, when = new Date().toISOString
   const s = ensureStudy(project);
   for (const [k, v] of Object.entries(s.lines)) if (!keys || keys.includes(k)) s.lines[k] = { ...v, sure: true };
   for (const x of s.extra) if (!keys || keys.includes(x.key)) x.sure = true;
+  for (const b of s.buy || []) if (!keys || keys.includes(b.id)) { for (const m of b.materials || []) m.sure = true; if (b.published) b.published.sure = true; if (b.by === "ai") b.by = "person"; }
   s.validated = { by: String(by || "").trim(), when, keys: keys ? keys.length : "all" };
   return s;
 }

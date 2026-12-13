@@ -6,6 +6,7 @@
 
 import { lcaInventory, lcaTotals, studyOf, round, TAGS, unitOf, capFirst } from "./lca.js";
 import { RECYCLED } from "./lca_data.js";
+import { buyGuide } from "./lca_buy.js";
 
 const fr = (v, d = 2) => round(v, d).toLocaleString("fr-CA"), kg = (v) => `${round(v, Math.abs(v) < 10 ? 2 : 1).toLocaleString("fr-CA")} kg CO2e`, pct = (v) => `${Math.round(v * 100)} %`;
 /** The alternatives : each changes ONE thing, on the same product. horizon : "now" (on the market today) or "2-3y" (announced, coming in 2 to 3 years). */
@@ -72,6 +73,7 @@ export function lcaGuide(project, inv, study = studyOf(project)) {
   const ai = inv.lines.filter((l) => l.changed === "ai" && l.sure === false); if (ai.length) out.push({ level: "warn", text: `${ai.length} ligne${ai.length > 1 ? "s" : ""} changée${ai.length > 1 ? "s" : ""} par une IA, pas encore validée${ai.length > 1 ? "s" : ""} par une personne.` });
   if (!study.validated) out.push({ level: "tip", text: "Une personne valide l'analyse : son nom et la date vont sur le rapport." });
   for (const n of inv.notes) out.push({ level: "tip", text: n });
+  out.push(...buyGuide(project));
   return out;
 }
 export { TAGS };

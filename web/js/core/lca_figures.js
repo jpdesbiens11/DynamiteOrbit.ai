@@ -99,11 +99,25 @@ export function drawBanner(sheet, x, y, w, h, R, id) {
   tagRow(sheet, ls, x + w - 30, y + h / 2, 3.4);
 }
 
+/** « Faire ou acheter » : one stacked bar per product (the stages A1 to C4, their colours), its total ; D and the biogenic carbon written apart. */
+export function drawMakeBuy(sheet, x, y, w, h, R) {
+  const rows = (R.mob && R.mob.rows) || [], lab = 54, bar = w - lab - 48, rh = (h - 12) / Math.max(1, rows.length), max = Math.max(1e-9, ...rows.map((r) => r.perService));
+  T(sheet, x, y + 2.5, `Faire ou acheter — kg CO2e par produit, A1 à C4 (D et biogénique à part)`, { size: 3.1, font: "bold" });
+  rows.forEach((r, i) => { const c = y + 7 + rh * (i + 0.5); let x0 = x + lab;
+    T(sheet, x, c, `${r.made ? "Fait : " : ""}${r.name}`.slice(0, 34), { size: 2.4, font: r.made ? "bold" : null, color: "#334155" });
+    if (r.kind === "published") { const bw = (r.total / max) * bar; sheet.rect(x0, c - rh * 0.27, Math.max(0.3, bw), rh * 0.54, { fill: "#94a3b8", color: null }); x0 += bw; }
+    else for (const st of STAGES.filter((s) => s.id !== "D")) { const v = Math.max(0, r.byStage[st.id] || 0) * r.life, bw = (v / max) * bar; if (bw <= 0) continue; sheet.rect(x0, c - rh * 0.27, bw, rh * 0.54, { fill: st.color, color: null }); x0 += bw; }
+    T(sheet, x0 + 1.6, c - 1.2, `${n(r.perService)}${r.life !== 1 ? ` (× ${n(r.life)} de durée)` : ""}`, { size: 2.4, font: "bold" });
+    T(sheet, x0 + 1.6, c + 1.8, `D ${n(r.credits)} · biogénique ${n(r.bio)}`, { size: 2, color: MUTED }); });
+  T(sheet, x, y + h - 1.8, "Mêmes facteurs, mêmes étapes des deux côtés. La phase d'utilisation n'est pas comptée ; la durée de vie est un rapport que la personne entre.", { size: 2.1, font: "italic", color: MUTED });
+}
+
 export const FIGURES = {
   cycle: { width: 170, height: 72, draw: drawCycle, caption: "Figure — Le cycle de vie du produit : les étapes et leur part, les tags, la boucle du module D." },
   stages: { width: 170, height: 62, draw: drawStages, caption: "Figure — Bilan GES par étape (EN 15804+A2), kg CO2e par unité fonctionnelle." },
   hotspots: { width: 170, height: 74, draw: drawHotspots, caption: "Figure — Hotspots : rouge ≥ 20 % du total, orange 5 à 20 %, vert < 5 %." },
   tags: { width: 170, height: 62, draw: drawTags, caption: "Figure — eco (la feuille), waste (la poubelle), toxic (le biohazard)." },
+  makebuy: { width: 170, height: 50, draw: drawMakeBuy, caption: "Figure — Faire ou acheter : le produit fait et les produits achetés, par étape." },
   alternatives: { width: 170, height: 58, draw: drawAlternatives, caption: "Figure — Ce que chaque alternative économise par unité fonctionnelle." },
 };
 /** A figure block of the document model. key : a FIGURES key, or "stage:<id>" for a banner ; o.horizon for the alternatives. */

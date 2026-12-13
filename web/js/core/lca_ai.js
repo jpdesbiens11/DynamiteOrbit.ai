@@ -10,6 +10,7 @@
 import { STAGES, TAGS, ensureStudy, round, studyOf, unitOf } from "./lca.js";
 import { refList } from "./lca_refs.js";
 import { skillsBlock, skillFilesOf } from "./skills_prompt.js";
+import { BUY_KINDS, BUY_MATERIALS } from "./lca_buy.js";
 
 export const LCA_FORMAT = "dynamiteorbit/lca@1";
 const HOWS = ["read", "page", "excerpt", "typed", "usual", "own", "unread"];
@@ -33,7 +34,8 @@ export function lcaPrompt(project, ctx) {
     "3. Ajoute ce qui manque (emballage, pâte thermique, visserie, colle si tu en vois une) avec une clé nouvelle `new:<nom>`, son étape et sa source.",
     `4. Tague chaque ligne : ${Object.entries(TAGS).map(([k, t]) => `\`${k}\` — ${t.fr}`).join(" ; ")}. Un poste toxique dit son classement CLP / GHS (phrases H) et sa source.`,
     "5. Écris les key findings (les hotspots d'abord) et les recommandations, chacune avec son horizon : `now` (disponible maintenant) ou `2-3y` (dans 2 à 3 ans), et le gain estimé en kg CO2e par unité fonctionnelle.",
-    "6. Ne change pas le design : tu ne rends ni pièce ni assemblage, seulement l'analyse.", "",
+    `6. « Faire ou acheter » (\`buy\`) : si c'est utile, propose ce qu'on achèterait à la place — un genre de produit (${Object.keys(BUY_KINDS).join(", ")}), jamais une marque ni un magasin —, ses masses par matière (${Object.keys(BUY_MATERIALS).join(", ")}), ses distances (mer, route, km), son emballage (kg) ; ou l'empreinte publiée d'un produit précis avec sa source. Tout ce que tu rends reste à confirmer par une personne.`,
+    "7. Ne change pas le design : tu ne rends ni pièce ni assemblage, seulement l'analyse.", "",
     "## Ce que tu rends", "",
     `Un seul document JSON, au format \`${LCA_FORMAT}\` (voir \`format_reponse.json\`), dans un bloc de code. Pour une ligne existante, garde sa \`key\` et ne donne que ce qui change. La personne voit un aperçu ligne par ligne avant d'appliquer ; chaque valeur que tu rends reste « à confirmer » jusqu'à ce qu'une personne la valide.`, "",
     ...((ctx.skills || []).length ? [skillsBlock(ctx.skills, project, { head: "## Les règles du métier (skills)", files: ctx.skillDir })] : [])].join("\n");
@@ -44,7 +46,8 @@ export const ANSWER_EXAMPLE = { format: LCA_FORMAT, method: "ISO 14067, EN 15804
     { key: "new:packaging", stage: "A2", item: "Emballage carton du produit", qty: 0.4, unit: "kg", factor: 1.1, factorUnit: "kg CO2e/kg", source: "…", how: "excerpt", tags: ["waste"], note: "…" }],
   findings: [{ title: "Hotspot : …", text: "…", tags: ["toxic"], kgco2e: 0 }],
   recommendations: [{ title: "…", text: "…", horizon: "now", saving_kgco2e: 0 }],
-  references: [{ id: "ref-1", title: "…", publisher: "…", year: 2024, url: "https://…", how: "read" }] };
+  references: [{ id: "ref-1", title: "…", publisher: "…", year: 2024, url: "https://…", how: "read" }],
+  buy: [{ id: "BUY-1", kind: "kit", name: "Meuble en kit du commerce", materials: [{ mat: "PARTICLEBOARD", kg: 12 }, { mat: "STEEL-1018", kg: 1.2 }], sea: 12000, road: 1000, pack: 1.5, life: 1, note: "D'où viennent ces masses." }] };
 
 /** The files of the package. o : { inv, tot, alts, findings, recos, skills (loaded), product: [{ name, text }] (the files of the Écosystème) } → [{ name, text }] */
 export function lcaFiles(project, o) {
@@ -76,7 +79,12 @@ export function readLcaAnswer(text) {
     lines.push(x);
   }
   const list = (v, f) => (Array.isArray(v) ? v.filter((x) => x && x.title).map(f) : []);
-  const answer = { method: String(doc.method || "").slice(0, 300), summary: String(doc.summary || "").slice(0, 1200), lines,
+  const buy = (Array.isArray(doc.buy) ? doc.buy : []).filter((b) => b && (BUY_KINDS[b.kind] || b.published)).map((b, i) => ({ id: String(b.id || `BUY-IA-${i + 1}`).slice(0, 30), kind: BUY_KINDS[b.kind] ? b.kind : "published", name: String(b.name || BUY_KINDS[b.kind]?.fr || "Produit acheté").slice(0, 120),
+    materials: (Array.isArray(b.materials) ? b.materials : []).filter((m) => m && BUY_MATERIALS[m.mat] && Number.isFinite(+m.kg) && +m.kg >= 0).map((m) => ({ mat: m.mat, kg: +m.kg, sure: false })),
+    sea: Number.isFinite(+b.sea) ? +b.sea : 0, road: Number.isFinite(+b.road) ? +b.road : 0, pack: Number.isFinite(+b.pack) ? +b.pack : 0, life: Number.isFinite(+b.life) && +b.life > 0 ? +b.life : 1, note: String(b.note || "").slice(0, 600),
+    ...(b.published ? { published: { kgco2e: +b.published.kgco2e || 0, src: String(b.published.source || b.published.src || "").slice(0, 300), how: HOWS.includes(b.published.how) ? b.published.how : "excerpt", sure: false } } : {}) }));
+  if ((Array.isArray(doc.buy) ? doc.buy.length : 0) > buy.length) problems.push(`${doc.buy.length - buy.length} produit(s) acheté(s) illisible(s) — écarté(s).`);
+  const answer = { buy, method: String(doc.method || "").slice(0, 300), summary: String(doc.summary || "").slice(0, 1200), lines,
     findings: list(doc.findings, (f) => ({ title: String(f.title).slice(0, 200), text: String(f.text || "").slice(0, 1200), tags: tags(f.tags) || [], kg: num(f.kgco2e) || 0 })),
     recommendations: list(doc.recommendations, (r) => ({ title: String(r.title).slice(0, 200), text: String(r.text || "").slice(0, 1200), horizon: r.horizon === "2-3y" ? "2-3y" : "now", kg: num(r.saving_kgco2e) || 0 })),
     references: list(doc.references, (r) => ({ id: String(r.id || r.title).slice(0, 60), title: String(r.title).slice(0, 300), publisher: String(r.publisher || "").slice(0, 200), year: r.year || "", url: String(r.url || "").slice(0, 400), how: HOWS.includes(r.how) ? r.how : "excerpt" })) };
@@ -94,7 +102,7 @@ export function lcaPlan(inv, answer) {
     else rows.push({ key: x.key, action: "unknown", item: x.item || x.key, before: null, after: null });
   }
   const counts = { modify: 0, add: 0, unknown: 0, same: 0 }; for (const r of rows) counts[r.action]++;
-  return { rows, counts, findings: answer.findings.length, recommendations: answer.recommendations.length, delta: rows.reduce((s, r) => s + (r.action === "modify" ? r.after.kg - r.before.kg : r.action === "add" ? r.after.kg : 0), 0) };
+  return { rows, counts, buy: (answer.buy || []).length, findings: answer.findings.length, recommendations: answer.recommendations.length, delta: rows.reduce((s, r) => s + (r.action === "modify" ? r.after.kg - r.before.kg : r.action === "add" ? r.after.kg : 0), 0) };
 }
 /** Apply an answer — INSIDE one step of the store. keep(key) : false for a row the person turned Off in the preview. → the study */
 export function applyLcaAnswer(project, answer, plan, keep = () => true, when = new Date().toISOString()) {
@@ -105,6 +113,7 @@ export function applyLcaAnswer(project, answer, plan, keep = () => true, when = 
     if (r.action === "modify") s.lines[r.key] = { ...(s.lines[r.key] || {}), ...base, ...(x.qty !== undefined ? { qty: x.qty } : {}), ...(x.factor !== undefined ? { factor: x.factor } : {}), by: "ai", sure: false };
     else { s.extra = s.extra.filter((e) => e.key !== r.key); s.extra.push({ key: r.key, stage: x.stage || "A1", item: x.item || r.key, qty: x.qty, unit: x.unit || "kg", factor: x.factor, fu: x.fu || "kg CO2e/kg", ...base, by: "ai", sure: false, on: true }); }
   }
+  if ((answer.buy || []).length && keep("buy")) { s.buy = s.buy || []; for (const b of answer.buy) { s.buy = s.buy.filter((x) => x.id !== b.id); s.buy.push({ ...b, on: true, by: "ai", sure: false }); } }
   s.findings = answer.findings.map((f) => ({ ...f, by: "ai" })); s.recommendations = answer.recommendations.map((r) => ({ ...r, by: "ai" }));
   const refs = new Map((s.references || []).map((r) => [r.id, r])); for (const r of answer.references) refs.set(r.id, r); s.references = [...refs.values()];
   s.ai = { when, method: answer.method, summary: answer.summary, lines: plan.rows.filter((r) => keep(r.key) && (r.action === "modify" || r.action === "add")).length };
