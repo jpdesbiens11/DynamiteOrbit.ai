@@ -2,6 +2,7 @@
    surface area, the hardware of the joints, then core/wood_lists.js. Shared by « Liste d'achat » (modules/wood_buy.js) and « Coût »
    (modules/cost.js). Returns what was built, or the lists read from the stocks only when the build fails (said). */
 
+import { hwOf } from "../core/wood_hardwood.js";
 import { store } from "../core/store.js";
 import { kernel } from "../cad/client.js";
 import { material } from "../cad/materials.js";
@@ -20,6 +21,6 @@ export async function buildWoodLists(T, S = {}) {
       parts = [...partCounts(find(T.id), find)].map(([id, qty]) => ({ spec: store.part(id), qty })).filter((x) => x.spec); }
     else { const spec = store.part(T.id), b = await kernel.build(spec); bboxes[spec.id] = b.bbox; areas[spec.id] = areaOf(b); parts = [{ spec, qty: Math.max(1, Math.round((spec.intent || {}).quantity || 1)) }]; }
   } catch (e) { if (e && e.cancelled) throw e; error = e.message || String(e); if (!parts.length) parts = T.kind === "part" ? [{ spec: store.part(T.id), qty: 1 }] : [...partCounts(find(T.id), find)].map(([id, qty]) => ({ spec: store.part(id), qty })).filter((x) => x.spec); }
-  const L = woodLists({ parts, hw, bboxes, areas, materialOf: material, copies: S.copies || 1, prices: S.prices || {}, hardwood: S.hwWidth ? { width: S.hwWidth } : {} });
+  const L = woodLists({ parts, hw, bboxes, areas, materialOf: material, copies: S.copies || 1, prices: S.prices || {}, hardwood: hwOf(S) });
   return { L, ctx, error };
 }

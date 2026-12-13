@@ -2,6 +2,7 @@
    first assembly that holds wood (else of the wood parts), each part sized from its stock or its first box or extrude (core/wood_lists.js
    partSize). The hardware of the joints needs the assembly built : it is not in these lines, and the document says so. Pure. */
 
+import { hwOf } from "./wood_hardwood.js";
 import { woodLists, isWood } from "./wood_lists.js";
 import { partCounts } from "./asm_levels.js";
 import { material } from "../cad/materials.js";
@@ -24,5 +25,5 @@ export function costParts(project, T) {
 /** The shopping list without building : no hardware of the joints. */
 export function costListsOf(project, arg = "") {
   const W = project.woodBuy || {}, T = costTarget(project, arg);
-  return woodLists({ parts: costParts(project, T), hw: [], materialOf: material, copies: W.copies || 1, prices: W.prices || {}, hardwood: W.hwWidth ? { width: W.hwWidth } : {} });
+  return woodLists({ parts: costParts(project, T), hw: [], materialOf: material, copies: W.copies || 1, prices: W.prices || {}, hardwood: hwOf(W) });
 }

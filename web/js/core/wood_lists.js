@@ -49,7 +49,7 @@ export function cutList(parts, o = {}) {
     const row = { id: spec.id, name: spec.name || spec.id, qty: n, material: spec.material, panel: !!panel, t: r1(t), w: r1(w), L: r1(L), grain: g !== null && g !== order[0] ? "le long" : panel && panel.face && g === null ? "libre" : g === null ? "à dire" : "en travers",
       kerf: laser ? LASER_KERF_WOOD : SAW_KERF, laser, fixed: g !== null && g !== order[0] };
     if (panel) row.stock = `${panel.name.split(" (")[0]} ${r1(t)} mm${panel.thick.some((x) => Math.abs(x - t) < 0.3) ? "" : " (épaisseur non vendue)"}`;
-    else if (isHardwood(spec)) { const H = hardwoodStock(species(spec.material).fr, t, w, L, o.hardwood); row.stock = H.text; row.hardwood = { species: spec.material, piece: H.piece }; }      // a hardwood : by quarters and board feet (core/wood_hardwood.js)
+    else if (isHardwood(spec)) { const H = hardwoodStock(species(spec.material).fr, t, w, L, { ...(o.hardwood || {}), layers: (spec.glueUp || {}).layers || null }); row.stock = H.text; row.hardwood = { species: spec.material, piece: H.piece }; }      // a hardwood : by quarters and board feet (core/wood_hardwood.js)
     else { const p = lumberFor(t, w); row.stock = p ? `${p.name.replace("x", " × ")} (${p.t} × ${p.w} mm)${p.exact ? "" : " à refendre ou raboter"}` : "plus gros que le bois vendu : à coller en lamellé"; row.lumber = p ? p.name : null; }
     rows.push(row);
   }

@@ -73,7 +73,11 @@ export function mediaValues(modelId, inputs = {}) {
   const out = { values: {}, from: {}, missing: [], shown: [] }, T = Number.isFinite(inputs.T) ? inputs.T : undefined;
   for (const s of mediaSlots(modelId)) { const m = medium(inputs[s.key]); if (!m || !s.states.includes(m.state)) continue;
     const P = mediumProps(m.id, T), rows = [];
-    for (const [key, prop] of Object.entries(s.gives)) { const v = P[prop]; if (typeof v === "number" && Number.isFinite(v)) { out.values[key] = v; out.from[key] = { slot: s.key, medium: m.id, name: m.name, prop }; } else out.missing.push({ slot: s.key, medium: m.id, name: m.name, key, prop }); }
+    const wood = (material(m.id) || {}).cls === "wood";
+    for (const [key, prop] of Object.entries(s.gives)) { const v = P[prop];
+      if (typeof v === "number" && Number.isFinite(v)) { out.values[key] = v; out.from[key] = { slot: s.key, medium: m.id, name: m.name, prop }; }
+      else if (prop === "Re" && wood && Number.isFinite(P.Rm)) { out.values[key] = P.Rm; out.from[key] = { slot: s.key, medium: m.id, name: m.name, prop: "Rm", wood: true }; out.wood = [...(out.wood || []), m.name]; }      // a wood has no yield : its criterion is its MOR (Rm), a rupture value of clear wood
+      else out.missing.push({ slot: s.key, medium: m.id, name: m.name, key, prop }); }
     for (const prop of s.shows || []) if (Number.isFinite(P[prop])) rows.push([MEDIA_PROPS[prop].label, P[prop], MEDIA_PROPS[prop].unit]);
     out.shown.push({ slot: s.key, medium: m.id, name: m.name, state: m.state, rows, T: m.at ? T ?? 20 : null }); }
   return out;

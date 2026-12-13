@@ -13,7 +13,7 @@ import { partCounts } from "../core/asm_levels.js";
 import { artefactPick } from "./artefact_pick.js";
 import { partAsmGroups } from "../core/artefact_groups.js";
 import { woodLists, isWood } from "../core/wood_lists.js";
-import { HW_USAGE } from "../core/wood_hardwood.js";
+import { HW_USAGE, QUARTERS, hwOf } from "../core/wood_hardwood.js";
 import { cutCsv, shopCsv, woodListsDoc, aisleSay } from "../core/wood_lists_doc.js";
 import { docx } from "../core/docx.js";
 import { dropExampleKey, exampleName } from "../core/examples.js";
@@ -81,7 +81,7 @@ function render(main, args) {
       else { const spec = store.part(T.id), b = await kernel.build(spec); bboxes[spec.id] = b.bbox; areas[spec.id] = areaOf(b); parts2 = [{ spec, qty: Math.max(1, Math.round((spec.intent || {}).quantity || 1)) }]; }      // a part alone : as many as it is made (its quantity)
     } catch (e) { if (e && e.cancelled) return; if (alive) center.querySelector("[data-wb-state]").textContent = `La construction a échoué : ${e.message || e}. La liste lit les bruts seulement.`; parts2 = parts2 || (T.kind === "part" ? [{ spec: store.part(T.id), qty: 1 }] : []); }
     if (!alive) return;
-    const L = woodLists({ parts: parts2, hw, bboxes, areas, materialOf: material, copies: S.copies || 1, prices: S.prices || {}, hardwood: S.hwWidth ? { width: S.hwWidth } : {} }), name = T.id;
+    const L = woodLists({ parts: parts2, hw, bboxes, areas, materialOf: material, copies: S.copies || 1, prices: S.prices || {}, hardwood: hwOf(S) }), name = T.id;
     center.querySelector("[data-wb-state]").textContent = `${L.cut.rows.length} pièce(s) de bois${L.cut.copies > 1 ? `, ${L.cut.copies} exemplaires` : ""}.`;
     setGuide([...L.cut.skipped.map((s) => ({ level: "todo", text: `${s.id} — ${s.why}.`, hash: `#/parts/${enc(s.id)}` })), ...L.cut.rows.filter((r) => r.grain === "à dire").map((r) => ({ level: "warn", text: `${r.id} — le fil n'est pas dit : la longueur est prise sur la plus grande cote.`, hash: `#/parts/${enc(r.id)}` }))]);
     center.append(el("div", { class: "form-actions", style: { justifyContent: "flex-start" } },
@@ -93,7 +93,9 @@ function render(main, args) {
       L.cut.rows.map((r) => [`${r.id} — ${r.name}`, String(r.qty), `${fr(r.t)} × ${fr(r.w)} × ${fr(r.L)}`, r.grain, r.stock]))));
     if (L.cut.rows.some((r) => r.hardwood)) center.append(el("div", { class: "form-row tight", "data-hw-width": "" }, el("label", { class: "field" }, el("span", { class: "field-label" }, "Largeur des planches de bois franc que vous trouvez (mm, nette)"),
       el("input", { type: "number", min: 40, max: 400, step: 5, style: { maxWidth: "10rem" }, value: S.hwWidth || HW_USAGE.width, "aria-label": "Largeur des planches de bois franc", onChange: (e) => { const v = Math.max(40, Math.min(400, Math.round(Number(e.target.value) || HW_USAGE.width))); store.commit(`Liste d'achat : planches de bois franc de ${v} mm`, (p) => { p.woodBuy = { ...(p.woodBuy || { copies: 1, prices: {} }), hwWidth: v }; }); go(location.hash); } })),
-      el("p", { class: "muted small" }, "Le bois franc se vend en largeurs variables : une pièce plus large devient un panneau collé de lames de cette largeur au plus. D'usage ; le bois que vous trouvez fait foi.")));      // core/wood_hardwood.js
+      el("label", { class: "field" }, el("span", { class: "field-label" }, "Le quart le plus épais que vous trouvez"), el("select", { "data-hw-thick": "", "aria-label": "Le quart le plus épais que vous trouvez", onChange: (e) => { const v = e.target.value; store.commit(`Liste d'achat : bois franc jusqu'au ${v}`, (p) => { p.woodBuy = { ...(p.woodBuy || { copies: 1, prices: {} }), hwThick: v }; }); go(location.hash); } },
+        QUARTERS.filter((q) => q.s2s >= 21).map((q) => el("option", { value: q.q, selected: q.q === (S.hwThick || HW_USAGE.thickest) }, `${q.q} (raboté ${q.s2s} mm)`)))),
+      el("p", { class: "muted small" }, "Le bois franc se vend en largeurs variables : une pièce plus large devient un panneau collé de lames de cette largeur au plus ; plus épaisse que le quart le plus épais, elle se colle en épaisseurs. D'usage ; le bois que vous trouvez fait foi.")));      // core/wood_hardwood.js
     const priceOf = (key) => el("input", { type: "number", min: 0, step: "any", value: (S.prices || {})[key] ?? "", placeholder: /^hardwood:/.test(key) ? "prix / pmp" : "prix", class: "wb-price", "aria-label": `Prix unitaire : ${key}`,
       onChange: (e) => { const v = e.target.value === "" ? null : Number(e.target.value); store.commit("Liste d'achat : un prix tapé", (p) => { const w = p.woodBuy || { copies: 1, prices: {} }, pr = { ...(w.prices || {}) }; if (v === null || !(v >= 0)) delete pr[key]; else pr[key] = v; p.woodBuy = { ...w, prices: pr }; }); go(location.hash); } });
     center.append(el("h2", null, "Liste d'achat"), el("table", { class: "data", "data-shop-list": "" }, el("thead", null, el("tr", null, ...["Rayon", "Article", "Qté", "Chute", "Prix unitaire", "Coût"].map((h) => el("th", null, h)))),

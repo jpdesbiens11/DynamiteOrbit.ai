@@ -3,6 +3,7 @@
    chapters 8 and 13, read ; the rest is usage, and says so. Wood is not a metal : what is checked here is what the tool can read from the
    part alone — the joints between two parts come with their interfaces. */
 
+import { patternPoints } from "../cad/interfaces.js";
 import { rule, num, round, groupBy } from "./dfx_core.js";
 import { grainOf, acrossGrain, seasonalMove, species, panel, screwHoles, ROUTER_R, INDOOR_MC, END_GRAIN_SHARE, MDF_EDGE_SHARE, GRAIN_AXES } from "../cad/wood.js";
 import { insideCorners, pocketRadiusPath } from "./dfx_rules_cnc.js";
@@ -25,6 +26,21 @@ export const BOOK_WOOD = [{ process: "woodworking", category: "DFM", steps: ["Ch
 
 const AX = ["x", "y", "z"], axisOf = (v) => (v ? v.reduce((b, c, i, a) => (Math.abs(c) > Math.abs(a[b]) ? i : b), 0) : -1);
 
+/* Does a joint hold the part rigid across its grain ? Its wood joints (screws, nails, dowels, glued fingers, a dado) whose points spread across the
+   grain over at least half the width : two screws side by side across a board, a glued joint along its end. One screw, a row along the grain,
+   a part only laid on another : it can move. Read on the interfaces of the part (their frame and their pattern), said as such. */
+const RIGID = new Set(["wood_screw", "nail", "dowel", "finger_joint", "dado"]);
+function rigidAcross(ctx, dims, g) {
+  const gi = AX.indexOf(g), others = [0, 1, 2].filter((k) => k !== gi), wi = dims[others[0]] >= dims[others[1]] ? others[0] : others[1], width = dims[wi];
+  const pts = [];
+  for (const it of ctx.built.interfaces || []) {
+    if (!RIGID.has(it.type) || !it.frame) continue;
+    const F = it.frame, p = it.params || {}, at = (u, v) => F.o[wi] + F.u[wi] * u + F.v[wi] * v;
+    if (it.type === "finger_joint" || it.type === "dado") { const w = p.w || 0; pts.push(at(-w / 2, 0), at(w / 2, 0)); }      // the joint runs along its width (said : its frame centred)
+    else for (const [u, v] of patternPoints(p.pattern)) pts.push(at(u, v));
+  }
+  return pts.length >= 2 && Math.max(...pts) - Math.min(...pts) >= width / 2 - 1e-6;
+}
 /** Woodworking : what the wood of the part asks. */
 export function checkWood(ctx) {
   const m = ctx.mat, w = m && m.wood, dims = ctx.dims, P = m && panel(m.id), sp = m && species(m.id), g = grainOf(ctx.spec);
@@ -42,8 +58,10 @@ export function checkWood(ctx) {
   });
   ctx.run("WD-03", () => {
     if (!sp || !g) return;
-    const a = acrossGrain(dims, g), mv = a && seasonalMove(sp.id, a.width);
-    if (mv && Math.abs(mv.mm) >= 0.5) ctx.add("WD-03", { severity: Math.abs(mv.mm) >= 1 ? "warn" : "info", value: mv.mm, limit: 1, unit: "mm",
+    const a = acrossGrain(dims, g), mv = a && seasonalMove(sp.id, a.width), held = mv && rigidAcross(ctx, dims, g);
+    if (mv && Math.abs(mv.mm) >= 0.5 && Math.abs(mv.mm) >= 1 && !held) ctx.add("WD-03", { severity: "info", value: mv.mm, limit: 1, unit: "mm",
+      message: `${m.name} large de ${num(a.width)} mm en travers du fil : ${num(mv.mm)} mm de mouvement entre ${mv.range[0]} et ${mv.range[1]} % d'humidité (Wood Handbook, Éq. 13–3). Aucun assemblage de la pièce ne la tient raide en travers du fil : elle peut bouger. Gardez-la libre (attaches de plateau, trous oblongs) quand elle sera montée.` });
+    else if (mv && Math.abs(mv.mm) >= 0.5) ctx.add("WD-03", { severity: Math.abs(mv.mm) >= 1 ? "warn" : "info", value: mv.mm, limit: 1, unit: "mm",
       message: `${m.name} large de ${num(a.width)} mm en travers du fil : ${num(mv.mm)} mm de mouvement entre ${mv.range[0]} et ${mv.range[1]} % d'humidité (coefficient ${mv.how} ${num(mv.C, 5)}, Wood Handbook, Éq. 13–3).${Math.abs(mv.mm) >= 1 ? " Correctif : ne pas la coller ni la visser rigidement en travers du fil — trous oblongs, taquets, panneau flottant dans sa rainure." : " Rien à faire de particulier sous 1 mm."}` });
   });
   ctx.run("WD-04", () => {

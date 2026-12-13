@@ -338,6 +338,21 @@ valorisé. Aucun magasin, aucun prix de magasin dans le dépôt : un prix est ce
 **l'aller-retour IA** (`cost:all`, document `cost/1`, `core/ai_more.js`) — chaque prix rendu devient « à confirmer » avec sa source, le taux
 horaire reste celui de la personne, la réponse appliquée entre au journal (`woodBuy`).
 
+## 13. Corrections vues sur un meuble en bois franc (v0.389.0)
+
+- **Le quart qu'on trouve** : le 14/4 et le 16/4 se trouvent rarement ; d'office, le plus épais est le **8/4** (d'usage), la personne le change
+  dans la liste d'achat (`woodBuy.hwThick`) ; au-delà, la pièce se colle **en épaisseurs** (une patte de 80 mm : deux 8/4). Une pièce dit
+  elle-même qu'elle est collée de n épaisseurs par `glueUp: { layers: n }` (`quarterFor` de `core/wood_hardwood.js`).
+- **WD-03** n'avertit plus que quand un assemblage de la pièce la tient **raide en travers du fil** — vis, clous, tourillons, doigts collés ou
+  rainure dont les points s'étalent sur au moins la moitié de la largeur ; sinon, une **information** (« elle peut bouger : gardez-la libre »).
+  Lu sur les interfaces de la pièce, dit tel (`rigidAcross` de `analysis/dfx_rules_wood.js`).
+- **DFA-09** compte les **tourillons** comme éléments de positionnement (deux tourillons = deux, comme des goupilles), les doigts collés pour
+  deux et une rainure pour un ; le résumé de l'assemblage compte les tourillons et les clous parmi les types de fixation.
+- **Les modèles analytiques** : un bois n'a pas de limite élastique ; son critère se lit contre son **module de rupture** (MOR, donné pour Rm :
+  bois sans défaut à 12 %, le long du fil, Table 5–3a), dit comme une valeur de rupture, et le coefficient de sécurité demandé est porté à au
+  moins **4** (d'usage, non lu : nœuds, fil tranché et durée de la charge l'abaissent) — `mediaValues` de `analysis/physics/media.js`,
+  `WOOD_SF` de `analysis/physics/index.js`. Avant, le modèle gardait Re = 276 MPa (l'aluminium d'office) et donnait un FS faux.
+
 ## À venir
 
 5. Le patron 1:1 en mosaïque.

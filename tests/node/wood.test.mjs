@@ -65,7 +65,10 @@ test("the DFx of woodworking : grain, movement, router corner, screw distances, 
   assert.ok(RULEBOOK.some((b) => b.process === "woodworking" && b.rules.length === 8));
   const none = checkPart(OAK, BUILT); assert.ok(ids(none).includes("WD-01")); const f1 = none.findings.find((f) => f.id === "WD-01"); assert.equal(f1.fix.patch[0].value, "x", "the grain along the long side");
   const x = checkPart({ ...OAK, grain: "x" }, BUILT), wd3 = x.findings.find((f) => f.id === "WD-03");
-  assert.equal(wd3.value, 3.04); assert.equal(wd3.severity, "warn"); assert.match(wd3.message, /Éq\. 13–3/);
+  assert.equal(wd3.value, 3.04); assert.equal(wd3.severity, "info", "nothing holds it across its grain : it can move (v0.388.0)"); assert.match(wd3.message, /Éq\. 13–3/);
+  const sc = (id, y) => ({ id, type: "wood_screw", frame: { o: [200, y, 19], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1] }, params: { d: 4, pattern: { type: "single" } } });
+  const held = checkPart({ ...OAK, grain: "x" }, { ...BUILT, interfaces: [sc("S1", 20), sc("S2", 230)] }).findings.find((f) => f.id === "WD-03");
+  assert.equal(held.severity, "warn", "two screws 210 mm apart across 250 mm : held rigid across the grain");
   const wd5 = x.findings.find((f) => f.id === "WD-05"); assert.equal(wd5.limit, 19, "along the grain : the end distance is the thickness"); assert.match(wd5.message, /du bout/);
   assert.ok(ids(x).includes("WD-04")); assert.ok(!ids(x).includes("WD-02"));
   const y = checkPart({ ...OAK, grain: "y" }, BUILT); assert.equal(y.findings.find((f) => f.id === "WD-05").limit, 9.5, "across : half the thickness"); assert.ok(ids(y).includes("WD-06"), "h2 goes into the end grain");

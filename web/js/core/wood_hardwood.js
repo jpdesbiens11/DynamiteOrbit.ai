@@ -10,25 +10,28 @@ import { species } from "../cad/wood.js";
 
 const IN = 25.4, r1 = (x) => Math.round(x * 10) / 10, r2 = (x) => Math.round(x * 100) / 100;
 /** Usage : the width of the boards one usually finds (net, once jointed), the allowances, the waste for defects, the glue of an edge joint. */
-export const HW_USAGE = { width: 140, jointing: 5, trim: 50, waste: 0.25, glue: 200 };
-export const HW_BASIS = "Le pied-planche (pmp) : 1 po × 12 po × 1 pi = 144 po³, compté sur le brut — la définition de l'unité. Épaisseurs brutes et rabotées : Wood Handbook, Table 6–4 (lue). D'usage, non lus : la largeur des planches que l'on trouve (140 mm nets d'office : vous la changez), 5 mm de dressage par lame de panneau, 50 mm de longueur pour les bouts, 25 % de perte pour les défauts, 200 mL de colle par m² de joint. Le bois que vous trouvez fait foi.";
+export const HW_USAGE = { width: 140, jointing: 5, trim: 50, waste: 0.25, glue: 200, thickest: "8/4" };
+export const HW_BASIS = "Le pied-planche (pmp) : 1 po × 12 po × 1 pi = 144 po³, compté sur le brut — la définition de l'unité. Épaisseurs brutes et rabotées : Wood Handbook, Table 6–4 (lue). D'usage, non lus : la largeur des planches que l'on trouve (140 mm nets d'office : vous la changez), le quart le plus épais que l'on trouve (8/4 d'office : au-delà, des épaisseurs collées), 5 mm de dressage par lame de panneau, 50 mm de longueur pour les bouts, 25 % de perte pour les défauts, 200 mL de colle par m² de joint. Le bois que vous trouvez fait foi.";
 /** The quarters, thinnest first : [{ q, rough, s2s }] (mm). */
 export const QUARTERS = Object.entries(HARDWOOD_S2S).map(([q, [rough, s2s]]) => ({ q, rough, s2s })).sort((a, b) => a.s2s - b.s2s);
+/** The hardwood settings the person typed (project.woodBuy) : the width of the boards and the thickest quarter found. */
+export const hwOf = (W = {}) => ({ ...(W.hwWidth ? { width: W.hwWidth } : {}), ...(W.hwThick ? { thickest: W.hwThick } : {}) });
 /** Is it a hardwood of the species table ? */
 export const isHardwood = (spec) => { const s = species(spec && spec.material); return !!(s && s.kind === "hardwood"); };
 
-/** The quarter that gives a finished thickness t (mm) : the thinnest surfaced to t or more ; thicker than all : layers glued, each of one quarter.
+/** The quarter that gives a finished thickness t (mm) : the thinnest surfaced to t or more, among those one finds (up to `thickest`, 8/4 by usage :
+    14/4 and 16/4 are seldom found) ; thicker : glued in layers, each of the thinnest quarter that gives its share. layers : forced by the part (glueUp).
     → { q, rough, s2s, layers, plane } — plane : what is planed off the S2S thickness to reach t. */
-export function quarterFor(t) {
-  const one = QUARTERS.find((x) => x.s2s >= t - 1e-6);
-  if (one) return { ...one, layers: 1, plane: r1(one.s2s - t) };
-  const thick = QUARTERS[QUARTERS.length - 1], layers = Math.ceil(t / QUARTERS.find((x) => x.q === "8/4").s2s), each = QUARTERS.find((x) => x.s2s >= t / layers - 1e-6) || thick;
-  return { ...each, layers, plane: r1(each.s2s * layers - t) };
+export function quarterFor(t, thickest = HW_USAGE.thickest, layers = null) {
+  const top = QUARTERS.find((x) => x.q === thickest) || QUARTERS.find((x) => x.q === HW_USAGE.thickest), found = QUARTERS.filter((x) => x.s2s <= top.s2s + 1e-9);
+  const n = layers >= 1 ? Math.round(layers) : found.some((x) => x.s2s >= t - 1e-6) ? 1 : Math.ceil(t / top.s2s - 1e-9);
+  const each = found.find((x) => x.s2s >= t / n - 1e-6) || QUARTERS.find((x) => x.s2s >= t / n - 1e-6) || QUARTERS[QUARTERS.length - 1];
+  return { ...each, layers: n, plane: r1(each.s2s * n - t) };
 }
 /** The rough pieces of one finished part t × w × L (mm) : the strips of a glued panel, the layers, their rough size and their board feet.
     o : { width, jointing, trim } → { quarter, strips, layers, stripW, roughW, roughL, joints, jointArea (m²), bf } (bf for ONE part, without waste) */
 export function hardwoodPiece(t, w, L, o = {}) {
-  const U = { ...HW_USAGE, ...o }, Q = quarterFor(t), strips = Math.max(1, Math.ceil(w / U.width - 1e-9));
+  const U = { ...HW_USAGE, ...o }, Q = quarterFor(t, U.thickest, o.layers), strips = Math.max(1, Math.ceil(w / U.width - 1e-9));
   const stripW = r1(w / strips), roughW = r1(stripW + U.jointing), roughL = r1(L + U.trim);
   const joints = (strips - 1) * Q.layers, faces = Q.layers - 1, jointArea = r2((joints * t / Q.layers * L + faces * w * L) / 1e6);
   const bf = (Q.rough / IN) * (roughW / IN) * (roughL / IN / 12) / 12 * strips * Q.layers;

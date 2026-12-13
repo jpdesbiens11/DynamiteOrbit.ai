@@ -192,9 +192,9 @@ export function checkAssembly(asm, ctx = {}) {
       const m = massOf(i.id);
       if (i.fixed || m <= 2000) continue;
       let loc = 0;
-      for (const x of M) if (x.ok && (x.m.a.inst === i.id || x.m.b.inst === i.id)) loc += x.ia.type === "pins" || x.ia.type === "rail" ? 2 : x.ia.type === "fit" ? 1 : 0;
+      for (const x of M) if (x.ok && (x.m.a.inst === i.id || x.m.b.inst === i.id)) loc += x.ia.type === "pins" || x.ia.type === "rail" || x.ia.type === "finger_joint" ? 2 : x.ia.type === "dowel" ? Math.min(2, patternPoints((x.ia.params || {}).pattern).length) : x.ia.type === "fit" || x.ia.type === "dado" ? 1 : 0;      // dowels locate as pins do ; a glued finger joint holds both ways, a dado one
       if (loc < 2) add("DFA-09", { value: loc, limit: 2, unit: "éléments de positionnement", feature: i.id, where: matPoint(matrix(i.id), (partOf(i.id).built.cog) || [0, 0, 0]),
-        message: `${nameOf(i.id)} pèse ${num(m / 1000, 2)} kg et n'a que ${loc} élément(s) de positionnement (goupilles, centrage, glissière). Limite : 2 pour une pièce de plus de 2 kg. Correctif : ajouter une interface « pins » (2 goupilles) pour que la pièce se pose avant le vissage.` });
+        message: `${nameOf(i.id)} pèse ${num(m / 1000, 2)} kg et n'a que ${loc} élément(s) de positionnement (goupilles, tourillons, centrage, glissière, doigts, rainure). Limite : 2 pour une pièce de plus de 2 kg. Correctif : ajouter une interface « pins » (2 goupilles) pour que la pièce se pose avant le vissage.` });
     }
   });
   run("DFA-10", () => {
@@ -224,7 +224,7 @@ export function checkAssembly(asm, ctx = {}) {
      assembly direction (reorientation). DFA index = 100 × 3 s × theoretical minimum number of parts / estimated time
      (Boothroyd-Dewhurst design efficiency, with flat times instead of the full handling / insertion tables). */
   const time = instances.reduce((s, i) => s + 6 + (massOf(i.id) > 2000 ? 3 : 0), 0) + 8 * fasteners + 9 * Math.max(0, dirs.length - 1);
-  const metrics = { parts: instances.length + fasteners, instances: instances.length, uniqueParts: new Set(instances.map((i) => i.part)).size, fasteners, fastenerTypes: screwTypes.size, screwSizes: sizeQty.size,
+  const metrics = { parts: instances.length + fasteners, instances: instances.length, uniqueParts: new Set(instances.map((i) => i.part)).size, fasteners, fastenerTypes: screwTypes.size + new Set(hardware.filter((h) => h && (h.kind === "dowel" || h.kind === "nail")).map((h) => h.id || h.name)).size, screwSizes: sizeQty.size,
     mass_g: round(mass, 1), cog: mass > 0 ? cg.map((v) => round(v / mass, 2)) : null, directions: dirs.length, topDown: topDown === null ? null : round(topDown, 2), mates: mates.length,
     theoreticalMin, assemblyTime_s: time, dfaIndex: time > 0 ? Math.min(100, Math.round(100 * 3 * theoreticalMin / time)) : null };
   const sorted = sortFindings(findings);

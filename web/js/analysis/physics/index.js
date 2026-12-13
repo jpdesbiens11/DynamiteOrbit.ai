@@ -59,6 +59,8 @@ export function sessionDefaults(id) { return { ...defaults(id), ...mediaDefaults
 /** Is this input used with the current choices (its `when` condition)? */
 export function inputActive(def, inputs) { return !def.when || Object.entries(def.when).every(([k, list]) => list.includes(inputs[k])); }
 
+/** The safety factor asked of a wood against its MOR : usage, not read (clear wood ; knots, slope of grain and duration of load lower it). */
+export const WOOD_SF = 4;
 /** Complete and clean the inputs: defaults for missing keys, numbers coerced, values brought back inside [min, max]. */
 function normalize(m, inputs) {
   const clean = {}, notes = [];
@@ -81,6 +83,8 @@ function normalize(m, inputs) {
   for (const s of mediaSlots(m.id)) if (!s.own) clean[s.key] = medium(inputs && inputs[s.key]) && s.states.includes(medium(inputs[s.key]).state) ? inputs[s.key] : "";
   for (const [k, v] of Object.entries(mv.values)) { const d = m.inputs.find((x) => x.key === k); clean[k] = v;
     if (d && inputActive(d, clean) && (v < d.min || v > d.max)) notes.push(`${mv.from[k].name} : ${d.label} = ${String(v).replace(".", ",")} ${d.unit}, hors de la plage du modèle (${String(d.min).replace(".", ",")} à ${String(d.max).replace(".", ",")}).`); }
+  if (mv.wood) { notes.push(`${[...new Set(mv.wood)].join(", ")} : un bois n'a pas de limite élastique — le critère se lit contre son module de rupture (MOR, donné pour Rm : bois sans défaut à 12 % d'humidité, le long du fil, Wood Handbook Table 5–3a), une valeur de RUPTURE. Un nœud, un fil tranché, une charge qui dure l'abaissent : le coefficient de sécurité demandé est porté à au moins ${WOOD_SF} (d'usage, non lu).`);
+    if (m.inputs.some((d) => d.key === "sf") && !(clean.sf >= WOOD_SF)) clean.sf = WOOD_SF; }
   for (const x of mv.missing) { const d = m.inputs.find((q) => q.key === x.key); if (d && inputActive(d, clean)) notes.push(`${x.name} : ${MEDIA_PROPS[x.prop].fr} inconnue de la base des médias — « ${d.label} » garde ${String(clean[x.key]).replace(".", ",")} ${d.unit}, à vérifier.`); }
   return { clean, notes, media: mv };
 }
