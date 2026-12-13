@@ -345,6 +345,12 @@ par joint de panneau collé, 1 min par vis ou clou, 12 min par m² et par couche
 sa date et sa lecture (`woodBuy.buy`) ; l'écart « faire − acheter », dit **partiel** quand une ligne n'a pas de prix ou que le temps n'est pas
 valorisé. Aucun magasin, aucun prix de magasin dans le dépôt : un prix est celui de la personne.
 
+**Le format acheté** (v0.394.0) : un prix se rapporte au paquet ou au contenant qu'il achète. À côté du prix d'une ligne qui compte des pièces ou
+des millilitres (quincaillerie, colle, finition), la personne tape ce format — « par paquet » ou « mL » (`woodBuy.formats[clé] = { per }`) — et
+la liste d'achat comme le Coût comptent dans ce format-là (« paquet de 100 (tapé) » ; 120 tourillons : deux paquets) ; vide, le format d'usage.
+La clé d'une ligne de finition ne dépend plus du contenant (`finish:<genre>:<couleur>`) : un prix tapé ne se perd pas quand le contenant change.
+Une réponse d'IA donne le format que son prix achète (`per`), toujours « à confirmer ».
+
 **Ce qui sort** : CSV, Word et PDF au gabarit (`core/dfc_doc.js`) ; une section du rapport (les lignes lues sans construire) ; le guide ;
 **l'aller-retour IA** (`cost:all`, document `cost/1`, `core/ai_more.js`) — chaque prix rendu devient « à confirmer » avec sa source, le taux
 horaire reste celui de la personne, la réponse appliquée entre au journal (`woodBuy`).

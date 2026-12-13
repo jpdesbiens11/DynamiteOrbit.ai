@@ -66,3 +66,17 @@ test("cost : the round trip with an AI — prices with their source, always « �
 test("cost : in the Bricoleur, « ça coûte ? » next to « ça tient ? »", () => {
   const k = MAKER_BAR.map((x) => x.key); assert.equal(k[k.indexOf("check") + 1], "cost");
 });
+
+test("cost : the format bought typed with the price — a pack of 100 dowels, a bottle of 473 mL — counted in it", async () => {
+  const hw2 = [{ id: "DOWEL-8x40", name: "Fluted dowel Ø8 × 40", qty: 120, kind: "dowel" }, { id: "ADH-PVA", name: "Wood glue (PVA)", qty: 300, kind: "adhesive", unit: "mL" }];
+  const base = woodLists({ parts, hw: hw2, materialOf: material, prices: {} }), d = base.shop.lines.find((l) => l.key === "DOWEL-8x40");
+  assert.equal(d.qty, 3, "120 dowels in packs of 50 (usage) : 3"); assert.equal(d.need, 120);
+  const L = woodLists({ parts, hw: hw2, materialOf: material, prices: { "DOWEL-8x40": 9, "ADH-PVA": 6 }, formats: { "DOWEL-8x40": { per: 100 }, "ADH-PVA": { per: 473 } } });
+  const d2 = L.shop.lines.find((l) => l.key === "DOWEL-8x40"), g = L.shop.lines.find((l) => l.key === "ADH-PVA");
+  assert.deepEqual([d2.qty, d2.cost], [2, 18], "two packs of 100 at the price typed for a pack of 100"); assert.match(d2.what, /paquet de 100 \(tapé\)/);
+  assert.deepEqual([g.qty, g.cost], [1, 6], "one bottle of 473 mL"); assert.match(g.what, /contenant de 473 mL \(tapé\)/);
+  const fin = L.shop.lines.find((l) => l.kind === "finish"); assert.ok(fin && fin.need > 0 && !/:\d+$/.test(fin.key), "a finish line : its key does not hang on the container");
+  const project = { parts: [side, shelf], assemblies: [], woodBuy: { copies: 1, prices: {} } }, key = costListsOf(project, "part:SHELF").shop.lines.find((l) => l.need).key;
+  moreApply(project, "cost:all", { dw: "cost/1", lines: [{ key, price: 30, per: 946, source: "une page" }] });
+  assert.equal(project.woodBuy.formats[key].per, 946, "an answer gives the format its price was read for"); assert.equal(project.woodBuy.notes[key].sure, false);
+});

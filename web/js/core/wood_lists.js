@@ -130,7 +130,7 @@ export const AISLE_ORDER = ["wood", "shop", "online"];
     « sheet:PLY-BIRCH:12:4x8 », the id of a hardware row) → { lumber, sheets, hardware, lines, total, missing, notes } */
 /** The aisle of the finishes on a shopping list. */
 export const FINISH_AISLE = "Peinture et finition";
-export function shoppingList(cut, hw = [], prices = {}, finish = null, hwo = {}) {
+export function shoppingList(cut, hw = [], prices = {}, finish = null, hwo = {}, formats = {}) {
   const byName = new Map(), byPanel = new Map(), odd = [], HW = hardwoodLines(cut.rows.filter((r) => r.hardwood), hwo);
   for (const r of cut.rows) {
     if (r.hardwood) continue;
@@ -148,8 +148,11 @@ export function shoppingList(cut, hw = [], prices = {}, finish = null, hwo = {})
     for (const [sid, ss] of by) lines.push({ key: `sheet:${mat}:${t}:${sid}`, what: `${panel.name.split(" (")[0]} ${String(t).replace(".", ",")} mm, ${ss[0].size.fr.toLowerCase()} (${ss[0].size.L} × ${ss[0].size.W} mm)`, qty: ss.length, kind: "sheet", offcut: ss.map((s) => s.offcut) }); }
   lines.push(...HW.lines);      // the hardwood, in board feet
   if (HW.glue > 0) { const prev = hw.find((h) => h.id === "ADH-PVA"); hw = [...hw.filter((h) => h !== prev), bottled({ id: "ADH-PVA", name: "Wood glue (PVA)", kind: "adhesive", unit: "mL", aisle: "wood", aisleSay: AISLE_WORDS.wood, qty: Math.round(HW.glue + (prev ? prev.qty : 0)) })]; }      // the glue of the glued panels
-  for (const f of (finish && finish.lines) || []) lines.push({ key: f.key, what: f.what, qty: f.buy, kind: "finish", aisleSay: FINISH_AISLE, parts: f.parts });      // the finishes (cad/wood_finish.js)
-  for (const h of hw) lines.push({ key: h.id, what: `${h.name} — ${h.qty} ${h.unit === "mL" ? "mL" : "pc"}, ${h.pack}`, qty: h.buy, kind: "hardware", aisle: h.aisle || "wood", aisleSay: h.aisleSay || AISLE_WORDS.wood });
+  for (const f of (finish && finish.lines) || []) lines.push({ key: f.key, what: f.what, qty: f.buy, kind: "finish", aisleSay: FINISH_AISLE, parts: f.parts, need: Math.round(f.litres * 1000), needUnit: "mL", label: f.label });      // the finishes (cad/wood_finish.js)
+  for (const h of hw) lines.push({ key: h.id, what: `${h.name} — ${h.qty} ${h.unit === "mL" ? "mL" : "pc"}, ${h.pack}`, qty: h.buy, kind: "hardware", aisle: h.aisle || "wood", aisleSay: h.aisleSay || AISLE_WORDS.wood, need: h.qty, needUnit: h.unit === "mL" ? "mL" : "pc", label: h.name });
+  for (const l of lines) { const F = formats[l.key]; if (!l.need || !F || !(F.per > 0)) continue;      // the pack or the container the person bought, typed with its price : counted in it
+    l.qty = Math.ceil(l.need / F.per - 1e-9); l.format = { per: F.per, typed: true };
+    l.what = `${l.label} — ${l.need} ${l.needUnit}, ${l.needUnit === "mL" ? `contenant de ${F.per >= 1000 ? `${String(Math.round(F.per / 10) / 100).replace(".", ",")} L` : `${F.per} mL`}` : `paquet de ${F.per}`} (tapé)`; }
   let total = 0; const missing = [];
   for (const l of lines) { const p = prices[l.key]; if (typeof p === "number" && p >= 0) { l.price = p; l.cost = Math.round(p * l.qty * 100) / 100; total += l.cost; } else missing.push(l.key); }
   const notes = ["Rangement d'usage (le plus long d'abord dans une longueur de 8 pi — ou la plus courte qui tient la plus longue pièce —, puis la planche raccourcie ; des bandes en travers d'une feuille) : une bonne liste, pas l'optimum.",
@@ -158,11 +161,12 @@ export function shoppingList(cut, hw = [], prices = {}, finish = null, hwo = {})
   return { lumber: lumberPacks, sheets: sheetPacks, hardware: hw, finish: (finish && finish.lines) || [], lines, total: Math.round(total * 100) / 100, missing, odd, notes };
 }
 
-/** All of it for a product. o : { parts: [{ spec, qty }], hw, bboxes, areas: { id: mm² of the part built }, materialOf, copies, prices, hardwood: { width, waste } } */
+/** All of it for a product. o : { parts: [{ spec, qty }], hw, bboxes, areas: { id: mm² of the part built }, materialOf, copies, prices, hardwood: { width, waste, thickest },
+    formats: { key: { per } } — the pack (pieces) or the container (mL) the person bought, typed with its price } */
 export function woodLists(o) {
   const made = o.parts.filter((x) => x.spec.process !== "purchased" && x.spec.family !== "purchased"), cut = cutList(made, o);
   const hw = hardwareToBuy(o.hw, o.parts.filter((x) => x.spec.process === "purchased" || x.spec.family === "purchased"), cut.copies);
   const fin = finishNeeds(made.filter((x) => finishLayers(x.spec).length).map((x) => ({ spec: x.spec, qty: x.qty * cut.copies, dims: partSize(x.spec, (o.bboxes || {})[x.spec.id]), area: (o.areas || {})[x.spec.id] || null })));
-  return { cut, shop: shoppingList(cut, hw, o.prices || {}, fin, o.hardwood || {}) };
+  return { cut, shop: shoppingList(cut, hw, o.prices || {}, fin, o.hardwood || {}, o.formats || {}) };
 }
 export { LUMBER_SOLD };

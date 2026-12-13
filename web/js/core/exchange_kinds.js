@@ -63,7 +63,7 @@ export const EXCHANGE_KEYS = {
   author: { cls: "source", kind: "product", fr: "auteur" },
   description: { cls: "source", kind: "product", fr: "description" },
   memoryAuto: { cls: "source", kind: "product", fr: "la mémoire qui s'écrit seule (On / Off)" },
-  woodBuy: { cls: "source", kind: "product", fr: "liste d'achat du bois : le nombre d'exemplaires et les prix tapés par la personne (core/wood_lists.js)" },
+  woodBuy: { cls: "source", kind: "product", fr: "liste d'achat du bois et coût : le nombre d'exemplaires, les prix tapés par la personne, le format acheté de chaque prix, la source d'un prix à confirmer, le taux horaire, le produit du commerce comparé (core/wood_lists.js, core/dfc.js)" },
   experience: { cls: "source", kind: "product", fr: "les leçons de la mémoire de base et de l'équipe mises à Off dans ce projet (core/experience.js)" },
   reqs: { cls: "source", kind: "reqs", fr: "exigences du produit (format DynamiteAgile)" },
   icd: { cls: "source", kind: "icd", fr: "interface avec l'OEM (ICD)" },

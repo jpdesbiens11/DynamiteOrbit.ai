@@ -9,6 +9,7 @@ d'un artisan, aidé par l'IA. Les règles DFM, DFA, DFx et d'isolation s'appliqu
 
 Libre sous **licence MIT**. Tout tourne dans le navigateur ; vos fichiers restent chez vous.
 
+> Trois cent quatre-vingt-quatorzième itération (v0.394.0 : le format acheté — le paquet ou le contenant — se tape avec le prix, et la liste d'achat et le Coût comptent dans ce format-là). Voir [docs/BOIS.md](docs/BOIS.md) § 12.
 > Trois cent quatre-vingt-treizième itération (v0.393.0 : une pièce achetée dit les vis que sa pose demande — l'attache en 8, une penture, une roulette —, comptées dans la liste d'achat, le Coût et la notice). Voir [docs/BOIS.md](docs/BOIS.md) § 3 et [docs/MAGASINS.md](docs/MAGASINS.md).
 > Trois cent quatre-vingt-douzième itération (v0.392.0 : la finition d'une pièce de bois en couches — une peinture puis un vernis, une teinture puis un vernis —, chaque couche comptée dans la liste d'achat, le Coût et la DFE, dite dans l'ordre sur le dessin, dans la gamme et la notice). Voir [docs/BOIS.md](docs/BOIS.md) § 10.
 > Trois cent quatre-vingt-onzième itération (v0.391.0 : dans la DFE, un meuble de bois s’assemble par vissage, collage et ponçage à la main, avec une énergie d’exemple à sa mesure ; plus aucun mot de batterie quand le produit n’en porte pas).

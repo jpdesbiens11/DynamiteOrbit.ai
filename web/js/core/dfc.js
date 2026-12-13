@@ -73,7 +73,8 @@ const clean = (s, n = 200) => String(s ?? "").replace(/[\u0000-\u001f]/g, " ").t
 export function costAiDoc(project, lines = []) {
   const W = project.woodBuy || {}, notes = W.notes || {};
   return { dw: "cost/1", id: "cost", copies: W.copies || 1, rate: W.rate ?? null, buy: W.buy || null,
-    lines: lines.map((l) => ({ key: l.key, what: l.what, qty: l.qty, unit: l.unit || "", price: (W.prices || {})[l.key] ?? null, ...(notes[l.key] ? { source: notes[l.key].source, at: notes[l.key].at, how: notes[l.key].how } : {}) })) };
+    lines: lines.map((l) => ({ key: l.key, what: l.what, qty: l.qty, unit: l.unit || "", price: (W.prices || {})[l.key] ?? null, ...(l.need ? { need: l.need, needUnit: l.needUnit, per: ((W.formats || {})[l.key] || {}).per ?? null } : {}),
+      ...(notes[l.key] ? { source: notes[l.key].source, at: notes[l.key].at, how: notes[l.key].how } : {}) })) };
 }
 export function costCheck(project, d) {
   const out = [], block = (text) => out.push({ severity: "block", text }), warn = (text) => out.push({ severity: "warn", text });
@@ -90,6 +91,7 @@ export function costApply(project, d) {
   for (const l of d.lines || []) {
     if (!l || !l.key || !(typeof l.price === "number" && l.price >= 0)) continue;
     if (prices[l.key] === l.price && !(notes[l.key] && notes[l.key].sure === false)) continue;      // the same as the person's : hers
+    if (l.per > 0) W.formats = { ...(W.formats || {}), [l.key]: { per: Math.round(l.per) } };      // the format the price was read for
     prices[l.key] = r2(l.price); notes[l.key] = { source: clean(l.source), at: clean(l.at, 40), how: clean(l.how, 80) || "proposé par une IA", sure: false };
   }
   W.prices = prices; W.notes = notes;
@@ -97,7 +99,7 @@ export function costApply(project, d) {
   project.woodBuy = W; return W;
 }
 export const COST_HELP = [
-  "« lines » : chaque ligne de la liste d'achat (sa « key », ce qu'elle est, sa quantité). Donne « price » (le prix d'une unité vendue, dans la monnaie de la personne), « source » (la page où tu l'as lu), « at » (la date) et « how » (comment : lu sur la page, estimé…).",
+  "« lines » : chaque ligne de la liste d'achat (sa « key », ce qu'elle est, sa quantité ; « need » et « needUnit » : ce qu'il faut, en pièces ou en mL). Donne « price » (le prix d'une unité vendue, dans la monnaie de la personne) et, pour une ligne qui a « need », « per » : le paquet (pièces) ou le contenant (mL) que ce prix achète, « source » (la page où tu l'as lu), « at » (la date) et « how » (comment : lu sur la page, estimé…).",
   "Un prix que tu donnes est un exemple : il est gardé « à confirmer » jusqu'à ce que la personne le confirme. Ne nomme aucun magasin dans le texte si la personne ne l'a pas fait.",
   "« buy » : le prix d'un produit semblable du commerce (price, source, at, how) — un exemple aussi. Le taux horaire (« rate ») est le choix de la personne : ne le change pas.",
 ];

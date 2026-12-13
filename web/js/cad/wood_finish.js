@@ -92,7 +92,7 @@ export function finishNeeds(items) {
   }
   const lines = [...groups.values()].map((g) => {
     const litres = r2(g.need * (1 + FINISH_WASTE)), c = containersFor(litres, g.sizes);
-    return { key: `${g.key}:${c.ml}`, kind: g.kind, label: g.label, color: g.color, area: r2(g.area), coatArea: r2(g.coatArea), litres, buy: c.n, container: c.ml,
+    return { key: g.key, kind: g.kind, label: g.label, color: g.color, area: r2(g.area), coatArea: r2(g.coatArea), litres, buy: c.n, container: c.ml,
       what: `${g.label} — ${String(r2(g.area)).replace(".", ",")} m², ${String(litres).replace(".", ",")} L avec la perte, contenant de ${sayMl(c.ml)} (d'usage)`, parts: g.parts };
   });
   return { lines, notes: lines.length ? [FINISH_BASIS, "Le papier abrasif, les pinceaux et les rouleaux ne sont pas comptés."] : [] };

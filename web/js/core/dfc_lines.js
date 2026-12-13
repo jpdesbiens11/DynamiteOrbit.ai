@@ -25,5 +25,5 @@ export function costParts(project, T) {
 /** The shopping list without building : no hardware of the joints. */
 export function costListsOf(project, arg = "") {
   const W = project.woodBuy || {}, T = costTarget(project, arg);
-  return woodLists({ parts: costParts(project, T), hw: [], materialOf: material, copies: W.copies || 1, prices: W.prices || {}, hardwood: hwOf(W) });
+  return woodLists({ parts: costParts(project, T), hw: [], materialOf: material, copies: W.copies || 1, prices: W.prices || {}, formats: W.formats || {}, hardwood: hwOf(W) });
 }

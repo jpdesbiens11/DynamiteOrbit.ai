@@ -14,7 +14,7 @@ import { isWood } from "../core/wood_lists.js";
 import { costTarget } from "../core/dfc_lines.js";
 import { costOf, costChecks } from "../core/dfc.js";
 import { costCsv, costReport, costSay, money, STATE_WORDS } from "../core/dfc_doc.js";
-import { buildWoodLists } from "./wood_build.js";
+import { buildWoodLists, formatInput, putFormat } from "./wood_build.js";
 import { partCounts } from "../core/asm_levels.js";
 import { docx } from "../core/docx.js";
 import { pdfDoc } from "../core/pdfdoc.js";
@@ -76,7 +76,7 @@ function render(main, args) {
     for (const g of C.groups) center.append(el("section", { class: "cost-group", "data-cost-group": g.key, style: { borderLeft: `4px solid ${g.color}`, paddingLeft: ".6rem", marginTop: "1rem" } },
       el("h2", null, icon(g.icon), ` ${g.label} `, el("small", { class: "muted" }, g.en), el("small", { style: { float: "right" } }, money(g.total))),
       el("table", { class: "data" }, el("thead", null, el("tr", null, ...["Article", "Qté", "Prix unitaire", "État", "Coût"].map((h) => el("th", null, h)))),
-        el("tbody", null, g.lines.map((l) => el("tr", { "data-cost-line": l.key }, el("td", null, l.what), el("td", null, `${fr(l.qty)}${l.unit ? ` ${l.unit}` : ""}`), el("td", null, priceIn(l)), stateCell(l), el("td", null, money(l.cost))))))));
+        el("tbody", null, g.lines.map((l) => el("tr", { "data-cost-line": l.key }, el("td", null, l.what), el("td", null, `${fr(l.qty)}${l.unit ? ` ${l.unit}` : ""}`), el("td", null, priceIn(l), formatInput(R.L.shop.lines.find((x) => x.key === l.key) || {}, S, (per) => setW("Coût : le format acheté", (w) => putFormat(w, l.key, per)))), stateCell(l), el("td", null, money(l.cost))))))));
     center.append(el("h2", null, icon("hourglass"), " Temps d'atelier ", el("small", { class: "muted" }, "estimé d'usage")),
       el("table", { class: "data", "data-cost-time-rows": "" }, el("tbody", null, C.time.rows.map(([w, m]) => el("tr", null, el("td", null, w), el("td", null, `${m} min`))))),
       el("p", null, `${hm(C.time.minutes)} pour la commande, ${hm(C.time.perCopy)} par exemplaire.${C.labour ? ` Au taux de ${money(C.labour.rate)} de l'heure : ${money(C.labour.total)}.` : ""}`));
