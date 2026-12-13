@@ -24,3 +24,18 @@ test("tabletop : counted in the shopping list, in packs of usage", () => {
   assert.deepEqual([by("TABLEBRACE").qty, by("TABLEBRACE").buy], [8, 2]); assert.equal(by("HANGERBOLT").buy, 1);
   assert.ok(H.every((h) => h.aisle === "wood"));
 });
+
+test("tabletop : the figure-8 on the edge of an apron, the Z clip under the top — put by a touch on a face ; the brace and the hanger bolt said", async () => {
+  const { kernel } = await import("./kernel_helper.mjs"), { buildPart } = await import("../../web/js/cad/build.js"), { entitiesOf } = await import("../../web/js/core/geo_ref.js");
+  const { fastenerRefs, fastenAt, howFasten, fastenFamilies, NOT_TOUCHED } = await import("../../web/js/core/fasten.js"), { matPoint } = await import("../../web/js/cad/vec.js");
+  const K = await kernel(), make = (s) => { const b = buildPart(K, s); b.bodies = b.bodies.map((x) => ({ ...x, mesh: K.tessellate(x.shape), shape: undefined })); return b; }, M = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  for (const fam of ["tabletopFig8", "tabletopZ"]) assert.ok(fastenFamilies(true).includes(fam), `${fam} : in the Bricoleur`);
+  assert.ok(NOT_TOUCHED.tableCornerBrace && NOT_TOUCHED.hangerBolt);
+  const top = make({ id: "TOP", material: "WOOD-OAK-NR", process: "woodworking", grain: "x", features: [{ op: "box", size: [900, 400, 21] }] });
+  const under = entitiesOf(top).find((e) => e.geo === "plane" && e.prim.n[2] < -0.999), above = entitiesOf(top).find((e) => e.geo === "plane" && e.prim.n[2] > 0.999);
+  const Z = make(mechPart({ family: "tabletopZ", size: "std" })), FZ = fastenerRefs(Z, howFasten("tabletopZ")); assert.ok(!FZ.why, FZ.why); assert.equal(FZ.seat.top, true, "its screwed tab faces up");
+  const pz = fastenAt({ built: top, ent: under, M, eye: [0, 0, -1], at: [100, 30, 0] }, FZ); assert.equal(pz.on, "face");
+  assert.ok(Math.abs(matPoint(pz.M, [0, 0, 0])[2]) < 1e-6, "its screwed tab against the underside"); assert.ok(matPoint(pz.M, [0, 0, -5])[2] < 0, "its web hangs below the top, toward the apron");
+  const F8 = make(mechPart({ family: "tabletopFig8", size: "std" })), Ff = fastenerRefs(F8, howFasten("tabletopFig8")); assert.ok(!Ff.why, Ff.why);
+  const pf = fastenAt({ built: top, ent: above, M, eye: [0, 0, 1], at: [100, 30, 21] }, Ff); assert.equal(pf.on, "face"); assert.match(pf.held, /semelle/);
+});

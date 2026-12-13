@@ -20,6 +20,7 @@ export const FASTEN_FAMILIES = [
   { fam: "screwEye", maker: true, noSeat: true },      // screwed in a lead hole, its eye on the wood : no seat to read
   { fam: "coatHook", maker: true, mount: "face" }, { fam: "toolClip", maker: true, mount: "face" }, { fam: "guitarHanger", maker: true, mount: "face" },
   { fam: "caster", maker: true, mount: "face" }, { fam: "furniturePad", maker: true, mount: "face" }, { fam: "cableClip", maker: true, mount: "face" },
+  { fam: "tabletopFig8", maker: true, mount: "face" }, { fam: "tabletopZ", maker: true, mount: "face" },      // the fasteners of a table top (cad/mech_parts_wood.js) : on the edge of an apron, under the top
   { fam: "iso4762" }, { fam: "iso10642" }, { fam: "iso7380" }, { fam: "iso14581" }, { fam: "iso14583" },
   { fam: "iso4032", maker: true, bore: true }, { fam: "iso4035", bore: true }, { fam: "iso7089", maker: true, bore: true }, { fam: "iso7090", bore: true }, { fam: "iso7092", bore: true },
 ].filter((x) => MECH_FAMILIES[x.fam]);
@@ -33,6 +34,8 @@ export const howFasten = (fam) => { const x = FASTEN_FAMILIES.find((y) => y.fam 
 export const NOT_TOUCHED = {
   drawerSlide: "une glissière se pose par paire, ses deux rails sur le caisson et le tiroir : posez-la à la main (« Mate »)",
   pegHook: "un crochet de panneau perforé entre par deux pattes dans deux trous du panneau : posez-le à la main",
+  tableCornerBrace: "une équerre de table entre par ses deux pattes à 45° dans un trait de scie de chaque ceinture, en travers de l'angle : posez-la à la main (« Mate »)",
+  hangerBolt: "une vis à double filet traverse l'équerre de table et se visse dans le pied, en biais dans l'angle : posez-la à la main (« Mate »)",
 };
 
 const along = (a, b) => Math.abs(Math.abs(v3.dot(a, b)) - 1) < 1e-6;

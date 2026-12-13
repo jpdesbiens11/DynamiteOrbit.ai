@@ -96,18 +96,18 @@ export const WOOD_HARDWARE = {
   /* the hardware of a table top (JP, 12 décembre 2026 : step 3 of « le décompte ») : what holds a solid top to its aprons and lets it move across its grain */
   tabletopFig8: { group: "wood", label: "Figure-8 desktop fastener", fr: "Attache de plateau en 8", std: null, shape: "tabletop", pack: "tabletop", material: "STEEL-1018", dims: "typical", idPrefix: "FIG8",
     sizes: tbl(["D", "s", "t", "hole"], { std: [19, 16, 2.5, 4.5] }),
-    basis: "Aucune norme : deux anneaux d'acier en 8, d'usage (aucune page lue). Un anneau se visse dans une creusure du haut de la traverse (foret à façonner Ø 19, profond de l'épaisseur), l'autre sous le plateau : l'attache pivote et laisse le plateau bouger en travers du fil. Les trous sont dessinés droits (une vis n° 8), la fraisure ne l'est pas.",
+    basis: "Aucune norme : deux anneaux d'acier en 8, d'usage (aucune page lue). Un anneau se visse dans une creusure du haut de la traverse (foret à façonner Ø 19, profond de l'épaisseur), l'autre sous le plateau : l'attache pivote et laisse le plateau bouger en travers du fil. Les trous sont dessinés droits (une vis n° 8), la fraisure ne l'est pas. Posée par « Fixation » sur la face touchée (le chant du haut de la ceinture, ou le dessous du plateau) : la creusure n'est pas dessinée.",
     build(v) { const f = [-1, 1].map((sx, i) => ({ op: "cylinder", id: `anneau${i + 1}`, d: v.D, h: v.t, at: [r3(sx * v.s / 2), 0, 0], axis: "Z" }));
       for (const sx of [-1, 1]) f.push(hole(`trou${sx > 0 ? "B" : "A"}`, v.hole, [sx * v.s / 2, 0, -0.1], v.t + 0.2));
       return { features: f, frame: "Posée sur z = 0, épaisse de t ; les deux anneaux le long de X : −X dans la traverse, +X sous le plateau." }; },
     desig: (s, l, v) => `Figure-8 desktop fastener — ${n(v.D + v.s)} × ${n(v.D)} × ${n(v.t)}` },
   tabletopZ: { group: "wood", label: "Tabletop fastener (Z clip)", fr: "Attache de plateau en Z", std: null, shape: "tabletop", pack: "tabletop", material: "STEEL-1018", dims: "typical", idPrefix: "ZCLIP",
     sizes: tbl(["L", "w", "h", "t", "hole"], { std: [32, 19, 8, 1.6, 4.5] }),
-    basis: "Aucune norme : une bande d'acier pliée en Z, d'usage (aucune page lue). Sa patte basse entre dans un trait de scie fait dans la face intérieure de la traverse, sa patte haute se visse sous le plateau ; la patte glisse dans le trait : le plateau bouge en travers du fil.",
+    basis: "Aucune norme : une bande d'acier pliée en Z, d'usage (aucune page lue). Sa patte basse entre dans un trait de scie fait dans la face intérieure de la traverse, sa patte haute se visse sous le plateau ; la patte glisse dans le trait : le plateau bouge en travers du fil. Posée par « Fixation » sous le plateau, son dessus contre la face touchée ; le trait de scie de la ceinture n'est pas dessiné.",
     build(v) { const { L, w, h, t } = v, y = r3(-w / 2);
-      return { features: [{ op: "box", id: "patte_basse", size: [r3(L / 2 + t / 2), w, t], at: [r3(-L / 2), y, 0] }, { op: "box", id: "ame", size: [t, w, h], at: [r3(-t / 2), y, 0] },
-        { op: "box", id: "patte_haute", size: [r3(L / 2 + t / 2), w, t], at: [r3(-t / 2), y, r3(h - t)] }, hole("trou", v.hole, [L / 4 + t / 4, 0, h - t - 0.1], t + 0.2)],
-        frame: "La patte basse (−X) posée sur z = 0 entre dans le trait de scie ; la patte haute (+X), à z = h − t, se visse sous le plateau ; la largeur le long de Y." }; },
+      return { features: [{ op: "box", id: "patte_vissee", size: [r3(L / 2 + t / 2), w, t], at: [r3(-t / 2), y, r3(-t)] }, { op: "box", id: "ame", size: [t, w, h], at: [r3(-t / 2), y, r3(-h)] },
+        { op: "box", id: "patte_trait", size: [r3(L / 2 + t / 2), w, t], at: [r3(-L / 2), y, r3(-h)] }, hole("trou", v.hole, [L / 4 + t / 4, 0, -t - 0.1], t + 0.2)],
+        frame: "La patte vissée (+X), son dessus à z = 0 tourné vers +Z, se pose sous le plateau ; la patte du trait (−X), à z = −h, entre dans le trait de scie de la ceinture ; la largeur le long de Y." }; },
     desig: (s, l, v) => `Tabletop fastener, Z clip — ${n(v.L)} × ${n(v.w)}` },
   tableCornerBrace: { group: "wood", label: "Table corner brace", fr: "Équerre d'angle de table", std: null, shape: "bracket", pack: "brace", material: "STEEL-1018", dims: "typical", idPrefix: "TABLEBRACE",
     sizes: tbl(["P", "h", "f", "t", "bolt"], { "3in": [inch(3), 38, 25, 2, 8], "4in": [inch(4), 51, 30, 2.5, 10] }),

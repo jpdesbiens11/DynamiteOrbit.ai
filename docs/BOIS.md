@@ -352,6 +352,10 @@ horaire reste celui de la personne, la réponse appliquée entre au journal (`wo
   bois sans défaut à 12 %, le long du fil, Table 5–3a), dit comme une valeur de rupture, et le coefficient de sécurité demandé est porté à au
   moins **4** (d'usage, non lu : nœuds, fil tranché et durée de la charge l'abaissent) — `mediaValues` de `analysis/physics/media.js`,
   `WOOD_SF` de `analysis/physics/index.js`. Avant, le modèle gardait Re = 276 MPa (l'aluminium d'office) et donnait un FS faux.
+- **Les attaches de plateau posées d'un toucher** (v0.390.0) : « Fixation » pose l'attache en 8 sur la face touchée (le chant du haut de la
+  ceinture, ou le dessous du plateau) et l'attache en Z sous le plateau, sa patte vissée contre la face, sa patte du trait vers la ceinture —
+  comme la patère, un Coincident sur la face, leurs vis ensuite ; la creusure et le trait de scie ne sont pas dessinés. L'équerre de table et
+  la vis à double filet entrent en biais dans l'angle : elles sont dans `NOT_TOUCHED` (à poser à la main, « Mate »).
 
 ## À venir
 
