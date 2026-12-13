@@ -59,7 +59,7 @@ test("DFE · wood : each factor read in a public EPD or study (table and page sa
 
 test("DFE · wood : a shelf of maple — wood lines, transport and woodworking examples, the end of life by route, GWP-biogenic never in the total", () => {
   const { project, masses } = shelf(), inv = lcaInventory(project, { masses }), t = lcaTotals(inv);
-  const a1 = inv.lines.find((l) => l.key === "A1:mat:SH-SIDE"); assert.equal(a1.src, "bergman-2008"); assert.ok(a1.bio < 0 && a1.tags.includes("eco")); assert.ok(a1.also.includes("en-16485"));
+  const a1 = inv.lines.find((l) => l.key === "A1:mat:SH-SIDE"); assert.equal(a1.src, "bergman-2008"); assert.ok(a1.bio < 0 && a1.tags.includes("eco")); assert.ok(a1.also.includes("en-16485") && a1.also.includes("fwpa-hardwood"), "the Australian sector EPD, read, cited beside");
   assert.ok(inv.lines.some((l) => l.key === "A3p:proc:SH-SIDE" && l.sure === false), "woodworking : an example"); assert.ok(inv.lines.some((l) => l.key === "A2:wood:SH-SIDE" && l.sure === false));
   assert.deepEqual(inv.lines.filter((l) => /^C:wood-/.test(l.key) && l.ref === "SH-SIDE").map((l) => l.key.split(":")[1]), ["wood-landfill", "wood-burn"]);
   const fossil = inv.lines.filter((l) => l.stage !== "D").reduce((s, l) => s + l.kg, 0); assert.ok(Math.abs(fossil - t.total) < 1e-9, "the biogenic carbon is not in the total");
@@ -133,4 +133,14 @@ test("DFE · words : a wooden product never reads battery words — assembly by 
   assert.doesNotMatch(all, /languette|soudage laser|wirebond|wire bond|\bcells?\b|Second life|second use|par module/i);
   const robot = { name: "r", parts: [{ id: "B", name: "Boîtier", process: "injection_molding", material: "ABS" }], assemblies: [{ id: "A", name: "A", instances: [{ id: "i1", part: "B" }] }] };
   assert.equal(lcaInventory(robot, { masses: { B: { g: 200 } } }).lines.find((l) => l.key === "A3a:build").qty, BUILD.product.kwh, "a product with no wood keeps the generic assembly");
+});
+
+test("DFE · make or buy : the price of « Acheter plutôt » (Cost screen, woodBuy.buy.lca) shown on the tied line — read, never written", () => {
+  const { project, masses } = shelf(), inv = lcaInventory(project, { masses }); const kit = addBuy(project, "kit", inv.kg); addBuy(project, "imported", inv.kg);
+  assert.equal(makeOrBuy(project, inv).rows[1].price, null, "no tie, no price");
+  project.woodBuy = { buy: { price: 129, source: "Fiche fictive", sure: false, lca: kit.id } }; const before = JSON.stringify(project.woodBuy);
+  const M = makeOrBuy(project, inv); assert.deepEqual(M.rows[1].price, { price: 129, source: "Fiche fictive", sure: false }); assert.equal(M.rows[2].price, null, "only the tied line");
+  const R = lcaReport(project, { inv, masses }); assert.match(JSON.stringify(lcaDocModel({ name: "x" }, R).blocks), /prix 129 \(écran Coût, exemple à confirmer ; Fiche fictive\)/);
+  assert.equal(JSON.stringify(project.woodBuy), before, "the DFE never writes woodBuy");
+  project.woodBuy.buy.lca = "BUY-99"; assert.ok(makeOrBuy(project, inv).rows.every((r) => !r.price), "a tie to a line that is gone shows nothing");
 });

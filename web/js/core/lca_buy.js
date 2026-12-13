@@ -73,9 +73,11 @@ export function buyLines(b, settings = {}) {
     fait dure n fois celui-ci ») — the footprint per service of the made one. → { rows: [{ id, name, made, total, byStage, credits, bio, perService, unsure, life }], best, covers, notCovered } */
 export function makeOrBuy(project, inv, tot = lcaTotals(inv)) {
   const study = studyOf(project), s = study.settings, rows = [{ id: "made", name: "Fait soi-même", made: true, total: tot.total, byStage: tot.byStage, credits: tot.credits, bio: tot.bio ? tot.bio.total : 0, perService: tot.total, unsure: tot.unsure, life: 1, kg: inv.kg }];
+  /* the price of « Acheter plutôt » (core/dfc.js, project.woodBuy.buy) when the Cost screen ties it to this line (woodBuy.buy.lca) — read, never written */
+  const tie = (project && project.woodBuy && project.woodBuy.buy) || null, priceOf = (id) => (tie && tie.lca === id && typeof tie.price === "number" ? { price: tie.price, source: tie.source || "", sure: tie.sure !== false } : null);
   for (const b of buysOf(project)) { if (b.on === false) continue;
     const L = buyLines(b, s), t = lcaTotals({ lines: L.lines, kwh: 0, kg: L.kg }), life = Math.max(0.01, +b.life || 1);
-    rows.push({ id: b.id, name: b.name, kind: b.kind, made: false, total: t.total, byStage: t.byStage, credits: t.credits, bio: t.bio.total, perService: t.total * life, unsure: t.unsure, life, kg: L.kg, lines: L.lines }); }
+    rows.push({ id: b.id, name: b.name, kind: b.kind, made: false, total: t.total, byStage: t.byStage, credits: t.credits, bio: t.bio.total, perService: t.total * life, unsure: t.unsure, life, kg: L.kg, lines: L.lines, price: priceOf(b.id) }); }
   const best = rows.length > 1 ? [...rows].sort((a, b) => a.perService - b.perService)[0] : null;
   return { rows, best, notCovered: ["La phase d'utilisation (nettoyage, entretien) : hors du cadre.", "La durée de vie : un rapport que la personne entre (« le meuble fait dure n fois celui-ci ») ; d'office 1, à confirmer.", "Le déplacement de la personne au magasin et la livraison chez elle, des deux côtés.", "Les masses d'usage d'un produit acheté : tirées de la masse du produit fait, à entrer d'après la fiche du produit."] };
 }

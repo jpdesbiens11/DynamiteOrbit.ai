@@ -14,10 +14,11 @@ export function buyPanel(project, madeKg, commit) {
   const box = el("div", { class: "dfe-buy", "data-dfe-buy": "" });
   box.append(el("p", { class: "muted small" }, "Ce qu'on achèterait à la place du meuble fait : un genre de produit (aucune marque), ses masses par matière, son transport, son emballage — ou l'empreinte publiée d'un produit précis."),
     el("div", { class: "form-actions" }, Object.entries(BUY_KINDS).map(([k, K]) => btn(`+ ${k === "published" ? "Empreinte publiée" : K.fr.replace("Meuble ", "").replace(" du commerce", "")}`, () => commit(`faire ou acheter : ajout « ${K.fr} »`, (x) => addBuy(x, k, madeKg)), { small: true })).map((x, i) => { x.dataset.buyAdd = Object.keys(BUY_KINDS)[i]; return x; })));
-  for (const b of buysOf(project)) box.append(card(b, commit));
+  for (const b of buysOf(project)) box.append(card(b, commit, project));
   return box;
 }
-function card(b, commit) {
+function card(b, commit, project) {
+  const tie = (project && project.woodBuy && project.woodBuy.buy) || null, tied = !!(tie && tie.lca === b.id && typeof tie.price === "number");
   const set = (label, patch) => commit(`${b.id} ${label}`, (x) => setBuy(x, b.id, patch));
   const num0 = (v, key, onSet, sure = true, step = "any") => el("input", { type: "number", step, min: 0, value: String(v ?? 0), class: sure ? "" : "need", "data-buy-field": `${b.id}:${key}`, onChange: (e) => { const n = +e.target.value; if (Number.isFinite(n) && n >= 0) onSet(n); } });
   const name = el("input", { type: "text", value: b.name || "", "aria-label": "Nom du produit acheté", onChange: (e) => set("nommé", { name: e.target.value.trim() || b.name }) });
@@ -33,6 +34,7 @@ function card(b, commit) {
       el("option", { value: "" }, "+ une matière…"), Object.entries(BUY_MATERIALS).filter(([k]) => !(b.materials || []).some((m) => m.mat === k)).map(([k, M]) => el("option", { value: k }, M.fr)));
     c.append(more, el("div", { class: "form-row" }, field("Mer (km)", num0(b.sea, "sea", (n) => set(`mer ${n} km`, { sea: n }), false)), field("Route (km)", num0(b.road, "road", (n) => set(`route ${n} km`, { road: n }), false)), field("Emballage (kg)", num0(b.pack, "pack", (n) => set(`emballage ${n} kg`, { pack: n }), false))));
   }
+  c.append(el("p", { class: "small" + (tied ? "" : " muted"), "data-buy-price": b.id }, tied ? `Prix lié de l'écran Coût (« Acheter plutôt ») : ${num(tie.price, 2)}${tie.sure === false ? ", un exemple à confirmer" : ""}${tie.source ? ` — ${tie.source}` : ""}. Il se change là-bas.` : "Aucun prix lié : l'écran Coût, « Acheter plutôt », peut nommer cette ligne."));
   c.append(el("div", { class: "form-actions" }, btn("Retirer", () => commit(`${b.id} retiré`, (x) => dropBuy(x, b.id)), { small: true, icon: "trash" })));
   return c;
 }

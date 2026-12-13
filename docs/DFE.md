@@ -71,7 +71,8 @@ du bois (`cls: "wood"`, `cad/wood.js`) passe par `core/lca_wood.js` :
   bouleau le prend faute de mieux, à confirmer ; **MDF** 469,36/m³ pour 727,10 kg et **panneau de particules** 315,81/m³ pour 663,29 kg
   (EPD 639 et 638 de la CPA, Table 6 p. 15) ; **bois franc** : aucune EPD lue — l'inventaire de la scierie de Bergman & Bowe (USDA FPL, Table 1 :
   139 kg CO2 fossile et 0,273 kg CH4 par m³) plus la récolte (11 kg CO2e par m³ de bois rond, Zhao et al. 2024, au rendement de 43,7 %),
-  une somme de l'outil, rapportée au kg par la masse volumique de l'essence. Par kg : un calcul de l'outil, dit sur la ligne.
+  une somme de l'outil, rapportée au kg par la masse volumique de l'essence. Une EPD sectorielle australienne, lue (FWPA, S-P-00561, Table 3 p. 9), donne 610 kg CO2e par m³ sur un réseau au
+  charbon : citée comme borne, elle ne remplace pas le facteur d'office. Par kg : un calcul de l'outil, dit sur la ligne.
 - **A2** — le transport du bois de la scierie au magasin, en camion : distance d'exemple (800 km), à confirmer.
 - **A3** — scie, perceuse, défonceuse : énergie d'exemple (0,1 kWh/kg).
 - **A3 — assemblage** (v0.391.0) : un produit de bois s'assemble « vissage, collage, ponçage à la main », 0,3 kWh d'exemple par produit ;
@@ -113,6 +114,10 @@ couvert, et dit** : la phase d'utilisation, le déplacement au magasin et la liv
 à côte (une barre par produit, ses étapes) ; une section du rapport Word / PDF et une diapositive ; au guide (les masses à entrer, ce qu'une
 IA a apporté) ; dans l'aller-retour `dynamiteorbit/lca@1` (champ `buy`, lu, montré, appliqué « à confirmer » : une réponse d'IA ne confirme
 jamais ; « Valider l'analyse » le confirme). L'étude voyage sous la clé `lca` du paquet d'échange : aucune nouvelle clé de projet.
+
+**Le prix** (v0.397.0) : quand l'écran Coût lie « Acheter plutôt » à une ligne (`project.woodBuy.buy.lca = "BUY-n"`, `core/dfc.js`), la DFE montre
+ce prix sur la ligne liée — dans la marge de droite, le tableau, le rapport et la diapositive —, avec sa source et s'il est à confirmer ; elle le lit,
+ne l'écrit jamais, et une liaison vers une ligne retirée ne montre rien.
 
 ## 4. Ce que la personne et l'IA changent
 

@@ -49,8 +49,10 @@ export const bioRows = (R) => (!R.tot.bio || !R.tot.bio.any ? [] : [
   ["C1–C4 — fin de vie", num(R.tot.bio.byStage.C), "Ce que l'enfouissement ou l'incinération rend à l'air ; un réemploi le garde stocké hors du système"],
   ["Net A1 à C4", num(R.tot.bio.total), "Montré à part, jamais soustrait du total fossile"]]);
 /** « Faire ou acheter » : one row per product. */
+/** The price of a bought line, when the Cost screen ties « Acheter plutôt » to it (core/dfc.js woodBuy.buy.lca). */
+export const priceWords = (r) => (r && r.price ? ` — prix ${num(r.price.price, 2)} (écran Coût${r.price.sure ? "" : ", exemple à confirmer"}${r.price.source ? ` ; ${r.price.source}` : ""})` : "");
 export const mobHead = ["Produit", "A1 à C4 (kg CO2e)", "Durée (× le fait)", "Par service rendu", "Module D", "Biogénique", "À confirmer"];
-export const mobRows = (R) => (R.mob && R.mob.rows.length > 1 ? R.mob.rows.map((r) => [`${r.made ? "★ " : ""}${r.name}`, num(r.total), r.made ? "—" : num(r.life), num(r.perService), num(r.credits), num(r.bio), String(r.unsure)]) : []);
+export const mobRows = (R) => (R.mob && R.mob.rows.length > 1 ? R.mob.rows.map((r) => [`${r.made ? "★ " : ""}${r.name}${priceWords(r)}`, num(r.total), r.made ? "—" : num(r.life), num(r.perService), num(r.credits), num(r.bio), String(r.unsure)]) : []);
 export const lineHead = ["Ligne", "Terme du métier", "Quantité", "Facteur", "kg CO2e", "Tags", "Source (lecture)"];
 export const lineRow = (R, l) => [`${l.item}${l.sure === false ? " (exemple à confirmer)" : ""}${l.changed ? ` (changée : ${l.changed === "ai" ? "IA" : "personne"})` : ""}`, l.term || "", `${num(l.qty)} ${l.unit}`, `${num(l.factor)} ${l.fu}`, num(l.kg), tagWords(l.tags) || "—", `${cite(R.refs, l.src)} ${howWord(l.how)}`];
 
