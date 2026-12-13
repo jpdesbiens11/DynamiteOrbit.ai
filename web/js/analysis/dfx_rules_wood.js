@@ -68,14 +68,14 @@ export function checkWood(ctx) {
   });
   ctx.run("WD-03", () => {
     if (!sp || !g) return;
-    const a = acrossGrain(dims, g), mv = a && seasonalMove(sp.id, a.width), held = mv && rigidAcross(ctx, dims, g);
+    const a = acrossGrain(dims, g), mv = a && seasonalMove(sp.id, a.width), held = mv && rigidAcross(ctx, dims, g), tenon = (ctx.built.interfaces || []).some((i) => i.type === "mortise_tenon");
     if (mv && Math.abs(mv.mm) >= 0.5 && Math.abs(mv.mm) >= 1 && !held) ctx.add("WD-03", { severity: "info", value: mv.mm, limit: 1, unit: "mm",
       message: `${m.name} large de ${num(a.width)} mm en travers du fil : ${num(mv.mm)} mm de mouvement entre ${mv.range[0]} et ${mv.range[1]} % d'humidité (Wood Handbook, Éq. 13–3). Aucun assemblage de la pièce ne la tient raide en travers du fil : elle peut bouger. Gardez-la libre (attaches de plateau, trous oblongs) quand elle sera montée.` });
     else if (mv && Math.abs(mv.mm) >= 0.5) ctx.add("WD-03", { severity: Math.abs(mv.mm) >= 1 ? "warn" : "info", value: mv.mm, limit: 1, unit: "mm",
-      message: `${m.name} large de ${num(a.width)} mm en travers du fil : ${num(mv.mm)} mm de mouvement entre ${mv.range[0]} et ${mv.range[1]} % d'humidité (coefficient ${mv.how} ${num(mv.C, 5)}, Wood Handbook, Éq. 13–3).${Math.abs(mv.mm) >= 1 ? " Correctif : ne pas la coller ni la visser rigidement en travers du fil — trous oblongs, taquets, panneau flottant dans sa rainure." : " Rien à faire de particulier sous 1 mm."}` });
+      message: `${m.name} large de ${num(a.width)} mm en travers du fil : ${num(mv.mm)} mm de mouvement entre ${mv.range[0]} et ${mv.range[1]} % d'humidité (coefficient ${mv.how} ${num(mv.C, 5)}, Wood Handbook, Éq. 13–3).${Math.abs(mv.mm) >= 1 ? " Correctif : ne pas la coller ni la visser rigidement en travers du fil — trous oblongs, taquets, panneau flottant dans sa rainure." : " Rien à faire de particulier sous 1 mm."}${Math.abs(mv.mm) >= 1 && tenon ? " Un tenon collé tient la pièce sur sa largeur : l'outil avertit d'après l'Éq. 13–3 seule ; la largeur de tenon que l'usage d'atelier tient pour acceptable n'est donnée par aucune source lue, elle n'entre donc pas dans la règle." : ""}` });
   });
   ctx.run("WD-04", () => {
-    const joint = new Set((ctx.built.interfaces || []).filter((i) => i.type === "finger_joint" || i.type === "dado").map((i) => i.id));      // their corners are the joint's : square by the saw, the jig or the laser
+    const joint = new Set((ctx.built.interfaces || []).filter((i) => i.type === "finger_joint" || i.type === "dado" || i.type === "mortise_tenon").map((i) => i.id));      // their corners are the joint's : square by the saw, the jig or the laser ; a mortise by the mortiser or the chisel, the cheeks of a tenon by open saw cuts
     for (const p of ctx.facts.pockets) {
       if (p.iface && joint.has(p.iface)) continue;
       const small = Math.min(p.w, p.h);

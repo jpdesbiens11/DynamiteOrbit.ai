@@ -98,7 +98,7 @@ export const WOOD_INTERFACES = {
   },
   mortise_tenon: {
     label: "Mortise and tenon", fr: "Assemblage à tenon et mortaise",
-    doc: "Le coin d'une table ou d'un cadre : le tenon au bout d'une traverse entre dans une mortaise du pied, collé. A = la pièce mortaisée (face : celle où la mortaise s'ouvre) ; B = la pièce à tenon (face : son bout). « w » la largeur de la traverse, « T » son épaisseur, « t » l'épaisseur du tenon (d'usage : environ le tiers de T), « L » sa longueur, « sh » l'épaulement en haut et en bas, « offset » le décalage du tenon vers la face extérieure (v+), « clear » le jeu de collage, « mitre » : deux tenons qui se rencontrent dans un pied ont le bout coupé en onglet (dit, non dessiné). La mortaise est plus profonde de 1 mm que le tenon (la colle). Proportions d'usage, aucune source lue.",
+    doc: "Le coin d'une table ou d'un cadre : le tenon au bout d'une traverse entre dans une mortaise du pied, collé. A = la pièce mortaisée (face : celle où la mortaise s'ouvre) ; B = la pièce à tenon (face : son bout). « w » la largeur de la traverse, « T » son épaisseur, « t » l'épaisseur du tenon (d'usage : environ le tiers de T), « L » sa longueur, « sh » l'épaulement en haut et en bas, « offset » le décalage du tenon vers la face extérieure (v+), « clear » le jeu de collage, « mitre » : deux tenons qui se rencontrent dans un pied ont le bout coupé en onglet (dit, non dessiné). La mortaise est plus profonde de 1 mm que le tenon (la colle). « w » court le long du u de la face, « T » le long de son v : sur une face de côté (±X, ±Y) u est horizontal et v vertical (cad/vec.js, FACES) ; pour une traverse dont la hauteur est verticale, « rot: 90 » des deux côtés. Proportions d'usage, aucune source lue.",
     params: { w: 80, T: 21, t: 7, L: 25, sh: 10, offset: 0, clear: 0.2, mitre: false }, optsA: {}, optsB: {},
     compile(side, p) {
       const tw = p.w - 2 * p.sh, c = p.clear || 0;
@@ -124,5 +124,5 @@ export const WOOD_JOINT_FACTS = {
   dowel: { rigid: true, say: "tourillons collés", read: false, why: "deux trous borgnes ne disent pas le tourillon ni la colle" },
   finger_joint: { rigid: true, say: "assemblage à doigts collé", read: false, why: "des entailles se lisent comme des découpes, pas comme un assemblage" },
   dado: { rigid: true, say: "rainure collée", read: false, why: "une rainure ne dit pas la planche qui y entre" },
-  mortise_tenon: { rigid: true, say: "tenon et mortaise collés", read: false, why: "une poche ne dit pas le tenon qui y entre" },
+  mortise_tenon: { rigid: true, say: "tenon et mortaise collés", read: false, why: "une poche ne dit pas le tenon qui y entre", axis: "w le long du u de la face, T le long de son v ; sur une face de côté, rot: 90 pour une hauteur verticale" },
 };

@@ -84,6 +84,18 @@ test("a mortise and tenon : the tenon in its mortise, the shoulders against the 
   const { tenonFor, WOOD_JOINT_FACTS } = await import("../../web/js/cad/interfaces_wood.js");
   assert.equal(tenonFor(21, 80, 50).t, 7, "about a third of the rail"); assert.ok(WOOD_JOINT_FACTS.mortise_tenon.rigid);
   const { NOTICE_JOINTS } = await import("../../web/js/core/assembly_notice.js"); assert.ok(NOTICE_JOINTS.mortise_tenon.glued && NOTICE_JOINTS.mortise_tenon.tools.some((t) => /scie à tenon/i.test(t)));
+  // the mortise (mortiser, chisel) and the cheeks of the tenon (open saw cuts) are not router pockets : no WD-04 on either part
+  const legS = box("LEG", "WOOD-OAK-NR", [50, 700, 50], { id: "MT", type: "mortise_tenon", side: "A", face: "+X", at: [350, 25], key: "mt", params: P }, "y");
+  const railS = box("RAIL", "WOOD-OAK-NR", [600, 80, 21], { id: "MT", type: "mortise_tenon", side: "B", face: "-X", at: [40, 10.5], key: "mt", params: P });
+  for (const [sp, b] of [[legS, r.bA], [railS, r.bB]]) assert.deepEqual(checkPart(sp, b).findings.filter((f) => f.id === "WD-04"), [], `${sp.id} : the joint's corners, no router corner asked`);
+  assert.match(INTERFACE_TYPES.mortise_tenon.doc, /u de la face/); assert.match(WOOD_JOINT_FACTS.mortise_tenon.axis, /rot: 90/);
+});
+
+test("WD-03 : a wide rail held by a glued tenon still warns from Eq. 13–3, and says no read source gives a tenon width", async () => {
+  const K = await kernel(), P = { w: 200, T: 21, t: 7, L: 25, sh: 12, offset: 0, clear: 0.2 };
+  const railS = box("RAIL", "WOOD-OAK-NR", [600, 200, 21], { id: "MT", type: "mortise_tenon", side: "B", face: "-X", at: [100, 10.5], key: "mt", params: P });
+  const f = checkPart(railS, buildPart(K, railS)).findings.find((x) => x.id === "WD-03");
+  assert.ok(f && f.severity === "warn", "held across the grain, more than 1 mm"); assert.match(f.message, /aucune source lue/);
 });
 
 test("WD-09 : a mortise wall too thin, two mortises that meet in a leg — mitred, said", async () => {

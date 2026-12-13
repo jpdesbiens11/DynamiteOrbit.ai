@@ -395,6 +395,13 @@ Le coin d'une table ou d'un cadre de bois franc : le **tenon** au bout d'une tra
   `NOTICE_JOINTS`), DFA-09 (un tenon guide pour deux), WD-03 (un tenon collé tient la traverse raide sur sa largeur), la fiche du joint et
   sa coupe, et **le temps d'atelier du Coût** : 30 min par tenon et mortaise taillés à la main, par exemplaire (d'usage ; `jointCounts` de
   `core/assembly_notice.js` compte les joints de l'assemblage). Un STEP ne le propose pas (`WOOD_JOINT_FACTS`).
+- **Les axes** (v0.398.0) : « w » court le long du u de la face, « T » le long de son v (`FACES` de `cad/vec.js`). Sur une face de côté
+  (±X, ±Y), u est horizontal et v vertical : pour une traverse dont la hauteur est verticale, `rot: 90` des deux côtés.
+- **WD-04 ne la juge pas** (v0.398.0) : une mortaise se fait à la mortaiseuse ou au ciseau, les joues d'un tenon par des coupes ouvertes —
+  ce ne sont pas des poches de défonceuse, comme les doigts et la rainure.
+- **WD-03 et le tenon** (v0.398.0) : une traverse tenue par un tenon collé reste jugée par l'Éq. 13–3 seule ; la largeur de tenon que
+  l'usage d'atelier tient pour acceptable (environ 100 mm, dit-on) n'est donnée par aucune source lue — elle n'entre pas dans la règle,
+  et le message le dit.
 - **Ce qui n'est pas fait** : la cheville qui traverse (drawbore), le tenon traversant et coincé, la résistance du joint (aucune source lue).
 
 ## À venir
